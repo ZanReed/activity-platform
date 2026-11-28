@@ -1063,11 +1063,28 @@ two are exempted by name (retirement filed).
   > timeouts.test.ts, and the handler mapping in photo-handoff.test.mjs.
   > Mutation-tested. **Not proved:** the `index.ts` timeout branches of the
   > two Deno functions run only under Deno, so no test executes them (P3
-  > gap). Also unverified: whether the service role's `statement_timeout`
-  > (Supabase's default may be 8 s) would stop `sweep_work_photos_due`'s
-  > unbatched delete on a big night, before this 30 s limit. Check
-  > `select rolname, rolconfig from pg_roles` before the sweep is armed.
-  > Redeploys: photo-handoff, sweep, check, get-activity.
+  > gap). Redeploys: photo-handoff, sweep, check, get-activity. All four
+  > were deployed and hash-verified on 2026-11-28.
+  >
+  > **The sweep's statement_timeout, read live 2026-11-28.** `service_role`
+  > has no settings of its own. PostgREST connects as `authenticator`, which
+  > carries `statement_timeout=8s` and `lock_timeout=8s`, and switches role
+  > per request. So the sweep's RPCs run under 8 s, the database's limit,
+  > not the function's 30 s; `sweep_work_photos_due` has no SET of its own.
+  > This is read from `pg_roles` and `pg_db_role_setting`, not observed on a
+  > slow call. Size: one statement deletes every due row. On the local stack
+  > it removed 100,000 rows in 1.98 s (20,000 in 0.47 s), trigger included:
+  > about 50,000 a second on a laptop, in a rolled-back transaction. Live has
+  > 0 photos and no sweep job, so there is no risk today. A class's photos
+  > share one school-year clock (`ends_on + 30`), so a big school's year
+  > falls due on one night. At a few hundred thousand rows on a small live
+  > instance, the delete could pass 8 s and roll back every night, and the
+  > bytes would never follow. A function-level `SET statement_timeout`
+  > would not help: the caller's statement timer is already running. **The
+  > fix, if wanted before arming, is a migration:** delete in bounded
+  > batches (for example 5,000 rows by `keep_until`, reporting `more`),
+  > which the sweep's round loop already handles. Filed as an arming step,
+  > not built.
 
 ### D8 CI: the print lane is the usual red
 Of the last 40 runs on `main`, 9 failed: **6 in the print gates**, 2 in unit
