@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch is LIVE (0108–0111; HISTORY → 2026-11-28). Owed: one real `client_errors` row read back (TODOS → Shared data loading). C4 + A7 + maths retry PUSHED, CI green at 7ac6d9c4 (log → C4, A7). **Owed by the author:** the 3-step iPad check (log → A7); a ruling on TODOS → "Review C4 built" item 1. **Small-items batch LIVE 2026-11-28** (CI green at 4aeed194, four functions hash-verified; log → C7, C10, D7). Sweep timeout: no risk (log → D7). **B2 remainder + E2 PUSHED 2026-11-29, CI green at aa2882c8** (log → B2, E2): markdown-it, react-router (shell cap 159.9 by ruling), ws override; zod waits for E1. `pnpm audit:prod` built; the author adds its step to the Monday routine. Edge Functions have no remote imports, guarded in CI. No deploy needed.
+**[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch is LIVE (0108–0111; HISTORY → 2026-11-28). Owed: one real `client_errors` row read back (TODOS → Shared data loading). C4 + A7 + maths retry PUSHED, CI green at 7ac6d9c4 (log → C4, A7). **Owed by the author:** the 3-step iPad check (log → A7); a ruling on TODOS → "Review C4 built" item 1. **Small-items batch LIVE 2026-11-28** (CI green at 4aeed194, four functions hash-verified; log → C7, C10, D7). Sweep timeout: no risk (log → D7). **B2 remainder + E2 PUSHED 2026-11-29, CI green at aa2882c8** (log → B2, E2): markdown-it, react-router (shell cap 159.9 by ruling), ws override; zod waits for E1. `pnpm audit:prod` built; the author adds its step to the Monday routine. Edge Functions have no remote imports, guarded in CI. No deploy needed. **Follow-up batch BUILT 2026-11-29, not pushed** (log → A7, C7, C6): graph widgets, maths answer boxes and lazy blocks retry a dropped chunk (2 s/5 s/15 s, Try again, never a reload; shell +92 B, ~4 B left under 159.9); print-settings save failures name the place; the SQL `photos` gap is correct by design, now guarded. No migration, no deploy.
 
 **0100, 0101, 0103 LIVE 2026-11-20**, verified live (0103 cleared 7 stale `audit_log.ip_hash` values).
 
@@ -132,15 +132,7 @@ path, keeping chain ordinals out of student-visible titles. App-only. The
 outside-voice review found five plan defects first; two changed the build
 (D6 KEPT via an explicit unfiltered order source). TODOS has the record.
 
-**Every guard this arc shipped was mutation-tested the day it was written, and
-TWO were VACUOUS on the first attempt — both found only by mutation, neither
-findable by review.** (1) A test that "nothing catalogue-only reaches the
-document" parsed the importer's own return value instead of the merge path, so
-it proved zod strips unknown keys and nothing else. (2) Lane B's
-case-distinctness assertion stayed green when the comparator's sensitivity was
-reverted, because a different half of the fix already carried that property.
-**The pattern in both: the assertion was true for a reason other than the one
-it was written for.** That is what mutation finds and reading does not.
+The arc's mutation-testing lesson (two vacuous guards found only by mutation) moved to HISTORY 2026-11-29.
 
 ## The flow modes — SHIPPED AND LIVE (2026-08-24); arc closed
 
@@ -266,7 +258,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-11-29 — review B2 remainder + E2 pushed, CI green at aa2882c8. NEXT: the iPad check.
+**Last updated:** 2026-11-29 — review follow-ups (lazy-chunk retry, print-settings save errors, `photos` gap) built on main, not pushed. NEXT: the push, then the iPad check.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 

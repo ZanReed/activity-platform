@@ -330,6 +330,50 @@ confirm before a one-way lock. **Fix:** call `graphWorkTouched`. **S.**
 > comes back), and each part of the fix was reverted once to watch its row go
 > red. Measured once in WebKit by hand: green. What is left is in TODOS →
 > "Review C4 built", item 2.
+>
+> **The rest of the student surface's lazy loads: CLOSED 2026-11-29 (built, not
+> pushed).** Inventory first (every lazy load the student viewer makes, and
+> what one dropped request did): the graph, number-line and data-plot widgets
+> showed "couldn't load" for good; the maths answer boxes (MathLive, in a maths
+> block and inline) stayed static for good, silently; the seven lazy block
+> components (React.lazy) kept the rejection and sent the page to its error
+> boundary; the glossary dialog, photo hand-off panel and superscript tray
+> stayed unopenable; the calculator retries on the next summon (already
+> correct, left lazy at its call site). **Built:** (1) a shared-chunk widget is
+> now retried under a new URL through its export key (`importInSource` reads
+> `.then(n=>n.D)`; anything chained after it is refused); (2) the three canvas
+> blocks and both maths-gap hosts try the mount again on the maths schedule
+> (2 s, 5 s, 15 s; `blocks/kitMountRetry.tsx`), claiming each failure; then
+> the canvas blocks show "This graph couldn't load. Your other answers are
+> safe. [Try again]" and the page shows Refresh, never a reload; (3) a failed
+> kit preload is claimed, because the mount is its retry (without it the page
+> reloaded at open); (4) every lazy block component sits on the same schedule
+> (`registry/resolveComponent.ts`). **Proof:** `e2e/sw/kit-chunk.e2e.ts` (graph
+> widget dropped once; never comes back, then Try again mounts it; a lazy
+> block's own chunk dropped once), each part reverted once to watch its row go
+> red; `tests/components/kit-mount-retry.test.tsx` (5 hosts, mutation-tested).
+> **Measured limit (Chromium):** a chunk's STATIC dependency that failed stays
+> failed for the page, and the chunk under `?retry=1` still rejects without a
+> request. So a retry heals a cut download of the chunk itself (the big file),
+> not a blip that also took its small dependencies; that case ends in the
+> Refresh notice. **Left, with evidence:** KaTeX fonts: one dropped font file
+> is already covered by KaTeX's own woff2 → woff → ttf list (measured: the face
+> loaded); only all three dropping leaves it failed for the page, drawn in a
+> fallback face. A graph widget's stylesheet: none exists (no kit chunk has a
+> CSS dependency in the build; JSXGraph styles itself from JS). A lazy BLOCK's
+> stylesheet (Video, PhotoResponse) is not re-fetched by the retry: the block
+> would come back unstyled. Fixing it measured +61 B of shell, over the cap, so
+> it is a TODOS item with a trigger. The glossary dialog, hand-off panel and
+> tray are not retried (opened on demand; a refresh restores them). **Cost:**
+> shell +92 B gz (163,733 of the 159.9 KiB ceiling, about 4 B left, recorded
+> in `SHELL_SPEND`); the retry hook is its own lazy chunk; journeys unchanged
+> except print (below). **Trade, stated:** a lazy block chunk that is truly
+> GONE after a deploy used to reload an untouched page at once; it now shows
+> the loading placeholder for about 22 s, then Refresh (the maths took the same
+> trade). Subagent review: two medium findings fixed before commit (a pending
+> try could remount a board that had mounted meanwhile; comments promised a
+> reload the recovery never makes after 22 s), plus a tighter chunk-error
+> matcher and an anchored `.then` chain.
 
 ---
 
@@ -787,6 +831,20 @@ loader, empty catches and error log are still open.
   probe migration, a non-public probe function, `photos` out of the ceiling, a
   family out of each marked-id list; editing superseded 0061 stayed green. Not
   done: one SQL helper returning the list (the copies would end).
+
+  **The `photos` gap: CLOSED 2026-11-29, correct by design (no migration).**
+  Re-derived through `scripts/lib/migrations.mjs`: of every live function that
+  names any family, only the two holders walk a family array. Both walk it
+  only for items whose verdict is `correct` or `incorrect`; a photo's verdict is
+  always `recorded` (`server/grading/index.ts`), and no migration updates or
+  upserts a stored check, so a photo can never reach either lookup. The other
+  functions that read photo answers do it by name (`photo_ids_of` in the
+  gradebook, grading queue and released feedback); no prune reads families.
+  The premise is now a guard (`response-families.test.mjs` → "the known gap is
+  inert"), mutation-tested (a photo verdict of `incorrect`; a probe migration
+  updating, then upserting, `section_checks`). A shared SQL helper returning
+  the list is still the way to end the copies; proposed for the next migration
+  that restates either holder, not built (it means restating both).
 - **The check preamble** (authorize, identify, load, upgrade) exists three
   times with drift (`check-activity-handler.ts:570-634`, `773-826`,
   `video-pause-handler.ts:116-141`). Seven request modes ride one endpoint. One
@@ -833,6 +891,22 @@ path already has `describeParseFailure`. Pass the first issue path through.
 > broken, the old count. Not done: `ActivityPrint.tsx` still throws "Print
 > settings failed validation" with no place, and that page never shows
 > `permanentError` at all.
+>
+> **Print settings: CLOSED 2026-11-29 (built, not pushed).** Re-derived: both
+> throws held (an unreadable published version, and a draft that fails
+> validation), the page showed only "Couldn't save", and the merged print value
+> was written without being validated at all. Now the MERGED document is
+> validated, and a failure says where, in C7's words, on the print page:
+> "Print settings can't be saved: something in the 1st Multiple choice in
+> Section 2 isn't valid. Fix or remove it in the editor, then change a setting
+> here to save again." (a bad print value: "one of them isn't valid. Change it
+> and saving starts again."), with the path under Details, through the
+> editor's `SaveFailedNotice`; a retryable failure now offers Retry now. The
+> words load only when a save fails (`describePrintSaveFailure`, dynamic
+> import): statically they cost the print journey +2.3 KiB gz and broke its
+> cap; it is 85.4 of 86.0. Guard: `ActivityPrint.test.tsx` → "a print-settings
+> save that cannot succeed", bound to the rendered alert and Details,
+> mutation-tested (the old throw; the notice not given the error).
 
 ### C8 Nothing checks that today's schema still parses yesterday's published rows
 `schemaVersion` has been 2 since the hard cut, the upgrade table is empty, and

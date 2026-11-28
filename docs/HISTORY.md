@@ -2020,3 +2020,15 @@ and `gradingMode` deleted. **`answerFeedback: immediate` is still
 deferred** — it needs a commit seam that does not exist, and
 `scripts/tests/flow-field-readers.test.mjs` fails if that deferral ever
 ends silently. Full narrative: HISTORY.md.
+
+## Moved out of STATE 2026-11-29 — the curriculum-alignment arc's mutation-testing lesson
+
+**Every guard this arc shipped was mutation-tested the day it was written, and
+TWO were VACUOUS on the first attempt — both found only by mutation, neither
+findable by review.** (1) A test that "nothing catalogue-only reaches the
+document" parsed the importer's own return value instead of the merge path, so
+it proved zod strips unknown keys and nothing else. (2) Lane B's
+case-distinctness assertion stayed green when the comparator's sensitivity was
+reverted, because a different half of the fix already carried that property.
+**The pattern in both: the assertion was true for a reason other than the one
+it was written for.** That is what mutation finds and reading does not.
