@@ -57,13 +57,16 @@ function sourceOf(file, startPattern) {
 }
 const namesIn = (text, re) => [...new Set([...text.matchAll(re)].map((m) => m[1]))];
 
-// ⚠ TRACKED EXPECTED GAP — TODOS.md → "SQL response-family arrays miss
-// `photos` (review C6)". Families the SQL arrays are KNOWN to lack today.
-// Inert for now: all three functions only look at items with a judged verdict
-// (`incorrect`, or `correct`/`incorrect`), and a photo is recorded, never
-// judged. Pinned exactly: the day a migration adds `photos` the row below goes
-// red and this entry must be deleted; a NEW family left out of the SQL is red
-// at once.
+// KNOWN GAP, CORRECT BY DESIGN (re-derived 2026-11-29, review C6 follow-up).
+// Families the SQL arrays leave out on purpose. Both holders walk the array
+// only for items whose verdict is `correct` or `incorrect` (first tries:
+// right now / right first; misconceptions: the latest `incorrect`). A photo
+// is RECORDED, never judged: check-activity writes `{ verdict: 'recorded' }`
+// for it, and nothing ever rewrites a stored check (section_checks is
+// append-only), so a photo item can never reach either lookup and no count,
+// progress figure or prune changes by adding it. The row below holds both
+// halves of that premise; if either stops being true the gap is a defect.
+// Pinned exactly: a NEW family left out of the SQL is red at once.
 const KNOWN_SQL_GAP = ['photos'];
 
 // Every array literal in a body that names at least two families.
@@ -156,6 +159,28 @@ test('every live SQL family array is the canonical list, in order, less the know
   const expected = CANONICAL.filter((f) => !KNOWN_SQL_GAP.includes(f));
   for (const { where, list } of liveFamilyArrays()) {
     assert.deepEqual(list, expected, `${where} lists ${JSON.stringify(list)}`);
+  }
+});
+
+test('the known gap is inert: a photo is only ever recorded, and no stored check is rewritten', () => {
+  const grading = readFileSync(resolve(REPO, 'packages/viewer/src/server/grading/index.ts'), 'utf8');
+  const photoHalf = grading.slice(grading.indexOf('// ---- photos'), grading.indexOf('// ---- solutions'));
+  assert.ok(photoHalf.length > 0, 'the grader has a photos section');
+  const verdicts = [...photoHalf.matchAll(/verdict:\s*'([a-z]+)'/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(verdicts)], ['recorded'], 'every verdict the grader writes for a photo');
+  for (const { file, sql } of readMigrations()) {
+    assert.doesNotMatch(sql, /\bupdate\s+(public\.)?section_checks\b/i, `${file} rewrites a stored check`);
+    // Nor an upsert into it (review 2026-11-29): an insert whose statement
+    // ends in `on conflict … do update`.
+    for (const m of sql.matchAll(/\binsert\s+into\s+(public\.)?section_checks\b[^;]*/gi)) {
+      assert.doesNotMatch(m[0], /on\s+conflict[\s\S]*do\s+update/i, `${file} upserts a stored check`);
+    }
+  }
+  // And both holders read only judged verdicts.
+  for (const name of SQL_HOLDERS) {
+    const def = [...functions().live.values()].flat().find((d) => d.name === name);
+    assert.ok(def, name);
+    assert.match(functionBody(def), /verdict'\s*(in\s*\('correct',\s*'incorrect'\)|=\s*'incorrect')/, `${name} filters to judged verdicts`);
   }
 });
 
