@@ -212,8 +212,25 @@ export const APP_DIST_DIR = 'packages/app/dist';
  * when a lazy fetch has just failed. Offered a reserve rung (R6/R7) instead,
  * the author chose to raise the ceiling. The next addition that crosses 159.6
  * gets a rung or a ruling.
+ *
+ * ⚖ CEILING RULING 159.6 → 159.9 — author, 2026-11-29. Review B2's security
+ * update react-router 7.15.0 → 7.18.2 (the smallest release that clears its
+ * six advisories) measured +459 B gz under CI's env against the recorded
+ * baseline: about +294 B is react-router itself (a 7.15.0 rebuild of the same
+ * tree measured +165 B), the rest is in-band drift already on main (+141 B
+ * there). It landed at 163,641 B, 211 B over 159.6. WHAT THE BYTES BUY: the
+ * patched router (only the open-redirect fix, GHSA-wrjc, applies to this
+ * declarative-mode SPA; the other five are Framework/RSC/SSR-only). Offered
+ * holding at 7.15.0 with the advisories recorded as known, or offsetting
+ * savings, the author chose to raise the ceiling. 7.18.7 would cost +811 B;
+ * later react-router patches are E1's, with this cap in mind. Headroom left:
+ * 96 B, under the 256 B spend band, so the next in-band drift can cross the
+ * ceiling before the meter asks for a row. (The 24 B between the 7.15.0
+ * rebuild's +165 B and main's +141 B is chunk-name churn from the other
+ * dependency updates; not separately measured.) The next addition that
+ * crosses 159.9 gets a rung or a ruling.
  */
-export const SHELL_JS_GZ_KIB = 159.6;
+export const SHELL_JS_GZ_KIB = 159.9;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -336,8 +353,13 @@ export const SHELL_SPEND = [
         change: 'Maths retry under a new URL (review A7 follow-up): the lazy-chunk retry helper (a new-URL retry read from the importer\'s own source, a fresh <link> for a failed stylesheet, the claim, one bounded schedule), the maths load on it, the stale-chunk recovery deciding a task later and leaving a claimed failure alone, and the kit loaders wrapped (22 B of the total), measured against the recorded baseline. Ceiling raised 158.7 → 159.6 by author ruling the same day',
         bytes: 855,
     },
+    {
+        date: '2026-11-29',
+        change: 'Review B2 security update: react-router 7.15.0 → 7.18.2 (about +294 B; a 7.15.0 rebuild of the same tree measured +165 B), measured against the recorded baseline, so it includes the +141 B of in-band drift already on main. Ceiling raised 159.6 → 159.9 by author ruling the same day',
+        bytes: 459,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 163182;
+export const SHELL_JS_BASELINE_BYTES = 163641;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**

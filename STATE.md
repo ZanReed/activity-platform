@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch is LIVE (0108–0111; HISTORY → 2026-11-28). Owed: one real `client_errors` row read back (TODOS → Shared data loading). C4 + A7 + maths retry PUSHED, CI green at 7ac6d9c4 (log → C4, A7). **Owed by the author:** the 3-step iPad check (log → A7); a ruling on TODOS → "Review C4 built" item 1. **Small-items batch LIVE 2026-11-28: pushed, CI green at 4aeed194, four functions deployed, hash-verified, flags as config.toml** (log → C7, C10, D7): a failed save names its place; one date helper under the browser's locale (author ruling, students included; three journey caps raised by ruling); every server fetch has a time limit; a failed part no longer says "updated" (wording A). No migration. Sweep timeout: no risk, the rows job runs in pg_cron (log → D7). Three docs commits await a push.
+**[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch is LIVE (0108–0111; HISTORY → 2026-11-28). Owed: one real `client_errors` row read back (TODOS → Shared data loading). C4 + A7 + maths retry PUSHED, CI green at 7ac6d9c4 (log → C4, A7). **Owed by the author:** the 3-step iPad check (log → A7); a ruling on TODOS → "Review C4 built" item 1. **Small-items batch LIVE 2026-11-28** (CI green at 4aeed194, four functions hash-verified; log → C7, C10, D7). Sweep timeout: no risk (log → D7). **B2 remainder + E2 COMMITTED 2026-11-29, not pushed** (log → B2, E2): markdown-it, react-router (shell cap 159.9 by ruling), ws override; zod waits for E1. `pnpm audit:prod` built; the author adds its step to the Monday routine. Edge Functions have no remote imports, guarded in CI. No deploy needed. Push owed for these and four docs commits.
 
 **0100, 0101, 0103 LIVE 2026-11-20**, verified live (0103 cleared 7 stale `audit_log.ip_hash` values).
 
@@ -195,7 +195,7 @@ HISTORY, not re-argued here.)*
 
 ## The shell budget — a FIXED ceiling and a spend meter (2026-11-13)
 
-**`SHELL_JS_GZ_KIB` is fixed at 159.6 (author moved it from 158.7 on 2026-11-28 for the maths retry); cap rulings are over**
+**`SHELL_JS_GZ_KIB` is fixed at 159.9 (author raised it 158.7 → 159.6 for the maths retry, 159.6 → 159.9 on 2026-11-29 for react-router's security update); cap rulings are over**
 ([shell-size-review.md](docs/design/shell-size-review.md), every decision built
 or closed). Each shell change records a `SHELL_SPEND` row (±256 B, red both
 ways); crossing the ceiling brings a reserve rung (R6, R7). New blocks are lazy
@@ -266,7 +266,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-11-28 — review small items (C7, C10, D7, notice wording) LIVE, CI green at 4aeed194, four functions hash-verified. NEXT: the iPad check.
+**Last updated:** 2026-11-29 — review B2 remainder + E2 committed, unpushed. NEXT: push, then the iPad check.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 

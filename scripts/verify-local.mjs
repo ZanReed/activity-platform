@@ -98,6 +98,11 @@ const GATES = [
         ci: '"Edge Functions typecheck"',
     },
     {
+        name: 'edge remote imports',
+        cmd: 'node scripts/edge-remote-imports.mjs',
+        ci: '"Edge Functions have no remote imports"',
+    },
+    {
         name: 'viewer bundle drift',
         cmd:
             'pnpm bundle:viewer-server >/dev/null && ' +

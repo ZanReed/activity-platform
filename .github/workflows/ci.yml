@@ -103,14 +103,22 @@ jobs:
       # drift steps below prove they match) and resolves npm packages from the
       # installed node_modules, so the handlers' ports, the clients typed by
       # the generated schema and every RPC/table read are checked. Pinned to the
-      # Deno it was proven with; bump it deliberately. Needs esm.sh reachable
-      # (supabase-js's types; no lock, by design) — an esm.sh outage reds this
-      # step, not the code.
+      # Deno it was proven with; bump it deliberately. Nothing remote is
+      # fetched: since review D5 no function imports supabase-js (or anything
+      # else) from esm.sh, and the next step keeps it that way.
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.9.8
       - name: Edge Functions typecheck
         run: deno check --config scripts/deno-check/deno.json supabase/functions/*/index.ts
+
+      # Review E2: every module each function deploys is a local file, so the
+      # functions need no deno.lock (and CLI 2.109's default deploy uploads
+      # none, so one would not be honoured). This fails on any https:, npm: or
+      # jsr: module, or unresolved import, in a deploy graph. Header of the
+      # script has the evidence and what to do instead of adding a lock.
+      - name: Edge Functions have no remote imports
+        run: node scripts/edge-remote-imports.mjs
 
       # The perf job serves THIS dist rather than rebuilding, so the lane
       # measures the exact artifact the budgets above just passed.

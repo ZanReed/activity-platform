@@ -422,6 +422,38 @@ aside). **Still open:** the other advisories, and the weekly non-dev audit —
 the Monday routine is a cloud trigger outside the repo, so adding a step
 edits a standing schedule, which is the author's call.
 
+**✔ Remainder fixed 2026-11-29** (`pnpm audit` 94 → 81, every survivor on a
+dev chain except the two below). Re-derived against `pnpm audit` that day:
+- **markdown-it** 14.2.0 → **14.3.3**, which brings **linkify-it 5.0.2** (its
+  own range moved; no override). The import dialog is a lazy editor chunk: the
+  editor journey read 726.6 KiB before and after.
+- **react-router** 7.15.0 → **7.18.2**, the smallest release that clears all
+  six. Only GHSA-wrjc (backslash open redirect in `<Link>`/navigate) applies to
+  this declarative-mode SPA, and its dynamic targets come from in-app
+  `location.state` and href builders, not URL input; the other five are
+  Framework/RSC/SSR-only. It cost **+459 B gz** of shell (about +294 B the
+  router; 7.18.7 would cost +811 B), 159.81 KiB against the 159.6 cap, and the
+  author raised the cap to **159.9** (ruling in `scripts/perf-budgets.mjs`).
+- **ws** 8.20.0 → **8.21.0** by a `pnpm-workspace.yaml` override scoped to
+  `@supabase/realtime-js>ws`: its parent supabase-js is pinned exact for the
+  stubs, so the parent cannot move here. The override's comment says what
+  removes it (the supabase-js bump, E1).
+- **zod: NOT cleared.** 3.25.76 is the last 3.x and the fix exists only in
+  4.6.6, so it waits for E1's zod 4 migration. On the server zod parses only
+  documents read back from the database (`upgradeActivityDocument`), never a
+  request body; worst case is a signed-in teacher storing an oversized array.
+- katex 0.16.45 (low, fixed 0.18.2) is the only other production-path advisory;
+  E1's katex bump.
+
+**Weekly audit:** `pnpm audit:prod` (`scripts/audit-prod.mjs`): production
+dependencies only, fails at moderate+, prints lows, lists triaged advisories as
+KNOWN with why and what clears them, and fails when a KNOWN entry stops being
+reported (both failure paths mutation-tested). Deliberately not a CI gate.
+**Step for the author's Monday routine** (not added from here):
+> Run `pnpm audit:prod` on main. Exit 0: report "no new production
+> advisories". Exit 1: report each NEW item, and any KNOWN entry to delete.
+> Exit 2: report that the audit could not run.
+
 ### B3 ✔ Database error text is echoed to students, and 401 is decided by regex
 Five sites test `/JWT|token|auth/i` on the error message to choose 401
 (`get-activity-handler.ts:385`, `check-activity-handler.ts:579, 784`,
@@ -1110,7 +1142,7 @@ its own look at the changelog.
 | Package | Locked | Latest | Note |
 |---|---|---|---|
 | @tiptap/* | 3.23.1 / 3.23.4 (mixed) | 3.35.0 | security (B2); the family is already on two patch levels, against the house rule |
-| @supabase/supabase-js, auth-js | 2.105.3 | 2.119.2 | exact pin by design; the bump means re-auditing the six stubs and the esm.sh pin in both functions |
+| @supabase/supabase-js, auth-js | 2.105.3 | 2.119.2 | exact pin by design; the bump means re-auditing the six stubs (the functions' esm.sh pin died at D5), and removing the ws override (B2) |
 | react-router | 7.15.0 | 7.18.2 within major | security (B2) |
 | markdown-it | 14.2.0 | 14.3.3 within major | security (B2) |
 | vitest | 1.6.1 | 5.1.1 | four majors behind; brings a second Vite (5.4.21) into the tree beside 6.4.2 |
@@ -1125,10 +1157,27 @@ its own look at the changelog.
 
 No `engines` field and no `.nvmrc`: Node 24 is stated only in the workflow.
 
-### E2 Edge Functions
+### E2 ✔ Edge Functions
 - supabase-js comes from `https://esm.sh/…@2.105.3` with no `deno.lock` and no
   import map; `get-activity/deno.json` holds only lint/fmt settings. A lockfile
   would pin the transitive graph the same way the bundles are pinned.
+
+  **✔ Closed 2026-11-29 without a lockfile, on the evidence.** Since D5 no
+  function imports anything remote: `deno info` over all four deploy graphs
+  (get-activity 4 modules, check-activity 4, photo-handoff 6, sweep-work-photos
+  3) and the check-only graphs finds only local files, so a `deno.lock` would
+  pin nothing. And the deploy would not read one: Supabase CLI 2.109.0's
+  default (API) deploy, which every `pnpm deploy:*` uses, uploads the walked
+  local imports, `deno.json` and static files, and no lock (source at v2.109.0,
+  `apps/cli/src/shared/functions/deploy.ts`, `writeSourceDeployForm`). The pin
+  is held instead by `scripts/edge-remote-imports.mjs` (CI step "Edge Functions
+  have no remote imports" + a `pnpm verify` gate): on the deploy walk it fails
+  on any https:, npm: or jsr: module, unresolved import, computed
+  `import()`/Worker, or a `config.toml` function it does not walk (the check
+  walk allows npm packages resolved from `node_modules`, pinned by
+  pnpm-lock.yaml). Blind spot: an interpolated template-literal import. Mutation-tested: esm.sh, npm:, jsr:,
+  type-only remote, bare specifier, npm: planted in the grading bundle,
+  computed import, Worker, a ghost `[functions.*]`, a set `entrypoint` — all red.
 - Live state read today: `get-activity` and `photo-handoff` `verify_jwt:false`,
   `check-activity` and `sweep-work-photos` `true`, matching `config.toml`.
   103 migrations applied, max `0103`, matching the repo. Postgres 17.6.

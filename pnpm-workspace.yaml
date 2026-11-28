@@ -2,3 +2,16 @@ packages:
   - "packages/*"
 allowBuilds:
   esbuild: true
+
+# Review B2 (2026-11-29). ws comes in only through @supabase/supabase-js →
+# @supabase/realtime-js (range ^8.18.2), and supabase-js is pinned EXACT at
+# 2.105.3 because the app's stubs mirror its internals
+# (scripts/tests/supabase-stub-pin.test.mjs), so the parent cannot be bumped
+# in a dependency-hygiene batch. 8.20.0 carries GHSA memory-disclosure (fixed
+# 8.20.1) and fragment DoS (fixed 8.21.0) advisories. The app never ships ws
+# (realtime-js is aliased to a stub); it is real only in grading-worker.
+# REMOVE THIS at the supabase-js bump (review E1): delete the entry, reinstall,
+# and keep it deleted only if `pnpm why -r ws` then shows ws >= 8.21.0.
+# Exact, not a range: the smallest release that clears both advisories.
+overrides:
+  "@supabase/realtime-js>ws": "8.21.0"

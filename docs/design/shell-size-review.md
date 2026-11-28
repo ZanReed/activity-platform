@@ -108,6 +108,7 @@ modules at 0.3–0.6 each.
 | 2026-11-12 | 15f458ab | 158.6 → **158.7** | 158.621 | Released-feedback fix, 22 B over |
 | 2026-11-13 | — | 158.7 | **158.667** | today, 33 B headroom |
 | 2026-11-28 | — | 158.7 → **159.6** | 159.36 | Maths retry under a new URL, +855 B; a reserve rung was offered, author chose the raise |
+| 2026-11-29 | — | 159.6 → **159.9** | 159.81 | Review B2: react-router 7.15.0 → 7.18.2 security update, +459 B (~294 B the router, the rest drift already on main); holding the old version or offsetting savings were offered, author chose the raise |
 
 CSS: 14 (08-05) → 15 (08-23, db0c2d65) → 16.5 (10-14, b60bd1ce). Measured 11.3 → 13.13 → 15.02 → 16.0.
 
