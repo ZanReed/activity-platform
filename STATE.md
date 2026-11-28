@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch is LIVE (0108–0111; HISTORY → 2026-11-28). Owed: one real `client_errors` row read back (TODOS → Shared data loading). C4 + A7 + maths retry PUSHED, CI green at 7ac6d9c4 (log → C4, A7). **Owed by the author:** the 3-step iPad check (log → A7); a ruling on TODOS → "Review C4 built" item 1. **Small-items batch LIVE 2026-11-28** (CI green at 4aeed194, four functions hash-verified; log → C7, C10, D7). Sweep timeout: no risk (log → D7). **B2 remainder + E2 COMMITTED 2026-11-29, not pushed** (log → B2, E2): markdown-it, react-router (shell cap 159.9 by ruling), ws override; zod waits for E1. `pnpm audit:prod` built; the author adds its step to the Monday routine. Edge Functions have no remote imports, guarded in CI. No deploy needed. Push owed for these and four docs commits.
+**[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch is LIVE (0108–0111; HISTORY → 2026-11-28). Owed: one real `client_errors` row read back (TODOS → Shared data loading). C4 + A7 + maths retry PUSHED, CI green at 7ac6d9c4 (log → C4, A7). **Owed by the author:** the 3-step iPad check (log → A7); a ruling on TODOS → "Review C4 built" item 1. **Small-items batch LIVE 2026-11-28** (CI green at 4aeed194, four functions hash-verified; log → C7, C10, D7). Sweep timeout: no risk (log → D7). **B2 remainder + E2 PUSHED 2026-11-29, CI green at aa2882c8** (log → B2, E2): markdown-it, react-router (shell cap 159.9 by ruling), ws override; zod waits for E1. `pnpm audit:prod` built; the author adds its step to the Monday routine. Edge Functions have no remote imports, guarded in CI. No deploy needed.
 
 **0100, 0101, 0103 LIVE 2026-11-20**, verified live (0103 cleared 7 stale `audit_log.ip_hash` values).
 
@@ -266,7 +266,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-11-29 — review B2 remainder + E2 committed, unpushed. NEXT: push, then the iPad check.
+**Last updated:** 2026-11-29 — review B2 remainder + E2 pushed, CI green at aa2882c8. NEXT: the iPad check.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 
