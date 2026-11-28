@@ -331,8 +331,7 @@ confirm before a one-way lock. **Fix:** call `graphWorkTouched`. **S.**
 > red. Measured once in WebKit by hand: green. What is left is in TODOS →
 > "Review C4 built", item 2.
 >
-> **The rest of the student surface's lazy loads: CLOSED 2026-11-29 (built, not
-> pushed).** Inventory first (every lazy load the student viewer makes, and
+> **The rest of the student surface's lazy loads: CLOSED 2026-11-29 (pushed).** Inventory first (every lazy load the student viewer makes, and
 > what one dropped request did): the graph, number-line and data-plot widgets
 > showed "couldn't load" for good; the maths answer boxes (MathLive, in a maths
 > block and inline) stayed static for good, silently; the seven lazy block
@@ -370,7 +369,7 @@ confirm before a one-way lock. **Fix:** call `graphWorkTouched`. **S.**
 > except print (below). **Trade, stated:** a lazy block chunk that is truly
 > GONE after a deploy used to reload an untouched page at once; it now shows
 > the loading placeholder for about 22 s, then Refresh (the maths took the same
-> trade). Subagent review: two medium findings fixed before commit (a pending
+> trade). **Accepted by the author 2026-11-29** (pushed the same day). Subagent review: two medium findings fixed before commit (a pending
 > try could remount a board that had mounted meanwhile; comments promised a
 > reload the recovery never makes after 22 s), plus a tighter chunk-error
 > matcher and an anchored `.then` chain.
@@ -892,7 +891,7 @@ path already has `describeParseFailure`. Pass the first issue path through.
 > settings failed validation" with no place, and that page never shows
 > `permanentError` at all.
 >
-> **Print settings: CLOSED 2026-11-29 (built, not pushed).** Re-derived: both
+> **Print settings: CLOSED 2026-11-29 (pushed).** Re-derived: both
 > throws held (an unreadable published version, and a draft that fails
 > validation), the page showed only "Couldn't save", and the merged print value
 > was written without being validated at all. Now the MERGED document is
