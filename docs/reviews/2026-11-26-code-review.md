@@ -1075,16 +1075,18 @@ two are exempted by name (retirement filed).
   > slow call. Size: one statement deletes every due row. On the local stack
   > it removed 100,000 rows in 1.98 s (20,000 in 0.47 s), trigger included:
   > about 50,000 a second on a laptop, in a rolled-back transaction. Live has
-  > 0 photos and no sweep job, so there is no risk today. A class's photos
-  > share one school-year clock (`ends_on + 30`), so a big school's year
-  > falls due on one night. At a few hundred thousand rows on a small live
-  > instance, the delete could pass 8 s and roll back every night, and the
-  > bytes would never follow. A function-level `SET statement_timeout`
-  > would not help: the caller's statement timer is already running. **The
-  > fix, if wanted before arming, is a migration:** delete in bounded
-  > batches (for example 5,000 rows by `keep_until`, reporting `more`),
-  > which the sweep's round loop already handles. Filed as an arming step,
-  > not built.
+  > 0 photos and no sweep job, so there is no risk today. **And none once
+  > armed, as designed:** the arming recipe (`supabase/migrations/README.md`,
+  > pinned by verify-0093 `sweep_schedule_is_pinned_or_absent`) removes the
+  > rows at 04:10 UTC in a pg_cron SQL job, `select sweep_work_photos_due(false)`,
+  > owned by `postgres`. That role and the database set no
+  > `statement_timeout`, so the one-statement delete has no 8 s limit there.
+  > The function's own call at 04:15 finds only rows due in those five
+  > minutes. A batched delete was approved and then NOT built (corrected the
+  > same day, before any code), because the path it fixed is not the one
+  > that does the work. It would matter only if the rows job were dropped
+  > and the function left to delete them itself; that would be a change to
+  > the pinned schedule.
 
 ### D8 CI: the print lane is the usual red
 Of the last 40 runs on `main`, 9 failed: **6 in the print gates**, 2 in unit

@@ -33,10 +33,6 @@ Record: [the review log](docs/reviews/2026-11-26-code-review.md) → C4 and A7. 
 
 Also noted, not filed as work: the stale-chunk reload still runs unguarded in a browser profile with no session storage (an earlier, tested choice: `swRegistration.test.ts` → "still reloads when sessionStorage is unavailable"). With the maths preload firing at open, that profile can loop on a chunk that keeps failing. No such profile is known among students.
 
-## The sweep's one-statement delete vs the 8 s limit (found 2026-11-28) — TRIGGER: before the sweep is armed
-
-`sweep_work_photos_due(false)` (0093) deletes every due photo row in ONE statement, and its RPC runs under `authenticator`'s `statement_timeout=8s` (read live: `service_role` sets none). A whole school year falls due on one night (`ends_on + 30`). Locally the delete ran about 50,000 rows a second; at a few hundred thousand rows on a small live instance it could pass 8 s, roll back every night, and the bytes would never follow. Live has 0 photos and no sweep job. Fix, a migration: delete in bounded batches (for example 5,000 by `keep_until`) and report `more`; the Edge Function's round loop already repeats. A function-level `SET statement_timeout` does not help. Record: review log → D7.
-
 ## ~~B4 legacy check key~~ — DONE 2026-11-28
 
 Retired early, not on its two-week trigger: live had no check in 19 days and one student account, so no open tab could hold an old key. `isCheckKey` is UUID-only; the old test row now proves the refusal. A check saved in flight with an old key is refused once, then the store mints a UUID.
