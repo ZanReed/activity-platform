@@ -65,14 +65,13 @@ import { retryableModule } from '../lazy/retryableChunk.js';
  * Each goes through retryableModule (2026-11-28, lazy/retryableChunk.ts):
  * Chromium and WebKit refuse to fetch again a URL whose import failed, so
  * after a failure the next call — the mount after a failed preload, a later
- * mount — asks for the chunk under a new URL. There is no timed schedule here
- * and the failure is not claimed, so the app's stale-chunk recovery still
- * answers the first failure as it always has. LIMITS, as built today: the
- * graph and number-line widgets sit inside SHARED chunks (their importers end
- * `.then(n=>n.D)`), so they get no URL retry, only the old re-call; data plot,
- * maths prompts and the calculator do. And a new URL cannot revive a failed
- * shared dependency or stylesheet of a chunk; those stay failed until a
- * reload. */
+ * mount — asks for the chunk under a new URL. The graph and number-line
+ * widgets sit inside SHARED chunks (their importers end `.then(n=>n.D)`); the
+ * retry reads the namespace through the same key (since 2026-11-29). Who
+ * calls again, and when: the three canvas blocks and the two maths-gap hosts
+ * on their own schedule (kitMountRetry.tsx), the calculator on the student's
+ * next summon. A new URL cannot revive a failed shared DEPENDENCY of a chunk;
+ * that stays failed until a reload (retryableChunk.ts header). */
 export const loadGraphQuestion = retryableModule(
   () => import('@activity/graph-kit/graph-question'),
   import.meta.url,

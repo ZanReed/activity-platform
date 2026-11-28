@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CHUNK_FAILURE_CLAIMED,
   claimChunkFailure,
+  importInSource,
   isChunkFailureClaimed,
   reportChunkGaveUp,
   retryUrl,
@@ -48,18 +49,33 @@ describe('where the retry URL comes from', () => {
     expect(specifierInSource('() => __vi_ssr_dynamic_import__("katex")')).toBeNull();
   });
 
-  it('refuses a widget folded into a shared chunk: its namespace is not the module (build shapes, 2026-11-28)', () => {
-    // Copied from dist/assets/index-*.js. A native import of that URL would
-    // return the shared chunk, without the `.D` that is the real module.
-    expect(specifierInSource('()=>Z(()=>import("./graph-question-DEAPcdm6.js").then(n=>n.D),__vite__mapDeps([1,2]))')).toBeNull();
-    expect(specifierInSource('()=>Z(()=>import("./number-line-question-DK5N8aiC.js").then(n=>n.n),__vite__mapDeps([3]))')).toBeNull();
-    // The plain ones keep their retry.
-    expect(specifierInSource('()=>Z(()=>import("./data-plot-question-D3wN_sQ1.js"),__vite__mapDeps([4]))')).toBe(
+  it('reads a widget folded into a shared chunk through its export key (build shapes, 2026-11-28)', () => {
+    // Copied from dist/assets/index-*.js. A native import of that URL returns
+    // the shared chunk; `.D` is the real module, so the retry reads it too.
+    expect(importInSource('()=>Z(()=>import("./graph-question-DEAPcdm6.js").then(n=>n.D),__vite__mapDeps([1,2]))')).toEqual([
+      './graph-question-DEAPcdm6.js',
+      'D',
+    ]);
+    expect(importInSource('()=>Z(()=>import("./number-line-question-DK5N8aiC.js").then(n=>n.n),__vite__mapDeps([3]))')).toEqual([
+      './number-line-question-DK5N8aiC.js',
+      'n',
+    ]);
+    // The plain ones carry no key.
+    expect(importInSource('()=>Z(()=>import("./data-plot-question-D3wN_sQ1.js"),__vite__mapDeps([4]))')).toEqual([
       './data-plot-question-D3wN_sQ1.js',
-    );
+      '',
+    ]);
     expect(specifierInSource('()=>Z(()=>import("./calculator-Uj2nsuxZ.js"),__vite__mapDeps([5]))')).toBe(
       './calculator-Uj2nsuxZ.js',
     );
+  });
+
+  it('refuses anything else chained after the import', () => {
+    expect(specifierInSource('()=>import("./a-1.js").then(m=>m.default.x)')).toBeNull();
+    expect(specifierInSource('()=>import("./a-1.js").then(n=>other.D)')).toBeNull();
+    expect(specifierInSource('()=>import("./a-1.js").catch(()=>null)')).toBeNull();
+    // A key read and then something more: the retry would hand back the wrong object.
+    expect(specifierInSource('()=>import("./c-1.js").then(n=>n.D).then(m=>({default:m.X}))')).toBeNull();
   });
 
   it("reads Chromium's and Vite's error messages, and gets nothing from WebKit's", () => {
@@ -104,6 +120,17 @@ describe('retryableModule', () => {
     // A success is kept.
     await load();
     expect(importUrl).toHaveBeenCalledTimes(2);
+  });
+
+  it("a shared chunk's retry hands back the module behind its export key, not the chunk", async () => {
+    const widget = { mountGraphQuestion: () => 'board' };
+    const importer = () => Promise.reject(new TypeError('Importing a module script failed.'));
+    importer.toString = () => '()=>Z(()=>import("./graph-question-h7.js").then(n=>n.D),__vite__mapDeps([37]))';
+    const importUrl = vi.fn(() => Promise.resolve({ D: widget, other: 1 }));
+    const load = retryableModule(importer, BASE, { importUrl });
+    await expect(load()).rejects.toThrow();
+    await expect(load()).resolves.toBe(widget);
+    expect(importUrl).toHaveBeenCalledWith('https://app.test/assets/graph-question-h7.js?retry=1');
   });
 
   it("falls back to the error's URL when the source names none", async () => {

@@ -21,6 +21,7 @@
 // =============================================================================
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { KitUnavailable, useKitMountRetry } from './kitMountRetry.js';
 import type { DataPlotBlock } from '@activity/schema';
 import { InlineContent } from '../inline/InlineContent.js';
 import {
@@ -67,7 +68,7 @@ export default function DataPlot({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<DataPlotSurfaceHandle | null>(null);
   const [narration, setNarration] = useState('');
-  const [mountFailed, setMountFailed] = useState(false);
+  const retry = useKitMountRetry();
 
   const interactionType = block.interaction?.type ?? 'build_dotplot';
   const isDisplay = interactionType === 'display';
@@ -127,6 +128,7 @@ export default function DataPlot({
           return;
         }
         handleRef.current = handle;
+        retry.mounted();
         if (seed?.points.length) {
           handle.restore(seed.points.map(([, v]) => v));
         }
@@ -140,7 +142,7 @@ export default function DataPlot({
           interactionType,
           err,
         });
-        setMountFailed(true);
+        retry.mountFailed(err);
       });
 
     return () => {
@@ -150,7 +152,7 @@ export default function DataPlot({
       host.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [block.id, isDisplay, mode, follow.generation]);
+  }, [block.id, isDisplay, mode, follow.generation, retry.attempt]);
 
   useEffect(() => {
     handleRef.current?.setLocked(frozen);
@@ -220,12 +222,7 @@ export default function DataPlot({
         aria-label={isDisplay ? 'Chart' : 'Interactive chart'}
       />
 
-      {mountFailed ? (
-        <p className="viewer-graph__unavailable" data-graph-unavailable="true" role="note">
-          This chart couldn’t load. Your other answers are safe — let your
-          teacher know.
-        </p>
-      ) : null}
+      {retry.failed ? <KitUnavailable what="chart" onTryAgain={retry.tryAgain} /> : null}
 
       {!isDisplay && mode === 'screen' ? (
         <span

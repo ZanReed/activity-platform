@@ -29,6 +29,7 @@ import { residentMathRenderer, whenMathReady } from '../inline/math.js';
 import { StatePill } from './StatePill.js';
 import { mathPromptsSurface, type MathPromptsSurfaceHandle } from './kitSurfaces.js';
 import { useFollowedBlanks } from './useFollowStored.js';
+import { useKitMountRetry } from './kitMountRetry.js';
 
 export default function MathBlock({
   block,
@@ -89,6 +90,7 @@ export default function MathBlock({
   // a change from outside (server restore, tab hand-back, DoL form start)
   // remounts them from the store (useFollowStored).
   const follow = useFollowedBlanks(prompts.map((p) => p.id));
+  const retry = useKitMountRetry();
 
   useEffect(() => {
     // gapAnswers: an answered equation must keep its static render. Mounting
@@ -119,6 +121,7 @@ export default function MathBlock({
           return;
         }
         handleRef.current = handle;
+        retry.mounted();
         // The field is in — hide the static render rather than remove it, so
         // the two never show at once (the runtime's rule; without it a
         // gap-bearing equation renders twice, once as a KaTeX error).
@@ -133,6 +136,11 @@ export default function MathBlock({
           blockId: block.id,
           err,
         });
+        // Tried again on the canvas blocks' schedule (kitMountRetry.tsx): the
+        // answer box is MathLive, a lazy chunk a dropped request used to
+        // leave out for good. Still no banner when every try fails; the
+        // app's recovery offers Refresh.
+        retry.mountFailed(err);
       });
 
     return () => {
@@ -143,7 +151,7 @@ export default function MathBlock({
       setPromptsMounted(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [block.id, hasGaps, mode, gapAnswers, follow.generation]);
+  }, [block.id, hasGaps, mode, gapAnswers, follow.generation, retry.attempt]);
 
   return (
     <div

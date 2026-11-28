@@ -30,6 +30,7 @@
 // =============================================================================
 
 import { useEffect, useRef, useState } from 'react';
+import { KitUnavailable, useKitMountRetry } from './kitMountRetry.js';
 import type { InteractiveGraphBlock } from '@activity/schema';
 import { InlineContent } from '../inline/InlineContent.js';
 import {
@@ -70,7 +71,7 @@ export default function InteractiveGraph({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<GraphSurfaceHandle | null>(null);
   const [narration, setNarration] = useState('');
-  const [mountFailed, setMountFailed] = useState(false);
+  const retry = useKitMountRetry();
 
   const interactionType = block.interaction?.type ?? 'plot_point';
   const isDisplay = interactionType === 'display';
@@ -211,6 +212,7 @@ export default function InteractiveGraph({
           return;
         }
         handleRef.current = handle;
+        retry.mounted();
         // Restore prior work (reload / re-open / a later store change). The
         // seam maps the whole saved work onto the kit, writes nothing back,
         // and skips transform_curve's undragged seed points (toGraphRestore).
@@ -229,7 +231,7 @@ export default function InteractiveGraph({
           interactionType,
           err,
         });
-        setMountFailed(true);
+        retry.mountFailed(err);
       });
 
     return () => {
@@ -244,7 +246,7 @@ export default function InteractiveGraph({
     // block.id keys the widget, and `generation` remounts it when the store
     // changed under it; the rest is read once at mount by design.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [block.id, isDisplay, mode, follow.generation]);
+  }, [block.id, isDisplay, mode, follow.generation, retry.attempt]);
 
   useEffect(() => {
     handleRef.current?.setLocked(frozen);
@@ -395,12 +397,7 @@ export default function InteractiveGraph({
         }
       />
 
-      {mountFailed ? (
-        <p className="viewer-graph__unavailable" data-graph-unavailable="true" role="note">
-          This graph couldn’t load. Your other answers are safe — let your
-          teacher know.
-        </p>
-      ) : null}
+      {retry.failed ? <KitUnavailable what="graph" onTryAgain={retry.tryAgain} /> : null}
 
       {/* Position narration — visually hidden ON PURPOSE (the a11y story in tests/a11yStories.ts:
           a visible readout would hand over the answer). */}

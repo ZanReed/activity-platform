@@ -14,12 +14,12 @@
 //     graph-free page the whole kit chunk the lazy tier exists to withhold.
 //   - Depth-capped: a pathological object must not hang the student's
 //     critical path.
-//   - Fire-and-forget, rejection swallowed: the loader is the SAME function
-//     the mount calls (kitSurfaces.ts), so the two share one request; after a
-//     failed preload the mount's call fetches the chunk again under a new URL
-//     where the build allows it (lazy/retryableChunk.ts; data plot yes, graph
-//     and number line no — see kitSurfaces.ts). Re-asking for the failed URL,
-//     as before 2026-11-28, is refused at once by Chromium and WebKit.
+//   - Fire-and-forget, rejection swallowed and CLAIMED: the loader is the SAME
+//     function the mount calls (kitSurfaces.ts), so the two share one
+//     request; after a failed preload the mount's call fetches the chunk
+//     again under a new URL (lazy/retryableChunk.ts), and the block retries on
+//     its own schedule (kitMountRetry.tsx). Re-asking for the failed URL, as
+//     before 2026-11-28, is refused at once by Chromium and WebKit.
 //   - PER WIDGET, by subpath (review D1, 2026-11-26): it used to fetch the
 //     package barrel, which carries MathLive and mathjs, so a data plot paid
 //     for both before it drew a dot. Each kit type now preloads the same
@@ -32,6 +32,7 @@ import {
     loadGraphQuestion,
     loadNumberLineQuestion,
 } from './kitSurfaces.js';
+import { claimChunkFailure } from '../lazy/retryableChunk.js';
 
 /**
  * Block types that summon the kit — DERIVED from the registry (P4), not a
@@ -115,11 +116,14 @@ export function preloadGraphKitIfNeeded(doc: unknown): boolean {
         if (fired.has(type) || !load) continue;
         fired.add(type);
         triggered = true;
-        void load().catch(() => {
-            // Swallowed deliberately: the mount calls the same loader (which
-            // retries under a new URL where it can) and renders its own
-            // load-failure state. A preload must never be able to break
-            // a page.
+        void load().catch((error: unknown) => {
+            // Swallowed deliberately: the mount calls the same loader, which
+            // fetches the chunk again under a new URL, and retries on its own
+            // schedule (kitMountRetry.tsx). A preload must never be able to
+            // break a page. CLAIMED for the same reason (2026-11-29): the
+            // mount is this failure's retry, so the app's stale-chunk
+            // recovery must not reload the page over it at open.
+            claimChunkFailure(error);
             fired.delete(type); // allow a later attempt to try again
         });
     }

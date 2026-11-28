@@ -14,6 +14,8 @@
 import { lazy } from 'react';
 import type { ComponentType } from 'react';
 import { bindingFor } from './bindings.js';
+import { MATH_RETRY_DELAYS_MS } from '../inline/math.js';
+import { retryableModule, withRetrySchedule } from '../lazy/retryableChunk.js';
 import type { BlockComponentProps, BlockType } from './types.js';
 
 const lazyCache = new Map<BlockType, ComponentType<BlockComponentProps>>();
@@ -32,7 +34,20 @@ export function resolveBlockComponent(
   }
   let component = lazyCache.get(type);
   if (!component) {
-    component = lazy(binding.load) as unknown as ComponentType<BlockComponentProps>;
+    // A dropped request no longer breaks the block for good (2026-11-29):
+    // React.lazy keeps a rejection forever, so the retry lives INSIDE the
+    // factory. The maths schedule (2 s, 5 s, 15 s), each try under a new URL,
+    // every failure claimed while it runs; when it runs out the failure goes to
+    // the app's recovery (the Refresh notice) and the block's error reaches the
+    // page's error boundary, as before. The trade: a chunk that is truly GONE
+    // (a deploy) used to reload an untouched page at once; now it is ~22 s of
+    // the loading placeholder, then the notice (the maths took the same trade). `import.meta.url` is
+    // this module's, and bindings.ts, which wrote the importers, sits beside
+    // it (one directory in dev, one chunk in the build). See
+    // lazy/retryableChunk.ts for what a new URL cannot heal.
+    component = lazy(
+      withRetrySchedule(retryableModule(binding.load, import.meta.url), () => MATH_RETRY_DELAYS_MS),
+    ) as unknown as ComponentType<BlockComponentProps>;
     lazyCache.set(type, component);
   }
   return component;

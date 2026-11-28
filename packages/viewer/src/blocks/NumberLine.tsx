@@ -21,6 +21,7 @@
 // =============================================================================
 
 import { useEffect, useRef, useState } from 'react';
+import { KitUnavailable, useKitMountRetry } from './kitMountRetry.js';
 import type { NumberLineBlock } from '@activity/schema';
 import { InlineContent } from '../inline/InlineContent.js';
 import {
@@ -55,7 +56,7 @@ export default function NumberLine({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<NumberLineSurfaceHandle | null>(null);
   const [narration, setNarration] = useState('');
-  const [mountFailed, setMountFailed] = useState(false);
+  const retry = useKitMountRetry();
 
   const interactionType = block.interaction?.type ?? 'plot_point';
   const phase = useBlockPhase(block.id);
@@ -128,6 +129,7 @@ export default function NumberLine({
           return;
         }
         handleRef.current = handle;
+        retry.mounted();
         // The whole saved work, interval styles included (toNumberLineRestore).
         if (seed) handle.restore(seed);
         // After the restore, so a frozen board still shows the saved work.
@@ -140,7 +142,7 @@ export default function NumberLine({
           interactionType,
           err,
         });
-        setMountFailed(true);
+        retry.mountFailed(err);
       });
 
     return () => {
@@ -150,7 +152,7 @@ export default function NumberLine({
       host.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [block.id, mode, follow.generation]);
+  }, [block.id, mode, follow.generation, retry.attempt]);
 
   useEffect(() => {
     handleRef.current?.setLocked(frozen);
@@ -192,12 +194,7 @@ export default function NumberLine({
         aria-label="Number line"
       />
 
-      {mountFailed ? (
-        <p className="viewer-graph__unavailable" data-graph-unavailable="true" role="note">
-          This number line couldn’t load. Your other answers are safe — let your
-          teacher know.
-        </p>
-      ) : null}
+      {retry.failed ? <KitUnavailable what="number line" onTryAgain={retry.tryAgain} /> : null}
 
       {mode === 'screen' ? (
         <span

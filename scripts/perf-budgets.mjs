@@ -358,8 +358,13 @@ export const SHELL_SPEND = [
         change: 'Review B2 security update: react-router 7.15.0 → 7.18.2 (about +294 B; a 7.15.0 rebuild of the same tree measured +165 B), measured against the recorded baseline, so it includes the +141 B of in-band drift already on main. Ceiling raised 159.6 → 159.9 by author ruling the same day',
         bytes: 459,
     },
+    {
+        date: '2026-11-29',
+        change: 'Lazy-chunk retry follow-up (review A7): a shared-chunk widget (graph, number line) retried under a new URL through its export key (~+43 B), a failed kit preload claimed for the mount\'s retry (~+8 B), and every lazy block component on the maths retry schedule (~+18 B); the rest is in-band drift. Under the 159.9 ceiling with about 4 B left; no ruling needed',
+        bytes: 92,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 163641;
+export const SHELL_JS_BASELINE_BYTES = 163733;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**

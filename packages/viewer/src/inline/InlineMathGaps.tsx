@@ -14,6 +14,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { AnswerKeyContext } from '../answer-key/context.js';
 import { mathPromptsSurface } from '../blocks/kitSurfaces.js';
 import { useFollowedBlanks } from '../blocks/useFollowStored.js';
+import { useKitMountRetry } from '../blocks/kitMountRetry.js';
 import { StatePill } from '../blocks/StatePill.js';
 import { useViewer, useViewerSelector } from '../container/context.js';
 import { InlineContent, InlineMath } from './InlineContent.js';
@@ -45,6 +46,7 @@ export default function InlineMathGaps({ node }: { node: Record<string, unknown>
   // Seeded at mount, and the field owns the value after that; a change from
   // outside remounts it from the store (useFollowStored).
   const follow = useFollowedBlanks(promptIds);
+  const retry = useKitMountRetry();
   // The gaps' results, as a string so the selector compares by value: each
   // gap's verdict and its feedback (FG-5's built-in line reaches a gap too).
   const resultsKey = useViewerSelector((s) => {
@@ -85,11 +87,15 @@ export default function InlineMathGaps({ node }: { node: Record<string, unknown>
           return;
         }
         destroy = () => handle.destroy();
+        retry.mounted();
         setMounted(true);
       })
       .catch((err: unknown) => {
         // The boxed equation stays on screen, so the student can still read it.
-        if (!cancelled) console.error('[viewer] inline math gaps failed to mount', err);
+        // Tried again on the canvas blocks' schedule (kitMountRetry.tsx).
+        if (cancelled) return;
+        console.error('[viewer] inline math gaps failed to mount', err);
+        retry.mountFailed(err);
       });
     return () => {
       cancelled = true;
@@ -98,7 +104,7 @@ export default function InlineMathGaps({ node }: { node: Record<string, unknown>
       setMounted(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [latex, hasKey, follow.generation]);
+  }, [latex, hasKey, follow.generation, retry.attempt]);
 
   return (
     // data-gap-ids: the student top bar's Next finds a gap by its id here.

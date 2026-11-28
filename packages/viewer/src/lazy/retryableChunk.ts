@@ -20,7 +20,8 @@
 // it, because the bundler writes the hashed file into it:
 //     () => __vitePreload(() => import("./katex-DkKDou_j.js"), [])
 // (a module Rollup folded into a SHARED chunk is written with a `.then(n=>n.D)`
-// after the import; those are refused, see specifierInSource)
+// after the import; the retry reads its namespace through the same key, see
+// importInSource)
 // so the specifier is read from `String(importer)` (ES2019 requires a
 // function's source text back exactly) and resolved against the URL of the
 // module that wrote it, which the caller passes as `import.meta.url`. In dev the
@@ -31,8 +32,16 @@
 //
 // WHAT A NEW URL CANNOT FIX: a chunk whose own STATIC dependency failed. The
 // retried file imports that dependency by its original URL, which the browser
-// has already given up on. KaTeX's chunk has no dependencies; graph-kit's do.
-// The tries are bounded either way.
+// has already given up on (measured in Chromium 2026-11-29: the dependency
+// dropped once, the importer under `?retry=1` still rejects without a
+// request, and the dependency itself under `?retry=1` loads). KaTeX's chunk
+// has no dependencies; graph-kit's and the lazy blocks' do. So a new URL heals
+// a cut download of the chunk itself (the big file, the one most exposed to a
+// drop mid-transfer), not a blip that also took its small dependencies. The
+// tries are bounded either way, and a schedule that runs out hands the failure
+// to the app's recovery, which offers Refresh (a reload is what heals a
+// dependency; by then the page is past its fresh-load window, so the recovery
+// never reloads it by itself).
 //
 // TWO COPIES OF A MODULE? The copy that failed never evaluated, so the retry's
 // copy is the only one that ran. A later import of the ORIGINAL url (another
@@ -86,22 +95,26 @@ export function reportChunkGaveUp(error: unknown): void {
   window.dispatchEvent(event);
 }
 
-/** The one module specifier an importer's source names, or null. Only a path
- * or URL counts: a bare `'katex'` (the test runner's rewrite) is not one.
+/** The one module an importer's source names: its specifier, and the export a
+ * SHARED chunk is read through ('' when none), or null. Only a path or URL
+ * counts: a bare `'katex'` (the test runner's rewrite) is not one.
  *
- * And only when NOTHING is chained after the import. A widget that Rollup
- * folded into a shared chunk is written as
+ * A widget that Rollup folded into a shared chunk is written as
  *     import("./graph-question-….js").then(n=>n.D)
- * — the chunk's namespace is not the module's, `.D` is. A native import of
- * that URL would hand back the wrong object (found in review, 2026-11-28), so
- * such an importer gets no URL retry: it is called again, which is no worse
- * than before. */
-export function specifierInSource(source: string): string | null {
-  const found = [...source.matchAll(/\bimport\((["'`])([^"'`]+)\1\)(\.)?/g)];
+ * — the chunk's namespace is not the module's, `.D` is. A native import of that
+ * URL must be read through the same key (found in review, 2026-11-28; until
+ * 2026-11-29 such importers got no URL retry at all). Anything else chained
+ * after the import is refused: the importer is called again instead. */
+export function importInSource(source: string): readonly [string, string] | null {
+  const found = [...source.matchAll(/\bimport\((["'`])([^"'`]+)\1\)(\.then\((\w+)=>\4\.([\w$]+)\)(?!\.)|\.)?/g)];
   const match = found.length === 1 ? found[0] : undefined;
-  const spec = match && !match[3] ? (match[2] ?? '') : '';
-  return /^(\.{0,2}\/|https?:)/.test(spec) ? spec : null;
+  const spec = match && (!match[3] || match[5]) ? (match[2] ?? '') : '';
+  return /^(\.{0,2}\/|https?:)/.test(spec) ? [spec, match?.[5] ?? ''] : null;
 }
+
+/** The specifier alone (see importInSource). */
+export const specifierInSource = (source: string): string | null =>
+  importInSource(source)?.[0] ?? null;
 
 /** The asset URL a failed load's message names (Chromium's import error, and
  * Vite's own "Unable to preload CSS for …" in every browser), or null. */
@@ -128,18 +141,23 @@ function retryable<T>(
   again: (url: string) => Promise<T>,
   base?: string,
 ): () => Promise<T> {
-  const spec = base === undefined ? null : specifierInSource(String(first));
+  const found = base === undefined ? null : importInSource(String(first));
+  const spec = found?.[0];
+  const key = found?.[1];
   let done: Promise<T> | undefined;
   let inFlight: Promise<T> | undefined;
   let url: string | null = null;
   let failures = 0;
   return () =>
     done ??
-    (inFlight ??= (url && failures ? again(retryUrl(url, failures, base)) : first()).then(
+    (inFlight ??= (url && failures
+      ? again(retryUrl(url, failures, base)).then((m) => (key ? (m as Record<string, T>)[key] as T : m))
+      : first()
+    ).then(
       (value) => (done = Promise.resolve(value)),
       (error: unknown) => {
         failures += 1;
-        url ??= spec !== null ? new URL(spec, base).href : urlInError(error);
+        url ??= spec ? new URL(spec, base).href : urlInError(error);
         inFlight = undefined;
         throw error;
       },
