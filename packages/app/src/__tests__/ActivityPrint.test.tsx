@@ -646,6 +646,68 @@ describe('saving a print setting (ruling D20A)', () => {
 });
 
 // -----------------------------------------------------------------------------
+// Review C7 follow-up (2026-11-29): a print-settings save that can NEVER succeed
+// as it stands says why and where, on this page, in the editor's words. It used
+// to throw "Print settings failed validation; not saved." and the page showed
+// only "Couldn't save".
+// -----------------------------------------------------------------------------
+describe('a print-settings save that cannot succeed (review C7 follow-up)', () => {
+    /** Break the first multiple-choice question in the draft another tab saved,
+     *  and say where it sits, counted the way the sentence counts. */
+    function breakFirstMultipleChoice(): { sectionNumber: number; nth: number; of: number } {
+        const doc = authored() as unknown as {
+            sections: Array<{ rows: Array<{ columns: Array<{ blocks: Array<Record<string, unknown>> }> }> }>;
+        };
+        for (const [si, section] of doc.sections.entries()) {
+            const blocks = section.rows.flatMap((r) => r.columns.flatMap((c) => c.blocks));
+            const mcs = blocks.filter((b) => b.type === 'multiple_choice');
+            if (mcs[0]) {
+                mcs[0].choices = [];
+                h.row.current = { ...h.row.current!, draft_content: doc };
+                return { sectionNumber: si + 1, nth: 1, of: mcs.length };
+            }
+        }
+        throw new Error('the fixture has no multiple-choice question');
+    }
+
+    it('names the place in the DRAFT, sends the teacher to the editor, and writes nothing', async () => {
+        renderRoute();
+        await waitFor(() => expect(document.querySelector('.viewer')).not.toBeNull());
+        const where = breakFirstMultipleChoice();
+
+        fireEvent.change(screen.getByLabelText(/body text/i), { target: { value: '13' } });
+        const alert = await screen.findByRole('alert', {}, { timeout: 4000 });
+
+        const which = where.of > 1 ? 'the 1st Multiple choice' : 'the Multiple choice';
+        expect(alert.textContent).toMatch(
+            new RegExp(
+                `^Print settings can’t be saved: something in ${which} in Section ${where.sectionNumber}( \\(“[^”]+”\\))? isn’t valid\\. ` +
+                    'Fix or remove it in the editor, then change a setting here to save again\\.$',
+            ),
+        );
+        // The raw path and zod's words sit under Details, not in the sentence.
+        const details = document.querySelector('[data-save-failed="permanent"] details code');
+        expect(details?.textContent).toMatch(/^sections\.\d+\.rows\.\d+\.columns\.\d+\.blocks\.\d+\.choices: /);
+        expect(screen.queryByText("Couldn't save")).toBeNull();
+        expect(h.updates).toHaveLength(0);
+    });
+
+    it('says so when the published version it would build on cannot be read', async () => {
+        renderRoute();
+        await waitFor(() => expect(document.querySelector('.viewer')).not.toBeNull());
+        h.version.current = { content: { not: 'an activity' } };
+        h.row.current = { ...h.row.current!, draft_content: null, current_version_id: 'v-bad', updated_at: 'server-pub' };
+
+        fireEvent.change(screen.getByLabelText(/body text/i), { target: { value: '13' } });
+        const alert = await screen.findByRole('alert', {}, { timeout: 4000 });
+        expect(alert.textContent).toBe(
+            'Print settings can’t be saved: this activity’s published version can’t be read by this version of the app. Refresh the page and try again.',
+        );
+        expect(h.updates).toHaveLength(0);
+    });
+});
+
+// -----------------------------------------------------------------------------
 // A12 (eng-review 2026-08-06): a non-owner NEVER reaches a rendered key.
 // -----------------------------------------------------------------------------
 // Route-level protection for the answer key is one RLS policy deep

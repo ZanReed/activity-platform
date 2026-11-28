@@ -22,7 +22,7 @@ import {
 } from '@activity/schema';
 import SaveFailedNotice from '../components/SaveFailedNotice';
 import { useAutosave } from '../lib/useAutosave';
-import { describeIssuePlace, validateForSave } from '../lib/saveFailure';
+import { describeIssuePlace, describePrintSaveFailure, validateForSave } from '../lib/saveFailure';
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -108,13 +108,24 @@ describe('a save that fails validation (C7)', () => {
         expect(describeIssuePlace(doc, ['referencePanel', 'blocks', 0, 'rows'])).toBe('the Table in the reference panel');
         expect(describeIssuePlace({}, ['teacherGuide', 'blocks'])).toBe('the teacher guide');
         expect(describeIssuePlace({}, ['meta', 'title'])).toBe('the activity’s title');
-        expect(describeIssuePlace({}, ['meta', 'print', 'margin'])).toBe('the activity’s settings');
+        expect(describeIssuePlace({}, ['meta', 'print', 'margin'])).toBe('the print settings');
+        expect(describeIssuePlace({}, ['meta', 'theme'])).toBe('the activity’s settings');
         expect(describeIssuePlace({}, ['calculator', 'mode'])).toBe('the calculator settings');
         expect(describeIssuePlace({ sections: [{ rows: [] }] }, ['sections', 0, 'rows', 2, 'columns'])).toBe('row 3 of Section 1');
         expect(describeIssuePlace({}, [])).toBe('the activity');
         const two = { sections: [{ rows: [{ columns: [{ blocks: [{ type: 'table' }, { type: 'essay' }] }, { blocks: [{ type: 'table' }] }] }] }] };
         expect(describeIssuePlace(two, ['sections', 0, 'rows', 0, 'columns', 1, 'blocks', 0, 'cells'])).toBe('the 2nd Table in Section 1');
         expect(describeIssuePlace(two, ['sections', 0, 'rows', 0, 'columns', 0, 'blocks', 1])).toBe('the Essay in Section 1');
+    });
+
+    it('the print page: a bad print value is fixed there, anything else in the editor (C7 follow-up)', () => {
+        expect(describePrintSaveFailure({}, [{ path: ['meta', 'print', 'marginIn'], message: 'Too big' }])).toEqual({
+            message: 'Print settings can’t be saved: one of them isn’t valid. Change it and saving starts again.',
+            detail: 'meta.print.marginIn: Too big',
+        });
+        expect(describePrintSaveFailure({}, [{ path: ['calculator', 'mode'], message: 'Bad' }]).message).toBe(
+            'Print settings can’t be saved: something in the calculator settings isn’t valid. Fix or remove it in the editor, then change a setting here to save again.',
+        );
     });
 
     it('the editor uses this gate and this notice (the wiring the rows above stand in for)', () => {

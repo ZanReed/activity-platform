@@ -99,9 +99,20 @@ export function describeIssuePlace(doc: unknown, path: Path): string {
     }
     if (head === 'referencePanel') return inList('the reference panel', at(at(doc, 'referencePanel'), 'blocks'), path.slice(1));
     if (head === 'teacherGuide') return inList('the teacher guide', at(at(doc, 'teacherGuide'), 'blocks'), path.slice(1));
-    if (head === 'meta') return path[1] === 'title' ? 'the activity’s title' : 'the activity’s settings';
+    if (head === 'meta') {
+        return path[1] === 'title' ? 'the activity’s title' : path[1] === 'print' ? 'the print settings' : 'the activity’s settings';
+    }
     if (head === 'calculator') return 'the calculator settings';
     return 'the activity';
+}
+
+/** The technical words for "Details": the first issue's path and message. */
+function issueDetail(issues: readonly Issue[]): string {
+    const first = issues[0];
+    if (!first) return '';
+    const path = first.path.join('.');
+    const more = issues.length > 1 ? ` (+${issues.length - 1} more)` : '';
+    return `${path ? `${path}: ` : ''}${first.message}${more}`;
 }
 
 /** The sentence and the Details text for a document that failed validation. */
@@ -109,11 +120,28 @@ export function describeSaveFailure(doc: unknown, issues: readonly Issue[]): { m
     const first = issues[0];
     if (!first) return { message: 'This activity can’t be saved because part of it isn’t valid.', detail: '' };
     const place = describeIssuePlace(doc, first.path);
-    const path = first.path.join('.');
-    const more = issues.length > 1 ? ` (+${issues.length - 1} more)` : '';
     return {
         message: `This activity can’t be saved: something in ${place} isn’t valid. Fix or remove it and saving starts again.`,
-        detail: `${path ? `${path}: ` : ''}${first.message}${more}`,
+        detail: issueDetail(issues),
+    };
+}
+
+/**
+ * The same, for the PRINT page (review C7 follow-up, 2026-11-29). That page
+ * saves only `meta.print`, merged into the draft it re-reads, so a failure is
+ * almost always in the DRAFT: something only the editor can fix. The sentence
+ * says so. A failure in the print settings themselves is fixed on this page.
+ * Either way the next print-setting change tries again (useAutosave).
+ */
+export function describePrintSaveFailure(doc: unknown, issues: readonly Issue[]): { message: string; detail: string } {
+    const first = issues[0];
+    const print = first?.path[0] === 'meta' && first.path[1] === 'print';
+    const place = first ? describeIssuePlace(doc, first.path) : 'the activity';
+    return {
+        message: print
+            ? 'Print settings can’t be saved: one of them isn’t valid. Change it and saving starts again.'
+            : `Print settings can’t be saved: something in ${place} isn’t valid. Fix or remove it in the editor, then change a setting here to save again.`,
+        detail: issueDetail(issues),
     };
 }
 
@@ -128,3 +156,4 @@ export function validateForSave(doc: unknown): ActivityDocument {
     const { message, detail } = describeSaveFailure(doc, parsed.error.issues);
     throw new PermanentSaveError(message, detail);
 }
+

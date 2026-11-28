@@ -69,6 +69,7 @@ import {
 } from '../lib/swRegistration';
 import { buildFoldableDocument } from '../lib/foldable';
 import { PermanentSaveError, useAutosave } from '../lib/useAutosave';
+import SaveFailedNotice from '../components/SaveFailedNotice';
 import { requestUpdatedAtStamp } from '../lib/updatedAtStamp';
 import { PrintSettingsBody } from '../components/PrintSettingsBody';
 
@@ -93,6 +94,11 @@ interface ActivityLoadRow {
 /** How many times a print-settings write re-reads and re-merges when the row
  * moved under it before it gives up (and useAutosave retries later). */
 const PRINT_MERGE_TRIES = 3;
+
+/** The sentence when the published version this page would build on cannot be
+ * upgraded to this build's schema (D23C; review C7 follow-up). */
+const PRINT_UNREADABLE_VERSION =
+    'Print settings can’t be saved: this activity’s published version can’t be read by this version of the app. Refresh the page and try again.';
 
 /**
  * One read-merge-write of `meta.print` (D20A + review C10). Returns false when
@@ -128,18 +134,25 @@ async function mergePrintOnce(id: string, print: PrintConfig): Promise<boolean> 
         if (vErr || !version) throw vErr ?? new Error('Could not read the published version.');
         try {
             base = upgradeActivityDocument((version as { content: unknown }).content).doc;
-        } catch {
-            throw new PermanentSaveError('Print settings failed validation; not saved.');
+        } catch (err) {
+            throw new PermanentSaveError(PRINT_UNREADABLE_VERSION, err instanceof Error ? err.message : String(err));
         }
     }
-    const parsed = ActivityDocument.safeParse(base);
+    // The MERGED document is validated, so the sentence can name the place
+    // (review C7 follow-up: it used to say "failed validation" and the page
+    // showed nothing), and a bad print value is caught before it is written.
+    // The words for a failure load only when one happens: saveFailure.ts and
+    // its block-name table were +2.3 KiB gz on the print journey (perf budget).
+    const draft = (typeof base === 'object' && base !== null ? base : {}) as { meta?: object };
+    const merged = { ...draft, meta: { ...draft.meta, print } };
+    const parsed = ActivityDocument.safeParse(merged);
     if (!parsed.success) {
-        throw new PermanentSaveError('Print settings failed validation; not saved.');
+        console.error('[activity] print settings: document failed validation; not saved', parsed.error.issues);
+        const { describePrintSaveFailure } = await import('../lib/saveFailure');
+        const { message, detail } = describePrintSaveFailure(merged, parsed.error.issues);
+        throw new PermanentSaveError(message, detail);
     }
-    const next: ActivityDocument = {
-        ...parsed.data,
-        meta: { ...parsed.data.meta, print },
-    };
+    const next = parsed.data;
 
     const { data: written, error } = await supabase
         .from('activities')
@@ -379,7 +392,12 @@ export default function ActivityPrint() {
         [id, writePrintNow],
     );
 
-    const { status: saveStatus } = useAutosave(
+    const {
+        status: saveStatus,
+        permanentError,
+        permanentDetail,
+        retry: retrySave,
+    } = useAutosave(
         print ? JSON.stringify(print) : null,
         savePrint,
     );
@@ -607,10 +625,21 @@ export default function ActivityPrint() {
         {saveStatus === 'saved' && (
             <span className="text-xs text-muted">Saved</span>
         )}
-        {saveStatus === 'error' && (
-            <span className="text-xs text-danger">Couldn't save</span>
-        )}
         </div>
+        {saveStatus === 'error' && (
+            // The editor's notice (review C7): a save that can never succeed
+            // as it stands says why and where; one that can says so and
+            // offers Retry now. It used to read only "Couldn't save".
+            <div className="mt-2 flex justify-end" data-save-status="error">
+            <SaveFailedNotice
+            permanentError={permanentError}
+            permanentDetail={permanentDetail}
+            failedText="Not saved. Trying again…"
+            retryText="Retry now"
+            onRetry={retrySave}
+            />
+            </div>
+        )}
         {print && (
             <div className="mt-3">
             <PrintSettingsBody
