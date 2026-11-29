@@ -1,4 +1,4 @@
-import { LANDING_ROUTES } from './src/lib/landingPaths';
+import { LANDING_ROUTES } from './src/lib/landingPaths.ts';
 import { type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
@@ -7,8 +7,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 import path from 'node:path';
 import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { STUB_LANE_SUPABASE_URL } from './e2e/helpers/e2eOrigins';
-import { playtestScenarios } from './vite.playtest';
+import { STUB_LANE_SUPABASE_URL } from './e2e/helpers/e2eOrigins.ts';
+import { playtestScenarios } from './vite.playtest.ts';
 
 // ------------------------------------------------------------------
 // MathLive fonts, self-hosted in the app bundle (2026-08-14, D-13 station).
@@ -43,7 +43,7 @@ function mathliveFonts(): Plugin {
     apply: 'build',
     closeBundle() {
       const require = createRequire(
-        path.resolve(__dirname, '../graph-kit/package.json'),
+        path.resolve(import.meta.dirname, '../graph-kit/package.json'),
       );
       const mathliveDir = path.dirname(require.resolve('mathlive'));
       const installed = (
@@ -52,7 +52,7 @@ function mathliveFonts(): Plugin {
         }
       ).version;
       const setupSrc = readFileSync(
-        path.resolve(__dirname, '../graph-kit/src/mathlive-setup.ts'),
+        path.resolve(import.meta.dirname, '../graph-kit/src/mathlive-setup.ts'),
         'utf8',
       );
       const constant = setupSrc.match(/MATHLIVE_VERSION = '([^']+)'/)?.[1];
@@ -65,7 +65,7 @@ function mathliveFonts(): Plugin {
       }
       const fontsSrc = path.join(mathliveDir, 'fonts');
       const fontsDest = path.resolve(
-        __dirname,
+        import.meta.dirname,
         `dist/assets/mathlive-fonts/v${installed}`,
       );
       mkdirSync(fontsDest, { recursive: true });
@@ -99,8 +99,9 @@ function mathliveFonts(): Plugin {
 // ordinary signOut() goes through `this.admin.signOut`, so the admin stub
 // keeps that single method, verbatim.
 //
-// ⚠ BUILD AND VITEST ONLY. `vite dev` pre-bundles supabase-js with esbuild,
-// where this hook does not run, so the dev server loads the real modules.
+// ⚠ BUILD AND VITEST ONLY. `vite dev` pre-bundles supabase-js in its dependency
+// optimizer, where this hook did not run under Vite 6 (not re-measured on
+// Vite 8, review E1), so the dev server loads the real modules.
 // That is harmless — the stubs remove code nothing calls — and the e2e lanes
 // run against the built dist, which is where the stubs are proven.
 // ------------------------------------------------------------------
@@ -124,7 +125,7 @@ function authJsDeadModules(): Plugin {
       if (source === '@supabase/auth-js') {
         return this.resolve(
           '@supabase/auth-js/dist/module/index.js',
-          path.resolve(__dirname, 'src/main.tsx'),
+          path.resolve(import.meta.dirname, 'src/main.tsx'),
           { ...options, skipSelf: true },
         );
       }
@@ -133,7 +134,7 @@ function authJsDeadModules(): Plugin {
       if (!resolved) return null;
       const id = resolved.id.split(path.sep).join('/');
       for (const [suffix, stub] of Object.entries(AUTH_JS_DEAD_MODULES)) {
-        if (id.endsWith(`/@supabase/auth-js/${suffix}`)) return path.resolve(__dirname, stub);
+        if (id.endsWith(`/@supabase/auth-js/${suffix}`)) return path.resolve(import.meta.dirname, stub);
       }
       return null;
     },
@@ -160,7 +161,7 @@ function authJsDeadModules(): Plugin {
 // react-router's development build" row fails if this stops applying.
 // ---------------------------------------------------------------------------
 function reactRouterProductionBuild(): Plugin {
-  const pkg = createRequire(path.resolve(__dirname, 'package.json')).resolve(
+  const pkg = createRequire(path.resolve(import.meta.dirname, 'package.json')).resolve(
     'react-router/package.json',
   );
   const production = path.join(path.dirname(pkg), 'dist/production/index.mjs');
@@ -419,7 +420,8 @@ export default defineConfig({
   //
   // `defineConfig` comes from 'vitest/config' so `test` is typed. Until
   // 2026-11-27 this needed a cast: vitest 1.6 typed that helper against vite
-  // 5 while the app builds on vite 6. vitest 5 types it against vite 6. One
+  // 5 while the app built on vite 6. vitest 5 types it against the installed vite
+  // (8 since review E1, 2026-11-29). One
   // config file still (not a separate vitest.config.ts), so the alias has one
   // home.
   test: {
@@ -456,7 +458,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
       // ------------------------------------------------------------------
       // THE SUPABASE SUB-CLIENT STUBS (2026-08-18 shell-slimming slice 1).
       // Full reasoning and rulings: docs/design/shell-slim-supabase.md.
@@ -488,24 +490,24 @@ export default defineConfig({
       // `test` block above for the one thing that does NOT come for free.
       // ------------------------------------------------------------------
       '@supabase/realtime-js': path.resolve(
-        __dirname,
+        import.meta.dirname,
         './src/lib/supabase-stubs/realtime-js.ts',
       ),
       '@supabase/storage-js': path.resolve(
-        __dirname,
+        import.meta.dirname,
         './src/lib/supabase-stubs/storage-js.ts',
       ),
       // Shell-size review R2 (2026-11-13): no call sites; Edge Functions are
       // called with plain fetch (lib/edgeFunctions.ts). Header in the stub.
       '@supabase/functions-js': path.resolve(
-        __dirname,
+        import.meta.dirname,
         './src/lib/supabase-stubs/functions-js.ts',
       ),
       // Shell-size review TR3 (2026-11-13): the Yjs co-editing binding, reached
       // only through extension-drag-handle, which never calls it without a
       // y-sync plugin. ~31 KiB gz off the editor. Header in the stub.
       '@tiptap/y-tiptap': path.resolve(
-        __dirname,
+        import.meta.dirname,
         './src/lib/tiptap-stubs/y-tiptap.ts',
       ),
     },

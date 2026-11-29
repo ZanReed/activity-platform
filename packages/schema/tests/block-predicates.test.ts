@@ -14,7 +14,6 @@ import {
   isGradeable,
   pageLabel,
   InteractiveGraphBlock,
-  type Block,
   createParagraphBlock,
   createMathBlock,
   createFillInBlankBlock,

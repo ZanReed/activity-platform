@@ -370,8 +370,13 @@ export const SHELL_SPEND = [
         change: 'Review E1 offset (author: "find offsetting savings first"): two modules the shell touched kept lazy-only code in the entry (top-level calls and module-level state are kept as possible side effects, so tree-shaking could not separate the halves). viewer blocks/kitSurfaces.ts split — the five retryable kit loaders and the calculator surface (what kitPreload and ToolCluster need) move to blocks/kitLoaders.ts; the graph/number-line/data-plot/maths-prompt surfaces and their restore code now ride the lazy kit chunks (~-1.5 KB). schema glossary.ts split — term resolution, search, suggestion and cross-links (the glossary dialog\'s and the importer\'s half) move to glossary-tools.ts, a lazy chunk fetched beside the dialog (~-1.25 KB). No journey moved. Measured with the eslint-10 dead-store fixes in the tree (their own effect is chunk-hash churn, +7 B)',
         bytes: -2697,
     },
+    {
+        date: '2026-11-29',
+        change: 'Review E1: Vite 6 → 8.3.8 (Rolldown bundler, Oxc minifier; @vitejs/plugin-react 6, vite-plugin-pwa 2). HEADROOM, NOT SPENT (task ruling: a bump that shrinks the shell is banked). The shell is now the entry plus 18 shared chunks index.html modulepreloads (react, supabase, …), measured file by file; with the preload-list dedupe landed first (Vite 8 alone measured −1,665 B against 163,733 before the splits). Oxc beat esbuild as the minifier on every row (esbuild minify measured +7.4 KB shell)',
+        bytes: -2237,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 161036;
+export const SHELL_JS_BASELINE_BYTES = 158799;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**

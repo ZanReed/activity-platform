@@ -21,9 +21,9 @@ import type { Plugin } from 'vite';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { SCENARIO_NAME_RE, type RecordedEntry, type Scenario, type ScenarioPerson } from './src/dev/playtestScenario';
+import { SCENARIO_NAME_RE, type RecordedEntry, type Scenario, type ScenarioPerson } from './src/dev/playtestScenario.ts';
 
-export const SCENARIO_DIR = path.resolve(__dirname, 'playtest-scenarios');
+export const SCENARIO_DIR = path.resolve(import.meta.dirname, 'playtest-scenarios');
 
 function readBody(req: IncomingMessage): Promise<string> {
     return new Promise((resolve, reject) => {
