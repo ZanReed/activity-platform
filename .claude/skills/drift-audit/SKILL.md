@@ -69,7 +69,7 @@ Work through each item; skip none silently — say "clean" per section in the re
 **0. Audit this checklist first (the S9 lesson).** Before running anything, confirm every file, script, and constant named below still exists (`ls`, `grep`, `git log -1 -- <path>`). A section whose target was deleted must be reported as a finding about THIS SKILL, not silently skipped and not reported as "clean". Fix the checklist in the same pass if the author agrees.
 
 **1. Version constants and version stamps.** Read the truth from source, then grep every doc that quotes it:
-- `ACTIVITY_SCHEMA_VERSION` — `packages/schema/src/upgrade.ts` (currently 2; the document model's version, bumped by an upgrade path).
+- `ACTIVITY_SCHEMA_VERSION` — `packages/schema/src/upgrade.ts` (the document model's version, bumped by an upgrade path; read the value from the file, this bullet pinned it until 2026-11-30).
 - `SANITIZER_REV` — `packages/viewer/src/sanitize/sanitize.ts`. **It is COMPUTED** (`SANITIZER_ALGO_REV` + an fnv1a hash of the spec material), so the check is *inverted*: no doc may pin a literal rev **UNGUARDED**. ⚠ **Corrected 2026-08-21** — this bullet used to say "no doc may pin a literal rev; a doc quoting one is drift by construction", and that produced a phantom finding. The repo pins the value ON PURPOSE in `packages/viewer/tests/printShuffle.test.ts` so a move cannot happen accidentally (a moved rev means both bundles regenerate and a `get-activity` redeploy is owed). A value quoted alongside that guard, or recorded in HISTORY as an observation, is not drift. An unguarded literal in a live doc still is.
 - `POLICY_VERSION` — `packages/app/src/lib/policyVersion.ts` (in-product, student/teacher-facing).
 - **Doc-local compliance stamps** — `docs/compliance/retention-policy.md` and `data-map.md` each carry their own `draft-N`. These are deliberately separate from `POLICY_VERSION`, and unifying them is **counsel packet Q8**. Check all three are internally consistent and that the divergence is still explicitly recorded rather than accidental.
@@ -85,29 +85,16 @@ Work through each item; skip none silently — say "clean" per section in the re
   while carrying one is the exact failure §0 exists for. Read the count from the
   run; the caps and their reasoning live in `scripts/perf-budgets.mjs`.
 - Flag anything within ~15% of its cap: the budget ladder should be *scheduled*, not discovered mid-feature. **Read the current numbers from `node scripts/check-perf-budget.mjs`; do not pin one here.** This bullet pinned "156.4 KiB" from 2026-08-18 until the 2026-08-21 audit found it reading 157.4 — a checklist that warns about circulating stale figures, circulating a stale figure. The shell-slim ladder is PARKED (TODOS.md names the one trigger to resume). Prefer flagging a row that has MOVED toward its cap since the last audit over a raw percentage — the headroom policy is ~10%, so a freshly-calibrated row always sits near 90% and a raw threshold flags every healthy row. DECISIONS: "a budget that can only ever loosen is a fossil."
+- **`index.html modulepreloads the shell` reading `0/0` is CORRECT under Vite 6**: the shell is the entry chunk alone, so there is nothing to preload. The row exists for Vite 8 (~18 shell chunks); see its comment in `check-perf-budget.mjs` before reporting it as vacuous (nearly a false positive, 2026-11-30).
 
-**3. Design-doc status lines.** For each `docs/design/*.md`, read the status header and check it against STATE/HISTORY ship status.
-- ⚠ **NOT EVERY doc in `docs/design/` IS A FEATURE DOC.** `ux-lens.md` is a
-  reusable review INSTRUMENT; it has no ship status because it never ships.
-  **Three consecutive audits have now reported it as status-less** (2026-08-17,
-  2026-08-22 in a different spelling, 2026-08-23) — the finding is a false
-  positive every time, and a checklist that reliably produces one trains its
-  reader to skim. Classify first: a doc describing a PROCEDURE the team runs is
-  out of scope for this section; a doc describing a FEATURE the product has is
-  in it.
-- ⚠ **"Cites a dead mechanism" is NOT drift when recording the death is the
-  doc's job.** The naive grep (`on R2`, `ingest-submission`, `publish-activity`,
-  `upload:graph-kit`, …) flags three docs that are all correct:
-  `s9-cutover.md` — whose entire purpose is to specify the deletions;
-  `manual-grading.md` — whose status line is explicitly ⚰️ SUPERSEDED and says
-  why; and `strict-grid-editor.md` — which makes a NEGATIVE historical claim
-  ("NO `publish-activity` redeploy"). Before flagging, ask what the sentence is
-  DOING: asserting the mechanism is live (drift), or recording that it died or
-  was never needed (not drift). Annotate only the first kind.
-- ⚠ **Grep for ALL FOUR forms:** `**Status:**`, `**Status: ` (colon inside the bold), `> **Status:**` (inside a blockquote — `activities-list-surface.md`), and `Status: **VALUE**` (colon outside the bold — `dark-mode.md`). One expression that covers them: `grep -nE '^>? *\*{0,2}Status:'`. The 2026-08-17 audit reported two docs as having *no* status line because its grep only matched the first form — a false positive that cost a finding's credibility — and the 2026-08-22 audit repeated it in a NEW form, reporting `activities-list-surface.md` as status-less when its line sits in a blockquote. Two audits, same mistake, different spelling: widen the expression rather than adding forms one at a time. Normalize to `**Status:**` when fixing.
-- A shipped feature's doc must say SHIPPED and carry an as-built-deltas note where the implementation diverged (pattern: `vocabulary-definitions.md`, `interactive-graph-block.md`).
-- Watch for status lines that are true about *shipping* while naming a *retired mechanism* as live — the most common drift class in this repo. Annotate per the ground rule.
-- Never delete a superseded doc that other docs cite.
+**3. Design-doc status banners.** Since 2026-11-30 every `docs/design/*.md` opens, right under its `# ` title, with ONE line: `> **Doc status (checked YYYY-MM-DD): <STATUS>.** <what is true now>`. STATUS is one of SHIPPED, PARTLY SHIPPED, RULED, NOT BUILT, DESIGN ONLY, SUPERSEDED, REFERENCE. `scripts/tests/design-doc-status.test.mjs` already checks the FORM (the banner exists, the value is one of the six, links resolve, a SUPERSEDED banner links its successor, a doc naming an S9-dead mechanism says so). It cannot check the banner is TRUE, so that is this section's job:
+- **Read the banner, not the old status lines under it.** Those are kept as written, as the record, and many are stale by now ("Nothing is built", "unpushed"). The grep for four spellings of `Status:` that this section used to carry is retired with them; do not bring it back.
+- **Check each banner's claim against STATE, TODOS, the doc's own "As built" sections and git.** Re-derive; the banner is a claim (P11). Look hardest at the non-SHIPPED values (PARTLY SHIPPED, RULED, NOT BUILT, DESIGN ONLY), since those are the ones a later slice silently makes false, and at a checked date older than the doc's last commit (`git log -1 -- <doc>`).
+- **Banners written in the same session are the likeliest to be wrong.** The 2026-11-30 audit, run hours after the banners went in, found two of them off: `review-period.md` said "slices 2–5" when all five were built, and `media-submissions.md` said "live for pilot classes" while `photo_clearance` was still off. Same lesson as 2026-08-23: the writing races the shipping.
+- **REFERENCE docs have no ship status by design** (`ux-lens.md` is a review instrument; `checked-state-families.md` and `curriculum-alignment.md` are standing contracts). Do not report them as status-less: three audits did, before the banner existed.
+- **"Cites a dead mechanism" is NOT drift when recording the death is the doc's job.** `s9-cutover.md` specifies the deletions, `manual-grading.md` is SUPERSEDED, and `strict-grid-editor.md` makes a NEGATIVE claim ("NO `publish-activity` redeploy"). The banner's S9 sentence covers the rest. Ask what a sentence is DOING (asserting the mechanism is live, or recording that it died) and annotate only the first kind.
+- A shipped doc carries an as-built-deltas note where the implementation diverged (pattern: `vocabulary-definitions.md`, `interactive-graph-block.md`). Never delete a superseded doc that other docs cite.
+- **When you fix one, rewrite the banner and its checked date in the same commit** (CLAUDE.md → Doc map). Leave the old status lines alone.
 
 **4. ROADMAP annotations.** Shipped items get ✅/strikethrough in the at-a-glance table and phase bodies (policy 2026-07-11: light sweep at ship time, not annotation-free). Architecture sketches contradicted by the as-built shape get a correction note pointing at the design doc, so later phases (2.8/2.9 cite earlier patterns as precedent) build against reality. ROADMAP's pre-2026-07-28 phases predate the components-as-data rewrite — check its own warning banner still says so.
 
@@ -118,7 +105,7 @@ Work through each item; skip none silently — say "clean" per section in the re
 - Check STATE against its WORD budget (`scripts/tests/state-budget.test.mjs` — read its header; the ~150-line rule is dead, and this bullet still cited it until the 2026-10-07 §0 pass).
 
 **6. Deploy-state and migration sync.**
-- `supabase/config.toml` is the authoritative per-function `verify_jwt` record; confirm it lists exactly the functions in `supabase/functions/` and that its prose header does not contradict its own entries (its opener claimed "three anonymous functions" against two entries until 2026-08-17).
+- `supabase/config.toml` is the authoritative per-function `verify_jwt` record; confirm it lists exactly the functions in `supabase/functions/` and that its prose header does not contradict its own entries (its opener claimed "three anonymous functions" against two entries until 2026-08-17); it recurred 2026-11-30, when the header still called `get-activity` "the one anonymous function" eleven days after `photo-handoff` became the second). STATE's Status-by-area row for the functions had the same stale count: a row that COUNTS functions or cron jobs is drift waiting to happen, so point it at `config.toml` / `cron.job` instead.
 - Verify live FLAGS with `list_edge_functions` — read the `version` field, NOT
   the `entrypoint_path` suffix beside it (that misread produced a false
   "verified live" stamp twice). ⚠ **But `version` does NOT prove the code
@@ -139,7 +126,7 @@ Work through each item; skip none silently — say "clean" per section in the re
 - Cross-check live counts a doc states as fact (`execute_sql`) — the pack asserted "no real personal names are stored" after one had been.
 
 **8. Cross-references, guards, and README durability.**
-- Every `DECISIONS →`, `HISTORY →`, and design-doc link in STATE resolves to a real file/heading.
+- Every `DECISIONS →`, `HISTORY →`, and design-doc link in STATE resolves to a real file/heading. A scripted check that matches `→ "Heading"` reports a FALSE miss when STATE wraps the quoted heading across two lines (2026-11-30: "Calculator feature scope"); join the lines before matching.
 - Run the drift-guard tests: `node --test scripts/tests/*.test.mjs` — **read the count from the run, never from here** (this bullet pinned 54, STATE pinned 73, the run on 2026-08-22 said 98) plus the app-side lockstep guards (`markdownImportPrompt`, `blockTypeGuards`, `importFormatRegistry`).
 - Test counts quoted in STATE vs actual `pnpm test`.
 - README deliberately carries no build status — confirm none crept in. Its CI paragraph describes a *mechanism*, which is durable and fine. Confirm the add-a-block-type checklist still matches the real wiring surface.
