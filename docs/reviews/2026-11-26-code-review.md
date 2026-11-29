@@ -1316,7 +1316,9 @@ after its own commit.
   browser (`/dev/viewer`): KaTeX inline maths renders with the prefixed
   classes and no errors. A live graph's handle drags, snaps and narrates, and
   a drag across empty board draws nothing. **Not verified:** a real device
-  (the author's iPad is away) and the Cloudflare Pages build Node.
+  (the author's iPad is away). Cloudflare Pages builds on Node 24: the author
+  set `NODE_VERSION`, and the build log for `e0605c07` reads "Installing nodejs
+  24.22.1" (2026-11-30).
 - Not bumped: majors the review did not name (markdown-it 15, react-router 8,
   jsdom 31, jest-dom 8, prettier-plugin-tailwindcss 0.8, globals' peers).
 
