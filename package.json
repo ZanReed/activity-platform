@@ -51,7 +51,7 @@
     "@fontsource/lexend": "^5.2.11",
     "@types/node": "^24.19.4",
     "aws4fetch": "^1.0.20",
-    "esbuild": "^0.21.0",
+    "esbuild": "^0.28.2",
     "prettier": "^3.4.0",
     "prettier-plugin-tailwindcss": "^0.6.10",
     "typescript": "~6.0.3",
