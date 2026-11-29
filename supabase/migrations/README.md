@@ -160,13 +160,13 @@ There are two practical ways to apply these migrations.
 
 ```bash
 # One-time setup
-npm install -g supabase
+brew install supabase/tap/supabase                  # CLI 3.x (3.4.0 as of 2026-11-30)
 supabase login
 supabase init                                  # in your repo root
 supabase link --project-ref <your-project-ref> # from the Supabase dashboard URL
 
 # Move these migration files into ./supabase/migrations/ in your repo, then:
-supabase db push
+supabase db push --remote   # CLI 3: with no flag it pushes to the LOCAL stack
 ```
 
 The CLI normally names migrations with timestamps (`20240505140000_initial_schema.sql`). When you `supabase migration new <name>`, it generates a stub with a timestamp. For these initial files, you can either rename them to use timestamps or leave the numeric prefixes — the CLI applies them in lexicographic order either way.

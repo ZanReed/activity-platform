@@ -3500,7 +3500,7 @@ async function main() {
                 'The database is missing `activities.source_fingerprint`, which this\n' +
                     '  importer needs to tell an app-side edit from an unchanged draft.\n\n' +
                     '  Apply migration 0039 and re-run:\n' +
-                    '    supabase db push',
+                    '    supabase db push --remote',
             );
             return;
         }
@@ -3514,7 +3514,7 @@ async function main() {
                     '  uses as the activity\'s identity — without it a moved or renamed file\n' +
                     '  orphans its row instead of following it.\n\n' +
                     '  Apply migration 0041 and re-run:\n' +
-                    '    supabase db push',
+                    '    supabase db push --remote',
             );
             return;
         }
@@ -3525,7 +3525,7 @@ async function main() {
                 'The database is missing `activities.minutes`, which this importer\n' +
                     '  writes from each file\'s `minutes:` (the period planner\'s time).\n\n' +
                     '  Apply migration 0088 and re-run:\n' +
-                    '    supabase db push',
+                    '    supabase db push --remote',
             );
             return;
         }
@@ -3534,7 +3534,7 @@ async function main() {
                 `The database is missing \`activities.${missingColumn}\`, which this importer\n` +
                     '  writes from each file\'s `skill:` and `chain_role:` (mixed practice\'s "taught" pool).\n\n' +
                     '  Apply migration 0066 and re-run:\n' +
-                    '    supabase db push',
+                    '    supabase db push --remote',
             );
             return;
         }
@@ -4001,7 +4001,7 @@ async function main() {
         console.error(
             '\nREFUSED — this registry has two-part settings, and the database\'s mirror\n' +
                 'function predates them. Nothing was written.\n\n' +
-                '  Apply migration 0047 and re-run:\n    supabase db push\n',
+                '  Apply migration 0047 and re-run:\n    supabase db push --remote\n',
         );
         process.exit(1);
     }
@@ -4014,7 +4014,7 @@ async function main() {
         console.error(
             '\nREFUSED — this registry has the sprint\'s settings, and the database\'s mirror\n' +
                 'function predates them. Nothing was written.\n\n' +
-                '  Apply migration 0049 and re-run:\n    supabase db push\n',
+                '  Apply migration 0049 and re-run:\n    supabase db push --remote\n',
         );
         process.exit(1);
     }

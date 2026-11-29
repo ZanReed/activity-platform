@@ -93,7 +93,7 @@ export function appliedMismatch(applied, files) {
     (extra.length ? `; applied but no file: ${extra.join(', ')}` : '') +
     (edited.length || extra.length
       ? ' — run `pnpm db:types --reset` to rebuild the stack (wipes local data)'
-      : ' — run `supabase migration up --local`, or `pnpm db:types --reset` to rebuild (wipes local data)');
+      : ' — run `supabase migration up`, or `pnpm db:types --reset` to rebuild (wipes local data)');
 }
 
 /** [{ version, statements }] from the local stack's migration history. */
@@ -124,12 +124,12 @@ function localMatchesRepo() {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const reset = process.argv.includes('--reset');
   if (reset) {
-    console.log('supabase db reset --local (wipes local data) …');
-    sh(['db', 'reset', '--local'], { stdio: 'inherit' });
+    console.log('supabase db reset (local stack; wipes local data) …');
+    sh(['db', 'reset'], { stdio: 'inherit' }); // local by default since Supabase CLI 3
   }
   localMatchesRepo();
   const cli = sh(['--version']).trim();
-  const types = sh(['gen', 'types', 'typescript', '--local', '--schema', 'public'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const types = sh(['gen', 'types', 'typescript', '--schema', 'public'], { stdio: ['ignore', 'pipe', 'ignore'] });
   if (!types.includes('export type Database')) throw new Error('the generator returned no Database type');
   const text = header(REPO, cli) + types;
   for (const f of DB_TYPES_FILES) {

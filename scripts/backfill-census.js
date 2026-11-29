@@ -110,7 +110,7 @@ try {
   console.error('Could not read from the database:', scrub(err.message));
   console.error('');
   console.error('If this is a 404 on activity_version_census, migration 0026 is');
-  console.error('not applied yet — run `supabase db push` first.');
+  console.error('not applied yet — run `supabase db push --remote` first.');
   process.exit(1);
 }
 

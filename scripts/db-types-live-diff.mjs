@@ -4,13 +4,13 @@
 // -----------------------------------------------------------------------------
 // Review C1, slice 3 (docs/design/database-snapshot-and-types.md D7). The
 // committed types describe the migrations on this checkout; live matches them
-// only once every migration is applied. Run after `supabase db push`, and
+// only once every migration is applied. Run after `supabase db push --remote`, and
 // before pushing UI that calls a new table or RPC (OV-7):
 //
 //   pnpm db:types:live-diff
 //
 // It generates types from the linked project (`supabase gen types
-// --project-id`, read-only; needs `supabase login`) and compares the
+// --remote=<ref>`, read-only; needs `supabase login`) and compares the
 // `Database` type with packages/db-types/database.types.ts. Exit 0 = live has
 // the same tables, columns, views, enums and function SIGNATURES as main.
 // Otherwise the diff names what differs (a `-` line is in main but not live:
@@ -57,7 +57,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const ref = projectRef();
   let live;
   try {
-    live = execFileSync('supabase', ['gen', 'types', 'typescript', '--project-id', ref, '--schema', 'public'], {
+    live = execFileSync('supabase', ['gen', 'types', 'typescript', `--remote=${ref}`, '--schema', 'public'], {
       cwd: REPO, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'],
     });
   } catch (err) {

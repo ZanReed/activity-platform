@@ -103,7 +103,7 @@ is in docs/HISTORY.md → "Moved out of CLAUDE.md 2026-11-29" →
 
 1. Make a temp dir holding **only a copy of `supabase/config.toml`** — the
    CLI writes into the linked project and will otherwise overwrite repo source.
-2. From there: `supabase functions download <slug> --project-ref <ref> --use-api`.
+2. From there: `supabase functions download <slug> --remote=<ref> --use-api`.
 3. `shasum -a 256` the downloaded `_shared/*.bundle.js` and the repo's copy.
    Byte-identical means the deployed artifact IS the committed file.
 4. Cross-check by grepping a marker unique to the change (a bumped constant,
