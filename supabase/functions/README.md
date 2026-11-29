@@ -88,9 +88,26 @@ supabase secrets set ALLOWED_ORIGINS="https://your-spa-domain.com"
    withheld cache row rather than a 500). The reverse order is never needed.
 2. **Bundle, commit, then deploy** — the committed bundle is what CI diffs.
 3. **Verify live flags after every deploy** with the platform advisor's
-   `list_edge_functions`, reading the **`version`** field (not the
-   `entrypoint_path` suffix) and `verify_jwt` per function. `config.toml` is
-   the intent; if the live flag disagrees, the deploy is the bug.
+   `list_edge_functions`, reading `verify_jwt` per function. `config.toml` is
+   the intent; if the live flag disagrees, the deploy is the bug. This proves
+   the FLAGS only — prove the CODE as below.
+
+### Verifying a deploy
+
+`list_edge_functions` proves flags, never code: a genuine deploy on
+2026-08-23 left `version`, `updated_at` and `ezbr_sha256` all unchanged, so
+a number that did not move is not evidence either way (CLAUDE.md; the story
+is in docs/HISTORY.md → "Moved out of CLAUDE.md 2026-11-29" →
+"version-as-proof trap"). `get_edge_function` cannot read the large bundles
+(it errored 3/3 on `check-activity`'s 2.6 MB), so:
+
+1. Make a temp dir holding **only a copy of `supabase/config.toml`** — the
+   CLI writes into the linked project and will otherwise overwrite repo source.
+2. From there: `supabase functions download <slug> --project-ref <ref> --use-api`.
+3. `shasum -a 256` the downloaded `_shared/*.bundle.js` and the repo's copy.
+   Byte-identical means the deployed artifact IS the committed file.
+4. Cross-check by grepping a marker unique to the change (a bumped constant,
+   a new identifier) and the ABSENCE of a string the old version had.
 
 ## How these functions authorize (and the grants they depend on)
 

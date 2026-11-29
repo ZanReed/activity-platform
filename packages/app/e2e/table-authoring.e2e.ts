@@ -8,7 +8,7 @@ import { test, expect, type Page } from '@playwright/test';
 //
 //   Q10 the blank popover opening from INSIDE a cell. Blanks in cells are the
 //       whole point of the block, and the popover is a SINGLE HOST at the
-//       editor root driven by selection (CLAUDE.md standing constraint — the
+//       editor root driven by selection (CLAUDE.md → Things NOT to do — the
 //       per-chip mounting attempt broke widespread editor behaviour). A cell is
 //       an `isolating` node three levels down; if selection-driven mounting
 //       does not survive that, blanks in tables are unauthorable.

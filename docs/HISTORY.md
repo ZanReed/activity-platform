@@ -2036,3 +2036,185 @@ case-distinctness assertion stayed green when the comparator's sensitivity was
 reverted, because a different half of the fix already carried that property.
 **The pattern in both: the assertion was true for a reason other than the one
 it was written for.** That is what mutation finds and reading does not.
+
+## Moved out of CLAUDE.md 2026-11-29
+
+CLAUDE.md cites these subsections as **[H: name]**: the incidents, tombstones and superseded wording that stood beside its rules until the 2026-11-29 slim (author-approved, all seven groups). Each is the original CLAUDE.md text word for word. The last subsection holds every other line whose wording was shortened or merged, so no rule exists only in git history.
+
+### STATE budget
+
+*Verbatim from CLAUDE.md → Doc map (as of `e332fbfe`).*
+
+- **STATE.md** — current status. Update at end of session (replace, don't append). **Budget: ~1,500 WORDS, not lines** — the old "~150 lines" rule was broken continuously because a 1,273-character row costs it one line, so the cheapest way to obey it was to write longer lines. `scripts/tests/state-budget.test.mjs` enforces a CEILING (a stop on growth) and records the target; read its header before touching either number. Move finished-work narratives to `docs/HISTORY.md`.
+
+### stranded branch
+
+*Verbatim from CLAUDE.md → Division of labor (Claude vs author) (as of `e332fbfe`).*
+
+- **Check `git branch --show-current` is `main` before committing.** Parallel sessions share this one checkout, so HEAD may not be where the last session left it. If a session deliberately works on a branch, it fast-forwards/merges back to `main` before session end — a branch left checked out strands the NEXT session's commits on it (this happened: 12 commits quietly landed on a stale feature branch, discovered only at push time).
+
+### version-as-proof trap
+
+*Verbatim from CLAUDE.md → Division of labor (Claude vs author) (as of `e332fbfe`).*
+
+- **Verify live flags with `list_edge_functions` after every deploy — but NEVER treat `version` as proof the CODE changed.** ⚠ **Corrected 2026-08-23, the THIRD generation of this same trap.** First `entrypoint_path` was misread as the version; the fix was "read the `version` field"; and on 2026-08-23 a genuinely successful `deploy:get-activity` left **`version` 24, `updated_at` byte-identical, and `ezbr_sha256` unchanged** — so the rule as written reported a live deploy as not-landed, twice, confidently. **`list_edge_functions` proves the FLAGS (`verify_jwt`). To prove the CODE, grep the deployed source** via `get_edge_function` for a marker unique to the change (a bumped constant, a new identifier): e.g. `SANITIZER_ALGO_REV = 2` and `clone.referencePanel`, plus the ABSENCE of a string the old version had. A version number that did not move is not evidence of anything. ⚠ **A STRICTLY BETTER PROOF EXISTS when the function ships a committed bundle, and `get_edge_function` CANNOT read the big one (2026-08-25):** that tool errored 3/3 on `check-activity` (2.6 MB) and had to spill `get-activity` (~1 MB) to a file. Instead **download the deployed source and hash it against the repo's**: `supabase functions download <slug> --project-ref <ref> --use-api`, **run from a TEMP DIR holding only a copy of `supabase/config.toml`** — the CLI writes into the linked project and will otherwise overwrite repo source — then `shasum -a 256` both copies of `_shared/*.bundle.js`. Byte-identical says *the deployed artifact IS this file*, which no marker hunt can say; a marker grep only says some fingerprints appear. Grep markers as the cross-check, not the primary. (There is no `upload-image` function — the editor uploads images straight to the `activity-images` Storage bucket under 0019's RLS INSERT policy.)
+
+### renderer and R2 tombstones
+
+*Verbatim from CLAUDE.md → Doc map / Division of labor (Claude vs author) / Standing constraints / Things NOT to do (as of `e332fbfe`).*
+
+- ~~packages/renderer/RUNTIME.md~~ — DEAD at S9 Drop 4 with the renderer package (published pages no longer exist; the viewer at `/a/:id` is the only student surface).
+
+- **The migration-before-deploy rule GENERALIZES to the SPA (OV-7, eng-ruled 2026-08-12):** Cloudflare Pages auto-deploys from `main`, so **UI that calls a NEW table or RPC is pushed only AFTER its migration is applied live** — a push is a deploy. (This replaced the old ingest-before-republish wire rule, which died with the anonymous wire at Drop 3.)
+- **[TOMBSTONE, S9 Drops 1–4, 2026-08-14] The renderer world is GONE: `packages/renderer`, its runtime, `bundle:renderer`, the renderer CI drift step, `_shared/renderer.bundle.js`, the graph-kit manifest, and the R2 upload-ordering rule all died with published pages.** The viewer + editor build the graph kit from the workspace — no upload is ever needed for kit changes. **The D-13 teardown ran 2026-08-15:** the R2 scripts (`build:graph-kit`, `upload:graph-kit`, `build:fonts`, `build:mathlive-fonts`), their script files, and `.env.r2`(+example) are DELETED (the build half was already broken — its manifest target died at Drop 4); the bucket's 283-object archive is `r2-final-backup-20260815/` (untracked, repo root). MathLive fonts self-host in the app bundle via the `activity:mathlive-fonts` vite plugin (version-guarded — the build fails if `MATHLIVE_VERSION` drifts from the installed package). Only the dashboard steps (secrets unset, `ALLOWED_ORIGINS` shrink, bucket delete) remain author-side.
+
+- **[TOMBSTONE, S9 Drop 4 2026-08-14] The renderer/runtime constraint set is RETIRED with `packages/renderer`** (pure-renderer, render()-only-mutator, init.ts-only-walker, STORAGE_SCHEMA_VERSION bumps, no-deps single-file runtime, the data-attribute contract). Their surviving principles live in the viewer's own discipline: server-authoritative grading, `BlockState`-style reveal gating in the viewer store, and the perf budgets in `scripts/perf-budgets.mjs`.
+
+- **[TOMBSTONE, S9 Drop 1 2026-08-14] Publishing no longer produces HTML anywhere.** Publish is a `publish_activity` RPC snapshotting the draft into `activity_versions`; students open the viewer at `/a/:id`. The old rule ("published HTML lives on Cloudflare R2 — Supabase rewrites `text/html` to text/plain on free tier") stays true as a hosting fact for any future static HTML, and the pre-existing R2 test pages survive until the D-13 bucket teardown.
+
+- *(A dozen runtime/renderer prohibitions stood in this list until S9 Drop 4 — DOM-mutation discipline, data-attribute contract, STORAGE_SCHEMA_VERSION, runtime size budget. They died with `packages/renderer`; git history has them if a static-HTML surface ever returns.)*
+
+### stale baseline snapshot
+
+*Verbatim from CLAUDE.md → Session close-out (run before you hand back; ~2 minutes) (as of `e332fbfe`).*
+
+2. **Touched a migration, a deploy, or a version constant?** Read the live
+   state — `list_edge_functions` for the `verify_jwt` flags,
+   `select count(*), max(version) from supabase_migrations.schema_migrations`
+   for the range, and `get_edge_function` + a grep for a change-unique marker
+   to prove CODE (a version number is not evidence — a real deploy once left
+   `version`, `updated_at` and `ezbr_sha256` all unchanged).
+   ⚠ **STATE no longer carries a baseline snapshot to re-read** (removed
+   2026-08-24 after it went stale three times, the last time reporting "14
+   activities" when 6 of the 14 were soft-deleted). It carries the commands
+   instead. **Do not put the numbers back** — that row is the reason this
+   question exists.
+
+### e2e origin collision
+
+*Verbatim from CLAUDE.md → Standing constraints (as of `e332fbfe`).*
+
+- **PROMOTED OUT OF STATE 2026-08-26** (settled; the arc that produced them has closed).
+- **Three e2e traps worth re-reading before touching the lanes:** verify env-sensitive work with `.env.local` moved aside (`mv` → run → restore, OV-DX-13); `E2E_SKIP_BUILD` over a dist built from `.env.local` puts every signed-in spec on the sign-in screen — let the lanes build their own dist; and **the STUB lanes' Supabase origin must be an address NOTHING listens on** (`packages/app/e2e/helpers/e2eOrigins.ts` — the offline rows prove themselves with a real connection refusal). The third one was a live defect until 2026-08-18: the stub lanes and the integration lane shared `127.0.0.1:54321`, so `supabase start` made the sw lane's two offline rows red with a symptom that named nothing ("Please sign in again", from Kong's real `401 Expected 3 parts in JWT; got 1`). Stub lanes now sit on **54399**, outside the CLI's whole default range; `scripts/tests/e2e-origins.test.mjs` pins the separation + CI's build env, and the rows preflight the origin with a named fix.
+
+### red verify rows
+
+*Verbatim from CLAUDE.md → Standing constraints (as of `e332fbfe`).*
+
+- **⚠ A red verify row is a HYPOTHESIS, not a category.** "It's just the
+  fixtures / seeded data" was this file's standing explanation for local reds,
+  and on 2026-08-24 it was wrong about both live examples: verify-0033's caps
+  assertion was over-scoped (failing on BOTH databases for the same correct
+  reason) and verify-0036's rollup matrix was time-dependent (green only 3.5
+  hours a day). Both fixed; the mechanisms are in TODOS. Read WHICH rows failed
+  and TEST the precondition before filing it under anything.
+
+### compliance drift
+
+*Verbatim from CLAUDE.md → Things NOT to do (as of `e332fbfe`).*
+
+- **Don't let the compliance pack drift behind a migration that touches personal data.** When a migration adds/removes a personal-data column or a table holding student-derived rows, `docs/compliance/data-map.md` and `docs/compliance/retention-policy.md` are part of that migration's commit — both carry their own version stamps, and both are read by counsel rather than by tests. **`scripts/tests/data-map-coverage.test.mjs` enforces the data-map half** (it sweeps the migrations for person-referencing columns and fails if a table is undocumented, or if the doc's stated migration range falls behind); the **retention-policy half is still prose-only**, so it is a rule here. Do NOT satisfy a failure with a skip list — the doc IS the list. (Drift audit 2026-08-17: retention-policy asserted a production fact that a scheduled job invalidated hours later, and data-map had been silently missing a student-name column since 0001.)
+
+### Original wording of shortened rules
+
+*Verbatim from CLAUDE.md → Doc map / Commands / Division of labor (Claude vs author) / Working style / Session close-out (run before you hand back; ~2 minutes) / Standing constraints / Things NOT to do / gstack / Skill routing (as of `e332fbfe`).*
+
+- **README.md** — durable orientation: packages, commands, architecture invariants, the add-a-block-type checklist.
+
+- **docs/DECISIONS.md** — architecture decisions + reasoning, by area. Check before re-deciding anything.
+- **docs/HISTORY.md** — archived completed-work logs.
+
+- **docs/design/** — feature designs (print/printables, calculator tool, interactive graph, variable block sizing, vocabulary definitions, PDF import, photo grading, free activity catalog, practice blocks). The two FLOATING TOOLS have their own newer docs, and they outrank `calculator-tool.md` on anything about the student surface: [floating-tool-cluster.md](docs/design/floating-tool-cluster.md) (the calculator's summon + the feature-scope ruling) and [reference-panel-screen-surface.md](docs/design/reference-panel-screen-surface.md).
+- **docs/design/curriculum-alignment.md** — the catalogue's organization contract: declared identity (`key:`), chains, skill coverage, and the validator split with the curriculum side. Read before touching `scripts/batch-import.mjs`. ⚠ **The catalogue is authored by a SEPARATE curriculum-side agent** with its own repo, decision log and skill graph; this repo never reads that graph and consumes only the registries generated from it. Their `boundary-page.md` is the shared surface (open items, correspondence index, retractions) — §5e records what this side retracted, because it otherwise lives only in their file. **If a file you do not own looks wrong, file it — do not fix it.**
+- **docs/catalogue-authoring-prompt.md** — GENERATED (`pnpm prompt:catalogue`). The single published source the curriculum builder points its drafting model at; do not hand-edit.
+
+- **docs/function-index.md** — GENERATED (`pnpm db:index`): every live database function, the `file:line` of its LATEST definition (the live body), its arguments, definer/invoker, verify scripts and callers. Read it instead of grepping the migrations. It and the four C1 guards read the SQL through ONE parser, `scripts/lib/migrations.mjs` — use it for any new migration reader (review C1; design: [database-snapshot-and-types.md](docs/design/database-snapshot-and-types.md)).
+
+- **docs/markdown-import-format.md** — the format the paste-markdown importer accepts (the contract a teacher or an AI assistant writes to; shared target for the future PDF import). Mirrors `packages/app/src/lib/markdownToTiptap.ts` + the copy-paste prompt in `markdownImportPrompt.ts`.
+- **supabase/functions/README.md**, **supabase/migrations/README.md** — Edge Function and DB setup/deploy reference.
+
+**`pnpm verify`** — CI's whole `check` job in one command (typecheck · lint · test · build · perf budgets · budget script tests · both bundle-drift checks); `--bail` stops at the first failure. **Run it before handing off — "green here" means "green in CI's check job".** It prints the browser lanes it does NOT cover. · `pnpm test` (all packages) · `pnpm typecheck` · `pnpm build` · `pnpm bundle:viewer-server` / `pnpm bundle:grading-server` (the two committed Edge Function bundles) · `pnpm prompt:catalogue` (regenerate the catalogue-authoring prompt doc) · **`pnpm db:index`** (regenerate `docs/function-index.md` — in the same commit as any migration that creates, replaces or drops a function; CI fails on a stale index) · **`pnpm db:types`** (regenerate the database types from the LOCAL stack into `packages/db-types/database.types.ts` + its byte-identical Deno copy in `supabase/functions/_shared/` — in the same commit as ANY migration; the header's sha256 of the migrations is checked in CI. It refuses unless the local stack's applied migrations match the files in version AND content; `--reset` rebuilds it and wipes local data. A cloud session has no Docker, so it lists the regeneration as a pending author action) · **`pnpm db:types:live-diff`** (before pushing UI that calls a new table or RPC: exit 0 = live has main's tables, columns, views, enums and function signatures. NOT bodies, RLS, grants or cron — it never replaces the `schema_migrations` check) · **`pnpm playtest`** (try any teacher or student screen in a browser with no sign-in: seeds the LOCAL stack from the real catalogue and adds a "Playtest as" switcher; `pnpm playtest:replay` replays a recorded scenario with no backend — README → "Playtesting without signing in"; use it, not `/playground`, to browser-check anything that reads signed-in data) · `pnpm --filter @activity/<pkg> <cmd>` for one package.
+
+  **The one exception is a CLOUD session (Claude Code running on Anthropic's servers against the GitHub remote; ruled 2026-10-06):** it pushes to its OWN branch and opens a PR, never to `main`, and the author lands the PR. A cloud session has no live Supabase, no local stack, no `.env.local`, no liaison channel and no browser session, so it takes repo-only work; anything live goes under "Pending author actions" in its PR description.
+
+- **The author runs all deploys and migrations** (`supabase functions deploy …`, `supabase db push`, dashboard changes). Claude prepares the change, then records it under "Pending author actions" in STATE.md.
+
+- **After any change to schema or the viewer's sanitize/registry source: run `pnpm bundle:viewer-server` and commit the bundle in the same commit.** CI fails on drift. If the change must reach the live read API, flag the `get-activity` redeploy (`pnpm deploy:get-activity`) as a pending author action — a sanitize-spec change also changes `SANITIZER_REV`, which orphans the read cache's stale rows automatically once the new function is live.
+
+- **EVERY FEATURE SHIPS WITH A GUI (author ruling, 2026-11-12).** A feature a teacher can only get by importing markdown is not finished: the app must let them **insert, edit and remove** it in their own activities and Bank copies. A read-only display does not count. Two boundaries: (1) data the curriculum side owns and we only mirror (banks, glossary, hook pools, fact settings, registries) is exempt from EDITING — a teacher must still be able to SEE it; (2) a file-backed activity is still edited in its `.md`, and the importer's hand-edit refusal stays. **Enforced by `packages/app/src/__tests__/guiSurfaces.test.ts`:** every capability in `capabilityFacts.ts`'s `JOIN` needs a row in `lib/guiSurfaces.ts` — a slash title, a file + control marker, a `gap` with its `## GUI gap — \`<id>\`` heading in TODOS.md, or an `exempt` reason. A new capability goes red until it has one. A `gap` row is a tracked debt, not a pass: in a design pass, the GUI is one of the decisions surfaced, not a follow-up. (The roster is NOT part of `docs/capability-facts.json`, so a row change never forces a curriculum pin bump.)
+- Best-practice over shortcut; ask before assuming on anything ambiguous; give rationale alongside actions; skip ceremony.
+- Design pass → green light → code drop: before large changes, surface the real decisions as a numbered list and wait for the author's yes/no per item.
+- UX is a priority: performance budget, optimistic autosave, visible state indicators, predictable shortcuts.
+
+Four questions, **scoped to what THIS session changed** — not a repo sweep. The
+full drift audit is a net for what slips through; this is the part that keeps
+things from slipping in the first place, and it is cheap enough to run always.
+
+3. **Deleted or retired anything?** Grep the repo for surviving references —
+   docs, comments, scripts, skills. A deletion leaves its declarations behind,
+   and a doc naming a dead mechanism reads as live forever (S9 left five docs
+   citing `RUNTIME.md`, two with broken links, for eight days).
+4. **STATE still honest?** Links resolve, within the word budget
+   (`scripts/tests/state-budget.test.mjs` — the ~150-line rule is dead; see
+   the Doc map entry above), no fact stated twice with two different numbers,
+
+   those belong HERE, in CLAUDE.md.
+
+- **A catalogue activity's identity is `activities.source_key` (its `key:`), not its path (0041).** `source_path` is ORGANIZATION and the teaching order. ⚠ The importer's path fallback is **not** merely the keyless case — it is how a keyed file ADOPTS a row that predates the column, which is the whole cutover; a key-only matcher turns the first run into N creates and N orphans. Keys are never reused after deletion, and the importer warns when one matches a tombstone (0041's index excludes soft-deleted rows on purpose, so the database cannot catch it).
+
+- **`noUncheckedIndexedAccess` stays on.** It catches real bugs; never disable to silence index-access errors. Use `?.` and `?? default` instead.
+
+- **Best-practice over shortcut.** Default preference; ask before substituting.
+- **Ask before assuming on anything ambiguous.** Explicit working-style instruction.
+- **UX is a priority** — performance budget, optimistic autosave, visible state indicators, predictable shortcuts.
+
+- **Editor popover: single host, mount on selection.** Per-chip popover mounting broke editor behavior (Drop 1 attempt). Single `BlankPopoverHost` at editor root with selection-driven `BlankEditPopover` mount/unmount is the correct architecture; don't reintroduce per-chip mounting.
+
+- Don't conflate ProseMirror selection state (`selected`) with React UI state (`editing`) in NodeViews. Mixing them causes the "input deselects after one keystroke" class of bug.
+- Don't regress flowing-water UX as features land — performance budget, optimistic autosave, visible state indicators, predictable shortcuts. Flag friction risks proactively.
+
+- Don't trust the client's `attempt_number`. Server derives from `max + 1` and returns it canonically.
+
+- Don't disable `noUncheckedIndexedAccess`. Fix the call sites with `?.` chaining instead.
+- Don't widen `BlankResponse.answer` to a union type. When a new response category (MC, ordering, file upload, etc.) lands, it gets its own parallel map on `SubmissionResponses`.
+
+- Don't pre-build Stripe / subscription / billing infrastructure. Phase 4+ work.
+
+- Don't diff serialized `ActivityDocument`s for change detection. `tiptapToActivity` mints fresh UUIDs per call; fingerprint Tiptap JSON instead.
+- **Don't reintroduce per-chip BlankEditPopover mounting.** Drop 1 of Stage 13.5 attempted this and broke widespread editor behavior. The single-host pattern at editor root with selection-driven mount/unmount is the correct architecture.
+- **Don't bypass `flushAll()` on popover close paths.** The lost-edit-on-immediate-close bug returns if any close path skips it.
+- **Don't change `updateBlankAttrs` to always preserve OR always release selection.** The optional `preserveSelection` flag exists because edit-time (preserve to keep popover open) and close-time (release so onClose can move selection cleanly) have opposite requirements.
+
+- **Don't put `defining: true` on FillInBlank.** It fixes the empty-block-disappearing-on-sentinel bug as a side effect but breaks drag-reorder asymmetrically — later blocks can't move above earlier ones because `defining: true` doubles as `definingAsContext`, which preserves drag-source context too aggressively. Use `definingForContent: true` instead, which targets only the destination-side preservation that the input-rule case actually needs.
+- **Don't try to serve HTML from any `*.supabase.co` URL.** Supabase's anti-abuse policy rewrites `text/html` responses to `text/plain` with a sandbox CSP that blocks all script execution, on both Storage and Edge Functions. Documented at https://supabase.com/docs/guides/functions/limits. Only exception is Pro-plan custom domains. (Durable hosting fact — kept even though nothing serves published HTML since S9; any future static HTML goes on a non-Supabase host.)
+- **Don't put the publish button in the editor toolbar.** Publish is an activity-level action; the toolbar is for editor-formatting controls. It belongs in the page header next to `SaveIndicator`.
+
+- **`prune_help_requests` (migration 0090) IS ARMED (author's yes, 2026-11-17): nightly at 03:45 UTC, the real run.** It removes "Ask my teacher" requests 30 days after they were made. Don't change its window, its schedule or unschedule it without the author: `verify-0090`'s `prune_is_scheduled_nightly` row pins the one job, and `docs/compliance/retention-policy.md` states the 30 days. A teacher-set shorter window is a filed wish (TODOS), not a reason to edit the job.
+
+- **Never seed a CONSUMER domain (`gmail.com`, `outlook.com`, …) into `student_domain`.** One row admits every Google account on earth as a student — the domain fast path is for district domains only. (Stood only in STATE's Gate-4 paragraph until the 2026-08-22 audit; STATE sections get replaced.)
+- **Don't edit a file-backed activity in the app — edit its `.md`.** The batch importer (0039 fingerprint) refuses a file whose draft was hand-edited since its last import and names it; `--force` overrides deliberately. And **publishing clears the draft** (`publish_activity` sets `draft_content = null`), so a published activity with no draft is up to date, not stale — the thing that made the first `report:stale` wrong. Format + traps: `docs/markdown-import-format.md`.
+- **Don't use raw object-storage URLs for student-facing links.** Since S9 Drop 1 the share link is the viewer URL `${origin}/a/${activityId}` (built by `PublishStatus`/`viewerShareUrl`). Don't hand students a storage path, a versioned path, or a backend URL — all wrong abstractions for sharing.
+
+[gstack](https://github.com/garrytan/gstack) is installed at `~/.claude/skills/gstack`.
+
+- **Use the `/browse` skill from gstack for all web browsing.** It is a fast headless browser for QA testing, dogfooding, and any web navigation.
+- **Never use `mcp__claude-in-chrome__*` tools.** Route all browser interaction through `/browse` (or the other gstack browser skills) instead.
+
+Available skills (a subset — `ls ~/.claude/skills/gstack` is the roster): `/context-save`, `/context-restore`, `/spec`, `/office-hours`, `/plan-ceo-review`, `/plan-eng-review`, `/plan-design-review`, `/design-consultation`, `/design-shotgun`, `/design-html`, `/review`, `/ship`, `/land-and-deploy`, `/canary`, `/benchmark`, `/browse`, `/connect-chrome`, `/qa`, `/qa-only`, `/design-review`, `/setup-browser-cookies`, `/setup-deploy`, `/setup-gbrain`, `/retro`, `/investigate`, `/document-release`, `/document-generate`, `/codex`, `/cso`, `/autoplan`, `/plan-devex-review`, `/devex-review`, `/careful`, `/freeze`, `/guard`, `/unfreeze`, `/gstack-upgrade`, `/learn`.
+
+When the user's request matches an available skill, invoke it via the Skill tool. When in doubt, invoke the skill.
+
+Key routing rules:
+- Product ideas/brainstorming → invoke /office-hours
+- Strategy/scope → invoke /plan-ceo-review
+- Architecture → invoke /plan-eng-review
+- Design system/plan review → invoke /design-consultation or /plan-design-review
+- Full review pipeline → invoke /autoplan
+- Bugs/errors → invoke /investigate
+- QA/testing site behavior → invoke /qa or /qa-only
+- Code review/diff check → invoke /review
+- Visual polish → invoke /design-review
+- Ship/deploy/PR → invoke /ship or /land-and-deploy
+- Save progress → invoke /context-save
+- Resume context → invoke /context-restore
+- Author a backlog-ready spec/issue → invoke /spec
