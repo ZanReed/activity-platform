@@ -485,9 +485,8 @@ dev chain except the two below). Re-derived against `pnpm audit` that day:
   4.6.6, so it waits for E1's zod 4 migration. On the server zod parses only
   documents read back from the database (`upgradeActivityDocument`), never a
   request body; worst case is a signed-in teacher storing an oversized array.
-  **Still open 2026-11-29 (E1):** zod 4 is ported and proven but held for an
-  author ruling on size (zod 4 classic +15.3 KiB gz, over five caps; the
-  alternative is a `zod/mini` rewrite). KNOWN in `audit:prod` until then.
+  **✔ Cleared 2026-11-30 (E1):** zod 4.6.7 as `zod/mini` (log → E1); the KNOWN
+  entry is gone from `audit:prod`, which now reports nothing.
 - katex 0.16.45 (low, fixed 0.18.2) is the only other production-path advisory;
   E1's katex bump. **✔ Cleared 2026-11-29** by katex 0.19.1 (E1).
 
@@ -1269,25 +1268,48 @@ after its own commit.
   in graph-kit walks board objects. `touch-action` handling is unchanged
   (A7). One e2e helper counted them as plotted curves; it now skips hidden
   paths.
-- **zod 4: HELD for an author ruling.** The port itself is done and proven: a
-  zod 3 vs zod 4 harness over 17,961 parses (fixtures, the catalogue through
-  the importer, mutations, `upgradeActivityDocument`) found identical
-  outputs and first-error paths, after `.prefault` in three places and
-  `z.guid()` for `.uuid()`. It catches a real difference when one fix is
-  reverted. But zod 4 classic adds **+15.3 KiB gz**: the zod ledger reads
-  29.9 against 18, and print, activities, responses, progress and answer panel
-  go over their caps. There is no honest offset of that size. The choice is a
-  `zod/mini` rewrite of the schema package (estimated near zod 3's size) or
-  zod 3 staying.
-- **vite 8 (+ plugin-react 6, vite-plugin-pwa 2): HELD for an author ruling.**
-  Smaller on every row (shell −2,237 B with the preload-list dedupe
-  `e332fbfe` landed first; editor −29 KiB), but Rolldown serves the shell as
-  19 modulepreloaded files. The perf lane enforces ruling D4 ("one fetch").
-  A review of these commits found the preload-list dedupe was also stripping
-  index.html's own modulepreload tags on Vite 8 (0/18: a cold-load waterfall).
-  Fixed in `bd2318a8`, with a budget row that checks index.html preloads every
-  shell chunk (18/18 on Vite 8, 0/0 on Vite 6).
-  Committed `e3b21e31`, then reverted `217a7216` so `main` stays green.
+- **zod 3 → zod 4 as `zod/mini`: ✔ DONE 2026-11-30** (author ruling, after a
+  measured spike; zod 4 *classic* was +15.3 KiB gz and over five caps). The
+  schema package is written in mini's functional style, done by a type-aware
+  codemod. Every schema file imports `* as z` from `packages/schema/src/zod.ts`:
+  zod's own `z` namespace made esbuild keep all of zod, which put the Edge
+  bundles at 3.1 / 5.3 MB. English messages are configured there, and the
+  package's `sideEffects` names the file (without it the bundler dropped the
+  locale). Measured, CI env: zod ledger 14.6 → 14.2 KiB; print 85.4 → 85.1,
+  activities 50.2 → 49.9, responses 39.4 → 39.1, progress 39.2 → 39.0, answer
+  panel 31.8 → 31.5; shell unchanged; Edge bundles viewer 1,198 → 1,280 KiB
+  (ceiling 1,500), grading 3,329 → 3,413 (ceiling 4,000). Equivalence: 17,961
+  parses, 21 catalogue imports and 28 upgrades identical to zod 3. Kept in
+  the repo: `schema/tests/zod-golden.test.ts` (4,639 cases recorded under zod
+  3; it went red when one `.prefault` was reverted). Guards:
+  `scripts/tests/schema-zod-import.test.mjs` (only `zod.ts` imports zod) and
+  the perf row "zod carries zod's English messages", both mutation-tested.
+  Teacher-visible wording in a failed save's "Details" changes ("Required" →
+  "Invalid input: expected string, received undefined"). Two zod 4
+  behaviours the harness could not show (its fixtures have neither): `z.url()`
+  stores the URL trimmed, with tabs and newlines removed, so `" https://x.org"`
+  is now accepted as `https://x.org` where zod 3 refused it; and every number
+  refuses ±Infinity (zod 3 needed `.finite()`), so a `1e999` typed in the
+  editor fails at save instead of on the next load. Clears
+  GHSA-mrhx-c7xc-m3w5; `pnpm audit:prod` is now empty.
+- **vite 8 (+ plugin-react 6, vite-plugin-pwa 2): NOT TAKEN — author ruling
+  2026-11-30, "stay on vite 6 and file the blank-page fix". Ruling D4's "one
+  fetch" stands.** Committed `e3b21e31`, reverted `217a7216`. Smaller on every
+  row (shell −2,237 B, editor −29 KiB), but the student shell becomes 19
+  modulepreloaded files. Measured on the perf lane's throttle (4× CPU, 5 Mbps,
+  150 ms), 7 runs, median: sign-in cold 745 → 770 ms on HTTP/2 (751 → 980 on
+  HTTP/1.1); viewer cold 826 → 859 (838 → 1054); warm service worker
+  172 → 180 and 264 → 271; bytes equal. One failed shell file leaves a blank
+  page on both versions, but on Vite 8 any of 19 can do it. Neither version's
+  service worker precaches the shell. A deploy under an open worksheet behaves
+  the same on both; Vite 8 re-downloads 3 of 19 files after Refresh, Vite 6
+  the whole shell. The blank page is filed in TODOS with the trigger "before
+  Vite 8 is revisited". A review of these commits found the preload-list
+  dedupe stripping index.html's own modulepreloads on Vite 8 (0/18: a
+  waterfall); fixed in `bd2318a8`. Its budget row ("index.html modulepreloads
+  the shell") **stays**: it reads 0/0 on Vite 6, costs nothing, and goes red
+  the day anything (a manual chunk, a bundler change) splits the shell
+  without its preloads.
 - **Verified:** cold `pnpm verify` green (all ten gates). With `.env.local`
   aside on katex 0.19.1 + jsxgraph 1.14.3, every browser lane is green: editor
   296, student 146, sw 21, a11y 25, perf 13, print 79, touch 14. Seen in a
