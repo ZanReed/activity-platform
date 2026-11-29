@@ -31,7 +31,7 @@ import type { CalculatorConfig } from '@activity/graph-kit/calculator';
 import {
   calculatorSurface,
   type CalculatorSurfaceHandle,
-} from '../blocks/kitSurfaces.js';
+} from '../blocks/kitLoaders.js';
 
 export interface ToolClusterProps {
   /** The activity's calculator config, verbatim from the served document.

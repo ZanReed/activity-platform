@@ -365,8 +365,13 @@ export const SHELL_SPEND = [
         change: 'Lazy-chunk retry follow-up (review A7): a shared-chunk widget (graph, number line) retried under a new URL through its export key (~+43 B), a failed kit preload claimed for the mount\'s retry (~+8 B), and every lazy block component on the maths retry schedule (~+18 B); the rest is in-band drift. Under the 159.9 ceiling with about 4 B left; no ruling needed',
         bytes: 92,
     },
+    {
+        date: '2026-11-29',
+        change: 'Review E1 offset (author: "find offsetting savings first"): two modules the shell touched were landing in the entry WHOLE. viewer blocks/kitSurfaces.ts split — the five retryable kit loaders and the calculator surface (what kitPreload and ToolCluster need) move to blocks/kitLoaders.ts; the graph/number-line/data-plot/maths-prompt surfaces and their restore code now ride the lazy kit chunks (~-1.5 KB). schema glossary.ts split — term resolution, search, suggestion and cross-links (the glossary dialog\'s and the importer\'s half) move to glossary-tools.ts, a lazy chunk fetched beside the dialog (~-1.25 KB). No journey moved. Measured with the eslint-10 dead-store fixes in the tree (their own effect is chunk-hash churn, +7 B)',
+        bytes: -2697,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 163733;
+export const SHELL_JS_BASELINE_BYTES = 161036;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**

@@ -54,44 +54,26 @@ import type {
   NumberLineResponseData,
 } from '@activity/graph-kit/number-line-question';
 import type { MathPromptMountOptions } from '@activity/graph-kit/math-prompt-mount';
-import type { CalculatorConfig, MountHooks } from '@activity/graph-kit/calculator';
 import type { GraphWork } from '../check/wire.js';
-import { retryableModule } from '../lazy/retryableChunk.js';
+import {
+  loadGraphQuestion,
+  loadNumberLineQuestion,
+  loadDataPlotQuestion,
+  loadMathPromptMount,
+} from './kitLoaders.js';
+export {
+  loadGraphQuestion,
+  loadNumberLineQuestion,
+  loadDataPlotQuestion,
+  setCalculatorSurface,
+  calculatorSurface,
+} from './kitLoaders.js';
+export type { CalculatorSurface, CalculatorSurfaceHandle } from './kitLoaders.js';
 
-/** The chunk boundary for each widget: ONE dynamic import per subpath, shared
- * with the preload (kitPreload.ts) so the two cannot drift apart and the
- * student shell carries each import site once.
- *
- * Each goes through retryableModule (2026-11-28, lazy/retryableChunk.ts):
- * Chromium and WebKit refuse to fetch again a URL whose import failed, so
- * after a failure the next call — the mount after a failed preload, a later
- * mount — asks for the chunk under a new URL. The graph and number-line
- * widgets sit inside SHARED chunks (their importers end `.then(n=>n.D)`); the
- * retry reads the namespace through the same key (since 2026-11-29). Who
- * calls again, and when: the three canvas blocks and the two maths-gap hosts
- * on their own schedule (kitMountRetry.tsx), the calculator on the student's
- * next summon. A new URL cannot revive a failed shared DEPENDENCY of a chunk;
- * that stays failed until a reload (retryableChunk.ts header). */
-export const loadGraphQuestion = retryableModule(
-  () => import('@activity/graph-kit/graph-question'),
-  import.meta.url,
-);
-export const loadNumberLineQuestion = retryableModule(
-  () => import('@activity/graph-kit/number-line-question'),
-  import.meta.url,
-);
-export const loadDataPlotQuestion = retryableModule(
-  () => import('@activity/graph-kit/data-plot-question'),
-  import.meta.url,
-);
-const loadMathPromptMount = retryableModule(
-  () => import('@activity/graph-kit/math-prompt-mount'),
-  import.meta.url,
-);
-const loadCalculator = retryableModule(
-  () => import('@activity/graph-kit/calculator'),
-  import.meta.url,
-);
+// The widget loaders (one dynamic import per subpath, each retryable) and the
+// calculator surface live in kitLoaders.ts, which the student shell carries;
+// everything below is reached only from the lazy kit blocks (review E1
+// offset, 2026-11-29: splitting them out took ~1.5 KB gz off the shell).
 
 // ---- Restore, and its echo --------------------------------------------------
 // Every kit's restore moves the handles through the same path a drag takes, so
@@ -635,38 +617,3 @@ const kitMathPromptsSurface: MathPromptsSurface = async (host, opts) => {
 // design (a `scaffold` category, never a `question`), so unlike the four seams
 // above there is nothing here to narrow AWAY.
 
-export interface CalculatorSurfaceHandle {
-  readonly isOpen: boolean;
-  open(): void;
-  /** Put the tool away WITHOUT tearing down the student's expressions (C15). */
-  close(): void;
-  toggle(): void;
-  /** Tear down for real — activity unmount only. */
-  destroy(): void;
-}
-
-export interface CalculatorSurface {
-  (
-    mount: HTMLElement,
-    restrictions: CalculatorConfig | undefined,
-    hooks: MountHooks,
-  ): Promise<CalculatorSurfaceHandle>;
-}
-
-let calculatorOverride: CalculatorSurface | null = null;
-
-export function setCalculatorSurface(surface: CalculatorSurface | null): void {
-  calculatorOverride = surface;
-}
-
-export function calculatorSurface(): CalculatorSurface {
-  return calculatorOverride ?? kitCalculatorSurface;
-}
-
-const kitCalculatorSurface: CalculatorSurface = async (mount, restrictions, hooks) => {
-  // The calculator module itself, not the barrel's async wrapper around it:
-  // one boundary instead of two (barrel, then calculator), and the barrel's
-  // own static imports stay off this path too. Its mount is synchronous.
-  const kit = await loadCalculator();
-  return kit.mountCalculator(mount, restrictions, hooks);
-};

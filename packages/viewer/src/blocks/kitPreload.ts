@@ -31,7 +31,7 @@ import {
     loadDataPlotQuestion,
     loadGraphQuestion,
     loadNumberLineQuestion,
-} from './kitSurfaces.js';
+} from './kitLoaders.js';
 import { claimChunkFailure } from '../lazy/retryableChunk.js';
 
 /**
