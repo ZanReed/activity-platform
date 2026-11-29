@@ -1,6 +1,6 @@
 # Review period — design pass
 
-> **Doc status (checked 2026-11-30): SHIPPED.** Slices 2–5 built 2026-11-18 and pushed. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+> **Doc status (checked 2026-11-30): SHIPPED.** All five slices built 2026-11-17/18 (RV-0 importer acceptance through the polish) and pushed. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
 
 **Status:** RULED 2026-11-17 (author: "Yes to all"). Drafted and Fable-reviewed the same day. Its four major
 findings are folded in, marked "review finding". RV-0 to RV-14 were open for
