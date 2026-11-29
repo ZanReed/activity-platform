@@ -118,6 +118,10 @@ The author should not let this be discovered mid-conversation:
   students**, 1 class, 0 class memberships, no district domain seeded. No real
   student data exists yet. This is the cheapest possible moment to change any
   answer below.
+  *Update (drift audit 2026-11-30): this snapshot is dated and no longer
+  current. Live now holds 1 student account (the author's own test account),
+  2 classes, 1 class membership, and still no district domain. Read live
+  counts with `execute_sql`, not from this paragraph.*
 - **Nothing is advertised.** No marketing, no listing, no external users.
 
 ## 5. Questions for counsel

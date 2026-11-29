@@ -3,10 +3,9 @@
 The student-facing viewer: a block **registry**, **design tokens**, the **read-API
 server surface**, and the **React components** that render a worksheet.
 
-This package is replacing `@activity/renderer` (JSON → HTML string + an inline
-vanilla runtime) on the student path. Both exist today; the renderer retires only
-after two parity gates pass (a golden grading corpus and per-block print
-snapshots).
+It replaced `@activity/renderer` (JSON → HTML string + an inline vanilla
+runtime) on the student path. The renderer was deleted at S9 Drop 4
+(2026-08-14); this package is now the only student surface.
 
 ---
 
@@ -26,12 +25,15 @@ read a design doc to get a passing test.
 2. **Bind it in `src/registry/bindings.ts`** (NOT registry.ts — see below):
 
    ```ts
-   my_block: { loading: 'eager', component: MyBlock as never },
+   my_block: { loading: 'lazy', load: () => import('../blocks/MyBlock.js') as never },
    ```
 
-   Use `'eager'` unless your component drags real weight behind it (graph-kit,
-   MathLive) — then use `{ loading: 'lazy', load: () => import('../blocks/MyBlock.js') as never }`.
-   Inline math does **not** make a block lazy; it loads its own chunk.
+   A binding is **lazy by default** (shell-size review D4, 2026-11-13). An
+   eager binding (`{ loading: 'eager', component: MyBlock as never }`) puts the
+   component and everything it imports in the student shell, which has a fixed
+   ceiling, so it needs a reason: name it in `tests/eagerBlocks.ts` (its test
+   fails when that list and `bindings.ts` disagree) and record a `SHELL_SPEND`
+   row in `scripts/perf-budgets.mjs`.
 
    > **Why a separate file:** the read API imports `registry.ts` for its
    > sanitize specs. When bindings lived on registry entries, the Edge Function
@@ -167,17 +169,12 @@ pnpm bundle:viewer-server                 # regenerate the committed Edge Functi
 `sanitize/`, `registry/`, `server/`, or `@activity/schema`. CI regenerates it and
 fails on drift, so a stale bundle cannot reach a deploy.
 
-## What is not here yet
+## What it does today
 
-All 22 block components are built, styled, and conformance-covered, and the S6
-offline layer (buffer, queued checks, tab lock, boot paths) is built and
-browser-verified. Still to come:
-
-- **Print mode (S5)** — the components carry print CSS and registry print
-  treatments, but the per-block print-parity snapshots that gate the renderer's
-  retirement are not written.
-- **The real grading client (S4)** — the store talks to a `CheckService` port
-  and only the mock implements it. `src/check/wire.ts` is the frozen contract
-  the RPC must import.
-- **The viewer ROUTE** — components render in `/dev/viewer` against fixtures;
-  nothing yet fetches a real activity and mounts it for a student.
+Students open `/a/:id`: the app fetches the activity through `get-activity`,
+mounts it with this package, and checks answers through `check-activity`
+(server-authoritative). Print mode, the real grading client and the offline
+layer are all built. `/dev/viewer` still renders the components against
+fixtures. The block list is the registry (`src/registry/registry.ts`), not a
+count in this file. *(This section listed print, the grading client and the
+viewer route as still to come until the 2026-11-30 drift audit.)*

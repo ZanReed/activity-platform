@@ -27,12 +27,13 @@ An interactive math activity platform for K–12 educators. It starts with the a
 - **Built:** Phases 1, 2.5, 2.6 and 2.7, most of Phase 2, and a phase this file never planned, **2.T, the teaching system**.
   - 2.T comes from the curriculum side's plan (their §17/§18, D43, D49). Most of the work since September 2026 has gone into it.
   - Its arcs enter through the queue in TODOS → "BUILD ORDER", not through this file.
-- **Not started:** 2.8 (media submissions), 2.9 (annotation), 3 (Classroom), 4 (multi-tenancy), 5 (marketplace).
+- **Started:** 2.8 (media submissions) — photos of handwritten working are built and live but switched off for students (`photo_clearance`), pilots first ([media-submissions.md](docs/design/media-submissions.md)); audio, video and file uploads are not started.
+- **Not started:** 2.9 (annotation), 3 (Classroom), 4 (multi-tenancy), 5 (marketplace).
 - **Next, by the ruled queue:**
   - the review period is BUILT (2026-11-18); it reaches students at the first import after the curriculum side merges its review keys (their PR #98);
   - the skills diagnostic and re-teach suggestion, ruled 2026-11-17, when their first prerequisite bank PR opens;
   - then classroom use from February.
-  - Nothing in 2.8–5 is queued.
+  - Nothing else in 2.8–5 is queued; 2.8's photo slice waits on the steps in STATE → Media submissions.
 
 | Phase | Theme | User-visible win |
 |---|---|---|
@@ -43,7 +44,7 @@ An interactive math activity platform for K–12 educators. It starts with the a
 | **2.6b** | AI grading assist | Model-drafted rubric grades a teacher confirms/edits/rejects — suggestions never grades ✅ **built + live-verified 2026-09-26** (ai-grading-assist.md, 0042, `packages/grading-worker`, queue pre-fill UI). ⚠ Model half PARKED — the local-inference pilot waits on the author's GPU box (months); D7 hand-grading proceeds on student volume alone. The subscriber service path (hosted API, quota-gated) is seamed in but gated on compliance + hosted-model validation (§7a) |
 | **2.7** (mostly ✅) | Graphing track (calculator + interactive graphing) | ✅ **Substantially shipped 2026-07** — calculator (scientific → graphing → regression → expression list) and graded graph blocks (point/function/inequality/ray/segment/region + static display), one shared kit, all live. ⚠ The calculator's STUDENT surface died at S9 Drop 4 and was rebuilt 2026-08-23 (the tool cluster); feature scope ruled then — intersections/intercepts OUT. Remaining: stats beyond regression, further advanced stages |
 | **2.T** ✅ | Teaching system (curriculum-driven; not in the original plan) | Daily practice, mastery checks, a period planner and a curriculum catalogue — see the Phase 2.T section below |
-| **2.8** | Media submissions | Audio, video, file uploads — student-generated multimedia responses. Not started; photo grading is designed (photo-grading.md), not built |
+| **2.8** | Media submissions | Audio, video, file uploads — student-generated multimedia responses. **Photos of working built and live, off for students** (media-submissions.md); audio, video and files not started; OCR photo grading is designed (photo-grading.md), not built |
 | **2.9** | Annotation responses | Highlight, label, identify-the-error questions over passages and images. Not started |
 | **3** | Classroom integration | "Assign in Classroom," roster-based identity, grade passback. Not started — its identity foundation (student accounts, join codes, 0033) shipped early |
 | **4** | Multi-tenancy | District/school workspaces, co-teaching, admin controls. Not started — the glossary was pulled forward (0043); the department's async co-ownership wish still needs its design pass |
@@ -265,6 +266,8 @@ Design captured in `docs/design/interactive-graph-block.md`.
 ---
 
 ## Phase 2.8 — Media submissions
+
+> **Status (2026-11-30):** the first slice — photos of a student's handwritten working, graded by the teacher — is built and live, switched off for students until pilots (docs/design/media-submissions.md). Its shape is not the sketch below (three block types, a `files` map on `SubmissionResponses`, the dashboard): read the design doc for what was built. Audio, video and file uploads are not started.
 
 Student-generated audio, video, and uploaded files as response types. Opens foreign language (pronunciation, dialogue), music (performance recordings), PE / drama (movement / performance video), science labs (uploaded data files, photos of physical work), art (work-in-progress photos), and ELA (uploaded essay drafts) as first-class use cases.
 

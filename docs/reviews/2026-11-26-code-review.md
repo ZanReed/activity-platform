@@ -1392,16 +1392,19 @@ and the five local-only sections are skipped. The guard also covers
 ### E4 Documents that no longer match the code
 - CLAUDE.md: the R2 backup is "untracked" (B1).
 - `README.md:161-175`: the block-type checklist (C2); `~148` lists two
-  functions of four.
+  functions of four. ✔ The function list (`~148` and the Edge Functions
+  paragraph) corrected 2026-11-30 (drift audit).
 - `packages/viewer/README.md:6-9, 177`: says the renderer exists and tells
-  authors to bind `'eager'`.
+  authors to bind `'eager'`. ✔ Corrected 2026-11-30 (drift audit): lazy by
+  default, the renderer named as deleted, "What is not here yet" replaced.
 - Comments that read as live: `_shared/cors.ts:4-8` ("published activities"),
   `server/uuid.ts:12-16` (two deleted functions; ✔ corrected 2026-11-28), `grading/graphs.ts:121-124`
   ("the handler rejects it", which it does not, B4; ✔ corrected 2026-11-28 in
   `98853000`),
   `schema/src/blocks/index.ts:4-7`, `block-predicates.ts:26` ("baked into
   published HTML"), `serialize.ts:4-6` ("the editor never imports from
-  @activity/schema"; 7 extensions do), `blockTypeGuards.test.ts:18` (cites a
+  @activity/schema"; 7 extensions do) — ✔ these three, `cors.ts:4-8` and
+  `inline.ts`'s blank-feedback comment corrected 2026-11-30 (drift audit); `blockTypeGuards.test.ts:18` (cites a
   test file that does not exist).
 - 14 dead selectors in `editor.css`, 1 in `viewer.css`.
 - **`TODOS.md` is 49,000 words** with 29 headings already marked done. Every

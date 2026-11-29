@@ -490,11 +490,12 @@ export type InlineNode = z.infer<typeof InlineNode>;
 // fields — solution, skills — live on FillInBlankBlock).
 // Both carry rich inline content (InlineNode[]: formatted text + inline math)
 // so feedback can include the same formatting and math as problem prose.
-// The runtime reads both at init but does NOT inject anything into the DOM
-// until the student clicks "Check this section." On a wrong answer, the
-// runtime first looks for a matching mistakeFeedback entry (exact string
-// match for Phase 1); if none matches, it falls back to hint; if hint is
-// also absent, it shows the generic ✗.
+// On a wrong answer the server grader (packages/viewer/src/server/grading/
+// blanks.ts) returns a matching mistakeFeedback entry first and falls back to
+// hint; with neither, the student sees the bare ✗. Sanitize strips
+// mistakeFeedback before serving and leaves hint in (BLANK_SECRET_FIELDS in
+// the viewer registry). (This described the published-page runtime, which
+// died at S9 Drop 4.)
 export const BlankToken = z.object({
   type: z.literal('blank'),
   id: z.guid(),

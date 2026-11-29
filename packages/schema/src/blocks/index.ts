@@ -1,10 +1,11 @@
 // =============================================================================
 // blocks/index.ts — Block discriminated union
 // -----------------------------------------------------------------------------
-// Single source of truth for "what block types exist in Phase 1." Adding a
-// new block type means: new file under blocks/, new entry here, new factory
-// in factories.ts, new renderer in @activity/renderer/blocks/. Three places,
-// always in that order.
+// Single source of truth for "what block types exist." Adding a block type
+// touches every package: the full checklist is README.md → "Architecture
+// invariants" (the add-a-block-type paragraph). This file is only the schema
+// half of it; @activity/renderer, which this comment used to name, was deleted
+// at S9 Drop 4 (2026-08-14).
 // =============================================================================
 
 import * as z from '../zod.js';

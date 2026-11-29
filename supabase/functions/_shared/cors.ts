@@ -4,8 +4,10 @@
 // Shared by every Edge Function. Centralized so we change the allowed origin
 // in one place when we move from dev (any origin) to prod (specific domain).
 //
-// In Phase 1, the SPA and the published activities both call Edge Functions
-// from a different origin than supabase.co, so CORS is required.
+// The SPA calls Edge Functions from a different origin than supabase.co, so
+// CORS is required. (This said the published activities did too; published
+// pages died at S9, and the SPA's viewer at /a/:id is the only student
+// surface.)
 // =============================================================================
 
 const ALLOWED_ORIGINS_ENV = Deno.env.get('ALLOWED_ORIGINS') ?? '*';

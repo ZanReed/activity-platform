@@ -145,7 +145,7 @@ activity-platform/
 │   └── app/           — Vite + React 19 + TS + Tailwind v4 + React Router v7 (editor, dashboard, viewer routes, print)
 ├── supabase/
 │   ├── migrations/    — numbered SQL migrations (applied set = `supabase migration list`)
-│   └── functions/     — get-activity, check-activity, _shared/ (cors.ts + the generated viewer-server/grading-server bundles)
+│   └── functions/     — get-activity, check-activity, photo-handoff, sweep-work-photos, _shared/ (cors.ts + the generated viewer-server/grading-server bundles)
 ├── scripts/           — the two Edge Function bundlers (viewer-server/grading-server), verify-* SQL/JS + the verify runner, the batch importer, scripts/tests/ drift guards
 └── ...root configs
 ```
@@ -204,6 +204,6 @@ This README intentionally does not track build status — that is what `STATE.md
 
 ## Edge Functions
 
-The `supabase/functions/` directory holds TWO Deno Edge Functions. `get-activity` is the viewer read API (anonymous meta + authenticated sanitized content — the one `--no-verify-jwt` function), and `check-activity` is the server-authoritative grading endpoint for the signed-in viewer (`verify_jwt:true`). Publishing needs no function at all — it is a direct `publish_activity` RPC from the app. (The S9 cutover deleted `publish-activity`, `ingest-submission`, and `get-feedback` with the published-page world; there is no `upload-image` function either — the editor uploads images directly to the `activity-images` Supabase Storage bucket under an RLS INSERT policy.) See `supabase/functions/README.md` for setup and deploy instructions.
+The `supabase/functions/` directory holds the Deno Edge Functions; `supabase/config.toml` lists every one with its `verify_jwt` flag. `get-activity` is the viewer read API (anonymous meta + authenticated sanitized content; `--no-verify-jwt`), and `check-activity` is the server-authoritative grading endpoint for the signed-in viewer (`verify_jwt:true`). Since 0095 two more serve photos of working: `photo-handoff` (a phone sends a photo under a 10-minute code; the second `--no-verify-jwt` function) and `sweep-work-photos` (deletes expired photos; service role only). Publishing needs no function at all — it is a direct `publish_activity` RPC from the app. (The S9 cutover deleted `publish-activity`, `ingest-submission`, and `get-feedback` with the published-page world; there is no `upload-image` function either — the editor uploads images directly to the `activity-images` Supabase Storage bucket under an RLS INSERT policy.) See `supabase/functions/README.md` for setup and deploy instructions.
 
 Server-side code reaches the functions as committed bundles in `_shared/`: `pnpm bundle:viewer-server` (read-API sanitizer) and `pnpm bundle:grading-server` (grading engine). Re-run the relevant bundler after changing its source — CLAUDE.md maps which sources feed which bundle. CI (`.github/workflows/ci.yml`) runs `typecheck → lint → test → build` on every PR and on pushes to `main` (feature-branch pushes are covered by their PR run) and regenerates both bundles, failing if either committed bundle is stale — so a forgotten re-bundle is caught before deploy rather than shipping silently.

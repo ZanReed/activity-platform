@@ -1,10 +1,12 @@
 // =============================================================================
 // serialize.ts — Bridge between Tiptap JSON and ActivityDocument
 // -----------------------------------------------------------------------------
-// The only place in the codebase that knows about both formats. The editor
-// produces Tiptap JSON; the renderer reads ActivityDocument; serialize
-// translates between them. The editor never imports from @activity/schema;
-// the renderer never imports anything Tiptap. Serialize bridges them.
+// The only place in the codebase that translates between the two formats.
+// The editor produces Tiptap JSON; the viewer and the server read
+// ActivityDocument; serialize translates between them. Nothing on the student
+// path imports anything Tiptap. (The editor's extensions DO import
+// @activity/schema for constants and types; this comment said they never did,
+// and named the renderer, deleted at S9 Drop 4.)
 //
 // Two directions:
 //   tiptapToActivity — used at save / publish time

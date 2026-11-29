@@ -23,6 +23,8 @@ Author-only: pushes, deploys, migrations.
 **[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch, B2/E2 and the A7/C7/C6 follow-ups is pushed and LIVE (log → each finding). Owed: one real `client_errors` row read back (TODOS → Shared data loading); the 3-step iPad check (log → A7); a ruling on TODOS → "Review C4 built" item 1; `pnpm audit:prod` in the Monday routine (log → B2).
 **E1 version bumps LIVE 2026-11-29**: pushed, CI green at 1a24e977; check-activity and get-activity deployed, bundles hash-verified, flags unchanged (log → E1): TypeScript 6.0.3, eslint 10, Node 24 via `.nvmrc`, esbuild 0.28.2, katex 0.19.1, jsxgraph 1.14.3, two shell splits (−2,697 B; shell 161,036 B against the fixed 159.9 ceiling) and a budget row that index.html modulepreloads the whole shell. **zod 4 as `zod/mini` LIVE 2026-11-30** (author ruling; schemas import `* as z` from `packages/schema/src/zod.ts` only, README → add-a-block-type; clears zod's advisory, `audit:prod` empty). **Vite stays on 6 (author ruling 2026-11-30, D4's "one fetch" stands)**; the blank page when a shell file fails is filed in TODOS with the trigger "before Vite 8 is revisited" (Vite 8 = `e3b21e31`, reverted). jsxgraph's ledger row has 0.5 KiB left. Cloudflare Pages `NODE_VERSION` set to 24 by the author 2026-11-30 (matches `.nvmrc` and CI).
 
+**Comment-only bundle change 2026-11-30 (drift audit):** both `_shared/*.bundle.js` moved only in their embedded source map (schema comments); the code that runs is identical. Redeploy both at the next deploy (`deploy:check`, `deploy:get-activity`) so the hash proof matches; nothing waits on it.
+
 **0100, 0101, 0103 LIVE 2026-11-20**, verified live (0103 cleared 7 stale `audit_log.ip_hash` values).
 
 **February:** [readiness](docs/february-readiness.md), [stress test](docs/walkthrough/). **2026-11-26: both functions deployed (a65b9ede), hash-verified.**
@@ -66,7 +68,7 @@ hang (b4a85db). **`grading_provider` back to `off`.**
 PARKED until the box (README, in order): vLLM → `worker:check` OK → E2b
 golden run → provider flip → `worker:run`; D7 step 2 + batch-confirm
 behind those. **NOT parked:** D7 step 1 hand-grading — needs only student
-checks (today 0, roster 1; §5.1's volume rule governs).
+checks (count them live; §5.1's volume rule governs).
 
 **D24 counsel read — ANSWERED 2026-10-06** ("current measures are sufficient", Q1–Q11; under-13 use cleared and built, 0053): the full record moved to [HISTORY.md](docs/HISTORY.md) → "Archived from STATE 2026-11-29". Neither prune is armed; no schedule without the author's yes ([TODOS.md](TODOS.md)).
 
@@ -157,7 +159,7 @@ class 2026-08-24. What stays LIVE:
   pre-check affordance" is still fiction; nothing reads it.
 
 **⏭ THE NEXT REAL INFORMATION COMES FROM WRITING ACTIVITIES, not more code.**
-~150 markdown files planned in `~/activity-catalogue-pilot/`, currently 3.
+The catalogue is authored on the curriculum side; count what is imported live (`activities` with a `source_key`, split by `deleted_at`), never from here.
 `pnpm import:batch <folder> --owner <email>` (always `--dry-run` first), then
 `pnpm report:stale --owner <email>`. Two capabilities no real activity
 exercises yet: a blank INSIDE a table cell (ruling D7's whole reason), and —
@@ -229,12 +231,12 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 |---|---|
 | Stages 9–16 (schema, renderer, runtime, editor, publish flow, submissions dashboard) | Historical — Phase 1 shipped and served its era; the renderer/runtime/publish-HTML/dashboard halves were deliberately DELETED at S9. Schema + editor live on |
 | Database migrations | ✅ **Read the range live, never from here** — `select count(*), max(version) from supabase_migrations.schema_migrations` (Pending → Baseline facts). This row pinned "0001–0040" and a verify-roster count through thirteen more migrations (drift audit 2026-10-07; the old row is in HISTORY). What each migration does: [supabase/migrations/README.md](supabase/migrations/README.md), whose index `scripts/tests/migrations-index.test.mjs` holds complete. The verify roster is `AUTH_VERIFY_SET` in `scripts/verify-runner.mjs` — read the array. Re-run `verify-0013-0014.sql` + `verify-0017.sql` after any auth/RLS/grant migration |
-| Scheduled jobs (pg_cron) | ✅ Installed 2026-08-05; both jobs active; first fire observed + verified 2026-08-06. **Verify the run, not the registration** |
+| Scheduled jobs (pg_cron) | ✅ Installed 2026-08-05; first fire observed + verified 2026-08-06. **Read the job list live** (`select jobname, schedule from cron.job`), never from here: this row said "both jobs" long after there were more (drift audit 2026-11-30). **Verify the run, not the registration** |
 | Components-as-data slices S0–S9 | ✅ Complete — see the slice ledger; only author stations remain |
 | Print (baseline CSS → authored feature → viewer print + gate) | ✅ Complete through S5.5; print gates run in CI; sign-off evidence durable at tag `s5.5-print-signoff` |
 | Question types + pedagogical blocks + calculator + reference panel + typography | ✅ **All live in the viewer as of 2026-08-23** — the two FLOATING TOOLS were wired this session and were the last student-facing gaps. Calculator: summon cluster in `StudentViewer`, dark chrome + <480px sheet in the kit. Reference panel: bottom-LEFT summon in `ViewerContainer`, gated `mode === 'screen'` so it stays off the print preview, body a permanently disabled fieldset. The print box is unchanged and independent |
 | Phase 2.6 manual grading | ⚰️ **RETIRED at S9 Drop 3.** Blocks + rubric authoring survive in editor/schema/viewer; the dashboard + `lib/submissions`/`lib/grades` are deleted; `grades` kept empty. Successor SHIPPED 2026-08-16 as the checks-native grading slice (0034); `grades` + `can_grade_submission` dropped there |
-| Edge Functions (**2**) + deploy flags | ✅ **exactly two**, `get-activity` (`verify_jwt:false`, the only one) + `check-activity` (`true`). **Versions are NOT pinned here** — they moved three times in six days and this row carried a different pair from the Pending section (drift audit 2026-08-21). Read them with `list_edge_functions`, from the **`version`** field and never the `entrypoint_path` suffix beside it; `supabase/config.toml` is the authoritative flag record |
+| Edge Functions + deploy flags | ✅ **`supabase/config.toml` lists every function and its flag.** Four since 0095; two run with no sign-in (`get-activity`, `photo-handoff`). This row said "exactly two" until the 2026-11-30 drift audit. **Versions are NOT pinned here** — they moved three times in six days and this row carried a different pair from the Pending section (drift audit 2026-08-21). Read them with `list_edge_functions`, from the **`version`** field and never the `entrypoint_path` suffix beside it; `supabase/config.toml` is the authoritative flag record |
 | Cloudflare R2 hosting | ⚰️ **DEAD.** Code-side at S9 Drop 4; the D-13 teardown ran 2026-08-15 (upload scripts + `.env.r2` deleted). Only the dashboard steps remain — see the standing constraints |
 | Auth (Google OAuth teacher allowlist + student SSO) / React app / editor stack | ✅ In place |
 | CI (typecheck/lint/test/build + **2** bundle-drift guards + perf budgets + script guards + print gates + perf/sw/student/**a11y** lane job) | **Status is NOT recorded here — open the latest run on `main`** (Actions tab / `gh run list`), checked at session start because `main` once sat red for days unnoticed. This row cited a 2026-08-24 run id as "GREEN" for six weeks (drift audit 2026-10-07); **a claim with a run id attached is still a claim; open the run.** `pnpm verify` is CI's whole `check` job locally |

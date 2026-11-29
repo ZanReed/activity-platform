@@ -7,6 +7,8 @@
 //   2. isNumberedBlock (delegates here)                 — @activity/renderer
 //   3. problemNumberAt (delegates here)                 — @activity/app editor
 //   4. buildActivityIndex's docOrder walk               — @activity/app
+// (1 and 2 died with @activity/renderer at S9 Drop 4, 2026-08-14; the viewer
+// and the editor read the predicates here.)
 // The two sets are NOT the same: a display-mode graph is neither; an ungraded
 // self_explanation is GRADEABLE-reviewable but NOT page-numbered. So they need
 // two predicates, not one.
@@ -22,9 +24,9 @@
 // not a question a teacher marks, which is the same reason it is deliberately
 // absent from ANSWER_KEY_COVERAGE.
 //
-// The RUNTIME must never import this (numbering is baked into published HTML at
-// render time), but the renderer and editor both depend on @activity/schema, so
-// this is the shared home.
+// The viewer and the editor both depend on @activity/schema, so this is the
+// shared home. (This said the published-page RUNTIME must never import it;
+// that runtime died at S9 Drop 4.)
 // =============================================================================
 
 import type { Block } from './blocks/index.js';
