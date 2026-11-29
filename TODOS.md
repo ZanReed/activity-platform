@@ -14,6 +14,9 @@ advisories; database error text reaches students). C–E are structural debt,
 efficiency and missed platform updates. Its section G is a suggested order
 only: ranking is the author's.
 
+## React Compiler lint rules (filed 2026-11-29, review E1)
+eslint-plugin-react-hooks 7's `recommended` adds the React Compiler rules (`refs`, `set-state-in-effect`, `immutability`, `purity`, `static-components`, …). Turned on, they report 17 errors in the viewer alone, on components that work today; fixing them changes shipped components, so E1 kept the two rules react-hooks 5 had (`rules-of-hooks` error, `exhaustive-deps` warn), named in both `eslint.config.js` files. **Trigger: adopting the React Compiler, or the next pass over the viewer's effects.** Then turn the rules on package by package and fix each site with a test.
+
 ## Review C4 built 2026-11-28 — what the real-board and touch lanes left open
 
 Record: [the review log](docs/reviews/2026-11-26-code-review.md) → C4 and A7. Four items the lanes FOUND and did not fix, because each changes what a student meets and is the author's call. Each has a parked row (`test.fixme`) or a named gap, so none lives only here.
