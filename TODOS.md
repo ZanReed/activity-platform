@@ -39,10 +39,6 @@ Record: [the review log](docs/reviews/2026-11-26-code-review.md) → C4 and A7. 
 
 Also noted, not filed as work: the stale-chunk reload still runs unguarded in a browser profile with no session storage (an earlier, tested choice: `swRegistration.test.ts` → "still reloads when sessionStorage is unavailable"). With the maths preload firing at open, that profile can loop on a chunk that keeps failing. No such profile is known among students.
 
-## ~~B4 legacy check key~~ — DONE 2026-11-28
-
-Retired early, not on its two-week trigger: live had no check in 19 days and one student account, so no open tab could hold an old key. `isCheckKey` is UUID-only; the old test row now proves the refusal. A check saved in flight with an old key is refused once, then the store mints a UUID.
-
 ## Shared data loading (review C5) — RULED 2026-11-27 (yes to all 11); slices 1 and 4 LIVE, slices 2 and 3 BUILT
 
 Design and rulings: [shared-data-loading.md](docs/design/shared-data-loading.md). Slice 1
@@ -101,13 +97,8 @@ one SQL helper returning the family list, at the next migration that restates ei
 
 ## Database snapshot and types (review C1) — RULED 2026-11-26 (yes to D1–D8); ALL FIVE slices BUILT
 
-[docs/design/database-snapshot-and-types.md](docs/design/database-snapshot-and-types.md). Built:
-slice 1, the RPC argument test (`scripts/tests/rpc-arguments.test.mjs`); slice 2, the shared parser
-(`scripts/lib/migrations.mjs`, `scripts/lib/rpc-calls.mjs`) under all four migration readers, and the
-generated [docs/function-index.md](docs/function-index.md) (`pnpm db:index`, drift-tested). Moving
-the row-set guard fixed its arity-keyed overloads; the embed-hint test moved from the app's vitest suite
-to `scripts/tests/postgrest-hints.test.mjs` and no longer counts prose like "constraint below" as a
-constraint. Slices 3–5 are ruled but NOT queued (ranking is the author's):
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
+
 - **Seven other tests still read the migrations by hand** (Fable review 2026-11-26):
   `manually-graded-types`, `rate-ceiling`, `migrations-index`,
   `retention-windows`, `glossary-cap` (scripts/tests) and `authContract.test.ts`, `edgeFunctions.test.ts`
@@ -115,29 +106,13 @@ constraint. Slices 3–5 are ruled but NOT queued (ranking is the author's):
   `CREATE OR REPLACE FUNCTION public.…`); FIXED 2026-11-26, it now reads the live body through the
   parser's `functionBody`. The other seven were not checked one by one for the same miss. Trigger for moving them: the next time one
   of them goes wrong, or its function is restated.
-- **Slice 3 BUILT 2026-11-26:** `pnpm db:types` (local stack → `packages/db-types/database.types.ts` +
-  its Deno copy, sha256-stamped), `scripts/tests/db-types.test.mjs` (stamp, copies, and the generated
-  signatures vs the parser: 216 functions, exact), `pnpm db:types:live-diff` (live matched main at 0106;
-  signatures only — not bodies, RLS or grants). The generator refuses a local stack whose applied
-  migrations differ from the files in content (Fable review: version-only checking let stale types
-  through). Cost: any migration edit, even a comment, needs a Docker regeneration before CI is green.
-  Nothing imports the types yet — that is slice 4.
+
 - **Slice 4 BUILT 2026-11-26:** `SupabaseClient<Database>`; every app call through `lib/db.ts`
   (`rpc()`, `rpcOrThrow()` replacing four local helpers); 41 jsonb shapes in `lib/dbShapes.ts` with
   `@shape-as-of` stamps (`scripts/tests/db-rpc.test.mjs`); result casts 94 → 77, ratcheted. The FIRST
   stamps record the shapes the app already relied on, not a key-by-key re-read of each body. Left:
   77 `data as X` casts (as files are touched), and the table writes that cast an ActivityDocument to Json.
-- **Slice 5 BUILT 2026-11-26:** worker client and viewer seams typed through `@activity/db-types/rpc`;
-  `packages/viewer/src/server/dbPorts.check.ts` checks the server ports' row types against the schema at
-  compile time (bundles byte-identical). **Edge Functions typechecked 2026-11-26 (author: "yes, add it"):** CI runs `deno check` with the
-  check-only `scripts/deno-check/deno.json` (Deno v2.9.8); check-activity's and get-activity's clients were
-  `EdgeClient` until D5 (2026-11-28) moved them to `createRestClient`, typed the same way as photo-handoff's and sweep's fetch helpers.
-  It found and fixed three real type gaps (a served-orderings cast, two `Uint8Array` bodies). A select
-  typo on a port field typed `unknown` passes the type check (SelectQueryError fits `unknown`), so
-  `db-types.test.mjs` also checks every Edge Function `.select()` column by name. **Redeployed 2026-11-26** (author's request): all four
-  live, every deployed file byte-identical to main (downloaded and hashed), `verify_jwt` true for
-  check-activity and sweep-work-photos, false for get-activity and photo-handoff; the type-only `_shared`
-  files are not in the deployed source, as expected.
+
 
 ## Walkthrough checks owed (2026-11-21 → 24 session)
 
@@ -475,23 +450,9 @@ teacher plans a quiz into a day, or the first quiz file reaches the catalogue.
 day), with `quiz.duration_min` read from the graph mirror, never a copy (D25).
 It needs its own design pass and the GUI rule.
 
-## ✅ FIXED 2026-11-19 (its trigger fired: the next change to `Classes.tsx`): a student on /classes saw the teacher's card controls
-
-Found 2026-11-14 by the Fable review of "Present today". Nothing leaked (the
-server refused every action), but the page looked broken. A student now gets
-"This page is for teachers." and a link to their own home (which lists their
-classes); teachers, admins and a still-loading role see the page as before.
-`Classes.test.tsx` → "a student on /classes" (mutation-tested).
-
 ## Tell teachers when the privacy policy changes — BUILT 2026-11-20 (notice only)
 
-Built as the author ruled ("notice only", 2026-11-20): a class whose
-`assertionTextVersion` ≠ `POLICY_VERSION` shows one line on its Classes card,
-"The privacy policy changed on <date>. Review it, then confirm the age
-statement again", linking to `/privacy` and opening the existing re-confirm
-form. It never blocks the class and clears when the teacher re-confirms
-(`Classes.test.tsx`, mutation-tested both ways). The date is the version
-string's prefix (`policyChangedOn`, pinned by `privacy.version.test.ts`).
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
 **Still open, each with its trigger:**
 1. Should a class whose teacher hasn't re-confirmed within N days stop
@@ -499,6 +460,7 @@ string's prefix (`policyChangedOn`, pinned by `privacy.version.test.ts`).
    school says must be accepted before new students join.
 2. Should students see anything? **Trigger:** a change that alters what is
    collected from students themselves (not only teacher-side).
+
 
 ## Due dates (author, 2026-11-13)
 
@@ -627,19 +589,9 @@ Report: `docs/reviews/2026-10-efficiency-audit.md` on [PR #3](https://github.com
 9. **Appendix items** — OPEN: ~~any signed-in user can force the ~820 ms timezone fallback with a junk `PATCH /rest/v1/users`~~ CLOSED by 0100 (no client UPDATE on `users`); DECISIONS contradicts itself on isolate reuse (a module-scope `BOOT_ID` log would settle it, and it sizes items 4 and 6); the check-latency ruling's numbers predate the 2.95 MB grading bundle; `strandedNotice` (`StudentViewer.tsx:288`) is never reset.
 10. **Skipped at review:** the teacher version cache (`lib/versionContent.ts`) has no size cap — tab-lifetime by design; revisit only if a teacher session is seen holding many MB.
 
-## ✅ FIXED 2026-11-20 (0100): a client UPDATE on `users` died with "infinite recursion detected in policy" (found 2026-10-18, building 0063)
-
-**Fixed by ruling "no client writes" (author, 2026-11-20):** 0100 drops `users_update_self` and revokes client UPDATE on `users`; a client update now fails with 42501, deliberately. A recursion-only fix was rejected because the failure was the only thing keeping `teacher_caps_exempt`, `deleted_at`, `educator_attested_at` and `display_name` out of a client's reach. `verify-0100` (red before, green after, locally). **LIVE 2026-11-20:** verify-0100 5/5 and verify-0099 6/6 on live. Original entry:
-
-`set local role authenticated; update users set timezone = … where id = auth.uid()` fails on the local stack with `infinite recursion detected in policy for relation "users"` — `users_update_self`'s WITH CHECK (0006) re-selects `users`. **Nothing in the app hits it today:** the app's only `users` writes go through SECURITY DEFINER RPCs (`set_public_name`, the signup trigger), and `SessionContext`/`bank.ts` only select. **Trigger:** the first feature that writes a `users` column straight from the client (a timezone picker is the likely one) — fix the policy first (a definer helper for the role/tier pin), or write through an RPC like `set_public_name`. Not verified on live (read-only session); reproduce with verify-0063's fixture.
-
 ## verify-0036 §C (row E, "ledger row wrong … reconciliation pair") is red on the LOCAL stack (2026-10-18)
 
 Found while verifying 0063. **Not 0063:** the same section, run against the pre-0063 `recompute_check_rollup_days` from 0036 inside a rolled-back transaction, fails the same way, and every rollup COUNT in §E passes — only `checks_below_watermark = rolled_checks_total` fails. Hypothesis (untested): the local database holds `section_checks` rows the roll does not count (e2e/seed residue — e.g. activities with no owner join, or rows outside the fixture's window), and the pair counts the whole table. Per the red-row rule, test that before filing it under "fixtures": count the local rows below the watermark that the roll skipped, and say which. **Live is GREEN** (verify-0036 20/20 after 0063, 2026-10-18), which supports the local-data hypothesis.
-
-## ✅ FIXED (author's bug, 2026-10-14): teacher navigation between Activities and Classes
-
-Cause: there was no shared teacher navigation. Each page wrote its own back link, so /classes linked nowhere and /activities linked only to the Bank; Home was the only page linking to all of them. Fixed with `components/TeacherNav.tsx` (My activities · My classes · Activity Bank, current page marked, Sign out) on /activities, /classes and /bank only. Author ruled 2026-10-14: the editor and its sub-pages keep their own back links, with no bar; the Bank's "← My activities" and the Activities page's "Activity Bank" link were removed as duplicates. Guard: `__tests__/TeacherNav.test.tsx` renders the REAL pages; it was mutation-tested (removing the bar from Classes turned 3 rows red).
 
 ## Student restore: follow-ups from the Fable review (2026-10-15)
 
@@ -648,10 +600,6 @@ Restore + progress (S1–S3/S5) shipped with F1, F4 and F6 fixed (0060). Three f
 - **F2: a restore that lands after the student typed into ONE member of a check group.** Restore correctly skips the typed section (D4), but the group then reads "Checked 1 of 2 — one part didn't send" with a Retry, which misdescribes it. In `locked` mode the Retry gets a 409 and the typed section can never be restored on that device (its local answer keeps it "touched"). Fix sketch: on a `section_locked` 409, re-run restore for that section without the untouched guard (the server says it is immutable), and let group status tell "landed by restore" from "landed by this press". **Trigger:** a locked-mode activity is assigned to a class, or a student reports a part that "didn't send" after reopening.
 - **F3: restore mode has no rate ceiling of its own.** It costs a chain RPC, one read, a raw-document read and a re-grade per section (≤ 200 sections), and record_check's 60/min counter never sees it. Sign-in is required. Fix sketch: cap `sectionIds` to the document's section count after the read, or count restores in the same per-student window. **Trigger:** check-activity load or cost shows restore calls out of proportion to opens, or any multi-district rollout.
 - **F5: a very long section list could exceed URL limits.** Theoretical now that restore uses an RPC body; recheck if a read ever goes back to a GET with `in.(…)`. **Trigger:** none expected; fold into F3's cap.
-
-## ✅ Shell CSS cap — RAISED 15 → 16.5 on 2026-10-15 (ruling D1)
-
-This entry said the stylesheet sat 38 bytes under a 15.0 KiB cap (2026-10-14). The author raised the cap to 16.5 the next day (`scripts/perf-budgets.mjs`, `SHELL_CSS_GZ_KIB`). Read the live number with `node scripts/check-perf-budget.mjs`; this entry no longer carries one.
 
 ## Unit matching is case-blind: `mm` ≡ `Mm`, `mg` ≡ `Mg`, `mL` ≡ `ML` (superscript arc, SU-5, 2026-10-16)
 
@@ -669,51 +617,9 @@ A1–A6 are BUILT (see the doc's "As built"). Three items wait on a trigger:
 
 ## THE AUTHOR'S TEST QUEUE — build run of 2026-10-04
 
-One entry per issue the author reports while testing a hand-off: what he saw, where, and the fix or the open question. Worked through together between items.
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
-**Findings, 2026-10-04 (charts hand-off; the author pasted the test activity):**
-
-- ✅ **The green "#" after a numeric blank.** Seen in the editor after `{{=1}}`. It was the numeric-mode marker (`.blank-chip.is-numeric::after`, there since numeric blanks shipped; git has no commit that ever removed it). REMOVED: the mode stays on the chip's hover tooltip and in its popover.
-- ✅ **No form to edit a chart.** Only "Chart source" existed (Q8 had ruled source-only). BUILT: "Edit chart" opens a form (type, title, axis labels, a categories × series grid with add/remove, axis top and step, screen-reader description). Fields commit on blur or Enter; a value the chart cannot hold snaps back. `ChartForm.tsx`, guarded by `chart-source.e2e.ts`.
-- ✅ **"+" between two blocks put a columns block at the BOTTOM.** Cause: every block of a single-column run lives in one stack row, and `insertColumns` (and `insertSectionBreak`, same fault) inserted "after the row holding the caret". FIXED: the stack is split at the selection (`stackSplitAt` in `strictGrid.ts`). ⚠ This also changes the slash-menu path: a columns block or section break typed mid-run now lands below the CURRENT block, not below the whole run.
-- ✅ **"Split into columns" did nothing from a "+" strip.** Cause: the selection there is a seam, which sits on no block, so the command found no target and returned false. FIXED: the target is the block just below the seam (the one above it at the end of a column).
-- Student view: reported fine after the deploys.
-
-**Findings, 2026-10-04 (graded-stimuli hand-off):**
-
-- ✅ **"The import failed"** (graph 1 came in as plain text; graph 2 had no shown shapes). NOT an importer fault: the tab was running the previous build. The live site served the new code and the current importer reads the activity cleanly. Cause and fix: the stale-shell entry ("Service worker: recover from a stale shell").
-- ✅ **"Whenever I tab out I lose all work."** Cause: supabase-js re-announces the stored session each time the tab becomes visible (a new object, same user, same token); the student viewer keyed its content load, read client and STORE on that object, so every return to the tab re-fetched the activity and rebuilt the worksheet. An hourly token refresh did the same. FIXED: `SessionContext` keeps the same object unless the user or token changed (`sameSession`), and `StudentViewer` keys on the user id and reads the token through a ref. Guard: `e2e/student/tab-return.e2e.ts` (red before: 6 extra loads over 3 returns).
-- ✅ **CONFIRMED FIXED by the author 2026-10-04** ("it's no longer refreshing now"; "the pop up about refreshing is working too"). **"When I switch tabs on a student activity the browser still reloads"** (reported after the tab-return fix was pushed). Three candidates, in order of likelihood: (1) the tab was still the PRE-fix build (a tab opened before `d8f4168` keeps the old code until it is reloaded once); (2) the stale-shell rule reloaded a page that had been opened but not clicked or typed in — with a new build landing every hour of this run, returning to the tab found one. FIXED in the follow-up: an untouched page is reloaded only in its first 10 seconds (`FRESH_LOAD_MS`); after that it gets the notice, guarded by a sw-lane row; (3) the BROWSER discarding a background tab (Chrome's Memory Saver), which reloads the page with no involvement from the app. NEEDS THE AUTHOR: after one manual reload on the new build, does it still happen, and does the tab show a full page load (spinner in the tab, address bar flicker) or only the worksheet redrawing?
-- ✅ **A blank in a narrow column takes a whole line and ran past the column edge** (student view, "The scale factor is ____ ." in a three-column row; 2026-10-04). Overflow FIXED that day (`max-width: 100%`). The width: the author chose option 2 (2026-10-05) — an UNSIZED NUMERIC blank is 8 characters on screen (`viewer/src/blocks/blankSize.ts`, both render sites; guard `blank-size.test.tsx`). An authored width wins; text and math blanks and print are unchanged. `answerType` was already served (an earlier note here that the viewer could not know a blank is numeric was WRONG — `InlineContent` was dropping it). No number keypad on phones: a unit-bearing numeric blank needs letters, and the unit is stripped.
-- ✅ The cut-off message: the author said to ignore it (2026-10-04). Item 5's test activity: "all seemed good", apart from the narrow-column blank above.
-
-**Findings, 2026-10-05 (numeric-blank width hand-off; author screenshot):**
-
-- ✅ **The 8-character numeric blank still wraps in a third-width column** (author screenshot 2026-10-05). The default IS applied, but a third-width column has about 5 characters left after "The scale factor is"; the 8 was chosen without measuring a real column. FIXED with the author's option 1: an unsized numeric blank STARTS at 4 characters and GROWS as the student types (one character of room past the value, cap 20; `blankSize.ts`). Measured in the real viewer CSS in a 205 px column: at 8 the blank wraps, at 4 all three of his sentences keep the blank on line 1, and "60 km/h" grows to fit. Known and accepted: words after a growing blank can reflow as the student types (their own keystrokes, not a page change).
-
-**Findings, 2026-10-05 (number-facts demo hand-off):**
-
-- ✅ **A fact's text was cut off: "3/4 = __ as a decimal"** (the author named it). Cause: the expression never wraps, and long prompts only dropped to ONE smaller fixed size; at desktop width that prompt needed 505 px in a 384 px box. FIXED: the expression is measured before paint and its font-size scaled to fit, re-measured on resize (`FactRunner.tsx`, CR-21). Guard: `facts-demo.e2e.ts` asserts every demo prompt fits its box at desktop, phone and short-wide sizes (red before the fix, and red again at 1–2 px over until the fit re-measured).
-- ✅ **Tell the student they can type or use the keypad, whichever they are comfortable with.** It was said only as a hint under the first warm-up number. ADDED to the intro card: "You can type on your keyboard or tap the number keys on the screen, whichever you are more comfortable with. Stick with the one you start with." ⚠ This is the SAME intro a real class sees (the demo is the real runner), and it adds a line to the copy DR-6 ruled; the "stick with one" half stays because the typing baseline is per input method (DR-13).
-- The demo's teacher view: the author saw it and found it readable.
-- ✅ **CONFIRMED by the author 2026-10-05** ("it all looks great now retest successful"): the long fact fits and the intro line reads well, on the live demo.
-
-**Findings, 2026-10-05 (throwaway-class run on the live site):**
-
-- ✅ **"This result should be recorded as fluent"** (a student at 61.63 a minute, 55 of 65 quick and right, shown as "Needs strategy"). NOT a calculation bug — read from the live attempts: 58 of 65 right is 89.2% accuracy, and the curriculum side's item 13 puts accuracy FIRST (below 90% is "needs strategy" however quick). The DEFECT was the screen: it showed the label and the speed but never the accuracy, so the label could not be explained. FIXED: each name in "Who needs what" carries its own numbers ("58 of 65 right (89%)"), the panel says accuracy comes first, and a student's row detail gives right / wrong-or-too-slow / skipped. Percentages round DOWN, so 89.2% never reads as 90%.
-- ✅ **The grouping is per fact family at 80%** (the author, 2026-10-05: first "85%", then "make it granular and make the bar 80%", then four numbered choices — practice-blocks.md → "Per-family grouping"). BUILT: migration 0046 + the results screen; relayed as B-66 to B-70; the curriculum side's PR #36 (accuracy 0.9 → 0.8, new registry revision `a88cb430…`) is verified on its branch and waits for the author's merge. ALL DONE 2026-10-05: 0046 applied and verified on live; their PR #36 merged at `2577836`; revision `a88cb430…` mirrored (receipt B-72). Checks opened before the mirror keep 90%.
-- ✅ **A two-part check for the long years — LIVE 2026-10-05** (the author: "for grade 10 the test becomes very lengthy and overwhelming … a part 1 and a part 2"; ruled T-1 to T-6, practice-blocks.md). Year 7 stays 40; Year 8 is 42 + 40; Years 9–10 are 42 + 56 at 8 questions a family. Their PR #37 merged (`fe0d051`), 0047 applied and verified on live, revision `d0144e8d…` mirrored and read back (receipt B-75). Checks opened before the mirror stay single-part.
-- ✅ **CONFIRMED by the author 2026-10-06**, after a new snapshot on the live site: "tested great result happy with how this new system works all looks good" — per-family grouping at 80% and the two-part check both accepted.
 - **Cleanup owed after 0046:** `fact_probe_stat` still returns the superseded per-student `group` and class `groups` (kept so the page live at apply time did not break). **Trigger: the next migration that touches `fact_probe_stat`** — remove both, and the `group`/`groups` fields from `lib/factProbe.ts`.
-
-**Findings, 2026-10-06 (the author, on the live home page):**
-
-- ✅ **A signed-out student had no way to sign in.** The home page offered only a class-code field and the teacher link, so a student who had already joined and opened the site without their code was stuck (his words: "a dumb but serious issue"). FIXED: a "Sign in with Google" button under "Already joined a class?" on the signed-out page. It goes to Google and back to Home; the account's role decides what they see, and it admits no one (an account nobody has admitted gets the same onboarding card as before). The teacher link now reads "I'm a teacher · sign in or get started" (`SignedOutLanding.tsx`, `LANDING_COPY`). Guard: `SignedOutLanding.test.tsx` (red when the door was pointed at the teacher route). ✅ CONFIRMED by the author 2026-10-06 ("tested the sign in button it works"). The wording and the position stay his to change.
-- ✅ **The daily facts practice — CONFIRMED by the author 2026-10-06** on the live site ("tested the daily fact activity and it worked too"). No finding reported against it.
-
-**Findings, 2026-10-06 (the class age statement hand-off):**
-
-- ✅ **CONFIRMED by the author** ("1-5 all good"): the two age statements on New class, the statement on each class card, "Change age confirmation", the reworded /privacy page at `2026-10-06-draft-4`, and dark mode. No finding.
 
 **Open questions raised by the build (not yet findings):**
 
@@ -723,12 +629,6 @@ One entry per issue the author reports while testing a hand-off: what he saw, wh
 - **Charts — per-series colour.** Dropped from the schema (no authoring surface). Trigger: an activity whose text refers to a series by colour.
 - **Shell — live sign-out.** The auth-js stubs are proven by the lanes; one live Google sign-in and sign-out on the deployed app is the remaining check.
 
-## ✅ FIXED 2026-11-15 (Enter-to-check trigger fired): A `locked` activity leaves the blank's ² ³ tray open beside a frozen answer (found 2026-10-23, mixed practice slice 3)
-
-**Fixed:** `BlankInput` closes the tray when the field turns read-only (`blank-enter.test.tsx`, mutation-tested). Enter itself was ruled to move to the next blank and then FOCUS Check, never press it, so Enter no longer freezes a field under the cursor. The Chromium e2e row the fix shape asked for was not added; the unit test covers the read-only flip, which is the same event in jsdom and Chromium (no blur either way).
-
-
-Chromium fires no `blur` when a focused input becomes disabled, and `BlankInput`'s tray closes only on blur. So any path that freezes a section while the cursor is in a blank (Enter-to-check, or a check fired from a queue) leaves the tray up, inert, beside the frozen answer. A mouse click on "Check and lock" moves focus to the button first, so it does not happen there. Mixed practice works around it in its runner: focus moves to the question heading before Check, and `mixed-practice.e2e.ts` asserts the tray is gone (mutation-tested). **Trigger:** the next viewer slice that touches `BlankInput` or the freeze, or a report from a locked quiz. Fix shape: close the tray when the field becomes disabled (or when its section's phase freezes), guarded by a Chromium e2e row.
 
 ## Mixed practice: three items filed by its eng review (2026-10-19; [mixed-practice.md](docs/design/mixed-practice.md))
 
@@ -1067,48 +967,27 @@ must say so (it shows no date for classes today) before arming. In order; the cr
 
 ## ✅ LIVE 2026-10-06 — the daily facts practice (D43 slice 2, "the sprint")
 
-All four build slices are live: 0049 (the mirror's settings), 0050 (the
-engine), the student's practice + Home link, 0051 + the teacher's panel;
-registry revision `2d20d8c9…` mirrored. Record: practice-blocks.md →
-"Slice 2, the sprint". Left behind, each with its trigger:
-- ✅ The author's test: done 2026-10-06, it worked; no finding (test queue above).
-- ✅ B-89 (the mirror receipt) SENT 2026-10-06, in answer to their C-72; their main `66a3f36` (PR #41, decision log only) verified and stamped. Next: C-73 / B-90.
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
+
 - **Short early sessions** (about 1.5 to 2 minutes with 5 new facts a
   session). The lever is the curriculum side's `sprint_new_facts_per_session`.
   **Trigger: the author's test, or the first real class's first week.**
-- ✅ **The import report prints the registry's settings — BUILT 2026-10-06**
-  (author ranked it; rulings: all three groups, by registry key name). Under
-  `fact scope:` a dry run now prints `check :` (the six probe keys),
-  `two-part :` and `practice :` (the seven sprint keys), or says "none in this
-  revision" for an absent optional group (`factSettingsReport` in
-  `lib/factScope.ts`). Guard: two `§FS` dry-run rows in
-  `batch-import.test.mjs` read the real output; removing the report line
-  turned both red.
+
 - **Spot-checks spread by dates** instead of by the new-fact cap (their
   original wording; they recorded the cap reading as in force, C-71).
   **Trigger: the author asks for it.**
 
+
 ## ✅ The verify runner drops a row that ERRORS or returns NULL — FIXED 2026-10-06
 
-Found 2026-10-06; the author ranked it first of the three unranked items and
-ruled all four decisions as recommended. `scripts/verify-runner.mjs` now judges
-an expect-rows section STRICTLY: any ERROR on stderr, a NULL pass column, a
-line that is not a check row, or a literally named row (`select '<id>',`) that
-never came back is a FAIL (psql's `ON_ERROR_STOP=0` exits 0 over a failed
-statement, so the exit code could never catch it). Rows needing pg_cron carry
-a `-- @live-only` line: `--target local` leaves them out and prints SKIP; live
-runs them (verify-0048 `prune_is_unscheduled`, verify-0050
-`prune_still_unscheduled_and_service_only`; a unit test fails if any other
-`cron.job` statement goes unmarked). **What it found on the first run:**
-verify-0030's `client_grant_is_select_only` had errored on EVERY run since
-2026-08-14 (`privilege_type` compared to `text[]` without a cast) and was never
-reported; cast fixed, green locally and on live (live verify 274 rows, 0 fail).
-Guards: `scripts/tests/verify-runner.test.mjs`, each rule mutation-tested red.
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
+
 **`-- @local-only` (2026-11-26, review B5/E3):** placed right after `@section`, it
 makes `--target live` SKIP the whole section. It is for sections that build fixtures
 or run the purge; a unit test fails if a new section runs `purge_soft_deleted()`
 or `run_analytics_maintenance()` without it. Seven older sections are named
 exceptions until B5 moves them: verify-0029/0033/0035/0036/0045/0050/0066.
+
 
 ## The sprint's bar is 9 of 10 (author ruling SB-1/SB-2, 2026-10-06)
 
@@ -1351,116 +1230,27 @@ PULLED when a statistics chain is next to be drafted.~~ *(Drift audit
 is on the critical path for Y7 drafting. The degenerate-axis `refine`
 entry below rides this arc (N2).
 
-## ✅ BUILT 2026-10-04 — `--chain-registry <path>` for the batch importer (agreed with the curriculum side, B-42 / C-40)
-
-**As built:** `readChainRegistry` in `scripts/batch-import.mjs`. The flag wins over the root copy; an unreadable or empty flag file refuses the run (exit 2) and never falls back to the root; a root copy that the flag shadows is named in the run header. Proved on the pilot folder with all three registries read from the curriculum repo (`--dry-run --strict`, exit 0, 36 chains). The pilot copy was removed 2026-10-04 (author; their C-46), so every run now passes all three registry flags; their header comment was corrected in their PR #31 (`debd852`).
-
-**TRIGGER (as filed): the curriculum side's chain-registry rows PR** (rows for the Y7 chains, after the author rules their teaching order). Retires the LAST hand-carried copy in the catalogue folder.
-
-**What:** today `batch-import.mjs` reads `chain-registry.txt` only from the catalogue ROOT (`resolve(root, 'chain-registry.txt')`, no flag), so the pilot folder holds a copy of the curriculum repo's hand-maintained file. Add `--chain-registry <path>` (default: today's root lookup) so a run reads their repo's file directly, like `--registry` / `--skills-registry` already do. Agreed in the same exchange: the pilot's skill-, misconception- and external-prereq registry copies are deleted (the author's folder, the author's act) and runs point the two flags at their main.
-
-**Facts to keep in view (re-derived 2026-10-04):** the chain is the FIRST path segment (`chainFolderOf`), so catalogue folders must stay FLAT; the folder ordinal is teaching order across all courses in the teacher's outline (Lane B, `comparePaths`); `course:` groups nothing.
-
 ## Y7 geometry slice — CLOSED 2026-10-04; what it left behind
 
-Built, pushed, CI green, both functions redeployed (bundles hash-verified):
-T1+T2+T6 `f2ff039`, T4 `4df546a`, T7b `3df5024`, T3 board half `9620c2f`,
-T5 `9dd5788`, T7 `02672ee`, T8, T8b (their PR #28). Importer move-only /
-unchanged writes `4fe728d`. The author's answers to the close-out queue:
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
-- **Graded transformations — ruled (B): filed with a trigger**, entry below.
-- **The real import over the renamed pilot folder** — RUN by the author
-  2026-10-04: `path only 4`, nothing else written; read back live (all four
-  at 801-, published, no draft, `updated_at` unchanged since 2026-09-28).
-- **Shell JS budget at the stop line** — added to the size ladder entry below
-  ("The student shell's size ladder").
-- **`--chain-registry`** — its own entry above stands; trigger fired.
 - **Mechanism choices made without a ruling** — accepted provisionally (author:
   "sounds fine to start"; revisit after testing the feature): plane-less
   labelled points as letters without a dot; plane-less segments without
   endpoint dots unless authored; side labels clear a vertical edge by their
   width; `hidden: off` as a fence-level line; rows holding a figure stack
   below ~656 px.
-- ✅ **EXPLAINED + FIXED 2026-11-27 — the one-off test aborts (2026-10-04).**
-  The grading-worker SIGABRT was the third and fourth sightings' cause too
-  (graph-kit and schema, 2026-11-27, about 1 full `pnpm -r test` run in 30):
-  vitest 1.6 ran tests in worker THREADS, and when it stopped a worker that
-  was still importing a CommonJS module, Node 24's native
-  `node::cjs_lexer::Parse` hit `FATAL ERROR: v8::ToLocalChecked Empty
-  MaybeLocal` and aborted the process (caught with `--report-on-fatalerror`;
-  it fired after the package's tests had all passed, i.e. during teardown).
-  Fix: vitest 5.1.2 with `pool: 'forks'` stated in every package's config —
-  child processes never reach that code. The app's 2026-10-04 "unhandled
-  error" was most likely `MathfieldElement is not a constructor` from
-  `StudentViewer.test.tsx`: unit tests resolve mathlive's SERVER build (its
-  `node` export condition, on vitest 1.6 too), so the fixture's
-  transform-curve graphs' fire-and-forget field load threw after the test
-  passed. Vitest 5 caught it in about half the runs; that test now stubs
-  `MathfieldElement` and asserts the stub. To see a crash's message, run
-  with `NODE_OPTIONS=--report-on-fatalerror`.
+
 
 ## ✅ BUILT 2026-10-04 — Graded stimuli: drawables shown BESIDE a graded graph's answer (Y7 D9)
 
-**As built** (the author's ten rulings of 2026-10-04, "yes to all"; grammar confirmed by the curriculum side, C-49):
-
-- **Field:** `stimulus: Drawable[]` + optional `stimulusAlt` on the `interactive_graph` BLOCK, one draw path for all seven graded interactions. A `display` graph keeps `interaction.drawables`.
-- **Students receive it:** not in the sanitize strip list. `SANITIZER_REV` did not move.
-- **One function, two surfaces:** `stimulusDrawables` / `questionDrawables` (`graph-kit/static-svg/graph-svg.ts`) feed the live board and the print twin. Uncoloured shapes default to SLATE (blue is the student's ink).
-- **Board:** `drawStaticDrawables` was extracted from `createDisplayBoard`; both graded boards call it before creating handles.
-- **Importer:** `show:` lines in a ```graph fence try today's grammar first and fall back to the figure grammar over all the lines (names, marks). A bad line is skipped, reported, and rides the figure channel (batch skips the file). `expression` and `cuboid` are refused beside an answer. `alt:` is a new optional line.
-- **Editor:** a "Shown with the question" list on every graded graph; the author board and the preview draw it.
-- **Not built, by ruling:** letters on the image points after the check (trigger below); a check that the stimulus gives the answer away.
-- **P10 corrections:** vertical lines already imported (`show: line x = 2 dashed` stores a `vertical` curve), so nothing was needed there; and `mistake:` on a points answer already matched as a set with a `:: mis.*` binding (C-49's requirement d), now pinned by a grading test beside a stimulus.
-- **Capability facts unchanged** (no new fence), so no pin bump. The catalogue prompt was regenerated: refresh its pointer stamp on the boundary page.
-- **Guards:** `viewer/tests/components/interactive-graph-stimulus.test.tsx` (five mutations, all red), `app/e2e/student/graph-stimulus.e2e.ts` (the live board; red with the draw call removed), `graph-kit/tests/stimulus-drawables.test.ts`, `app/src/__tests__/graphStimulus.test.ts`.
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
 **Left behind, each with its trigger:**
 - **Letters on the image points after the check** (Q10's "letters appear post-check"). Needs labels in the answer key and through the check response: a second schema change. TRIGGER: an authored transformations activity where the unlabelled reveal confuses which vertex went where.
-- ✅ **LIVE 2026-10-10 — An arrowhead on a segment** (a translation vector; curriculum C-49, nice to have; the arrowhead D4 deferred). ⏩ **TRIGGER FIRED 2026-10-08 (C-102: 714 transformations is being drafted) and the author ruled BUILD IT BEFORE THE DRAFTS COME BACK.** Next: a DESIGN PASS (joint: the line syntax is curriculum-facing; B-132 told them a proposal is coming, so hold vector items or use the text + plain segment fallback). Re-derived 2026-10-08, the starting facts:
-  - **Schema:** `SegmentDrawable` (`packages/schema/src/graph-primitives.ts:260`) has from/to, optional `endpoints` (dots, absent = none), `style` dashed, colour. A new field, for example `arrow`, needs BOTH Edge Function bundles (they embed zod), so redeploy get-activity + check-activity (learning `importer-output-passes-through-serialize`).
-  - **Grammar:** the figure fence `segment A B dashed` (`packages/app/src/lib/figureFence.ts:325`). The likely syntax is a flag word beside `dashed`, with the head at the SECOND point. `show:` lines beside a graded answer use the same grammar.
-  - **Two renderers** (learning `two-renderers-per-drawable-kind`): the static SVG `renderSegment` (`graph-kit/src/static-svg/graph-svg.ts:582`) can reuse `arrowAt` (`:298`); the board `case 'segment'` (`graph-kit/src/board.ts:2082`) can reuse the ray arrow path (`drawArrow`).
-  - **Decisions to surface:** the syntax word; head at one end only, or both; endpoint dots on an arrowed segment; the editor (a toggle, or round-trip only); the prompt regen (`pnpm prompt:catalogue` + the Notion pointer stamp); whether `docs/capability-facts.json` moves (if it does, the pin-bump PR on their side).
-  - **RULED by the author 2026-10-09 (design pass, no code yet):** 0A correct the prompt's false "built-in hints on by default" line (both prompts; regen + stamp; the editor's no-op auto-feedback toggle filed for the built-in slice, not removed). 1A flag word `arrow` beside `dashed`. 2A head at the SECOND point only. 3A no endpoint dots on an arrowed segment, either renderer. 4A `SegmentDrawable.arrow: boolean` optional (singular, unlike ray/curve `arrows`). 5A filled-triangle head in `figure-marks.ts`, tip exactly on the point, shaft stops at the head's base, both renderers. 6A both grammars read `arrow`, AND fix the coordinate-form `show: segment (a,b) (c,d) dashed` drop (proven 2026-10-08: `parseShowDrawable`'s segment branch discards style, no warning); figure-source round-trips it. 7A an `arrow` checkbox on the editor's segment row. 8A no vector labels/column notation (use `text`; filed with trigger "a draft is capped by column notation"). **9B — ALSO a GRADED vector: students draw one.** Its own decisions (V1–V7) are surfaced; `plot_segment` cannot carry it (its wire canonicalises point order, so direction is lost), and a new graph interaction is a new capability row (precedent: `draggable_curve`), so `docs/capability-facts.json` WILL move → the B14 pin-bump PR. 10A screen and print agree on "no dots unless authored" for plain segments — COUNT the affected live activities first; a non-zero list goes to the author before changing anything (two-renderer disagreement: `graph-svg.ts:462` defaults closed dots on a plane, `board.ts:2091` draws none).
-  - **9B's own decisions RULED 2026-10-09 ("yes to all unless the curriculum side has pushback"):** V1A a NEW interaction `plot_vector` (two handles, tail then head, live arrow; no shape chooser, no dot styles). V2A two answer forms per item: FIXED `answer: vector (1,1) to (4,3)` (tail and head both right) and FREE `answer: vector 3, 2` (displacement, anywhere); build only the form(s) 714 needs if the curriculum side says so. V3A authored `mistake:` in the same syntax (reversed `vector (4,3) to (1,1)`, swapped components `vector 2, 3`) with `:: mis.*`; NO built-in hints (X3). V4A reuse the segment handle mechanics; the order drawn IS the answer. V5A boolean score shape. V6A same rules as every graded graph: student sheet = grid + `show:` stimulus, answer key draws the arrow, teacher review shows the student's arrow, `show:` allowed beside a vector answer. V7A one arc, TWO drops: Drop 1 display arrow (1–8, 10; both redeploys, prompt regen, stamp); Drop 2 `plot_vector` (both redeploys, capability-facts row + B14 pin-bump PR after OUR push, prompt regen). **Joint syntax sent as B-134 (2026-10-09) for agreement; no code until they answer.** **C-104 AGREED (2026-10-09, Zan confirmed via them):** syntax as proposed; build FREE vectors ONLY (`answer: vector dx, dy`; FIXED dropped, V2 narrowed); components may be negative/zero/decimal (`mistake: vector -3, -2` = reversed, `vector 2, 3` = swapped; grading tests for both); scored on displacement (head − tail) within the point tolerance; capability id `draw_vector` (their prose in the pin-bump PR); they draft now, place nothing using `arrow`/`vector` until each drop's live letter; ruling-10 count includes the pilot. Platform proposal in B-135, author to confirm: `vector 0, 0` refused at import (undrawable). **Build is UNBLOCKED.** Also proven 2026-10-09 for C-104: figure-fence coordinate segments keep `dashed` (710 02/03: importer and live activity_versions both 8/15 and 10/10) — only ````graph` `show:` coordinate segments drop it.
-  - **DROP 1 BUILT 2026-10-09 (local, unpushed; deploys owed — STATE → Pending author actions).** `SegmentDrawable.arrow`; `segmentArrow()` in `figure-marks.ts` (solid face, tip ON `to`, shaft stops at the base, ≤ half the segment, scales with the unit); static `renderSegment` + board `case 'segment'` both draw it, neither draws dots on an arrowed segment; ruling 10 applied in `renderSegment` (dots only when authored) — the live count was ZERO (all 155 live segments are in plane-less figures; positive-control query) and the pilot has no `show:`/`graph:`/`answer:` segments; both grammars read `arrow`, and the coordinate `show: segment … dashed` drop is fixed; figure-source round-trips `arrow`; the editor row has an `arrow` checkbox (open/closed hidden while on) and a row TEXT edit now keeps `dashed` + `arrow` (it dropped `dashed` too — same family, found here); both prompts + the format doc teach it and carry ruling 0's correction; `docs/capability-facts.json` UNCHANGED (no pin bump); both bundles regenerated (marker: `arrow: external_exports.boolean().optional()`). Guards, each mutation-tested red: viewer `graph-figure.test.tsx` (rendered SVG: head, no dots, shaft short of tip; no default dots on a plane), graph-kit `board-segment-arrow.test.ts` (recording fake board — the first unit harness for board drawables) + `figure-marks.test.ts`, app `graphStimulus.test.ts` (incl. markdown → serialize → schema → `sanitizeActivityDocument`), `figureFence`/`figureSource`/`drawableText` tests, `DrawableListEditor.segment.test.tsx`. Seen in the dev viewer on both renderers (board stimulus + MC choice figure; tips land on the points to the pixel).
-  - **DROP 2 BUILT 2026-10-09 (local; deploys + push owed — STATE).** `plot_vector` interaction (`vectors: [{dx, dy, tolerance 0.1}]`, max one); `parseVector`/`formatVector` in `formula.ts` (zero vector and brackets refused), `scoreVector` (displacement, drawn order, never sorted), vector mistake matcher; server grading + `selectGraphMistake`; sanitize strips `interaction.vectors` (SANITIZER_REV `3-14401abc` → `3-1fa22562`, leak fixture carries it); the student board draws a live arrow from figure-marks' `segmentArrow` (`vectorBetweenHandles`), the author board the same; the answer key prints one placement (centred, tail on the grid); importer `answer: vector dx, dy` and it REFUSES a non-vector `mistake:` on a vector question (it could never fire); editor: "Draw a vector" in the picker, drag or type `vector dx, dy`, vector mistake validation; capability row `draw_vector` (facts file CHANGED → pin bump); prompts + doc teach it. Guards mutation-tested red: leak strip, drawn-order (a sorted scorer), importer mistake validation; plus `vector.test.ts`, the grading-section free-vector block, the import → serialize → sanitize → grade end to end and the editor round-trip. Seen in the dev viewer (live arrow follows a drag; print shows grid + stimulus only). ⚠ The new fixture instance changes the `interactive-graph` Linux print baseline (CI's print gate will fail until it is regenerated — STATE has the order).
-  - **C-103 answered (B-133, 2026-10-08):** the authored `mistake:` + binding always fires; built-in classifiers never reach students (X3). Proven importer → serialize → `gradeSection`.
+
 - **Dev-only console error, pre-existing:** inserting any graded graph in the dev editor logs "JSXGraph: HTML container element 'gk-answer-N' not found" (a StrictMode double-mount: the first author board's host is removed before its async mount runs). Seen with and without a stimulus; production builds do not double-mount. Not fixed here.
 
-*The entry as filed:*
-
-**TRIGGER: `chain.geom.transformations` is next to be drafted** (the same
-trigger as the side-by-side figures entry below). Design pass may run early
-(joint: the `show:`-beside-`answer:` grammar is curriculum-facing).
-
-**Why:** D9 grades transformations as "plot the image vertices" over a SHOWN
-pre-image and mirror line, and Q10 assumed a graded ```graph already accepts
-`show:` drawables beside `answer:`. It does not (re-derived 2026-10-04,
-P10): `parseGraphFence` drops such lines with "show lines alongside an
-answer aren't drawn yet (coming with graded stimuli)"; no graded interaction
-in `schema/src/blocks/interactive-graph.ts` carries drawables (only
-`display`, whose comment calls a stimulus-with-answer "additive, later");
-and the student viewer never mounts a display board.
-
-**What it takes:** a stimulus drawables field on graded `interactive_graph`
-(sanitize keeps it — question material); the graded boards in
-`graph-question.ts` draw it (the board already draws every mark kind, T3);
-the print twin draws it on the STUDENT sheet (`questionDrawables`); the
-importer accepts `show:` beside `answer:` through `figureFence.ts` (ER-11;
-annotation lines skip-with-warning, ER-12a, and count as figure problems);
-editor rows; both bundles + both deploys. Scoring is unchanged (labels never
-reach `plot_point`).
-
-## ✅ BUILT 2026-10-10 (author: "do this", folded into their drift run) — Publish the figure grammar as data (curriculum C-107 (b))
-
-**As built:** `prose_facts.figure_grammar` in `docs/capability-facts.json`, from figureFence.ts's own `LINE_KINDS` / `FIGURE_FALLBACK_KINDS` / `FIGURE_REFUSED_KINDS` / `FIGURE_SETTINGS` / `FIGURE_FLAGS`, guarded in capabilityFacts.test.ts (probes + flag source scan, mutation-tested). A figure-grammar change now moves the facts file → their capability-drift job → pin bump. Unpushed at 5d902a78; shape sent as B-142.
-
-*The entry as filed:*
-
-**What:** the curriculum side's new `check_figures.py` keeps its own copy of the ```figure grammar (line kinds + flags). Nothing machine-readable is published: `LINE_KINDS` in `packages/app/src/lib/figureFence.ts` is code-only, the flags are read per case (`flag('dashed')`, `flag('arrow')`, …), and a figure line the grammar does not own falls back to `parseShowDrawable` (so `line` / `curve` / `ray` are accepted and `expression` is refused — proven 2026-10-10, and their copy was missing all four). Their ask: generate it into `docs/capability-facts.json` as a `prose_facts` entry so a pin bump carries it (the `graded_curve_families` pattern). Cost: small, but every figure-grammar change then moves the facts file and needs a pin bump.
-
-**Trigger:** the next change to the figure grammar (a new line kind or flag), or a drift between their copy and ours found in a dry run. Queueing it is the author's call (CLAUDE.md, "a new wish gets a trigger, not a slot").
 
 ## A DISPLAY-ONLY number line (curriculum C-134 item 3, 2026-10-12)
 
@@ -1492,54 +1282,12 @@ A seeded value renders as its shortest number, so `list 3.00, 3.60` shows "$3.6"
 
 ## ✅ BUILT 2026-10-04 — Side-by-side figures for "which one?" items (curriculum C-35 wish)
 
-**As built** (the author's eleven rulings, "yes to all", decision 6 as amended; syntax confirmed by the curriculum side in C-50 with three conditions, all met):
-
-- **Syntax:** `figure: A` in a ```columns column: the text after the colon is the figure's `caption` (new field on `graph_figure`, at most 12 characters, authored not derived). A standalone ```figure takes `caption: A`. Rows with a figure column may have 2, 3 or 4 columns; 5+ is a figure problem; two figures in a row with the same caption (case-insensitive) is a figure problem.
-- **Legibility is DERIVED, not stored:** the container publishes each column's share of the row (`ColumnShareContext`, `layoutStyles.ts`); `GraphFigure` multiplies by its own width fraction and asks `figureLabelScale` (graph-kit): above 0.4 → 1×; above 0.29 → 1.3×; else 1.75×. Marks scale with the labels (figure-marks' `unit`), and a plane-less figure is inset so enlarged labels are not clipped. At three and four per row a `plane: on` figure draws the grid and axes with NO tick labels (C-50: these items are judged by shape and by counting squares).
-- **Measured in a browser:** four per row at 1280px, the smallest label is ≥ 9.5px (5.9px with the scale off).
-- **Narrow screens:** a four-figure row goes 2×2 below 60rem (screen only, so print keeps four across), then one per row below 41rem (the existing rule).
-- **`options: keep-order`** in the ```mc fence sets the existing `lockChoiceOrder`; choice feedback and `:: mis.*` bindings are untouched (pinned).
-- **Accessible name:** "Figure A: " + alt. The prompt teaches that a choice figure's `alt:` describes what is drawn and never names the property asked about (C-50, condition 2).
-- **Guards:** `viewer/tests/components/graph-figure.test.tsx` + `container.test.tsx` (six mutations, all red), `app/e2e/student/side-by-side-figures.e2e.ts` (red with the scale off), `app/src/__tests__/figureFence.test.ts`.
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
 **Known and accepted:** the scale follows the COLUMN COUNT, not the rendered width, so when a four-figure row re-flows to 2×2 or one per row its labels are larger than they need to be (never smaller). The editor's own figure preview is not scaled.
 
 **Left behind, with triggers:** charts as choices (`chart:` column) — `chain.stats.data-displays` is next to be drafted; per-choice figures INSIDE the mc — no Y7 stub needs it (C-35).
 
-*The entry as filed:*
-
-**SPLIT by the author 2026-10-03.** The SYNTAX half (a figure inside a
-```columns segment, so a file-authored activity can put a figure beside its
-question) was PULLED into the Y7 geometry slice as T7b. What stays here is
-the NARROW-COLUMN half: 3–4 small figures per row legible at quarter width,
-and choice letters A–D. **TRIGGER for that half: `chain.geom.transformations`
-is next to be drafted.** Its design pass may run early (joint contract).
-
-**What:** 2–4 small figures labelled A–D side by side, then a plain ```mc.
-Their case: "which shows a reflection in the line?", where each choice is a
-before/after pair. Four pairs on one grid crowd it, and the distractors'
-spacing leaks the answer, which is where the reflect-vs-rotate
-misconception lives. A milder case: area-volume same-perimeter pairs. No Y7
-stub needs per-choice figures inside the mc itself (C-35).
-
-**Re-derived 2026-10-03:**
-- ```columns parses each `---` segment line by line (`parseBodyLines`); a
-  ```figure fence cannot nest inside it (the inner ``` closes the outer). So
-  the import grammar has no route today.
-- Everything downstream is ready: Column.blocks is the full Block union, the
-  viewer renders graph_figure in a column, each figure has its own `alt:` and
-  "Not to scale" caption, and sizing (N6) shrinks it to the column.
-- THE REAL COST IS LEGIBILITY. At quarter width (~160 px) the 400-unit viewBox
-  scales to ~0.4: plane-on tick labels (11 units) come out ~4–5 px, figure
-  labels (16) ~6 px. Small `plane: on` transformation pairs need a
-  small-figure label scale (or no tick labels), not just a grammar route.
-- Charts (D7) would ride the same route once the chart block exists.
-
-**Design questions for the pass:** the syntax (a `figure:` segment marker
-inside ```columns reusing figureFence.ts, versus a ```figures fence with
-`---` dividers); the label scale at narrow widths; whether choice letters
-are authored or derived; print at 2–4 per row. Accepted cost (theirs):
-choice order can't shuffle when letters are fixed to columns.
 
 ## CURRICULUM-ARCHITECTURE ALIGNMENT — four gaps found 2026-08-25
 
@@ -1867,43 +1615,7 @@ chasing a failure.
 
 ## ✅ Lane B — activities list sorts by catalogue path — SHIPPED 2026-08-31
 
-**Built app-only**: no migration (0038 already carried `source_path`), no
-bundle, no deploy. `comparePaths` + `sortForOutline` + `groupByUnit`'s
-`orderFrom` in `packages/app/src/lib/activityGrouping.ts`; four wiring changes
-in `routes/Activities.tsx`. The design record is
-[activities-list-surface.md](docs/design/activities-list-surface.md) D5 (now
-superseded for file-backed units) and D6 (reaffirmed, mechanism made explicit),
-plus [curriculum-alignment.md](docs/design/curriculum-alignment.md) R7's AS
-BUILT note.
-
-**What this entry is kept for — the process fact, which is the durable half.**
-The plan sat here for five days having PASSED an eng review. An outside voice
-then found **five defects in it, every one verified against running code**, and
-**two changed what got built**: group order derived from row data supersedes D6
-as well as D5 (ruled a fork; D6 kept, via `orderFrom`), and the plan's
-comparator was neither a total order nor a path sort. A third defect — the
-group header reading `rows[0]` — meant the sort could silently relabel a
-mixed-course group.
-
-**Two of the review's own claims did not survive checking**, which is the
-symmetric half of the same lesson:
-- Its D7 coupling was overstated. `search`/`activeTags`/`draftsOnly` are plain
-  component state with no URL param or storage, so a return from the editor
-  always renders the UNFILTERED outline and D7's scroll restoration never sees
-  a filtered group order. D6 stands on its own.
-- Its prescribed fix for the equal-compare pairs ("default sensitivity plus a
-  raw-string tie-break") credited the wrong half. Default sensitivity does not
-  separate `01-x.md` from `1-x.md` — numeric collation reads both segments as
-  the number 1. The tie-break is load-bearing; sensitivity buys consistent case
-  ordering, which is a different property and needed its own test.
-
-**Seven guards, all mutation-tested the day they were written — and one was
-VACUOUS on the first attempt.** The case-distinctness assertion stayed green
-when sensitivity was reverted to `'base'`, because the raw-string tie-break
-already separated `A.md` from `a.md`. Replaced with `comparePaths('a/B.md',
-'A/b.md')`, which is where sensitivity is actually observable. **That is the
-second guard in two weeks to be vacuous in the documented way and only mutation
-caught it.**
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
 ⚠ **The tests carry density the database does not.** This was built against 4
 file-backed rows out of 51 planned parts: multi-chain units, mixed
@@ -1912,6 +1624,7 @@ equal-compare pairs exist in fixtures and nowhere else yet. **When the corpus
 reaches full size, the thing to check is whether those fixtures described it** —
 the repo's standing expectation is that the corpus finds what the fixtures
 cannot.
+
 
 ## graph-kit's legacy runtime should be deleted WHOLE, not gutted (2026-08-25)
 
@@ -1939,40 +1652,6 @@ than a live declaration with no implementation.
 **Depends on:** nothing. Do it whenever the legacy-runtime teardown is worth a
 slice; check the `exports` map and `kitSurfaces.ts` again first, since that is
 what makes the deletion safe.
-
-## ✅ Editor cannot SHOW misconception bindings — BUILT 2026-11-12
-
-Closed by the GUI sweep's item 1: ids are shown, picked, changed and removed at
-all three sites (misconception-sensors.md → "GUI amendment 2026-11-12").
-
-## ✅ The phantom `course`/`unit` change on every published activity — FIXED 2026-08-31
-
-**Mechanism, verified live at the time and unchanged:** `publish_activity` sets
-`draft_content = null`, the change preview computed `priorCourse` from
-`existingRow.draftMeta`, and with the draft cleared it fell through to
-`pipeline.DEFAULT_COURSE` and diffed the file against a default. So every
-published activity reported a `course`/`unit` change on every run, forever.
-
-**The fix:** the publish-truth COLUMNS are the second source —
-`prior.course ?? existingRow.course ?? DEFAULT_COURSE` — with `course,unit`
-added to the importer's select. The columns are still never WRITTEN by this
-script (0037 R1); they are read only as the fallback for a draft that
-publishing legitimately emptied. `DEFAULT_COURSE` survives for a genuinely new
-row, the only case with neither source.
-
-⚠ **It was NOT only cosmetic, and that only became clear while fixing it.** For
-a file whose fence omits `course:`, the merge wrote `DEFAULT_COURSE`
-("Algebra II") into the rebuilt draft, and the next publish would stamp that
-into the column — a published Year 8 activity re-imported without a course line
-came back as Algebra II. It stayed invisible because all four pilot files carry
-an explicit `course:`. **The cosmetic report was the visible edge of a data
-bug**, which is the argument for chasing preview noise rather than tolerating it.
-
-**Guarded by three tests in `batch-import.test.mjs` §B**, all mutation-tested:
-a published row whose file matches reports an EMPTY change list (the assertion
-that would have caught it), a published row whose fence omits `course:` keeps
-the column, and — the mirror image, pinned so the fix cannot be "simplified"
-into always preferring the column — an UNPUBLISHED row still reads its draft.
 
 ## `{{…}}` inside `$…$` — ✅ DETECTOR SHIPPED 2026-08-26; the REPAIR is still open
 
@@ -2122,33 +1801,7 @@ call for the row — focus stability across a 76-stop walk is not an a11y proper
 
 ## ~~The static-SVG engine's palette is light-only~~ ✅ VIEWER FIXED 2026-08-24 — the EDITOR half remains
 
-**The blocking question is answered, by measurement.** The entry said "⚠ Verify
-`var()` actually resolves in a presentation attribute in the target browsers
-before committing to it." It does (Chromium, 2026-08-24):
-
-```
-stroke="var(--gk-svg-grid, rgb…)"     var set   → resolves to the variable
-stroke="var(--gk-svg-missing, #cbd5e1)" var unset → falls back to #cbd5e1
-```
-
-**What shipped.** `graph-svg.ts`'s three palette constants became
-`var(--gk-svg-{grid,axis,label}, <today's hex>)`. **The fallback is the exact
-paper value, so a consumer that defines nothing renders byte-identically** —
-which is what let the viewer opt in without touching print, the editor, or any
-future caller. The viewer's `tokens.css` now declares all three as colour
-ROLES (so the token guard forces every theme block to have an opinion): light =
-the paper values, print = forced back to them, dark = **grid dropped to
-`#1e293b`**.
-
-**The defect that fixes:** the grid measured 12:1 on dark against axes at
-3.75:1 — a reference grid shouting four times louder than the data drawn on it.
-Neither number was a contrast FAILURE; only their ORDER was wrong.
-
-**Guarded relatively, because a threshold could not have caught it.**
-`dark-contrast.e2e.ts`'s graph row now asserts `contrast(grid) <
-contrast(axis)` plus a `> 1.1` floor so "quieter" cannot become invisible.
-Mutation-proven: revert the dark grid to the paper value → the row fails
-naming the rule. Print lane re-run: 69 passed, paper unchanged.
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
 **⚠ STILL OPEN — THE EDITOR, and it is bigger than it looks.** `tokens.css` is
 imported by **StudentViewer, ActivityPrint and DevViewer only** (measured
@@ -2162,6 +1815,7 @@ into the editor bundle — check the shell budget) or declare just the three
 `--gk-svg-*` roles in the app's own CSS (cheaper, but forks the vocabulary and
 the token guard will not see the copy). **Depends on:** nothing. Not urgent —
 both student-facing surfaces are correct.
+
 
 ## The matching interaction the registry already claims — drag / select-then-place (2026-08-22)
 
@@ -2188,36 +1842,6 @@ interaction must keep both properties or the letters stop matching the bank.
 **Depends on:** the choice-figures slice landing first (it makes the case
 concrete and adds the fixtures a drag interaction would need to test against).
 
-## ✅ CLOSED 2026-10-04 (Y7 T13) — Reject a degenerate axis window at the authoring surfaces (eng review 2026-08-23, ruling 6A follow-on)
-
-**Closed by the Y7 geometry slice's T1**, quoted from `packages/schema/src/graph-primitives.ts`:
-`export const AxisConfig = AxisConfigShape.refine((a) => a.xMax > a.xMin && a.yMax > a.yMin, { message: 'The axis window is empty: the maximum must be greater than the minimum on both axes.' })`.
-The editor half is `useAxisWindowGuard` + `AxisWindowError` (`editor/components/axisWindow`), and the viewer names the leftover case `degenerate-axis`. The "grid louder than the data on dark" nit is a separate, still-open item.
-
-*The entry as filed:*
-
-**What:** A zod `refine` on `AxisConfig` (`xMax > xMin`, `yMax > yMin`) plus an
-inline error in the editor's axis NumCells and a warning from the importer's
-`axis:` line, so a teacher cannot publish a window the engine refuses to draw.
-
-**Why:** `renderGraphSvg` returns `''` for a degenerate window
-(`graph-svg.ts:513`). The graph-figure convergence slice makes the VIEWER show
-"Figure unavailable" in that case (ruling 6A) — a net, not a fix. The schema
-accepts the bad window, the editor's four NumCells do not cross-validate, and the
-importer parses four numbers without ordering them.
-
-**Pros:** one rule in the schema covers every block that carries an axis
-(`interactive_graph`, `number_line`, `graph_figure`, choice graphs).
-**Cons:** a SCHEMA change — both server bundles regenerate and `get-activity`
-is owed a redeploy; and any document already holding a bad window would fail
-to parse on the read path, so check the corpus first (`jsonb_path_exists` over
-`$.** ? (@.xMin >= @.xMax)`).
-
-**Depends on:** ride the next schema-changing slice; never stand alone.
-**Where to start:** `packages/schema/src/graph-primitives.ts` (AxisConfig),
-the axis NumCells in `packages/app/src/editor/components/`, and
-`parseChoiceGraph` / the `axis:` branch in `markdownToTiptap.ts` (~2470).
-
 ## Measure the calculator's default size against a real viewport (2026-08-23)
 
 The successor to a ruling that was wrong. The design review measured "two open
@@ -2240,17 +1864,7 @@ a short laptop viewport.
 
 ## ~~verify-0036's behavioural matrix is a 3.5-hour-a-day flake on live~~ ✅ FIXED 2026-08-24
 
-**Section E now ESTABLISHES its watermark instead of inheriting one** — the
-idiom section G in the same file already used. Two lines, inside the
-transaction the section already rolls back.
-
-**What it was.** The roll's scope is `[analytics_rolled_boundary(), now()-5min)`.
-E called `run_analytics_maintenance()` against whatever boundary the database
-happened to carry. Live cron is `30 3 * * *` stamping `now()-5min`, and the
-fixtures are dated `date_trunc('day', now()) - 1 day + 10h/20h/22h` — so at UTC
-midnight the fixtures jumped a day forward and landed ahead of the boundary
-(**passing**), and at 03:30 the cron re-stamped past them (**failing**, `got
-0 / 0`) for the next 20.5 hours. Green ~15% of the day.
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
 **Why that was worse than a permanent red:** "N green nights of a non-drifting
 reconciliation pair" is a BLOCKING step before `prune_section_checks` may be
@@ -2259,33 +1873,6 @@ nights that meant nothing. ⚠ **Any green nights recorded before 2026-08-24 are
 not evidence — the check could not distinguish a working rollup from a skipped
 one outside 00:00–03:30 UTC.**
 
-**Why not re-date the fixtures:** `v_d0/v_d1/v_d2` are chosen so 20:00 UTC is a
-Chicago afternoon but an Auckland MORNING of the next date. That day-split IS
-section D's subject and the reason the author's US/NZ timezone question has an
-answer. Chasing the watermark with the instants would have destroyed it.
-
-**Proven, not argued:**
-- The live failure was REPRODUCED ON DEMAND locally by advancing the local
-  watermark past the fixtures — the exact message, `expected 1 Chicago day /
-  3 checks, got 0 / 0`.
-- Mutation 1: remove the rewind under that advanced watermark → fails.
-- Mutation 2: rewind to AFTER the fixtures (`v_d2 + 1h`) instead of before →
-  fails. So the VALUE is load-bearing, not just the presence of the lines.
-- **Proven on LIVE** by running section C with the watermark deliberately set
-  to `now()` — the worst case — inside a rolled-back transaction: PASS E,
-  PASS F, PASS G, then the designed `EXPECTED ROLLBACK`. A green live run in
-  the old pass window would have proved nothing; this does.
-- **Residue: none, on both databases.** Live afterwards: 0 checks, 0 rollup
-  rows, 0 fabricated ledger rows, and the watermark byte-identical at
-  `2026-08-23 03:25:00.100469+00`. The local simulation row was identified by
-  `notes is null` and removed.
-
-**Full suites after the fix: local 168/0, live 168/0.**
-
-Also amended: the `v_d0/v_d1/v_d2` comment claimed the instants were "valid at
-ANY runtime, year-round". That is true of the DAY KEYS and was never true of
-their relationship to the watermark — two different properties, one comment,
-read as promising both.
 
 ## The a11y GAP-2 row — ✅ WIDENED 2026-11-13 (the Tab budget had zero headroom; the extra stop's source is NOT identified)
 
@@ -2421,78 +2008,7 @@ the attempt or records a new one — the analytics rollup reads these rows, and
 
 ## S9 left FIVE MORE ORPHAN CLASSES — **ALL FIVE FIXED** (drift audit §9)
 
-⚠ *Header corrected 2026-08-25: it read "FOUR FIXED, ONE OPEN" after item 5 was
-fixed 2026-08-24 — the item was ticked and the tally was not. What IS still open
-is the "Minor, same class" list at the foot of this entry, which nothing has ever
-closed. A tally maintained separately from the items it counts will drift; the
-ticks are the truth.*
-
-The 2026-08-22 full audit swept **every** field in `packages/schema/src` (~180)
-against the viewer's rendering set and the grading server. Everything below has
-an editor control, an importer key, or a present-tense schema comment — and NO
-student-facing consumer. **One cause for all five: the implementation lived in
-`packages/renderer` / the published-page runtime and died at S9 Drop 4
-(2026-08-14), while the declarations, the editor knobs and the design docs'
-"✅ live" statuses survived.** The S9 claims-grep (P5) walked the renderer's
-guards; it never walked the schema's comments or the editor's controls.
-
-**Each needs a ruling — wire it (with a guard bound to rendered output) or
-delete it end to end (schema + editor control + importer key + doc).** Ranked by
-what reaches paper/screen as CONTENT LOSS first:
-
-1. ~~**Choice and item figures never render**~~ — ✅ **FIXED 2026-08-22** (`b8c5fac` + `900fe51`): [choice-figures-and-nested-lists.md](docs/design/choice-figures-and-nested-lists.md) — `MultipleChoiceOption.image`/`.graph`,
-   `MatchingItem.image`/`.graph`, `MatchingTarget.image`/`.graph`
-   (`multiple-choice.ts:63-64`, `matching.ts:42-51`). The editor authors them
-   (`MultipleChoiceView.tsx`), the importer accepts `graph: <spec>` and a
-   per-choice `![alt](url)` (`markdownToTiptap.ts` ~1542), and
-   `MultipleChoice.tsx`/`Matching.tsx` render only `.content`. A "which graph
-   shows…" question publishes with blank choices, on screen AND on paper. No
-   viewer fixture carries one, so no test could notice. **Print-affecting.**
-2. ~~**Nested lists drop their children**~~ — ✅ **FIXED 2026-08-22**, same doc — `ListItem.children` (`list.ts:25`;
-   also `DefinitionListItem.children`). `serialize.ts` emits them from Tiptap's
-   native nesting; `BulletList.tsx`/`OrderedList.tsx` map `items[].content`
-   only. Any indented sub-list a teacher types is flattened for students.
-   **Print-affecting.**
-3. ~~**The interactive-graph feedback knobs are inert end to end**~~ ✅
-   **RESOLVED 2026-08-25** — `partialCredit` DELETED; `mistakeFeedback` +
-   `builtinFeedback` WIRED in `server/grading/graphs.ts` (`selectGraphMistake`),
-   which makes `graph-kit/src/mistakes.ts` production-reachable for the first
-   time. The paragraph below is the 2026-08-22 finding, kept as the record of
-   what was wrong; **every present-tense claim in it is now false.** One
-   deliberate exception: the builtin classifier TEXT is still unwired (X3 —
-   student-visible nudges need their own UX pass), so `builtinFeedback` remains
-   authored-but-unread until that slice. Original finding:
-   `partialCredit`, `builtinFeedback`, graph-level `mistakeFeedback`
-   (`interactive-graph.ts:237-260`, all described in the present tense). The
-   registry strips them for students, `server/grading/graphs.ts` reads neither,
-   and `scoreGraphBlock` returns a boolean. The only readers are graph-kit's
-   `runtime.ts` (the dead data-attribute contract — `attachGraphRuntime` has no
-   caller outside graph-kit) and a client-side check path the viewer never
-   invokes, which makes `graph-kit/src/mistakes.ts` (the classifier catalogue)
-   production-unreachable. `GraphSettings.tsx` still exposes all of it.
-   Contrast: BLANK-level `mistakeFeedback` IS live (`grading/blanks.ts`).
-4. ~~**The student calculator no longer exists**~~ — ✅ **FIXED 2026-08-23**:
-   [floating-tool-cluster.md](docs/design/floating-tool-cluster.md) (plan +
-   AS-BUILT). `ActivityDocument.calculator` (`document.ts:305-347`) is read by
-   `ToolCluster` in the viewer, mounted from `StudentViewer` (never from
-   `ViewerContainer`, so it cannot leak into the print preview). The perf
-   question this entry flagged resolved as a non-issue: summon is on CLICK, so
-   a student who never opens it pays 0 bytes, and no budget row moved. The
-   FEATURE SCOPE behind the wiring was ruled first — DECISIONS.md → "Calculator
-   feature scope" (intersections/intercepts OUT; cross-row definitions MINIMUM
-   only, shipped as T11).
-5. ~~**Section checkpoints and the activity flow modes**~~ — ✅ **FIXED
-   2026-08-24**: [activity-flow-modes.md](docs/design/activity-flow-modes.md)
-   (plan + AS BUILT). `isCheckpoint` and `submissionMode` drive the check
-   GROUPS and the server-enforced lock (migration 0040); `activityType` is a
-   printed + on-screen label; `revisionMode` and `gradingMode` were DELETED
-   end to end. `answerFeedback` stays declared but deliberately unread —
-   `immediate` is deferred to its own slice (its entry is below), and
-   `scripts/tests/flow-field-readers.test.mjs` fails if that deferral ever
-   ends silently. **That guard is the one this entry asked for**, scoped to
-   the flow fields by name rather than to every schema field (a whole-schema
-   version would go red on `skills`, which is legitimately editor-only, and
-   the fix for that is a skip list — forbidden by the data-map precedent).
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
 **Minor, same class:** `ShortAnswerBlock.placeholder` (`free-response.ts:101` —
 `Essay.tsx` and `SelfExplanation.tsx` honour theirs, `ShortAnswer.tsx` does not);
@@ -2527,55 +2043,6 @@ misconception arc (wishlist #1, one design pass covers both);
 `partialCredit` is DELETE. The "Minor, same class" fields and the comment
 claims still want their own small rulings.
 
-## ~~TWO MORE ORPHAN FIELDS — `hasConfidenceRating` and `allowTargetReuse`~~ ✅ DELETED 2026-08-25 (`8e2a1f3`)
-
-Found by the drift audit's §9 sweep run across **every** schema field rather
-than only the new ones. Same class as the `number` override below, and the same
-question: **wire it or delete it.**
-
-**RULED 2026-08-24 (DECISIONS.md → "The last orphan classes"): DELETE, both,
-end-to-end** — schema fields, editor controls, the wire's confidence slot, and
-every comment citing them (P5). Execution folds into the misconception arc's
-schema commit (or a small slice ahead of it) so one bundle-regen +
-`get-activity` redeploy covers everything.
-
-✅ **DONE 2026-08-25** — both deleted end to end in `8e2a1f3` (schema ×7 block
-types, the editor's toggle and reuse field, `submission.ts`'s confidence slot
-and `ConfidenceLevel`, serialize both directions, the importer's `confidence`
-and `reuse` fence options, seeds, e2e). Deletion-pinning tests assert the keys
-are STRIPPED rather than merely absent, so an old stored document still parses.
-⚠ One thing the 2026-08-22 finding understated: `allowTargetReuse` was NOT
-inert — the editor's MatchingView and serialize enforced one-to-one when it was
-off, a promise the student surface never kept. Many-to-one is now always
-allowed, everywhere.
-
-**1. `hasConfidenceRating` — on SEVEN block types, with nothing anywhere that
-renders it.** The schema describes it in the present tense ("students see a
-3-point confidence selector (unsure / think_so / certain) … before checking"),
-and `submission.ts`'s wire still carries a per-blank confidence. The
-implementation was the RENDERER's and died at S9 Drop 4.
-
-⚠ **The repo already half-knows this.** `printExpectations.ts:728` records that
-eng review A10 (2026-08-06) deleted the `structure/section-confidence` print row
-because "the viewer has no section-confidence feature — the string 'confidence'
-appears nowhere in viewer source outside this file". That review removed the
-print assertion and left the seven schema fields, the editor's settings control,
-and the wire standing. Whichever way this goes, it should go all the way this
-time.
-
-**2. `allowTargetReuse` (matching) — inert in both directions.** The viewer's
-Matching component never restricts docking a target twice, and the grader never
-reads the flag (the key is `itemId → targetId`, so many-to-one already scores
-correctly). So `true` enables nothing and `false` forbids nothing. Off by
-default and the permissive behaviour is the safe one, which is why it has cost
-nothing — but it is an authored knob that does not do what it says.
-
-**Not orphans, checked and cleared in the same sweep:** `tickStep`, `binWidth`,
-`minorTicksPerStep`, `snapToTick`, `maxFrequency`, `correctVertices`,
-`minOverlap` (all consumed by graph-kit and/or the grading server — my first
-pass flagged them only because the sweep's directory list omitted those
-packages), and block-level `skills`, whose schema comment declares the deferral
-honestly rather than implying a consumer.
 
 ## Editor open remainders (moved out of STATE 2026-08-22)
 
@@ -3788,23 +3255,13 @@ function's history, `scripts/verify-*` for every row that asserts the table exis
 
 ## ✅ Activities list surface — search/sort/grouping — SHIPPED (closed 2026-08-31)
 
-**All of D3–D11 is built**, verified against
-[Activities.tsx](packages/app/src/routes/Activities.tsx) on 2026-08-31:
-grouped-by-unit outline (D3), recent strip (D4), unit order (D5 — now
-superseded by catalogue path for file-backed units, Lane B), filters hide empty
-groups (D6), scroll restoration (D7, `useScrollMemory`), flat separated rows
-(D8), `/`-search (D9), the a11y spec (D10), the drafts chip (D11). Design
-record: [activities-list-surface.md](docs/design/activities-list-surface.md).
-
-⚠ *This entry read "`Activities.tsx` is a flat unsorted `<ul>`" until
-2026-08-31, long after the outline shipped.* It is the second stale entry found
-in the same pass as wishlist #1 — both were found by ANSWERING "what is left",
-not by an audit, which is worth noting given the audit ran the day before.
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
 **What actually survives, and it is the untested part:** pagination or
 virtualization. The outline has never rendered more than a few dozen rows; the
 ~150 the catalogue push will create is still a claim. **Depends on:** the
 corpus reaching a size that tests it — i.e. dogfooding, not a slice.
+
 
 ## Refresh capability-inventory.md against the post-registry importer (ride Drop 2)
 
@@ -3850,36 +3307,6 @@ corpus reaching a size that tests it — i.e. dogfooding, not a slice.
 **Context:** The fields ride Tiptap attrs (the rubric pattern); T2 of the review's task list adds the attrs + read-only display. **Trigger to build:** editor-native authoring of free-response answers becomes a real path.
 
 **Effort:** M · **Priority:** P3 · **Depends on:** answer-key slice T2 (attrs + serialize round-trip).
-
-## ✅ DONE 2026-10-03 — Rebuild generate-capabilities.mjs against the current schema (B14)
-
-**CLOSED:** our side `b03fe2a`; their PR #26 merged at `279a5a4` (graph v0.17.2, pin = `b03fe2a`, eighth CI step green). Ruling of record: their "D27 amendment (2026-10-03)". The standing pin-bump duty is in CLAUDE.md → Standing constraints. Follow-up below (the prose-flag regex).
-
-<details><summary>Original entry and the design-pass record</summary>
-
-
-**What:** The capability-registry generator (lives in the `curriculum/` workspace, not this repo) is two schema generations stale and FROZEN behind a schema gate (exit 3 on any graph ≥ v0.11.2, added 2026-09-09 at the curriculum side's request). Rebuild it so its derived-field output matches the post-D27 shape: no `grading.authoritative` per entry, and a fence join covering `correspond`/`table`/`seed`/`meta` (and whatever the registry holds by then).
-
-**Why:** §9 of the authoring principles bounds what can be authored by this registry; a stale regeneration would reassert `client-advisory` — false about this platform — in the machine-readable region D25 made authoritative. Platform-owned under the regeneration rule (it derives from THIS repo's schema + importFormatRegistry).
-
-**Context:** Boundary item B14 on the Curriculum → Platform Notion page (their freeze + verification-gap write-up); the curriculum repo's README records the exclusion. Once rebuilt, it JOINS github.com/ZanReed/curriculum under CI — the curriculum side has already agreed. Remove the B14 gate only as part of this rebuild.
-
-**Effort:** M · **Priority:** ~~P3~~ ~~NEXT — item 1 of the BUILD ORDER (author, 2026-10-02)~~ DONE 2026-10-03; reasons at the top of this file · **Depends on:** nothing.
-
-**DESIGN PASS 2026-10-03 — all seven items approved by the author; ASK-BACK B-30 sent, awaiting C-30. Build nothing until they answer Q1–Q4.**
-1. Split: this repo generates + commits `docs/capability-facts.json` (per id: `status`, `grading.{scoring, captures_response, score_shape}`, plus prose-check facts such as graded families) under a drift test; the curriculum repo gets a Python checker that fetches it from our `main` and fails CI on any derived-field disagreement. (Their CI cannot import our TS; the old generator could not join as written.)
-2. Derived fields ours, authored fields (`label`, `medium`, `affords`, `constraints`, `grading.note`) theirs; prose contradicted by a fact is FLAGGED, never failed or edited.
-3. The four status flips land in ONE curriculum PR with their prose rewrite.
-4. Fence join: `correspond` → `nway_correspondence` (`per_pair`, or `per_cell` if they rule it); `table` → new capability (scoring none); `seed` → `seeded_data` (scoring none, a data source like `definition`); `meta` exempt ("settings, not a capability"); `draggable_curve` = graph `transform_curve`; `graded_polynomial` = `cubic` + `quartic` families.
-5. Shape gate replaces the version gate (unknown or missing derived field → fail).
-6. Retire the old `~/Project folder/curriculum/generate-capabilities.mjs`, leaving a pointer.
-7. Order: their answers → our facts script + committed file + drift test + one mutation (stale file goes red) → pre-merge notice with the values → their PR (checker + flips + prose) → stamps.
-
-**C-30 (2026-10-03) accepted all four, with changes:** their CI gates against a PINNED copy of our `docs/capability-facts.json` (our commit + sha256 beside it), never our live `main`; a SCHEDULED workflow there reports drift; a pin bump that changes a derived field gets a pre-merge notice, and we may open pin-bump PRs. `per_cell` is a new score_shape (8 values); `table` is a new capability. Rulings to be recorded in their decision log (asked in B-31).
-**OUR SIDE BUILT 2026-10-03:** `packages/app/src/lib/capabilityFacts.ts` (join + derivation + problems), `pnpm facts:capabilities` → `docs/capability-facts.json`, `capabilityFacts.test.ts` (11 tests; three mutations each went red once: stale file, dropped `table`, a family the schema lacks). The file agrees with their graph on all 18 already-shipped entries; it differs only in the four flips + `table`. **Next:** push → pre-merge notice (B-32) with the values → their PR (Python checker, pinned copy, scheduled drift workflow, flips, `table`, `per_cell`, their prose) → stamps → promote the pin-bump duty to CLAUDE.md once the checker is live.
-
-
-</details>
 
 ## B14 follow-up: the checker's prose-flag regex misses real stale prose
 
@@ -3931,24 +3358,6 @@ corpus reaching a size that tests it — i.e. dogfooding, not a slice.
 
 **Effort:** decisions M / S · **Priority:** P3 · **Depends on:** first named external teacher / `platform_api` arc opening.
 
-## ✅ BUILT 2026-10-04 — Service worker: recover from a stale shell after a deploy (found live 2026-09-26)
-
-**As built** (author rulings 2026-10-04). The chunk-404 reload and the stale-document reload already existed; the gap was a tab held open across a deploy that fails at NOTHING (the worker checked for a new version only at page load and answered old chunks from its cache). Hit live: an editor tab ran the previous importer and turned a valid ```graph fence into plain text.
-- **Update checks while open:** every 15 minutes and each time the tab becomes visible (`scheduleUpdateChecks`).
-- **No reload under someone working (author ruling):** a new build only raises the `UpdateNotice` bar ("This page has been updated… Refresh now / Later") once the page is IN USE: a key or pointer press, or simply open for more than 10 seconds (`FRESH_LOAD_MS` — reading counts). The page reloads itself only when the update lands in the first seconds of an untouched visit.
-- **Guards:** `e2e/sw/update-under-open-tab.e2e.ts` serves a copy of dist, changes its `sw.js` on disk and returns to the tab (three rows; red with the checks removed, red with always-reload); unit rows in `swRegistration.test.ts`.
-- **The chunk-404 path follows the same rule (author: yes, 2026-10-04):** when a lazy chunk no longer exists on the server and the page is in use, `installStaleChunkRecovery` raises the notice and does not reload; the control stays dead until the user refreshes. An untouched, freshly loaded page still reloads once.
-
-*The entry as filed:*
-
-**What:** After a Cloudflare deploy, a browser holding the old SW shell can request purged hashed chunks — every route click fails ("can't open anything") until a hard refresh. Add chunk-load-failure recovery: catch vite's `preloadError` / failed lazy imports, force an SW update + one guarded automatic reload (sessionStorage one-shot against loops), and a red→green row in the sw e2e lane.
-
-**Why:** The author hit this the day the queue-UI deploy landed; a hard refresh fixed it. Every student with the app open across a deploy is exposed to the same dead-end, and students won't know the hard-refresh incantation.
-
-**Context:** `packages/app/vite.config.ts` (VitePWA: autoUpdate, precache index.html, CacheFirst `/assets/`), registration in `main.tsx`, lane `packages/app/e2e/sw/`. A spawn-task chip for this exists in the app; this entry is the durable copy.
-
-**Effort:** S / S · **Priority:** P2 · **Depends on:** nothing.
-
 ## Glossary: five follow-ons the author listed and did not assume into scope (glossary /autoplan, 2026-09-27)
 
 **What:** (E1) an A–Z index rail beside the default list; (E2) recently-viewed terms (session-local); (E3) read-aloud / pronunciation on a term; (E4) editor parity — the teacher previews the same popover from the editor; (E5) looked-up-terms analytics.
@@ -3968,16 +3377,6 @@ corpus reaching a size that tests it — i.e. dogfooding, not a slice.
 **Context:** docs/design/glossary.md Review record (CEO F5); migration 0043; `glossary_for_activity` resolves the owner from the activity, so re-pointing is a one-function change.
 
 **Effort:** decision M / S · **Priority:** P3 · **Depends on:** the co-ownership arc's design pass.
-
-## ✅ DONE 2026-10-07 — `--registry` is ambiguous beside `--skills-registry` and `--glossary` (glossary DX review, 2026-09-27)
-
-**What:** Rename `pnpm import:batch --registry` to `--misconception-registry`, keeping `--registry` as a deprecated alias that prints one warning. DONE: parseArgs, `usageText()`, the header comment and every message now say the new name; the alias works and warns once per run on stderr. The W-11 parity row now asserts both spellings and matches whole flags (a bare `includes` let `--registry` be satisfied by `--skills-registry`).
-
-**Why:** With three input files the bare `--registry` no longer says which registry. Renaming a shipped flag was out of the DX-polish scope of the glossary review.
-
-**Context:** `scripts/batch-import.mjs` parseArgs + `usage()`; the W-11 flag↔usage parity test will cover the alias.
-
-**Effort:** S / S · **Priority:** P3 · **Depends on:** nothing.
 
 ## A stale comment rides the NEXT server-bundle regeneration (glossary close-out, 2026-09-27)
 

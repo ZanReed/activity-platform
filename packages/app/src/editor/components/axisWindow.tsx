@@ -4,8 +4,8 @@ import { useState } from 'react';
 // axisWindow — refuse an EMPTY axis window at the editor's axis cells.
 // ----------------------------------------------------------------------------
 // The schema rejects a window whose maximum is not greater than its minimum
-// (AxisConfig's refine, Y7 geometry slice T1 — the TODOS "degenerate axis"
-// entry). Letting the editor write one would make every autosave fail
+// (AxisConfig's refine, Y7 geometry slice T1 — the "degenerate axis" entry,
+// now in docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30"). Letting the editor write one would make every autosave fail
 // validation, so each axis surface (graph settings, graph figure, choice
 // figure) routes its window edits through this guard: an edit that would empty
 // the window is NOT written, and an inline error says why.

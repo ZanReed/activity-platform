@@ -1408,6 +1408,9 @@ and the five local-only sections are skipped. The guard also covers
   session that searches it pays for that, and so does every reviewer here. STATE
   got a word budget for the same reason. Moving closed sections to HISTORY and
   giving TODOS a ceiling is the cheapest efficiency change in this review.
+  ✔ Done 2026-11-30: closed sections moved word for word to HISTORY.md →
+  "Moved out of TODOS.md 2026-11-30" (51,954 → 42,064 words), ceiling 44,000 in
+  `scripts/tests/todos-budget.test.mjs`.
 
 ---
 

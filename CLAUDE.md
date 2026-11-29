@@ -6,6 +6,7 @@ Rules and orientation for AI sessions on this repo. Read `STATE.md` next — it 
 
 - **README.md** — packages, commands, architecture invariants, the add-a-block-type checklist.
 - **STATE.md** — current status. Update at session end (replace, don't append). Budget **~1,500 words** (words, not lines); `scripts/tests/state-budget.test.mjs` enforces the ceiling — read its header before touching either number. Finished-work narratives go to `docs/HISTORY.md`. **[H: STATE budget]**
+- **TODOS.md** — open work only, each item with its trigger. A closed section moves word for word to `docs/HISTORY.md`; a partly open one keeps its `##` heading (code cites headings) and only its open lines. `scripts/tests/todos-budget.test.mjs` enforces a word ceiling: move closed sections, never raise the number to pass.
 - **ROADMAP.md** — long-term phases. STATE wins over ROADMAP; code wins over both.
 - **docs/DECISIONS.md** — decisions + reasoning, by area. Check before re-deciding anything. · **docs/HISTORY.md** — archived work logs. · **docs/COLLABORATION.md** — working-with-the-author notes.
 - **docs/design/** — feature designs. For the student surface of the two floating tools, [floating-tool-cluster.md](docs/design/floating-tool-cluster.md) and [reference-panel-screen-surface.md](docs/design/reference-panel-screen-surface.md) outrank `calculator-tool.md`.

@@ -204,7 +204,7 @@ deploy makes every student re-download the shell and shows the update notice.
 
 1. ~~**B14**~~ DONE 2026-10-03 (their PR #26 at `279a5a4`; pin-bump duty in CLAUDE.md). 2. ~~**Y7 geometry figures**~~
 DONE 2026-10-04. 3. ~~**D43 practice blocks — DESIGN ONLY**~~ design APPROVED
-2026-10-02. 4. ~~SW stale-shell recovery~~ BUILT 2026-10-04 (TODOS → "Service
+2026-10-02. 4. ~~SW stale-shell recovery~~ BUILT 2026-10-04 (HISTORY.md → "Moved out of TODOS.md 2026-11-30" → "Service
 worker: recover from a stale shell"). 5. ~~**Y7 charts**~~ BUILT and live
 2026-10-04 (pulled into the author's 2026-10-04 build run). 6. **D43 builds:**
 fluency + diagnostics LIVE (slice 1, the check, 2026-10-05; slice 2, the daily
