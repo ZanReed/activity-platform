@@ -26,7 +26,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { randomBytes } from 'node:crypto';
-import { SHELL_SPEND_BAND_BYTES, STUDENT_KIT_JOURNEYS, TEACHER_JOURNEYS } from '../perf-budgets.mjs';
+import { SHELL_JS_GZ_KIB, SHELL_SPEND_BAND_BYTES, STUDENT_KIT_JOURNEYS, TEACHER_JOURNEYS } from '../perf-budgets.mjs';
 
 /**
  * Filler that gzip genuinely cannot shrink.
@@ -575,8 +575,12 @@ test('journey: a forbidden library reached through a static import fails and nam
 });
 
 test('journey: chunks the shell already loaded do not count against a route', () => {
-    // The katex fixture chunk is imported by BOTH the entry and the bank
-    // route: the student already has it, so the bank journey stays clean.
+    // The fixture chunk is imported by BOTH the entry and the bank route: the
+    // student already has it, so the bank journey stays clean. Since review E1
+    // (2026-11-29) the shell IS the entry plus its static imports, so the same
+    // chunk now also counts as shell, and its MathLive marker trips shell
+    // purity: correct, and asserted, because that is the Vite 8 shape (shared
+    // code split out of the entry) the old entry-only reading would have missed.
     const bank = TEACHER_JOURNEYS.find((j) => j.name === 'bank');
     const dir = makeHealthyDist({
         extraManifest: {
@@ -592,8 +596,35 @@ test('journey: chunks the shell already loaded do not count against a route', ()
     });
     try {
         const { code, out } = runBudget(dir);
-        assert.equal(code, 0, out);
+        assert.equal(code, 1, out);
         assert.match(out, /journey: bank is free of mathlive\s+absent/);
+        assert.match(out, /shell is free of mathlive\s+PRESENT/);
+    } finally {
+        cleanup(dir);
+    }
+});
+
+test('shell: the entry chunk\'s static imports are measured as shell (Vite 8 splits them out)', () => {
+    // Rolldown moves code the entry imports into shared chunks that index.html
+    // modulepreloads; a student downloads them before first render all the
+    // same. An oversized static import must fail the SHELL row, not slip past it.
+    const dir = makeHealthyDist({
+        extraManifest: {
+            'index.html': {
+                file: 'assets/index-fixture.js',
+                isEntry: true,
+                imports: ['_split-fixture.js'],
+                dynamicImports: KIT_ENTRY_DYNAMIC,
+            },
+            '_split-fixture.js': { file: 'assets/split-fixture.js' },
+        },
+    });
+    writeFileSync(join(dir, 'assets/split-fixture.js'), incompressible(SHELL_JS_GZ_KIB + 5));
+    try {
+        const { code, out } = runBudget(dir);
+        assert.equal(code, 1, out);
+        assert.match(out, /FAIL\s+shell JS \(entry \+ static imports, gz\)/);
+        assert.match(out, /index-fixture\.js \+ 1 static import/);
     } finally {
         cleanup(dir);
     }

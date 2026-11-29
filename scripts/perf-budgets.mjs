@@ -88,7 +88,9 @@ export const GRADING_SERVER_MAX_KIB = 4000;
 export const APP_DIST_DIR = 'packages/app/dist';
 
 /**
- * The student shell — the entry chunk, gzipped.
+ * The student shell — the entry chunk and its static-import closure, gzipped
+ * file by file (review E1, 2026-11-29: under Vite 6 the closure is the entry
+ * alone; Vite 8 splits shared code out of it into modulepreloaded chunks).
  *
  * S8 ruling D4 makes the entry chunk exactly what a student downloads before
  * first paint: StudentViewer and Home are statically imported in App.tsx while

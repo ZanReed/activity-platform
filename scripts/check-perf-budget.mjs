@@ -9,7 +9,8 @@
 // authority.
 //
 // WHAT IT GUARDS
-//   1. The student shell — entry chunk JS and CSS, gzipped, separately.
+//   1. The student shell — the entry chunk and its static-import closure, JS
+//      and CSS, gzipped, separately (each file on its own, as served).
 //   2. The shell's PURITY — no KaTeX / MathLive / JSXGraph / ProseMirror code
 //      in the entry chunk (the enforcement of ruling D16's lazy-heavies half).
 //   3. The heavy-chunk ledger — each payload capped where it actually lives.
@@ -136,32 +137,52 @@ require_(jsChunks.length > 0, 'dist/assets contains no .js chunks.');
 // -----------------------------------------------------------------------------
 // Row 1+2 — the student shell (JS and CSS, separately)
 // -----------------------------------------------------------------------------
+// THE SHELL IS THE ENTRY CHUNK PLUS ITS STATIC-IMPORT CLOSURE (review E1,
+// 2026-11-29): everything index.html makes a student fetch before first render.
+// Under Vite 6 (Rollup) that closure WAS the entry chunk alone, because Rollup
+// hoists every module the entry imports into it; Vite 8 (Rolldown) splits the
+// same code into the entry plus shared chunks (react, supabase, …) that
+// index.html modulepreloads. Measuring the entry alone there would report a
+// ~45 KiB "saving" that no student receives. Each file is gzipped on its own,
+// because that is how each is served; for a one-file closure this is exactly
+// the old entry measurement.
+const manifestKeyOf = (file) => Object.keys(manifest).find((k) => manifest[k].file === file);
+function staticClosure(key, seen = new Set()) {
+    if (seen.has(key) || !manifest[key]) return seen;
+    seen.add(key);
+    for (const dep of manifest[key].imports ?? []) staticClosure(dep, seen);
+    return seen;
+}
+const shellClosure = staticClosure(manifestKeyOf(entry.file));
+const shellFiles = [...shellClosure].map((k) => manifest[k].file).filter((f) => f.endsWith('.js'));
+for (const f of shellFiles) require_(existsSync(join(dist, f)), `shell chunk ${f} is listed in the manifest but missing from dist.`);
+const shellBufs = shellFiles.map((f) => readFileSync(join(dist, f)));
+const shellLabel = shellFiles.length === 1 ? `entry chunk: ${entry.file}` : `entry ${entry.file} + ${shellFiles.length - 1} static import(s)`;
 
-const entryBuf = readFileSync(entryPath);
+const entryGzBytes = shellBufs.reduce((sum, b) => sum + gzipSync(b).length, 0);
 record(
-    'shell JS (entry chunk, gz)',
-    gzKiB(entryBuf),
+    'shell JS (entry + static imports, gz)',
+    entryGzBytes / 1024,
     SHELL_JS_GZ_KIB,
     'KiB',
-    `entry chunk: ${entry.file}`,
+    shellLabel,
 );
 
 // ---- The spend meter (shell-size review D3, policy P-2) ----------------------
 // Exact gz bytes against SHELL_JS_BASELINE_BYTES, red OUTSIDE ±band either way.
 // Meaningful only for a build made with CI's env: the Supabase URL and anon key
-// are inlined into the entry, so a .env.local build reads different bytes (and
+// are inlined into the shell, so a .env.local build reads different bytes (and
 // an env-less build drops whole code paths). The origin is READ from ci.yml,
 // never retyped, the way verify-local.mjs reads the build env.
 const ciYml = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
 const ciOrigin = ciYml.match(/VITE_SUPABASE_URL:\s*(\S+)/)?.[1];
 require_(ciOrigin, 'could not read VITE_SUPABASE_URL out of .github/workflows/ci.yml.');
-const entryGzBytes = gzipSync(entryBuf).length;
 // Fixture dists (PERF_BUDGET_DIST) may pin their own baseline: the only way to
 // fire this row's red branches without a real build. Ignored otherwise.
 const baseline = process.env.PERF_BUDGET_DIST && process.env.PERF_BUDGET_BASELINE
     ? Number(process.env.PERF_BUDGET_BASELINE)
     : SHELL_JS_BASELINE_BYTES;
-if (entryBuf.includes(ciOrigin)) {
+if (shellBufs.some((b) => b.includes(ciOrigin))) {
     const delta = entryGzBytes - baseline;
     const ok = Math.abs(delta) <= SHELL_SPEND_BAND_BYTES;
     const sign = delta >= 0 ? '+' : '';
@@ -194,9 +215,9 @@ if (entryBuf.includes(ciOrigin)) {
     // dist IS a CI-env build, so a miss here means the check is blind.
     require_(
         !(process.env.CI || process.env.PERF_REQUIRE_SPEND_METER) || process.env.PERF_BUDGET_DIST,
-        `the entry chunk does not contain CI's Supabase origin (${ciOrigin}), so ` +
+        `the shell (entry + static imports) does not contain CI's Supabase origin (${ciOrigin}), so ` +
             'the spend meter cannot run. In CI that means the build env and ci.yml ' +
-            'disagree, or the app stopped inlining VITE_SUPABASE_URL into the entry.',
+            'disagree, or the app stopped inlining VITE_SUPABASE_URL into the shell.',
     );
     rows.push({
         name: 'shell spend vs baseline (gz bytes)',
@@ -217,14 +238,14 @@ if (entryBuf.includes(ciOrigin)) {
 // Brotli is what Cloudflare actually serves (P-6). Information only: gzip stays
 // the gate because the cap history is written in it.
 rows.push({
-    name: 'shell JS (entry chunk, brotli)',
-    actual: brotliCompressSync(entryBuf).length / 1024,
+    name: 'shell JS (entry + static imports, brotli)',
+    actual: shellBufs.reduce((sum, b) => sum + brotliCompressSync(b).length, 0) / 1024,
     cap: 'info',
     unit: 'KiB',
     ok: true,
 });
 
-const entryCss = entry.css ?? [];
+const entryCss = [...new Set([...shellClosure].flatMap((k) => manifest[k].css ?? []))];
 const cssBytes = entryCss.reduce((sum, c) => {
     const p = join(dist, c);
     return existsSync(p) ? sum + gzipSync(readFileSync(p)).length : sum;
@@ -238,13 +259,13 @@ record(
 );
 
 // -----------------------------------------------------------------------------
-// Row 3 — shell purity: no heavy library CODE in the entry chunk
+// Row 3 — shell purity: no heavy library CODE in the shell (entry + static imports)
 // -----------------------------------------------------------------------------
 // Asset-path literals are stripped first. The entry chunk legitimately NAMES
 // every lazy chunk (module-preload map + dynamic import specifiers), so a naive
 // substring search reports MathLive and KaTeX in a perfectly clean shell.
 
-const entrySource = stripAssetSpecifiers(readFileSync(entryPath, 'utf8'));
+const entrySource = shellBufs.map((b) => stripAssetSpecifiers(b.toString('utf8'))).join('\n');
 for (const { name, marker } of SHELL_FORBIDDEN_MARKERS) {
     const present = marker.test(entrySource);
     rows.push({
@@ -261,7 +282,7 @@ for (const { name, marker } of SHELL_FORBIDDEN_MARKERS) {
             cap: 'absent',
             unit: '',
             detail:
-                `${name} code is now inside the entry chunk (${entry.file}). Ruling ` +
+                `${name} code is now inside the shell (${shellFiles.join(', ')}). Ruling ` +
                 'D16 keeps heavy libraries in lazy chunks; something on the ' +
                 'student path (App.tsx static import, or a registry entry moved ' +
                 "to the eager tier) now pulls it in. This is not a cap to raise.",
@@ -325,14 +346,6 @@ for (const rowSpec of CHUNK_LEDGER) {
 // Route chunk + its static-import closure from the manifest, minus the shell's
 // own closure. The manifest's `imports` lists are exactly what the browser
 // fetches before the route can render (Vite preloads them with the chunk).
-const manifestKeyOf = (file) => Object.keys(manifest).find((k) => manifest[k].file === file);
-function staticClosure(key, seen = new Set()) {
-    if (seen.has(key) || !manifest[key]) return seen;
-    seen.add(key);
-    for (const dep of manifest[key].imports ?? []) staticClosure(dep, seen);
-    return seen;
-}
-const shellClosure = staticClosure(manifestKeyOf(entry.file));
 const ledgerMarker = Object.fromEntries(CHUNK_LEDGER.map((r) => [r.name, r.marker]));
 for (const j of TEACHER_JOURNEYS) {
     require_(
@@ -585,7 +598,7 @@ for (const spec of SHELL_EVICTED) {
     const inEntry = spec.marker.test(entrySource);
     const elsewhere = jsChunks.some(
         (chunk) =>
-            chunk.path !== entryPath &&
+            !shellFiles.includes(`assets/${chunk.file}`) &&
             spec.marker.test(stripAssetSpecifiers(readFileSync(chunk.path, 'utf8'))),
     );
     const ok = !inEntry && elsewhere;
@@ -598,7 +611,7 @@ for (const spec of SHELL_EVICTED) {
             cap: 'lazy',
             unit: '',
             detail: inEntry
-                ? `${spec.name} is back in the entry chunk (${entry.file}). ${spec.why} Look for a static import of it.`
+                ? `${spec.name} is back in the shell (${shellFiles.join(', ')}). ${spec.why} Look for a static import of it.`
                 : `the marker ${spec.marker} matched no chunk at all — it has rotted. Pick a string that is still in the component's own markup (scripts/perf-budgets.mjs, SHELL_EVICTED).`,
         });
     }
