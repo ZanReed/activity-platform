@@ -367,7 +367,7 @@ export const SHELL_SPEND = [
     },
     {
         date: '2026-11-29',
-        change: 'Review E1 offset (author: "find offsetting savings first"): two modules the shell touched were landing in the entry WHOLE. viewer blocks/kitSurfaces.ts split — the five retryable kit loaders and the calculator surface (what kitPreload and ToolCluster need) move to blocks/kitLoaders.ts; the graph/number-line/data-plot/maths-prompt surfaces and their restore code now ride the lazy kit chunks (~-1.5 KB). schema glossary.ts split — term resolution, search, suggestion and cross-links (the glossary dialog\'s and the importer\'s half) move to glossary-tools.ts, a lazy chunk fetched beside the dialog (~-1.25 KB). No journey moved. Measured with the eslint-10 dead-store fixes in the tree (their own effect is chunk-hash churn, +7 B)',
+        change: 'Review E1 offset (author: "find offsetting savings first"): two modules the shell touched kept lazy-only code in the entry (top-level calls and module-level state are kept as possible side effects, so tree-shaking could not separate the halves). viewer blocks/kitSurfaces.ts split — the five retryable kit loaders and the calculator surface (what kitPreload and ToolCluster need) move to blocks/kitLoaders.ts; the graph/number-line/data-plot/maths-prompt surfaces and their restore code now ride the lazy kit chunks (~-1.5 KB). schema glossary.ts split — term resolution, search, suggestion and cross-links (the glossary dialog\'s and the importer\'s half) move to glossary-tools.ts, a lazy chunk fetched beside the dialog (~-1.25 KB). No journey moved. Measured with the eslint-10 dead-store fixes in the tree (their own effect is chunk-hash churn, +7 B)',
         bytes: -2697,
     },
 ];

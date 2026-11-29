@@ -452,7 +452,11 @@ for (const j of TEACHER_JOURNEYS) {
         );
         return keys[0];
     };
-    const entryDynamic = new Set(entry.dynamicImports ?? []);
+    // The shell's dynamic imports, not the entry chunk's alone: under Vite 8 the
+    // module that holds the kit loaders (viewer blocks/kitLoaders.ts) can land in
+    // a shared chunk the entry statically imports, and its import() sites are
+    // listed on THAT chunk (review E1, 2026-11-29).
+    const entryDynamic = new Set([...shellClosure].flatMap((k) => manifest[k].dynamicImports ?? []));
     // A marker that matches nothing would make every "free of" row for it pass
     // vacuously, so it fails as a row of its own (like a ledger row that
     // matches no chunk).
@@ -480,7 +484,7 @@ for (const j of TEACHER_JOURNEYS) {
             `student kit journey "${j.name}": the shell does not dynamically import ` +
                 `${keys[0]} (graph-kit's ${j.modules[0]}), so this row would measure a ` +
                 'chunk no student loads. If a seam in packages/viewer/src/blocks/' +
-                'kitSurfaces.ts went back to the @activity/graph-kit barrel, that is ' +
+                'kitLoaders.ts went back to the @activity/graph-kit barrel, that is ' +
                 'the bug: import the subpath (review D1).',
         );
         for (const k of keys) {

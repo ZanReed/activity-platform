@@ -1,8 +1,11 @@
 // The kit loaders and the calculator surface: the half of kitSurfaces.ts the
 // student shell needs (kitPreload.ts and ToolCluster.tsx import it). Split out
-// 2026-11-29 (review E1) because a module the shell touches lands in the entry
-// chunk WHOLE: the graph/number-line/data-plot/maths-prompt surfaces and their
-// restore code now ride the lazy kit chunks instead (~1.5 KB gz off the shell).
+// 2026-11-29 (review E1). Tree-shaking could not drop the surfaces while they
+// shared a module with the loaders: top-level calls such as
+// `export const x = retryableModule(...)` are kept as possible side effects, and
+// they kept the module's other code in the entry with them. The graph/
+// number-line/data-plot/maths-prompt surfaces and their restore code now ride
+// the lazy kit chunks instead (~1.5 KB gz off the shell).
 // Each loader keeps ONE import site, here, so the retry's import.meta.url and
 // the preload/mount pairing are unchanged.
 import type { CalculatorConfig, MountHooks } from '@activity/graph-kit/calculator';
