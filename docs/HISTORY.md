@@ -151,6 +151,10 @@ refuses the second check from a document-derived flag the browser cannot omit.
 
 
 
+## Archived from STATE 2026-11-29 — the D24 counsel read, answered (2026-10-06)
+
+**D24 counsel read — ANSWERED (reported by the author 2026-10-06): "current measures are sufficient", covering the whole packet, Q1 to Q11.** No written opinion is in the repo; the record is the note at the top of [counsel-review-packet.md](docs/compliance/counsel-review-packet.md). What it changes: the counsel step of BOTH arming checklists is answered (Q10 for `prune_section_checks`, Q11(b) for `prune_fact_practice`); neither is armed. The author ruled to START the number-facts prune's arming checklist: first dry-run report read 2026-10-06 (nothing to remove); **the second is due on or after 2026-10-13**; no schedule is created without his explicit yes ([TODOS.md](TODOS.md) → the ARMING checklist). The author also reported, asked directly, that **counsel cleared under-13 use**; he ruled U-1 to U-4 and approved the wording, and it is BUILT (migration 0053, the two-choice class form, the re-confirm control, the privacy page and pack; DECISIONS → "Under-13 use, by school authorization"). 0053 was applied by the author and verified live (273 rows, 26 scripts); the page is pushed and the author confirmed it on live ("1-5 all good"). Step 4 of the checklist is done: migration 0052 aligned the two pre-0048 checks to the class's end date + 30 days.
+
 ## Archived from STATE 2026-11-27 — student progress + restore going LIVE (2026-10-15)
 
 **Student progress + restore are LIVE (2026-10-15)** ([student-experience-review.md](docs/design/student-experience-review.md) → As built): 0059 + 0060 applied and verified live (verify-0059/0060/0020/0040), Fable review done (no P0/P1; F1/F4/F6 fixed in 0060, F2/F3/F5 in TODOS), check-activity redeployed and hash-verified (bundle `00591bf8…`), pushed at 8b534455, CI green. **NEXT:** the walkthrough; its [checklist](https://claude.ai/artifact/WEUxCETSsyXK8x5nmH5ohH) `steps` was EMPTY when read 2026-10-15 (marks may be device-local). Prune UNSCHEDULED (ask before 2027-01-10).

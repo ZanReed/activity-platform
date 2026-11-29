@@ -485,8 +485,11 @@ dev chain except the two below). Re-derived against `pnpm audit` that day:
   4.6.6, so it waits for E1's zod 4 migration. On the server zod parses only
   documents read back from the database (`upgradeActivityDocument`), never a
   request body; worst case is a signed-in teacher storing an oversized array.
+  **Still open 2026-11-29 (E1):** zod 4 is ported and proven but held for an
+  author ruling on size (zod 4 classic +15.3 KiB gz, over five caps; the
+  alternative is a `zod/mini` rewrite). KNOWN in `audit:prod` until then.
 - katex 0.16.45 (low, fixed 0.18.2) is the only other production-path advisory;
-  E1's katex bump.
+  E1's katex bump. **✔ Cleared 2026-11-29** by katex 0.19.1 (E1).
 
 **Weekly audit:** `pnpm audit:prod` (`scripts/audit-prod.mjs`): production
 dependencies only, fails at moderate+, prints lows, lists triaged advisories as
@@ -1229,6 +1232,71 @@ its own look at the changelog.
 | @types/node | 20 (root), 22 (packages) | 26 | CI and local run Node 24 |
 
 No `engines` field and no `.nvmrc`: Node 24 is stated only in the workflow.
+
+**Worked 2026-11-29** (commits `37727790`…; author ruling for the batch:
+"find offsetting savings first", no cap raised). Re-derived with
+`pnpm outdated -r` and `pnpm audit:prod` that day. Tiptap, supabase-js/auth-js,
+react-router and markdown-it are out of scope (B2 did them, or pinned against
+the stubs). Sizes are CI-env builds; every row below was measured before and
+after its own commit.
+- **typescript** 5.7.3 + 5.9.3 → **6.0.3**, one copy. Not 7.0: typescript-eslint
+  8.74 peers `<6.1`. TS 6's new `types: []` default and `baseUrl` deprecation
+  are restored/removed explicitly.
+- **eslint** 9 → **10.16** with @eslint/js 10, typescript-eslint 8.74,
+  react-hooks 7.1.1, react-refresh 0.5.8, globals 17. react-hooks 7's React
+  Compiler rules stay off (17 viewer errors on working code; TODOS → "React
+  Compiler lint rules"); eslint 10's new core rules found 11 dead stores, fixed
+  first in their own commit.
+- **Node**: `.nvmrc` 24, which CI's five setup-node steps now read;
+  `engines.node >=22.13`; @types/node 24. Cloudflare Pages builds with
+  `NODE_VERSION=22` per the runbook (dashboard not readable from here).
+- Stage 1 moved no bundle: every built chunk kept its content hash.
+- **Shell offsets, landed first:** the shell had ~4 B under 159.9 and any lazy
+  change moves it by chunk-hash churn (+7 B measured). viewer
+  `blocks/kitSurfaces.ts` → `kitLoaders.ts` and schema `glossary.ts` →
+  `glossary-tools.ts`: **−2,697 B gz**, no journey moved. The budget script now
+  measures the shell as the entry plus its static-import closure (byte-neutral
+  on Vite 6; required for Vite 8).
+- **esbuild** 0.21.5 → **0.28.2** at the root: both Edge Function bundles
+  rebuilt (output-shape changes only; identical Deno export sets; the importer
+  over the 21 catalogue files gives identical documents). Redeploys owed.
+- **katex** 0.16.45 → **0.19.1**: clears its low advisory; ledger 75.2 → 76.1
+  KiB. 0.18's class prefixing touches nothing we select.
+- **jsxgraph** 1.12.2 → **1.14.3**: **+13.9 KiB gz** on the graph and
+  number-line kits (309.8 → 323.6, 245.1 → 259.0), ledger 250.6 → 264.5 of 265.
+  Under every cap, but the jsxgraph row has 0.5 KiB left. 1.14 gives every
+  board two hidden, empty "sketch" curves (sketching off by default); nothing
+  in graph-kit walks board objects. `touch-action` handling is unchanged
+  (A7). One e2e helper counted them as plotted curves; it now skips hidden
+  paths.
+- **zod 4: HELD for an author ruling.** The port itself is done and proven: a
+  zod 3 vs zod 4 harness over 17,961 parses (fixtures, the catalogue through
+  the importer, mutations, `upgradeActivityDocument`) found identical
+  outputs and first-error paths, after `.prefault` in three places and
+  `z.guid()` for `.uuid()`. It catches a real difference when one fix is
+  reverted. But zod 4 classic adds **+15.3 KiB gz**: the zod ledger reads
+  29.9 against 18, and print, activities, responses, progress and answer panel
+  go over their caps. There is no honest offset of that size. The choice is a
+  `zod/mini` rewrite of the schema package (estimated near zod 3's size) or
+  zod 3 staying.
+- **vite 8 (+ plugin-react 6, vite-plugin-pwa 2): HELD for an author ruling.**
+  Smaller on every row (shell −2,237 B with the preload-list dedupe
+  `e332fbfe` landed first; editor −29 KiB), but Rolldown serves the shell as
+  19 modulepreloaded files. The perf lane enforces ruling D4 ("one fetch").
+  A review of these commits found the preload-list dedupe was also stripping
+  index.html's own modulepreload tags on Vite 8 (0/18: a cold-load waterfall).
+  Fixed in `bd2318a8`, with a budget row that checks index.html preloads every
+  shell chunk (18/18 on Vite 8, 0/0 on Vite 6).
+  Committed `e3b21e31`, then reverted `217a7216` so `main` stays green.
+- **Verified:** cold `pnpm verify` green (all ten gates). With `.env.local`
+  aside on katex 0.19.1 + jsxgraph 1.14.3, every browser lane is green: editor
+  296, student 146, sw 21, a11y 25, perf 13, print 79, touch 14. Seen in a
+  browser (`/dev/viewer`): KaTeX inline maths renders with the prefixed
+  classes and no errors. A live graph's handle drags, snaps and narrates, and
+  a drag across empty board draws nothing. **Not verified:** a real device
+  (the author's iPad is away) and the Cloudflare Pages build Node.
+- Not bumped: majors the review did not name (markdown-it 15, react-router 8,
+  jsdom 31, jest-dom 8, prettier-plugin-tailwindcss 0.8, globals' peers).
 
 ### E2 ✔ Edge Functions
 - supabase-js comes from `https://esm.sh/…@2.105.3` with no `deno.lock` and no
