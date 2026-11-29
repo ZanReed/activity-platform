@@ -245,6 +245,55 @@ function routePreload(): Plugin {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Preload lists leave out the shell (review E1, 2026-11-29).
+//
+// Every chunk with a dynamic import carries a list of the files to preload
+// with it (__vite__mapDeps). Vite 8 splits the shell into the entry plus the
+// shared chunks index.html modulepreloads, and lists ALL of them in every
+// such chunk — bytes for files the page loaded before any lazy code could
+// run (the preload helper skips them at runtime anyway: each already has its
+// <link rel="modulepreload">). This plugin records the shell's files as the
+// bundle is generated, before Vite writes the lists, and resolveDependencies
+// below drops them. Fail-loud: a list written before the record exists means
+// the hook order changed, and the build stops instead of silently shipping the
+// long lists.
+// ---------------------------------------------------------------------------
+const shellChunkFiles = new Set<string>();
+let shellChunksRecorded = false;
+function shellPreloadDedupe(): Plugin {
+  return {
+    name: 'activity:shell-preload-dedupe',
+    apply: 'build',
+    generateBundle: {
+      order: 'pre',
+      handler(_opts, bundle) {
+        shellChunkFiles.clear();
+        const chunks = Object.values(bundle).filter(
+          (c): c is Extract<typeof c, { type: 'chunk' }> => c.type === 'chunk',
+        );
+        const walk = (file: string) => {
+          if (shellChunkFiles.has(file)) return;
+          shellChunkFiles.add(file);
+          for (const dep of chunks.find((x) => x.fileName === file)?.imports ?? []) walk(dep);
+        };
+        const entry = chunks.find((c) => c.isEntry);
+        if (entry) walk(entry.fileName);
+        shellChunksRecorded = true;
+      },
+    },
+  };
+}
+function withoutShellChunks(_file: string, deps: string[]): string[] {
+  if (!shellChunksRecorded) {
+    throw new Error(
+      'activity:shell-preload-dedupe: a preload list was written before the shell was ' +
+        'recorded. The generateBundle hook order changed; fix the plugin, do not delete it.',
+    );
+  }
+  return deps.filter((d) => !shellChunkFiles.has(d));
+}
+
 export default defineConfig({
   // The build's commit, stamped onto each number-facts session (ER-24) so a
   // "it didn't save" report can be tied to the code that ran. Cloudflare Pages
@@ -260,6 +309,7 @@ export default defineConfig({
     authJsDeadModules(),
     reactRouterProductionBuild(),
     routePreload(),
+    shellPreloadDedupe(),
     // Dev-server only, and only in --mode playtest|replay: record/replay
     // endpoints for the no-sign-in playtest (vite.playtest.ts).
     playtestScenarios(),
@@ -344,7 +394,7 @@ export default defineConfig({
     // Shell-size review R4 (2026-11-13): every supported browser (Chromebook
     // Chrome, current Safari and Firefox) has native modulepreload, so Vite's
     // polyfill was ~0.26 KiB gz of the student shell doing nothing.
-    modulePreload: { polyfill: false },
+    modulePreload: { polyfill: false, resolveDependencies: withoutShellChunks },
   },
   // ------------------------------------------------------------------
   // Vitest. This block exists for exactly ONE reason, and the reason is a
