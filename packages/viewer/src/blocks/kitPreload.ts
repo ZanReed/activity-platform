@@ -15,7 +15,7 @@
 //   - Depth-capped: a pathological object must not hang the student's
 //     critical path.
 //   - Fire-and-forget, rejection swallowed and CLAIMED: the loader is the SAME
-//     function the mount calls (kitSurfaces.ts), so the two share one
+//     function the mount calls (kitLoaders.ts), so the two share one
 //     request; after a failed preload the mount's call fetches the chunk
 //     again under a new URL (lazy/retryableChunk.ts), and the block retries on
 //     its own schedule (kitMountRetry.tsx). Re-asking for the failed URL, as
@@ -47,7 +47,7 @@ const KIT_BLOCK_TYPES: ReadonlySet<string> = new Set(
 );
 
 /**
- * What each kit type's seam imports (kitSurfaces.ts), so the preload warms
+ * What each kit type's seam imports (its loader in kitLoaders.ts), so the preload warms
  * exactly that module. Keyed by block type; `kitPreload.test.ts` bonds the
  * keys to KIT_BLOCK_TYPES, so a new kit type cannot be detected and then
  * silently not preloaded.
