@@ -253,8 +253,8 @@ importers:
         specifier: workspace:*
         version: link:../schema
       jsxgraph:
-        specifier: ^1.12.2
-        version: 1.12.2
+        specifier: ^1.14.3
+        version: 1.14.3
       mathjs:
         specifier: ^15.2.0
         version: 15.2.0
@@ -2922,9 +2922,9 @@ packages:
     resolution: {integrity: sha512-p/nXbhSEcu3pZRdkW1OfJhpsVtW1gd4Wa1fnQc9YLiTfAjn0312eMKimbdIQzuZl9aa9xUGaRlP9T/CJE/ditQ==}
     engines: {node: '>=0.10.0'}
 
-  jsxgraph@1.12.2:
-    resolution: {integrity: sha512-7kTscexFVBHirsBrxZFQg2hA6Mf/Pa2piojNgxHZ9i/rQfxDAaq7p8oD9/009clQTFQ9fNLUpmDKwV+84zA2Gg==}
-    engines: {node: '>=0.6.0'}
+  jsxgraph@1.14.3:
+    resolution: {integrity: sha512-0JMGdESQnIrOZ6rN+N2qzcjM/8DQdxVNXsvTLcMhG4GvqnM0PZTU6mrrA1TsdyAgRQXiIyrowQp/PIwB41Vkig==}
+    engines: {node: '>=20.19.0'}
 
   katex@0.19.1:
     resolution: {integrity: sha512-jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA==}
@@ -6632,7 +6632,7 @@ snapshots:
 
   jsonpointer@5.0.1: {}
 
-  jsxgraph@1.12.2: {}
+  jsxgraph@1.14.3: {}
 
   katex@0.19.1:
     dependencies:

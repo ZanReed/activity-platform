@@ -91,8 +91,14 @@ async function plottedCurves(page: Page): Promise<number> {
     const svg = document.querySelector('.gk-cal-graph svg');
     if (!svg) return -1;
     const structural = new Set(['#c0c0c0', '#666666']); // grid, axes
+    // Hidden paths are not plotted. JSXGraph 1.14 gives every board two
+    // freehand "sketch" curves (sketching is off by default; they stay empty
+    // and display="none"), which this count must not read as curves.
     return Array.from(svg.querySelectorAll('path')).filter(
-      (p) => !p.closest('defs') && !structural.has(p.getAttribute('stroke') ?? ''),
+      (p) =>
+        !p.closest('defs') &&
+        p.getAttribute('display') !== 'none' &&
+        !structural.has(p.getAttribute('stroke') ?? ''),
     ).length;
   });
 }
