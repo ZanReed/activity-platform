@@ -119,7 +119,7 @@ async function readStorageError(res: Response): Promise<{
     statusCode?: string | number;
 }> {
     type ErrorBody = { message?: string; error?: string; statusCode?: string };
-    let body: ErrorBody | null = null;
+    let body: ErrorBody | null;
     try {
         body = (await res.json()) as ErrorBody;
     } catch {
@@ -187,7 +187,7 @@ export async function uploadImage(
     } catch (cause) {
         // A dead network never reaches a status code; keep the browser's own
         // wording rather than inventing a friendlier lie about what happened.
-        throw new Error((cause as Error)?.message || 'Upload failed');
+        throw new Error((cause as Error)?.message || 'Upload failed', { cause });
     }
     if (!res.ok) {
         throw new Error(friendlyStorageError(await readStorageError(res)));

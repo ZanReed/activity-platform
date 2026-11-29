@@ -338,6 +338,7 @@ test.describe('gap 2 — the full keyboard path', () => {
       throw new Error(
         `status never changed after Enter — the click likely never fired; ` +
           `focus is now on: ${focusAt}\n${String(err)}`,
+        { cause: err },
       );
     }
   });

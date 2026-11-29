@@ -911,7 +911,7 @@ export function createCheckActivityHandler(
     // B4: the parts this section does not have are dropped BEFORE grading and
     // recording, so the stored row holds only what a teacher can see. Inside
     // the try: the walk is the grader's, and throws the grader's errors.
-    let responses: SectionResponses = request.responses;
+    let responses: SectionResponses;
     try {
       responses =
         responsesInSection(gradedDoc as never, request.sectionId, request.responses) ??

@@ -114,7 +114,7 @@ describe('V2/V3 — the stubbed surfaces fail loud, naming the way back', () => 
 
     it('V2: supabase.channel() throws, naming vite.config.ts, the doc, and the arc', async () => {
         const supabase = await appClient();
-        let message = '';
+        let message: string;
         try {
             supabase.channel('room-1');
             throw new Error('channel() did not throw — the stub is not fail-loud');
@@ -146,7 +146,7 @@ describe('V2/V3 — the stubbed surfaces fail loud, naming the way back', () => 
         // fix from being "simplified" back into a throwing constructor.
         expect(() => supabase.storage).not.toThrow();
 
-        let message = '';
+        let message: string;
         try {
             supabase.storage.from('activity-images');
             throw new Error('storage.from() did not throw — the stub is not fail-loud');
@@ -169,7 +169,7 @@ describe('V4 — supabase.functions is walled (shell-size review R2)', () => {
         // `functions` is a GETTER in SupabaseClient (it constructs a fresh
         // FunctionsClient per read), so a client that never touches it pays
         // nothing, and the first read is already the mistake.
-        let message = '';
+        let message: string;
         try {
             void supabase.functions;
             throw new Error('supabase.functions did not throw — the stub is not in force');

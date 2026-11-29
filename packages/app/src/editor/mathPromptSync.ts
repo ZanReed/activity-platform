@@ -41,7 +41,7 @@ export function emptyPlaceholders(latex: string): string {
   let cursor = 0;
   for (const s of spans) {
     out += latex.slice(cursor, s.openBrace + 1); // up to and including `{`
-    cursor = s.closeBrace; // skip the value; the `}` is re-emitted below
+    // skip the value; the `}` is re-emitted below
     out += latex.slice(s.closeBrace, s.closeBrace + 1); // the `}`
     cursor = s.closeBrace + 1;
   }

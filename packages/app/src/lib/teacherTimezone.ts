@@ -33,7 +33,7 @@ export const browserZone = browserTimeZone;
 
 /** Every IANA zone the browser knows, sorted, always including `current`. */
 export function zoneOptions(current: string): string[] {
-    let zones: string[] = [];
+    let zones: string[];
     try {
         const intl = Intl as unknown as { supportedValuesOf?: (k: string) => string[] };
         zones = intl.supportedValuesOf?.('timeZone') ?? [];

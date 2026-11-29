@@ -885,7 +885,7 @@ function SprintRun({
     closedRef.current = onClosed;
 
     const queue = useMemo(() => {
-        let storage: Storage | null = null;
+        let storage: Storage | null;
         try {
             storage = window.sessionStorage;
         } catch {
@@ -991,7 +991,7 @@ function Run({
     closedRef.current = onClosed;
 
     const queue = useMemo(() => {
-        let storage: Storage | null = null;
+        let storage: Storage | null;
         try {
             storage = window.sessionStorage;
         } catch {

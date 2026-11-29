@@ -75,7 +75,7 @@ export const STUB_LANE_SUPABASE_URL = 'http://127.0.0.1:54399';
  * Cheap enough to run per-file; a dead port refuses immediately.
  */
 export async function assertStubOriginIsDead(): Promise<void> {
-    let status: number | null = null;
+    let status: number;
     try {
         const res = await fetch(STUB_LANE_SUPABASE_URL, {
             signal: AbortSignal.timeout(2000),
