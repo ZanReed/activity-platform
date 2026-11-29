@@ -1,5 +1,7 @@
 # Teacher guides — slice 1: the teacher-only field
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-10-07. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ RULED, ✅ BUILT and ✅ LIVE 2026-10-07 (main `1cb7f0a3`; both
 redeploys verified by bundle hash; live letter B-102). The pin bump turned out
 to be a no-op on the curriculum side's derived fields (only `exempt_fences`

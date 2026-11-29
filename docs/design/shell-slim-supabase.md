@@ -1,5 +1,7 @@
 # Shell slimming I — the Supabase sub-clients a student never runs
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Shipped 2026-08-18. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **SHIPPED 2026-08-18** (`647fb8b`, app-only; CI-green at run 32048169054). Entry chunk
 **177.6 → 156.4 KiB gz**, cap tightened 185 → 172. **As-built deltas — including two of this
 plan's own claims that measurement overturned — are in the AS BUILT section at the bottom;

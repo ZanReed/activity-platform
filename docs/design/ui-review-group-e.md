@@ -1,5 +1,7 @@
 # UI review group E — features teachers and students would expect (design pass, 2026-11-13)
 
+> **Doc status (checked 2026-11-30): PARTLY SHIPPED.** E-1 and E-8 built 2026-11-13; E-2 to E-7 wait on triggers in TODOS. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 Status: **RULED 2026-11-13 (author: "Yes to all"); E-1 + E-8 BUILT the same day** —
 see "As built" at the end; E-2…E-7 have triggers in TODOS. Originally proposed with Source:
 TODOS.md → "UI review 2026-11-13", group E. Each fact below was re-read in the

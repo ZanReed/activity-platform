@@ -1,5 +1,7 @@
 # Superscript units on blanks — m² ≡ m^2 ≡ m2, and a way to type ²
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-10-17; the B-184 letter is held for a curriculum session. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** RULED 2026-10-16 (SU-1 to SU-7, all as recommended) → ENG REVIEW
 (this file is also the review record; the report is the last section).
 

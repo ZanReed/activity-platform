@@ -1,5 +1,7 @@
 # Paper problems, the answer key, and free-response blocks — RULED
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-08-20. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 **Status:** ✅ **BUILT 2026-08-20** — T1–T7 complete, rulings E1–E10. Both server
 bundles regenerated and both functions redeployed; the liveness proof PASSED against a
 real published sentinel (`SANITIZER_REV` moved `1-f8328527` → `1-87a5e78b`, which

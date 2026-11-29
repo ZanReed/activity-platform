@@ -1,5 +1,7 @@
 # Activities list surface — RULED (design review 2026-08-18)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-08-19; the filter row is superseded by [activity-list-filters.md](activity-list-filters.md). Pagination for a large catalogue is still open (TODOS → the Activities list entry). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 > **⚠ SUPERSEDED IN PART 2026-11-13:** the filter row (drafts chip, tag chips
 > with `aria-pressed`, the 5-pill recent strip) was replaced by one filter bar —
 > Topics panel, Status menu, URL-kept filters, a 3-pill strip. See

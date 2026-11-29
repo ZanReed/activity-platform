@@ -1,5 +1,7 @@
 # The native TABLE block
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-08-21; read each slice's AS BUILT note. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **BUILT 2026-08-21 — all four slices shipped.** (Was: ENG-REVIEWED — CLEAR (AMENDED), build next.) Read each slice's **AS BUILT** note before citing the plan above it: five rulings changed shape at build time, and T4 changed outright. Fifteen rulings: five from
 the review proper (1B wrapped cells · 2A derived gradability · 3A deploy ordering · 4A caption cut ·
 5A full test matrix), four cross-model tension amendments from the outside voice (T1 degrade-mask ·

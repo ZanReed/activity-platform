@@ -1,5 +1,7 @@
 # Activity flow modes — wiring the checkpoint orphan class
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-08-24; read its AS BUILT section first. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 **Status:** ✅ **SHIPPED AND LIVE 2026-08-24** — every task including F11 is landed, green, mutation-proven, and verified against the live project. **⚠ READ "AS BUILT" AT THE BOTTOM BEFORE THE PLAN ABOVE IT: five things changed shape at build time and two guards were vacuous on their first draft.** Originally: ENG-REVIEWED + DESIGN-REVIEWED 2026-08-24 — ready to build. Eng: 8 findings + 20 from the outside voice, 4 tensions ruled. Design: 3/10 → 9/10, 8 decisions, 0 unresolved. **Read "What the eng review changed" before the rulings above it; two of the six author rulings were reversed on evidence.** Filed from TODOS → "S9
 left FIVE MORE ORPHAN CLASSES", item 5 (the last content-shaped one).
 

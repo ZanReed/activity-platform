@@ -1,5 +1,7 @@
 # Student unit tracker (D67) — design pass
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-11-02 (0074). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ALL RULED by the author 2026-11-01: UT-1…UT-11 as recommended, plus UT-12 and the two filed items under UT-10. The curriculum side agreed (C-172). Each item below keeps its recommendation text; read "Recommend" as the ruling.
 **Source:** the curriculum side's D67, ratified 2026-10-21 (C-153), as restated in C-171 (2026-10-31). It digitises the school's student overview of a unit.
 **Order:** third in the D64–D68 queue, after D68 ✅ and D65 ✅ (re-ruled 2026-10-31, C-171).

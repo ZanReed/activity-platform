@@ -1,5 +1,7 @@
 # Activity Bank — copy-on-use catalogue for every teacher
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-10-07 (0054). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 **Status:** ✅ RULED, ✅ BUILT and ✅ LIVE 2026-10-07 (migration 0054 applied,
 `verify-0054` live 5/5, app at `6b36b351`). First real click-through owed by
 the author (STATE). As-built notes at the end.

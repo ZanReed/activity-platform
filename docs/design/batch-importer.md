@@ -1,5 +1,7 @@
 # Batch importer — a folder of `.md` files as the catalogue's source of truth
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-08-20; read its AS BUILT section first. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **BUILT 2026-08-20** — Eng review the same day (D1–D5). Supersedes
 [batch-importer-BRIEF.md](batch-importer-BRIEF.md), which was the handoff note
 this slice started from — read the AS BUILT section below before trusting any

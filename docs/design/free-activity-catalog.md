@@ -1,5 +1,7 @@
 # Free activity catalog — design
 
+> **Doc status (checked 2026-11-30): SUPERSEDED.** Replaced by [activity-bank.md](activity-bank.md) 2026-10-07 (copy-on-use instead of run-in-place). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **SUPERSEDED 2026-10-07 by [activity-bank.md](activity-bank.md).** The author ruled COPY-ON-USE ("like the importer does": a teacher adds a copy they own) in place of this doc's run-in-place model, and the Bank was built as migration 0054. Kept as the record of the earlier reasoning; the carried-over rulings (the `visibility` listing flag, listing ≠ publishing, definer RPCs, never widen `can_read_activity`) are restated there.
 
 > **Reconciled 2026-07-13** — see "Design reconciliation" at the end before implementing. The original capture below is intact; the reconciliation section corrects two security-relevant claims and records what shipped in the meantime.

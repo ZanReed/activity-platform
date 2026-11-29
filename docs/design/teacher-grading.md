@@ -1,5 +1,7 @@
 # Teacher grading bound to `section_checks` — the S4 deferral comes due
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-08-16 (0034). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **SHIPPED — server and client both live.** T1–T6 built, migration 0034 applied
 2026-08-16, `verify:auth --target live` 116/0 (147/0 as of 0036) with an independent posture
 re-check and a rolled-back liveness proof of the rewritten purge; **pushed and CI-green the same

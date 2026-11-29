@@ -2,6 +2,8 @@
 ## Implementation plan
 # AI grading assist — model-drafted rubric grades, teacher-confirmed
 
+> **Doc status (checked 2026-11-30): PARTLY SHIPPED.** Steps 1–4 are live (0042, the worker); the model half is parked until the author has a GPU box (STATE). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ RATIFIED — all of D1–D14, author, 2026-09-25. Build order:
 migration (suggestions table + provider/metering fields) → RPCs → local
 worker → queue pre-fill UI → D7 agreement study.

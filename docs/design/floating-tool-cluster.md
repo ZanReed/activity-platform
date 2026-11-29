@@ -1,5 +1,7 @@
 # The floating tool cluster — the calculator and the reference panel come back
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-08-23; T10 was deferred. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **BUILT 2026-08-23 — T1–T9 + T11 shipped, T10 deferred. See AS-BUILT at the end.** *(Was: PLAN — REVISED 2026-08-23 after a completed eng review + outside voice; SCOPE CUT to the calculator; C6 and C12 REVERTED.)*
 
 > ⚠ **READ THIS FIRST — three of this plan's own rulings were wrong, and the

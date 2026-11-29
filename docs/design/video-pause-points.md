@@ -1,5 +1,7 @@
 # Pause-point video (D64, D73) — design pass
 
+> **Doc status (checked 2026-11-30): PARTLY SHIPPED.** Slices 1–3 are live with `video_clearance` off; turning it on waits on the VP-8 checklist in TODOS, and YouTube is unproven until a real clip. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ALL RULED by the author 2026-11-02: VP-1…VP-13 as written, after the curriculum side's C-176 revisions (answering B-229). Each item keeps its recommendation text; read "Recommend" as the ruling. The author also confirmed D64's clip-length change directly. No code yet.
 **Source:** the curriculum side's D64 and D73, ratified 2026-10-21 (C-152, answered in B-198).
 **Order:** fourth in the D64–D68 queue, after D68, D65 and D67 (re-ruled 2026-10-31, C-171).

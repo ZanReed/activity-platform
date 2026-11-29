@@ -1,5 +1,7 @@
 # The UX Lens
 
+> **Doc status (checked 2026-11-30): REFERENCE.** A review instrument for any GUI feature. Standing guidance: keep it current when the code it describes changes.
+
 A reusable review instrument for auditing any GUI feature in this product. Point it
 at one feature, run the procedure, get a consistent verdict + ranked fixes.
 

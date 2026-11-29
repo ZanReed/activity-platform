@@ -1,5 +1,7 @@
 # PDF → activity import — design
 
+> **Doc status (checked 2026-11-30): DESIGN ONLY.** Captured 2026-06-16; never ruled or built. Re-derive it against the code before building (P10).
+
 **Status:** design captured, not implemented (2026-06-16). A long-term authoring feature: read an existing worksheet PDF and turn it into an editable `ActivityDocument` draft. Captured ahead of implementation in the same role as `vocabulary-definitions.md` and `interactive-graph-block.md` — the open questions below are resolved at implementation kickoff, not now.
 
 > **Update (2026-06-17):** the shared `markdown → Tiptap` converter this design depends on **now exists** — built and shipped by the markdown-paste import as [`packages/app/src/lib/markdownToTiptap.ts`](../../packages/app/src/lib/markdownToTiptap.ts), with its accepted format documented in [`docs/markdown-import-format.md`](../markdown-import-format.md). PDF import reuses it untouched; the only new work here is the vision model that emits that markdown. The DSL surface was finalized during that build — notably blanks are `{{answer|alt}}` (the editor's sentinel), **not** the illustrative `[[answer]]` sketched below.

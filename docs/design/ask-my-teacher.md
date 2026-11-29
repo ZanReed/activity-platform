@@ -1,5 +1,7 @@
 # "I'm stuck": a student asks their teacher (S9) — design pass (2026-11-16)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-11-16 (0090); its prune is armed. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 From [schema-shortlist.md](schema-shortlist.md) → S9. **RULED 2026-11-16 (author): ST-1..ST-14 all as
 recommended.** Build: one drop, migration 0090 first.
 

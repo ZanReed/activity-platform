@@ -1,5 +1,7 @@
 # S9 cutover — plan (the hard cutover + the student content surface)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** All five drops ran in August 2026; this is the plan of record for the cutover. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 **Status: ALL THREE REVIEWS CLEAR — eng (2026-08-12), DX (2026-08-12), design
 (2026-08-13, Drop 2 — §10). D-1…D-14 author-ruled 2026-08-09; eng added
 E-1…E-6 + OV-1…OV-11 (§7), which AMEND D-4 (validation + flush-abort), D-2/A3

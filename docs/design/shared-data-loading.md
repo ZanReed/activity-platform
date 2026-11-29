@@ -1,5 +1,7 @@
 # Shared data loading and failure reporting — design pass (review C5)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** All four slices built. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status: RULED 2026-11-27 — the author said yes to all eleven decisions (§8) as recommended: 1(a) our
 own `useLoad` shaped like SWR, the library question re-asked at slice 2, slices 1 and 4 built before
 the first February class.**

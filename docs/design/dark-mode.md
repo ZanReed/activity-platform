@@ -1,5 +1,7 @@
 # Dark mode
 
+> **Doc status (checked 2026-11-30): SHIPPED.** The chrome and editor slices are complete; for the viewer's theming read `packages/viewer/src/tokens/tokens.css`, not this doc. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **INFRASTRUCTURE ANNOTATION (drift audit 2026-08-22).** This doc names `packages/renderer/src/runtime/styles.ts` (in the architecture diagram) and a deferred "published-page dark mode" slice as live. `packages/renderer`, its runtime and published pages all died at S9 Drop 4 (2026-08-14). The deferred half is now VIEWER dark mode — the student surface is the viewer at `/a/:id`, so that slice would theme `packages/viewer`, not a published-page `styles.ts`. The text below is left intact as the record of how the feature shipped.
 
 Status: **COMPLETE (chrome + editor) — all 5 slices SHIPPED + verified

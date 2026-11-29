@@ -1,5 +1,7 @@
 # Chain hooks — the teacher's hook view (curriculum D50 ask 3, first slice)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-10-08 (0057); read "As built" at the end. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status: LIVE 2026-10-08** (0057 applied, verify-0057 12/12 live; pushed `c9f9eedc`, CI green; 13 hooks mirrored and read back live; receipt B-130). RULED, ENG-REVIEWED, DESIGN-REVIEWED and ENG-RE-REVIEWED the same day. Re-run: RT1–RT5 (plain mark buttons, Change date disabled while a write is in flight, an e2e spec for print + axe). Design: 2/10 → 8/10, 9 rulings (1A–7.2A), tasks DT1–DT5 amending T4–T6. Rulings are in §Rulings, and the joint contract was agreed in C-97. The eng review (§Eng review) replaced CH-6's two read paths with ONE RPC (D1). It ruled D2–D5, and the decisive one is D4: lock the copy provenance columns, a P1 hole found by the Fable outside voice. It filed D6 in TODOS and mapped the build to T1–T8. **The build may start now against a fixture (D5)**; the live import waits for the curriculum generator PR. Nothing is built yet.
 
 ## What a hook is (re-derived from curriculum `main` b74e02a, graph v0.17.19)

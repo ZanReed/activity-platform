@@ -1,5 +1,7 @@
 # Skills diagnostic, with seeding — design pass
 
+> **Doc status (checked 2026-11-30): RULED, NOT BUILT.** Ruled 2026-11-17. Only its keys are accepted by the importer (RV-0); the trigger is in TODOS → "Skills diagnostic". Re-derive it against the code before building (P10).
+
 **Status:** RULED 2026-11-17 (§0; author: "Yes to all"). Drafted 2026-11-15, Fable-reviewed the same day. All three major
 findings are folded into SD-5, SD-6, SD-7 and SD-11, marked "review
 correction" or "review finding". Decisions SD-1 to SD-12 are OPEN for the

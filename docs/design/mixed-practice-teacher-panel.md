@@ -1,5 +1,7 @@
 # Mixed practice slice 4 — the teacher panel, with D68 "who needs me" (design pass)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live (0068); the as-built record is in [mixed-practice.md](mixed-practice.md) → "Slice 4 — as built". Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** RULED by the author 2026-10-23 (W-1…W-11 as recommended, with C-162's W-3/W-4 revisions; W-9 = "Getting stuck on"). BUILT 2026-10-23 (0068, unpushed) — see mixed-practice.md → "Slice 4 — as built" (S4-1 amends W-2's placement).
 Parent: [mixed-practice.md](mixed-practice.md). Slice 4 is "Teacher panel. DM-3, 8, 9, 15, 18, 20".
 Wish: curriculum D68 (C-154). In the author's ruled order it is built inside T4 (TODOS, 2026-10-21; re-ruled 2026-10-23).

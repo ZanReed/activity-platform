@@ -1,5 +1,7 @@
 # Activity taxonomy — RULED (eng review 2026-08-18)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-08-18 (0037 and the `meta` fence). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **SHIPPED AND LIVE** — Drop 1 (migration **0037**, applied + verified
 live 2026-08-18, verify-0037 = 11/0) and Drop 2 (the ` ```meta ` import fence). The
 fence gained `work:` on 2026-08-21 — the first NESTED knob it reaches (`print.workSpace`),

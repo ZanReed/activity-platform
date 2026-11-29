@@ -1,5 +1,7 @@
 # Graph-figure convergence — `GraphFigure.tsx` → `renderGraphSvg`
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Complete 2026-08-23; read AS BUILT. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **COMPLETE 2026-08-23 — T0–T10 all done, CI green.** Eng-reviewed + DX-reviewed (10 eng findings + outside voice + 9 DX decisions, 0 unresolved). Read the AS BUILT section at the bottom, not only the plan above it — three things changed shape at build time.
 
 Closes the TODOS entry "Converge the two SVG engines" (filed by the

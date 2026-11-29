@@ -1,5 +1,7 @@
 # The viewer numbering surface — problem numbers on the student page
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Complete 2026-08-20. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 **Status:** ✅ **BUILT 2026-08-20** — V1–V6 + V9 shipped; V7 (Linux print-baseline
 regeneration) discharged the same day at CI run 32346119173. Eng review D2–D10, then
 DX review D1–D4. The load-bearing artifact is `numbering-output.test.tsx`, which binds

@@ -1,5 +1,7 @@
 # Strict-grid editor migration — design + plan
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Slices 1 and 2 shipped. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 **Status:** 🟢 FUNCTIONALLY COMPLETE — SLICE 1 (T1–T6, structural) + SLICE 2 (T7 seam
 affordances, T8 import incl. the ` ```columns ``` ` Markdown fence) all SHIPPED to `main`
 2026-07-21 — app-only, no deploy; 142 e2e green. Nothing is broken or blocks authoring.

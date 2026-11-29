@@ -1,5 +1,7 @@
 # Media submissions (Phase 2.8): design pass
 
+> **Doc status (checked 2026-11-30): PARTLY SHIPPED.** Slices 1–4 and 6 are live, for pilot classes only (none yet). The steps to arm the sweep and open it to every class are in STATE → Media submissions. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 **Status:** **RULED 2026-11-18** (author, all of MS-1 to MS-25). The design was
 Fable-reviewed the same day, and five factual corrections and eleven gaps were
 folded in. **Slices 1, 2, 2b and 2c are BUILT and LIVE (2026-11-18)**: 0093–0095

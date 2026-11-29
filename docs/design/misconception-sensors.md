@@ -1,5 +1,7 @@
 # Misconception sensors — ids on distractors, live graph feedback, unit-bearing blanks
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-08-25. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status: SHIPPED and LIVE (2026-08-25).** **GUI amendment 2026-11-12:** ids are now set in the editor; see the section before the review report. Greenlit 2026-08-24 ("all yes" on
 the nine decisions), amended by `/plan-eng-review` and `/plan-devex-review`,
 built the same arc. Both Edge Functions are deployed and code-verified, so an

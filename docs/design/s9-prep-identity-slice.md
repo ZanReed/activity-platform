@@ -1,5 +1,7 @@
 # S9-prep identity slice — plan (B12 / B13 / B14)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-08-09. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status: BUILT 2026-08-09 — all reviews clear (eng E-1…E-11+T1–T5, DX D4/F1–F5/G1/X1–X3,
 design P1–P4), all 12 implementation tasks landed. Remaining: the §5 author
 apply-day runbook (mirrored in STATE → Pending author actions).**

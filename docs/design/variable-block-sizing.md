@@ -1,5 +1,7 @@
 # Variable block sizing — design
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Complete 2026-06-13; column drag-resize was cancelled. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **INFRASTRUCTURE ANNOTATION (2026-08-22 drift audit).** This document references `RUNTIME.md` and/or the published-page runtime as live. Both died with `packages/renderer` at **S9 Drop 4 (2026-08-14)** — there are no published HTML pages, and the viewer at `/a/:id` is the only student surface. The reasoning below is kept intact as the record of how this shipped; read every runtime reference as historical.
 
 **Status:** ✅ **COMPLETE** (2026-06-12/13). Drops 1 (foundation), 3 (image width + free height + crop), 4 (cell work-space floor) shipped and deployed; Drop 2 (column drag-resize) was built then cancelled by the author in favor of width presets. This was the strategic goal the structural-columns container was built toward: differing-width/height blocks, **reflow-safe sizing only, no free canvas**.

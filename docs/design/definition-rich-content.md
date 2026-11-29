@@ -1,5 +1,7 @@
 # Definition rich content — block-level definitions
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Complete 2026-07-27. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **INFRASTRUCTURE ANNOTATION (drift audit 2026-08-22).** This doc names a `publish-activity` redeploy (four times) and `STORAGE_SCHEMA_VERSION` as live. `publish-activity` died at S9 Drop 1 and `packages/renderer` (with `STORAGE_SCHEMA_VERSION`) at Drop 4 (2026-08-14). Rich definitions reach students through the viewer at `/a/:id` (`packages/viewer/src/blocks/`), and a schema change ships via `pnpm bundle:viewer-server` + `deploy:get-activity`. The text below is left intact as the record of how the feature shipped.
 
 **Status:** COMPLETE 2026-07-27 — all five slices built and browser-verified. Decisions D1–D7

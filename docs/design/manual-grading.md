@@ -1,5 +1,7 @@
 # Manual grading + rubrics (Phase 2.6) — design
 
+> **Doc status (checked 2026-11-30): SUPERSEDED.** Replaced by [teacher-grading.md](teacher-grading.md) 2026-08-15; kept for its rulings, and decisions 2 and 4 are not reference implementations. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 **Status: ⚰️ SUPERSEDED 2026-08-15 by [teacher-grading.md](teacher-grading.md) — this doc is kept for its RULINGS, not its status.** Its old status line ("SHIPPED + DEPLOYED + live-verified") stopped being true at S9 Drop 3 and stayed on the page for a month; the P10 re-derivation that opened the successor slice caught it, which is the argument for re-deriving against shipped reality instead of reading a status line.
 
 **What actually survives from this arc:** the in-document rubric schema (`Rubric`/`RubricCriterion` on `short_answer`/`essay`, version-pinned) and its authoring UI, plus the ` ```shortanswer ` / ` ```essay ` import fences. Decisions 1 and 3 below still hold verbatim.

@@ -1,5 +1,7 @@
 # First tries — what students answered before any feedback
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-10-18; read "As built". Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** RULED 2026-10-18: FT-1..FT-9 all as recommended (author). Asked for by the author the same day ("initial mistakes … especially
 multiple choice questions with feedback"), as a follow-on to
 [class-progress-view.md](class-progress-view.md) (live, 0061).

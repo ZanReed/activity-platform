@@ -1,5 +1,7 @@
 # Adding activities to a class — RULED + BUILT (2026-10-14)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-10-14; A4(b) and A7 are filed in TODOS. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 > **Status:** the author ruled all seven items as recommended (2026-10-14) and
 > A1–A6 are BUILT (see "As built" at the end). A4(b) and A7 are filed in TODOS
 > with triggers. The pass was run against [ux-lens.md](ux-lens.md) after the

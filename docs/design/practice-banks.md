@@ -1,5 +1,7 @@
 # Practice banks — the bank file format and its import (D43, design pass)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live (0058). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** DESIGN PASS 2026-10-12 — **ALL TWELVE (PB-1…PB-12) RULED AS
 RECOMMENDED by the author 2026-10-12 ("yes to all").** The format was sent to the
 curriculum side as B-160 and **AGREED in C-123** with two discrimination-bank

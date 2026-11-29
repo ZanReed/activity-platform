@@ -1,5 +1,7 @@
 # Data-plot block (`data_plot`)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** The block is live. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **INFRASTRUCTURE ANNOTATION (drift audit 2026-08-17).** The block itself is live and correct.
 > But the delivery mechanisms this status line names — the **R2-hosted graph kit**, **`ingest-submission`**,
 > **`publish-activity`**, **`STORAGE_SCHEMA_VERSION`**, and the wire-version ladder — were all

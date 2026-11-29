@@ -1,5 +1,7 @@
 # nway_correspondence — the 4-way match (wishlist #4)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Shipped 2026-09-01 as the `correspondence` block. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **SHIPPED 2026-09-01 as the `correspondence` block — see AS
 BUILT at the bottom (`CHECK_WIRE_VERSION` 2→3 rode this slice).** *(Was:
 GREENLIT → OUTSIDE-VOICE REVIEWED → AMENDED, build order after wishlist #3.)* The review found eight defects with

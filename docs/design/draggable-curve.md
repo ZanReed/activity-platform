@@ -1,5 +1,7 @@
 # draggable_curve — the drag-then-type disagreement diagnostic (wishlist #5)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Shipped 2026-09-01; read the Build record first. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **SHIPPED 2026-09-01 — see the Build record at the bottom
 (as-built corrections included) before the plan above it.** *(Was: GREENLIT
 2026-09-01, with TWO author rulings that change the plan below.)* The review had found 7 defects (amendments A1–A7);

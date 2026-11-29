@@ -1,5 +1,7 @@
 # Y7 figures and charts — geometry figures in prompts, statistics charts
 
+> **Doc status (checked 2026-11-30): SHIPPED.** The geometry slice and the charts were both built 2026-10-04. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **GEOMETRY SLICE BUILT 2026-10-04** (T1–T8, T7b, T8b; Side-by-side figures (the narrow-column half of T7b) BUILT 2026-10-04 — TODOS "Side-by-side figures". T3's graded-stimulus half BUILT 2026-10-04 — TODOS "Graded stimuli" has the as-built record). Charts (T9–T13) BUILT 2026-10-04 (see "Chart slice AS BUILT"). ✅ RULED 2026-09-30 — D1–D12 accepted by the author as proposed
 (all twelve recommendations, no amendments). ✅ **DESIGN-REVIEWED
 2026-09-30** (`/plan-design-review`, author-run): §2 re-derived against the

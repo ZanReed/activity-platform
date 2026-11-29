@@ -1,5 +1,7 @@
 # Vocabulary definitions — Phase 2 design
 
+> **Doc status (checked 2026-11-30): SHIPPED.** The definition mark is live in the viewer. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **ANNOTATION (drift audit 2026-08-17).** "Reaches a page on its next re-publish" describes a
 > world that ended at S9: **`publish-activity` was deleted** (publish is now a direct
 > `publish_activity` RPC) and **published HTML pages no longer exist at all** — students open the

@@ -1,5 +1,7 @@
 # Matching + ordering question types
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Both block types are live. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **INFRASTRUCTURE ANNOTATION (drift audit 2026-08-22).** This doc names the `ingest-submission` deploy order, the `STORAGE_SCHEMA_VERSION` 6→7 bump, and `publish-activity` after `bundle:renderer` as live. `publish-activity` died at S9 Drop 1, `ingest-submission` at Drop 3, and `packages/renderer` (with `bundle:renderer` and `STORAGE_SCHEMA_VERSION`) at Drop 4 (2026-08-14). Both block types now render in `packages/viewer/src/blocks/` and are graded server-side in `check-activity`; the deploy steps are `pnpm bundle:viewer-server`/`bundle:grading-server` + `deploy:get-activity`/`deploy:check`. The text below is left intact as the record of how the feature shipped.
 
 > ⚠ **SCHEMA ANNOTATION (2026-08-25).** Two fields this document specifies are

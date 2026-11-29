@@ -1,5 +1,7 @@
 # Admission model — Google-only self-serve with a pending role (ENG-REVIEWED 2026-08-15)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-08-15 (0033); the 13+ floor was later lifted by 0053. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 > ⚠ **ANNOTATION (drift audit 2026-10-07).** Two things below have moved.
 > (1) **The D24 counsel read was ANSWERED 2026-10-06** ("current measures are
 > sufficient", Q1–Q11, as reported by the author —

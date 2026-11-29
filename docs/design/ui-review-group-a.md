@@ -1,5 +1,7 @@
 # UI review group A — work lost without warning (design pass, 2026-11-13)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-11-13 (0086). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 Status: **RULED 2026-11-13 (author: "Yes to all") and BUILT the same day** —
 see "As built" at the end. Pending: 0086 applied live before the push.
 Originally proposed with Source:

@@ -1,5 +1,7 @@
 # Mixed practice — the session, the pool, the scheduler (D43, design pass)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Slices 1–4 are live. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** **GATE LIFTED by the author 2026-10-20: "I lift the gate (build now,
 test on chain 1, launch is my switch)."** The build starts now and is tested
 against chain 1's ratified bank; switching mixed practice on for a real class

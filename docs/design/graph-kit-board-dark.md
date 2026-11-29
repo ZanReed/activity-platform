@@ -1,5 +1,7 @@
 # Graph-kit board dark-theming
 
+> **Doc status (checked 2026-11-30): SHIPPED.** The theming is live. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **INFRASTRUCTURE ANNOTATION (drift audit 2026-08-18).** The dark-theming work is live and
 > correct. Two things below are historical; a third claim made here on the first pass was WRONG
 > and is retracted immediately below.

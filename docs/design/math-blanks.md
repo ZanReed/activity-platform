@@ -1,5 +1,7 @@
 # Math blanks — fill-in-the-blank *inside* an equation — design
 
+> **Doc status (checked 2026-11-30): SHIPPED.** `exact-form` was retired 2026-11-14 in favour of form grading. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **ANNOTATION (2026-11-14): `exact-form` is RETIRED.** Every `exact-form` below is history.
 > Form grading (D60, [form-grading.md](form-grading.md), FG-8) replaced it with `equivalence: 'form'`
 > — `{{===…}}` / `\gap[form]{…}`, "equal AND in the key's form", shape-matched rather than

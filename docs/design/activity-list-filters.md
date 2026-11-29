@@ -1,5 +1,7 @@
 # Activity list filters — one bar, not a chip cloud (design pass, 2026-11-13)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-11-13. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 Status: **RULED 2026-11-13 (author: "Yes to all") and BUILT** (c5ea6731).
 As built: the status menu's first option reads "All activities"; a topic's
 checkbox is named "<topic> (<count>)"; the Bank keeps "any of" for topics

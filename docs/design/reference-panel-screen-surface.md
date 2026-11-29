@@ -1,5 +1,7 @@
 # The reference panel comes back to the screen
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-08-23. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **BUILT 2026-08-23 — R1–R8 ruled as recommended, all shipped. See AS-BUILT at the end.**
 
 Closes the sixth S9 orphan: `ActivityDocument.referencePanel` is authored,

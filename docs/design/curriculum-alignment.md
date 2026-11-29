@@ -1,5 +1,7 @@
 # Curriculum alignment — declared identity, chains, and skill coverage
 
+> **Doc status (checked 2026-11-30): REFERENCE.** The catalogue's organization contract (CLAUDE.md doc map); Lanes A and B are built. Standing guidance: keep it current when the code it describes changes.
+
 **Status:** ✅ **LANE A BUILT, APPLIED AND CUT OVER (2026-08-26).** Migration
 0041 is applied live; all four activities carry declared keys and have followed
 their files to the `01-chain.*` layout; the curriculum side's three registries

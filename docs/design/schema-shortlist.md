@@ -1,5 +1,7 @@
 # Schema shortlist — design pass (2026-11-15)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** S1–S8 live 2026-11-15/16; S9 is [ask-my-teacher.md](ask-my-teacher.md). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 The nine items left on the 2026-11-13 low-hanging-feature hunt that need a
 schema field, a migration or a new server path. Each was re-checked against
 the code on 2026-11-15 (evidence below is file:line at that date).

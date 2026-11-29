@@ -1,5 +1,7 @@
 # seeded_data — parameterised values, per student (wishlist #6)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Shipped 2026-09-01; read the Build record first. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **SHIPPED 2026-09-01 — see the Build record at the bottom
 (three as-built corrections, incl. R8's strip moving to serve time) before
 the decisions above it.** *(Was: GREENLIT 2026-09-01 as amended R1–R12,

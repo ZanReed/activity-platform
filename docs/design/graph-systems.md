@@ -1,5 +1,7 @@
 # Graph systems — multi-answer interactive-graph questions (design) — 2026-07-18
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Both phases shipped 2026-07-18; the `partialCredit` flag was later deleted. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **SCHEMA ANNOTATION (2026-08-25).** The block-level **`partialCredit` flag
 > is DELETED** — it was never read by the grading server (`scoreGraphBlock`
 > returns a boolean), so fractional per-object scoring was authored but never

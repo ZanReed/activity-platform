@@ -1,5 +1,7 @@
 # The teacher's period planner (design pass, 2026-11-13)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-11-14 (0088); its real-classroom checks are still owed (§ "Not checked yet"). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 Status: **RULED 2026-11-13 (author: "Yes to all"): PP-1 to PP-12 as
 recommended, as amended by the review below.** Not built. The order of work is
 "Build shape"; the letter goes after step 1 and before step 2 is pushed. A Fable review of this draft (2026-11-13) found one wrong fact

@@ -1,5 +1,7 @@
 # Class progress — a teacher's per-student view of auto-checked work
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live (0061, 0062). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** RULED 2026-10-17: CP-1 to CP-9 all as recommended (CP-3 A, the
 plain answer list; CP-5 names shown with a Hide names switch). Earlier the
 same day: build it; **per class first** (not per activity). Next: eng review.

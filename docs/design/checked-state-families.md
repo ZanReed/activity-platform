@@ -1,5 +1,7 @@
 # Checked-state families — the one-page spec (ruling 7.2A; GATES T6)
 
+> **Doc status (checked 2026-11-30): REFERENCE.** The three families are enforced by the viewer registry and its tests. Standing guidance: keep it current when the code it describes changes.
+
 **Status:** RATIFIED at the 2026-07-28 design review (components-as-data arc). No block
 component lands in T6 before its family behavior below is implemented; the registry
 (`packages/viewer/src/registry/registry.ts`) declares each block's family and the guard

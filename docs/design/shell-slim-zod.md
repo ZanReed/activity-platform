@@ -1,5 +1,7 @@
 # Shell-slim rung 1 — getting zod out of the student shell
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-08-23. zod has since moved to zod 4 as `zod/mini` (2026-11-30). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **BUILT 2026-08-23 — Z1–Z6 shipped, Z7 filed. Eng-reviewed + outside voice; three of this doc's own claims were corrected. See AS-BUILT.**
 
 The shell-slim ladder's rung 1, unparked 2026-08-23 because both shell budget

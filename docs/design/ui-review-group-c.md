@@ -1,5 +1,7 @@
 # UI review group C — dead ends and missing feedback (design pass, 2026-11-13)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-11-13. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 Status: **RULED 2026-11-13 (author: "Yes to all") and BUILT the same day** —
 see "As built" at the end. Originally proposed with Source:
 TODOS.md → "UI review 2026-11-13", group C (items 13–21; 19 was fixed with

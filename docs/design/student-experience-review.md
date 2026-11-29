@@ -1,5 +1,7 @@
 # Student experience: UX-lens review (RULED 2026-10-14)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** S1–S9 built (S1–S3 and S5 with 0060); three findings wait on triggers in TODOS. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 > **Status:** the author ruled S1–S9 all as recommended (2026-10-14).
 > **BUILT:** S4, S6, S7, S8, S9, plus two rulings made during the build:
 > D1 (shell CSS cap 15 → 16.5, DECISIONS.md) and D2 (no theme switch inside an

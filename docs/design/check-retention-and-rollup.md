@@ -1,5 +1,7 @@
 # Check pruning + the durable analytics rollup
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Both halves live (0035, 0036). Arming the prune is NOT done: TODOS → "The check-rollup ARMING arc". Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **SHIPPED — both halves live.** Part I = migration **0035** (the disarmed prune +
 the schema-encoded arming gate), applied live 2026-08-16, `verify:auth --target live` 127/0.
 Part II = migration **0036** (the durable rollup + the self-healing timezone layer), applied live

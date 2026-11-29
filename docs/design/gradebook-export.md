@@ -1,5 +1,7 @@
 # Gradebook export — one file a teacher can take to the school's gradebook
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-11-20 (0102). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** RULED 2026-11-20 (author: "Yes to all"), GB-1 to GB-13 as
 recommended. That includes **GB-4: a DoL pass counts only with a check on this
 class's activity**, and **GB-8: an email column, deliberately reversing E-1's

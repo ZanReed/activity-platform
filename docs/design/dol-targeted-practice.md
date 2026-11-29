@@ -1,5 +1,7 @@
 # D65 slice 2 — targeted practice between DoL attempts (design pass)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live 2026-10-30 (0072). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** RULED 2026-10-30, every item as recommended. The author's answers in this session:
 - TP-2 "Separate tables (Recommended)";
 - TP-3 "4, mistakes first (Recommended)";

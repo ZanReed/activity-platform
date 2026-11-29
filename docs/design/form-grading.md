@@ -1,5 +1,7 @@
 # Form grading: "equivalent AND in the stated form" (design pass, 2026-11-14)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-11-14. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 Status: **RULED 2026-11-14 (author: "Yes to all FG items"): FG-1 to FG-14 as
 recommended.** **BUILT 2026-11-14, steps 1–5, unpushed** ("As built" below;
 pending author actions in STATE.md). Letter

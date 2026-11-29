@@ -1,5 +1,7 @@
 # Graded function families: quadratic / exponential / logarithmic — cubic / quartic (2026-08-31) — absolute / sqrt (2026-09-01)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Both extensions shipped (the second 2026-09-01). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > **SECOND EXTENSION — ✅ SHIPPED 2026-09-01: `absolute` + `sqrt`, the
 > transformation parents** — the prerequisite the author ruled for wishlist
 > #5 (the band transforms both); deployed + code-verified with that slice.

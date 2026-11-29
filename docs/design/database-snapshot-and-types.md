@@ -1,5 +1,7 @@
 # Database snapshot and types — design pass (review C1)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** All slices built 2026-11-26. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status: RULED 2026-11-26 — the author said yes to all eight recommendations (D1–D8) as written.
 Slices 1 and 2 BUILT the same day: `scripts/tests/rpc-arguments.test.mjs`; the shared parser
 `scripts/lib/migrations.mjs` (+ `scripts/lib/rpc-calls.mjs`) with all four guards moved onto it, and

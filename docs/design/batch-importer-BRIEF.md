@@ -1,5 +1,7 @@
 # Batch importer — handoff brief (not yet designed)
 
+> **Doc status (checked 2026-11-30): SUPERSEDED.** Replaced by [batch-importer.md](batch-importer.md) 2026-08-20; kept for its trap list. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ⚰️ **SUPERSEDED 2026-08-20 by [batch-importer.md](batch-importer.md)** — the
 slice is BUILT and proven live. This brief is kept for its trap list, which held up.
 

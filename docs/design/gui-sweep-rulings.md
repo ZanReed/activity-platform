@@ -1,5 +1,7 @@
 # GUI sweep, items 3–8: rulings wanted
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-11-13; the GUI gaps are tracked in `lib/guiSurfaces.ts` and TODOS. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 Status: **RULED by the author 2026-11-13.** Every recommendation below is
 accepted (3a, 3b, 4a, 4b, 5a, 6a, 7a, 7b, 8a, 9a, T1), with one change:
 **8b — the level picker must NOT be fixed to A/M/E** ("that won't be language

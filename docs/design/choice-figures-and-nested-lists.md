@@ -1,5 +1,7 @@
 # Choice figures + nested lists — wiring two S9 orphans
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Complete 2026-08-22. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 **Status:** ✅ **COMPLETE 2026-08-22 — 16 of 17 tasks done; T0b was ticked and never built.** ⚠ Amended 2026-08-24: T0b (preload + print-readiness marker) was checked off while neither mechanism existed, and is now MOOT — [graph-figure-convergence.md](graph-figure-convergence.md) made the SVG engine a static import, so there is no chunk to preload. T0's dynamic import is partly reversed by the same slice. Baselines pinned, print rules asserted, CI green.** Ruled + design-reviewed (5/10 → 9/10) + eng-reviewed (3 premises corrected), 0 unresolved.
 
 Wires two of the five orphan classes the 2026-08-22 drift audit filed

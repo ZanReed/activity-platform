@@ -1,5 +1,7 @@
 # Graph-kit color pass
 
+> **Doc status (checked 2026-11-30): SHIPPED.** The token consolidation is live. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 > ⚠ **INFRASTRUCTURE ANNOTATION (drift audit 2026-08-18).** The token consolidation is live: the
 > two source-of-truth files this doc rules on still exist and still are the source of truth
 > (`packages/graph-kit/src/graph-colors.ts` + `drawable-palette.ts`). What died is the **delivery**

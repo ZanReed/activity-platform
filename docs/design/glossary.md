@@ -2,6 +2,8 @@
 ## Implementation plan
 # Glossary — the popover, the search, and the store
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live since 2026-09-28 (0043). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 > ⚠ **STATUS ANNOTATION (drift audit 2026-10-07).** This arc **SHIPPED and is
 > LIVE since 2026-09-28** (commits `8899bdd`..`92a0c3a`, migration 0043; the
 > curriculum side's glossary imported). The status line below is the pre-build

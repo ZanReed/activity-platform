@@ -1,5 +1,7 @@
 # Unit-bearing numeric blanks — `{{=1.5 unit: km/h}}` (wishlist #3)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Shipped 2026-09-01. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** ✅ **SHIPPED 2026-09-01 — see AS BUILT at the bottom.** *(Was:
 GREENLIT → OUTSIDE-VOICE REVIEWED → AMENDED → BUILDING.)* The review found eleven defects, verified against code; the
 load-bearing ones were re-verified independently before ruling. Amendments

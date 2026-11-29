@@ -1,5 +1,7 @@
 # D65 — the DoL retake and the "DoL passed" signal (design pass)
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Slice 1 live 2026-10-25; slice 2 is [dol-targeted-practice.md](dol-targeted-practice.md), also live. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+
 **Status:** DESIGN PASS 2026-10-24, with the curriculum side's C-163 answers folded in (same day). **RULED 2026-10-24: all 17 decisions, every one as recommended** (DL-8 and DL-11 as amended by C-163; see Author rulings). **SLICE 1 LIVE** (built 2026-10-25, see As built; slice 2 in [dol-targeted-practice.md](dol-targeted-practice.md)). **ENG-REVIEWED 2026-10-24: DE-1…DE-19 all ruled as recommended** (they amend the DL texts; the DE item wins; see the Eng review at the bottom). **GUI amendment 2026-11-12** (D-1…D-7): the DoL is marked, edited and removed in the editor; see the section before the review report.
 **Wish:** curriculum D65 (C-150, C-151; our answer B-198), TODOS → "Curriculum overhaul feature wishes, D64–D68", item 2.
 **Order:** D68 → **D65** → D64 player → D67 (author, re-ruled 2026-10-23). D68 is live (0068).

@@ -1,5 +1,7 @@
 # Period assembly (D43, last item of the 2026-10-02 BUILD ORDER): design pass
 
+> **Doc status (checked 2026-11-30): SHIPPED.** Live (0081–0084); its review slot is [review-period.md](review-period.md). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+
 **Status:** RULED by the author 2026-11-04, and LIVE apart from the review period: PA-1 to PA-12 as recommended, read as updated by C-180 to C-183 ("The rulings" below is the summary). Slices 1 to 3 are live (0081, 0082, the student list). Slice 4, the helper line, is live too (0083, registry 0e6df783 imported 2026-11-05). Review isn't built.
 Parent: [practice-blocks.md](practice-blocks.md) ("period assembly … get their own pass"). Neighbours: [mixed-practice.md](mixed-practice.md), [chain-hooks-view.md](chain-hooks-view.md), [teacher-guides.md](teacher-guides.md).
 
