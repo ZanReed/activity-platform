@@ -26,7 +26,7 @@
   },
   "devDependencies": {
     "@activity/db-types": "workspace:*",
-    "@types/node": "^22.10.2",
+    "@types/node": "^24.19.4",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }
