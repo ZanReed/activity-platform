@@ -173,7 +173,8 @@ function makeHealthyDist(overrides = {}) {
                     ['^/$', [`assets/journey-${TEACHER_JOURNEYS.find((j) => j.route === 'src/routes/Home.tsx').name}-fixture.js`]],
                     ['^/join/', [`assets/journey-${TEACHER_JOURNEYS.find((j) => j.route === 'src/routes/JoinClass.tsx').name}-fixture.js`]],
                 ]) +
-                ';})();</script>',
+                ';})();</script>' +
+                (overrides.indexHtmlExtra ?? ''),
     );
     writeFileSync(
         join(dir, '_headers'),
@@ -627,6 +628,37 @@ test('shell: the entry chunk\'s static imports are measured as shell (Vite 8 spl
         assert.match(out, /index-fixture\.js \+ 1 static import/);
     } finally {
         cleanup(dir);
+    }
+});
+
+test('shell: index.html must modulepreload every shell chunk beyond the entry (E1 review)', () => {
+    const shared = {
+        'index.html': {
+            file: 'assets/index-fixture.js',
+            isEntry: true,
+            imports: ['_react-fixture.js'],
+            dynamicImports: KIT_ENTRY_DYNAMIC,
+        },
+        '_react-fixture.js': { file: 'assets/react-fixture.js' },
+    };
+    const bare = makeHealthyDist({ extraManifest: shared });
+    writeFileSync(join(bare, 'assets/react-fixture.js'), 'const react=1;');
+    const linked = makeHealthyDist({
+        extraManifest: shared,
+        indexHtmlExtra: '<link rel="modulepreload" crossorigin href="/assets/react-fixture.js">',
+    });
+    writeFileSync(join(linked, 'assets/react-fixture.js'), 'const react=1;');
+    try {
+        const missing = runBudget(bare);
+        assert.equal(missing.code, 1, missing.out);
+        assert.match(missing.out, /FAIL\s+index\.html modulepreloads the shell\s+0\/1/);
+        assert.match(missing.out, /react-fixture\.js/);
+        const ok = runBudget(linked);
+        assert.equal(ok.code, 0, ok.out);
+        assert.match(ok.out, /ok\s+index\.html modulepreloads the shell\s+1\/1/);
+    } finally {
+        cleanup(bare);
+        cleanup(linked);
     }
 });
 

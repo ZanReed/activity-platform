@@ -258,6 +258,41 @@ record(
     `entry CSS: ${entryCss.join(', ') || '(none)'}`,
 );
 
+// ---- index.html modulepreloads the whole shell (review E1, 2026-11-29) -------
+// Every shell chunk beyond the entry must be a <link rel="modulepreload"> in
+// index.html, or the browser learns of it only after fetching and parsing the
+// entry: a waterfall on the student's first load. Under Vite 6 the shell is
+// the entry alone, so there is nothing to check; under Vite 8 there are ~18.
+// The E1 review found the preload-list dedupe plugin (vite.config.ts) had been
+// stripping exactly these tags; this row is the guard bound to the output.
+{
+    const html = existsSync(join(dist, 'index.html')) ? readFileSync(join(dist, 'index.html'), 'utf8') : '';
+    const preloaded = new Set(
+        [...html.matchAll(/<link\b[^>]*>/g)]
+            .map((m) => m[0])
+            .filter((tag) => /\brel=["']?modulepreload\b/.test(tag))
+            .map((tag) => tag.match(/\bhref=["']?\/?([^"' >]+)/)?.[1])
+            .filter(Boolean),
+    );
+    const wanted = shellFiles.filter((f) => f !== entry.file);
+    const missing = wanted.filter((f) => !preloaded.has(f));
+    const name = 'index.html modulepreloads the shell';
+    rows.push({ name, actual: `${wanted.length - missing.length}/${wanted.length}`, cap: `${wanted.length}/${wanted.length}`, unit: '', ok: missing.length === 0 });
+    if (missing.length) {
+        failures.push({
+            name,
+            actual: `${wanted.length - missing.length}/${wanted.length}`,
+            cap: `${wanted.length}/${wanted.length}`,
+            unit: '',
+            detail:
+                `dist/index.html does not modulepreload ${missing.join(', ')}. Each is a static ` +
+                'import of the entry, so without the link the browser waits for the entry ' +
+                'before asking for it. Look at modulePreload.resolveDependencies in ' +
+                "packages/app/vite.config.ts: its hostType 'html' call must pass deps through.",
+        });
+    }
+}
+
 // -----------------------------------------------------------------------------
 // Row 3 — shell purity: no heavy library CODE in the shell (entry + static imports)
 // -----------------------------------------------------------------------------

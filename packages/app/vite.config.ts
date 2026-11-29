@@ -253,11 +253,16 @@ function routePreload(): Plugin {
 // shared chunks index.html modulepreloads, and lists ALL of them in every
 // such chunk — bytes for files the page loaded before any lazy code could
 // run (the preload helper skips them at runtime anyway: each already has its
-// <link rel="modulepreload">). This plugin records the shell's files as the
-// bundle is generated, before Vite writes the lists, and resolveDependencies
-// below drops them. Fail-loud: a list written before the record exists means
-// the hook order changed, and the build stops instead of silently shipping the
-// long lists.
+// <link rel="modulepreload"> in index.html). This plugin records the shell's
+// files as the bundle is generated, before Vite writes the lists, and
+// resolveDependencies below drops them from the LAZY chunks' lists only.
+// ⚠ Vite calls resolveDependencies for index.html too (hostType 'html'), to
+// write those very modulepreload tags; that call is passed through untouched,
+// or the shell's own preloads vanish and a cold load waterfalls (found by the
+// E1 review; check-perf-budget's "index.html modulepreloads the shell" row
+// pins it). Fail-loud: a list written before the record exists means the hook
+// order changed, and the build stops instead of silently shipping the long
+// lists. The record is reset at each build start, so watch mode re-arms it.
 // ---------------------------------------------------------------------------
 const shellChunkFiles = new Set<string>();
 let shellChunksRecorded = false;
@@ -265,6 +270,9 @@ function shellPreloadDedupe(): Plugin {
   return {
     name: 'activity:shell-preload-dedupe',
     apply: 'build',
+    buildStart() {
+      shellChunksRecorded = false;
+    },
     generateBundle: {
       order: 'pre',
       handler(_opts, bundle) {
@@ -284,7 +292,12 @@ function shellPreloadDedupe(): Plugin {
     },
   };
 }
-function withoutShellChunks(_file: string, deps: string[]): string[] {
+function withoutShellChunks(
+  _file: string,
+  deps: string[],
+  ctx: { hostType: 'html' | 'js' },
+): string[] {
+  if (ctx.hostType === 'html') return deps;
   if (!shellChunksRecorded) {
     throw new Error(
       'activity:shell-preload-dedupe: a preload list was written before the shell was ' +
