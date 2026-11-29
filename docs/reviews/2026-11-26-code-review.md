@@ -425,7 +425,7 @@ Runbook and recommendation (leave it, unless the image's copyright matters):
 [2026-11-26-b1-history-purge-plan.md](2026-11-26-b1-history-purge-plan.md).
 **Decided 2026-11-26: history left as it is** (the author delegated the call;
 the runbook stays for the case where the image's copyright matters). `s5.5-contact-sheet.zip` (tracked) and
-`HANDOFF.md` are left as they were; `tail/` is an empty untracked folder. ✔ `HANDOFF.md` retired 2026-11-30 (author's request; removed from the tree, its content stays in git history, its deploy record in HISTORY.md → "The 2026-09-01 deploy record").
+`HANDOFF.md` are left as they were; `tail/` is an empty untracked folder. ✔ 2026-11-30 (author's request): `s5.5-contact-sheet.zip` removed from the tree (byte-identical to the asset on the GitHub release `s5.5-print-signoff`, sha256 checked), `tail/` deleted, and `HANDOFF.md` retired (author's request; removed from the tree, its content stays in git history, its deploy record in HISTORY.md → "The 2026-09-01 deploy record").
 
 ### B2 ✔ Dependency advisories (`pnpm audit`: 3 critical, 46 high, 39 moderate)
 Most sit in dev chains. The ones that reach shipped code:
