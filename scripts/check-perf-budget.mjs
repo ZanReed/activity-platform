@@ -364,6 +364,25 @@ for (const rowSpec of CHUNK_LEDGER) {
         continue;
     }
 
+    if (rowSpec.mustContain) {
+        const has = matched.some((m) =>
+            rowSpec.mustContain.marker.test(readFileSync(join(assetsDir, m.file), 'utf8')),
+        );
+        const name = `ledger: ${rowSpec.name} carries ${rowSpec.mustContain.what}`;
+        rows.push({ name, actual: has ? 'yes' : 'NO', cap: 'yes', unit: '', ok: has });
+        if (!has) {
+            failures.push({
+                name,
+                actual: 'NO',
+                cap: 'yes',
+                unit: '',
+                detail:
+                    `no ${rowSpec.name} chunk contains ${rowSpec.mustContain.marker}. ` +
+                    `See the ${rowSpec.name} row in scripts/perf-budgets.mjs for what drops it.`,
+            });
+        }
+    }
+
     const total = matched.reduce((sum, m) => sum + m.gz, 0);
     record(
         `ledger: ${rowSpec.name}`,

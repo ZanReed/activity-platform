@@ -384,9 +384,9 @@ function sectionFromBreak(node: JSONContent): Section {
 // first place — the renderer's "any new numbered block type must join this
 // list" was forgotten twice. A set the schema computes cannot be forgotten.
 const LABELED_BLOCK_TYPES: ReadonlySet<string> = new Set(
-    BlockSchema.options
+    BlockSchema.def.options
         .filter((option) => 'label' in option.shape)
-        .map((option) => option.shape.type.value),
+        .map((option) => option.shape.type.def.values[0] as string),
 );
 
 // Read a node's `label` attr into a schema BlockLabel, applying the same

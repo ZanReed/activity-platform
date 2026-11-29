@@ -104,9 +104,9 @@ describe('Column', () => {
 // has no `type` discriminator and can't parse as a Block. Adding a new leaf
 // block type to blocks/index.ts must NOT reintroduce a layout member there.
 describe('layout is not a block (no nesting)', () => {
-  const literals = (union: { options: readonly unknown[] }): string[] =>
-    union.options.map(
-      (opt) => (opt as { shape: { type: { value: string } } }).shape.type.value,
+  const literals = (union: { def: { options: readonly unknown[] } }): string[] =>
+    union.def.options.map(
+      (opt) => (opt as { shape: { type: { def: { values: string[] } } } }).shape.type.def.values[0],
     );
 
   it('the Block union contains no layout members', () => {

@@ -14,7 +14,7 @@
 // DefinitionBlock means re-reading this file.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from './zod.js';
 import { DefinitionBlock } from './inline.js';
 
 const BodySchema = z.array(DefinitionBlock);

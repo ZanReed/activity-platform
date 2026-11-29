@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode } from '../inline.js';
 import { labelFields } from '../label.js';
 import { MatchingItem, MatchingTarget } from './matching.js';
@@ -31,31 +31,31 @@ import { MatchingItem, MatchingTarget } from './matching.js';
 // that the diagnostic drowns in scan cost, and no planned activity needs it).
 
 export const TargetColumn = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   // Column header ("Graph", "Table", "Description") — rich inline content.
   header: z.array(InlineNode),
-  targets: z.array(MatchingTarget).min(2),
+  targets: z.array(MatchingTarget).check(z.minLength(2)),
 });
 export type TargetColumn = z.infer<typeof TargetColumn>;
 
 export const CorrespondenceBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('correspondence'),
-  number: z.number().int().positive().optional(),
+  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   prompt: z.array(InlineNode),
   // Anchor column, document order (never shuffled — it is the question).
-  items: z.array(MatchingItem).min(2),
+  items: z.array(MatchingItem).check(z.minLength(2)),
   // 3-way (2 columns) or 4-way (3 columns). Each column shuffles client-side,
   // seeded per blockId+columnId (matching's seededShuffle discipline).
-  targetColumns: z.array(TargetColumn).min(2).max(3),
+  targetColumns: z.array(TargetColumn).check(z.minLength(2)).check(z.maxLength(3)),
   // itemId → (columnId → targetId). Partial during authoring (see header).
   key: z.record(
-    z.string().uuid(),
-    z.record(z.string().uuid(), z.string().uuid()),
+    z.guid(),
+    z.record(z.guid(), z.guid()),
   ),
-  solution: z.array(InlineNode).optional(),
-  skills: z.array(z.string()).default([]),
-  workSpace: z.number().min(0).optional(),
+  solution: z.optional(z.array(InlineNode)),
+  skills: z._default(z.array(z.string()), []),
+  workSpace: z.optional(z.number().check(z.gte(0))),
 });
 export type CorrespondenceBlock = z.infer<typeof CorrespondenceBlock>;

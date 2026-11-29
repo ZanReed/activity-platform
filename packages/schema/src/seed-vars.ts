@@ -19,7 +19,7 @@
 // every parser in this repo binds.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from './zod.js';
 
 export const RESERVED_SEED_NAMES: readonly string[] = [
   // mathjs constants
@@ -43,10 +43,10 @@ const SEED_NAME_RE = /^[a-z][a-z0-9_]*$/;
 // sample(n, min, max) — n DISTINCT integer draws (the statistics case).
 export const SeedVarSpec = z
   .discriminatedUnion('kind', [
-    z.object({ kind: z.literal('int'), min: z.number().int(), max: z.number().int() }),
+    z.object({ kind: z.literal('int'), min: z.number().check(z.int()), max: z.number().check(z.int()) }),
     z.object({
       kind: z.literal('list'),
-      values: z.array(z.number()).min(1),
+      values: z.array(z.number()).check(z.minLength(1)),
       // The author's own spelling of each value, index for index ("1.50"
       // where `values` holds 1.5) — prose shows THIS, so trailing zeros
       // survive (`pens at $1.50 each`); grading binds `values` and stays
@@ -54,71 +54,66 @@ export const SeedVarSpec = z
       // spelling differs from String(Number(…)). Refined below: one entry per
       // value, each spelling the SAME number, so the prose can never show a
       // student a value the grader does not use.
-      text: z.array(z.string()).optional(),
+      text: z.optional(z.array(z.string())),
     }),
     z.object({
       kind: z.literal('sample'),
-      n: z.number().int().min(1),
-      min: z.number().int(),
-      max: z.number().int(),
+      n: z.number().check(z.int()).check(z.gte(1)),
+      min: z.number().check(z.int()),
+      max: z.number().check(z.int()),
     }),
-  ])
-  // Range refinements live on the union (zod v3's discriminatedUnion refuses
-  // ZodEffects members, so per-member .refine cannot).
-  .superRefine((spec, ctx) => {
+  ]).check(z.superRefine((spec, ctx) => {
     if (spec.kind !== 'list' && spec.min > spec.max) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `${spec.kind}: min must be ≤ max`,
       });
     }
     if (spec.kind === 'list' && spec.text !== undefined) {
       if (spec.text.length !== spec.values.length) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'list: text needs one spelling per value',
         });
       } else if (spec.text.some((t, i) => t.trim() === '' || Number(t) !== spec.values[i])) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'list: each text spelling must be the same number as its value',
         });
       }
     }
     if (spec.kind === 'sample' && spec.n > spec.max - spec.min + 1) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'sample: n asks for more distinct values than the range holds',
       });
     }
-  });
+  }));
 export type SeedVarSpec = z.infer<typeof SeedVarSpec>;
 
 export const SeedVar = z.object({
   name: z
-    .string()
-    .regex(SEED_NAME_RE, {
+    .string().check(z.regex(SEED_NAME_RE, {
       message: 'seed variable names are lowercase: [a-z][a-z0-9_]*',
-    })
-    .refine((n) => !RESERVED_SEED_NAMES.includes(n), {
+    })).check(z.refine((n) => !RESERVED_SEED_NAMES.includes(n), {
       message: 'this name is reserved (mathjs constant/function, or x/y)',
-    }),
+    })),
   spec: SeedVarSpec,
 });
 export type SeedVar = z.infer<typeof SeedVar>;
 
 // The meta field's array — names must be unique (two declarations of `a`
 // would make the second silently win or lose depending on walk order).
-export const SeedVars = z.array(SeedVar).superRefine((vars, ctx) => {
+export const SeedVars = z.array(SeedVar).check(z.superRefine((vars, ctx) => {
   const seen = new Set<string>();
   for (const v of vars) {
     if (seen.has(v.name)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `duplicate seed variable name "${v.name}"`,
       });
     }
     seen.add(v.name);
   }
-});
+}));
 export type SeedVars = z.infer<typeof SeedVars>;

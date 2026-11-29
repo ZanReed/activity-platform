@@ -18,7 +18,7 @@
 // one-time exception, not the general policy.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from './zod.js';
 import { SeedVars } from './seed-vars.js';
 import { BankValueTable } from './bank-seed.js';
 import {
@@ -68,8 +68,8 @@ import { Row } from './layout.js';
 //            is seeded, a seed variable reaches the primary block, and some
 //            group it uses has 2+ rows (DL-5, DE-8, DE-13).
 export const SectionDol = z.object({
-  skills: z.array(z.string().min(1).max(120)),
-  seed: z.object({ tables: z.array(BankValueTable).min(1) }).optional(),
+  skills: z.array(z.string().check(z.minLength(1)).check(z.maxLength(120))),
+  seed: z.optional(z.object({ tables: z.array(BankValueTable).check(z.minLength(1)) })),
   retake: z.boolean(),
 });
 export type SectionDol = z.infer<typeof SectionDol>;
@@ -85,11 +85,11 @@ export interface Section {
   dol?: SectionDol | undefined;
   rows: Row[];
 }
-export const Section: z.ZodType<Section, z.ZodTypeDef, unknown> = z.object({
-  id: z.string().uuid(),
-  title: z.string().optional(),
-  isCheckpoint: z.boolean().default(false),
-  dol: SectionDol.optional(),
+export const Section: z.ZodMiniType<Section, unknown> = z.object({
+  id: z.guid(),
+  title: z.optional(z.string()),
+  isCheckpoint: z._default(z.boolean(), false),
+  dol: z.optional(SectionDol),
   rows: z.array(Row),
 });
 
@@ -176,12 +176,12 @@ export const Section: z.ZodType<Section, z.ZodTypeDef, unknown> = z.object({
 // print-only — it never shows on screen (the on-screen identity prompt is the
 // live name field); see renderPrintHeader + the @media print rules.
 export const PrintHeader = z.object({
-  name: z.boolean().default(true),
-                                    date: z.boolean().default(true),
-                                    period: z.boolean().default(false),
-                                    class: z.boolean().default(false),
-                                    score: z.boolean().default(false),
-                                    custom: z.array(z.string()).default([]),
+  name: z._default(z.boolean(), true),
+                                    date: z._default(z.boolean(), true),
+                                    period: z._default(z.boolean(), false),
+                                    class: z._default(z.boolean(), false),
+                                    score: z._default(z.boolean(), false),
+                                    custom: z._default(z.array(z.string()), []),
 });
 export type PrintHeader = z.infer<typeof PrintHeader>;
 
@@ -239,16 +239,16 @@ export type PrintHeader = z.infer<typeof PrintHeader>;
 // a per-document literal @page rule. gridLines is not a container var — it is
 // resolved per row at render time (see renderRow).
 export const PrintConfig = z.object({
-  paperSize: z.enum(['letter', 'a4']).default('letter'),
-                                     columns: z.number().int().min(1).max(3).default(1),
-                                     workSpace: z.number().min(0).default(0),
-                                     fontSize: z.number().positive().default(11),
-                                     problemSpacing: z.number().min(0).default(1),
-                                     margin: z.number().min(0).default(0.5),
-                                     gridLines: z.boolean().default(false),
-                                     printReferencePanel: z.boolean().default(true),
-                                     printDefinitionGlossary: z.boolean().default(false),
-                                     header: PrintHeader.default({}),
+  paperSize: z._default(z.enum(['letter', 'a4']), 'letter'),
+                                     columns: z._default(z.number().check(z.int()).check(z.gte(1)).check(z.lte(3)), 1),
+                                     workSpace: z._default(z.number().check(z.gte(0)), 0),
+                                     fontSize: z._default(z.number().check(z.positive()), 11),
+                                     problemSpacing: z._default(z.number().check(z.gte(0)), 1),
+                                     margin: z._default(z.number().check(z.gte(0)), 0.5),
+                                     gridLines: z._default(z.boolean(), false),
+                                     printReferencePanel: z._default(z.boolean(), true),
+                                     printDefinitionGlossary: z._default(z.boolean(), false),
+                                     header: z.prefault(PrintHeader, {}),
 });
 export type PrintConfig = z.infer<typeof PrintConfig>;
 
@@ -286,8 +286,8 @@ export const ActivityFont = z.enum([
 export type ActivityFont = z.infer<typeof ActivityFont>;
 
 export const Typography = z.object({
-  font: ActivityFont.default('default'),
-                                     fontSize: z.number().min(12).max(24).default(16),
+  font: z._default(ActivityFont, 'default'),
+                                     fontSize: z._default(z.number().check(z.gte(12)).check(z.lte(24)), 16),
 });
 export type Typography = z.infer<typeof Typography>;
 
@@ -303,7 +303,7 @@ export const ACTIVITY_TYPES = [
 ] as const;
 
 export const ActivityMeta = z.object({
-  title: z.string().min(1),
+  title: z.string().check(z.minLength(1)),
                                      // .min(1): course is stamped into the
                                      // activities.course column at publish
                                      // (0037, taxonomy R1) where it is `not
@@ -312,20 +312,20 @@ export const ActivityMeta = z.object({
                                      // falls back to the default rather than
                                      // ever sending a blank (ActivityEditor
                                      // save(), same guard title already has).
-                                     course: z.string().min(1).default('Algebra II'),
-                                     unit: z.string().optional(),
-                                     submissionMode: z.enum(['single', 'locked', 'free']).default('free'),
-                                     activityType: z.enum(ACTIVITY_TYPES).default('worksheet'),
-                                     answerFeedback: z.enum(['immediate', 'on_check']).default('on_check'),
-                                     skills: z.array(z.string()).default([]),
-                                     print: PrintConfig.default({}),
-                                     typography: Typography.optional(),
+                                     course: z._default(z.string().check(z.minLength(1)), 'Algebra II'),
+                                     unit: z.optional(z.string()),
+                                     submissionMode: z._default(z.enum(['single', 'locked', 'free']), 'free'),
+                                     activityType: z._default(z.enum(ACTIVITY_TYPES), 'worksheet'),
+                                     answerFeedback: z._default(z.enum(['immediate', 'on_check']), 'on_check'),
+                                     skills: z._default(z.array(z.string()), []),
+                                     print: z.prefault(PrintConfig, {}),
+                                     typography: z.optional(Typography),
                                      // Seeded per-student variables (wishlist
                                      // #6). Optional with NO default (R11): a
                                      // .default([]) would materialize on every
                                      // parse→save and trip the batch importer's
                                      // hand-edit fingerprint on every file.
-                                     seedVars: SeedVars.optional(),
+                                     seedVars: z.optional(SeedVars),
 });
 export type ActivityMeta = z.infer<typeof ActivityMeta>;
 
@@ -349,7 +349,7 @@ export type ActivityMeta = z.infer<typeof ActivityMeta>;
 // Renderer will treat reference content as data-block-category="scaffold"
 // (Phase 2+) — doesn't contribute to scoring or checkpoint behavior.
 export const ReferencePanel = z.object({
-  title: z.string().optional(),
+  title: z.optional(z.string()),
                                        blocks: z.array(Block),
 });
 export type ReferencePanel = z.infer<typeof ReferencePanel>;
@@ -391,26 +391,25 @@ export const RegressionModel = z.enum([
 export type RegressionModel = z.infer<typeof RegressionModel>;
 
 export const CalculatorRestrictions = z.object({
-  mode: z.enum(['scientific', 'graphing']).default('scientific'),
-  allowTrig: z.boolean().default(true),
-  allowLogExp: z.boolean().default(true),
+  mode: z._default(z.enum(['scientific', 'graphing']), 'scientific'),
+  allowTrig: z._default(z.boolean(), true),
+  allowLogExp: z._default(z.boolean(), true),
   // Inequality rows in the graphing expression list (calculator-parity batch).
   // Additive + defaulted like the other gates — no schemaVersion bump; the kit
   // reads a missing value as permissive, so old published pages stay full-tool.
-  allowInequalities: z.boolean().default(true),
-  allowedRegressionModels: z
-    .array(RegressionModel)
-    .default(['linear', 'quadratic', 'exponential', 'logarithmic']),
+  allowInequalities: z._default(z.boolean(), true),
+  allowedRegressionModels: z._default(z
+    .array(RegressionModel), ['linear', 'quadratic', 'exponential', 'logarithmic']),
   // Stage 4: cap on the graphing expression list. ABSENT = unlimited (the
   // permissive default — optional, not defaulted, so it stays out of stored
   // docs unless a teacher sets it). Graphing mode only.
-  maxExpressions: z.number().int().min(1).max(50).optional(),
+  maxExpressions: z.optional(z.number().check(z.int()).check(z.gte(1)).check(z.lte(50))),
 });
 export type CalculatorRestrictions = z.infer<typeof CalculatorRestrictions>;
 
 export const CalculatorTool = z.object({
-  enabled: z.boolean().default(false),
-  restrictions: CalculatorRestrictions.default({}),
+  enabled: z._default(z.boolean(), false),
+  restrictions: z.prefault(CalculatorRestrictions, {}),
 });
 export type CalculatorTool = z.infer<typeof CalculatorTool>;
 
@@ -439,11 +438,11 @@ export const GuideBlock = z.discriminatedUnion('type', [
 ]);
 export type GuideBlock = z.infer<typeof GuideBlock>;
 export const GUIDE_BLOCK_TYPES: ReadonlySet<string> = new Set(
-  GuideBlock.options.map((o) => o.shape.type.value),
+  GuideBlock.def.options.map((o) => o.shape.type.def.values[0] as string),
 );
 
 export const TeacherGuide = z.object({
-  blocks: z.array(GuideBlock).min(1),
+  blocks: z.array(GuideBlock).check(z.minLength(1)),
 });
 export type TeacherGuide = z.infer<typeof TeacherGuide>;
 
@@ -460,12 +459,12 @@ export interface ActivityDocument {
   calculator?: CalculatorTool;
   teacherGuide?: TeacherGuide;
 }
-export const ActivityDocument: z.ZodType<ActivityDocument, z.ZodTypeDef, unknown> =
+export const ActivityDocument: z.ZodMiniType<ActivityDocument, unknown> =
   z.object({
     schemaVersion: z.literal(2),
     meta: ActivityMeta,
     sections: z.array(Section),
-    referencePanel: ReferencePanel.optional(),
-    calculator: CalculatorTool.optional(),
-    teacherGuide: TeacherGuide.optional(),
+    referencePanel: z.optional(ReferencePanel),
+    calculator: z.optional(CalculatorTool),
+    teacherGuide: z.optional(TeacherGuide),
   });

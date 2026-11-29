@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode } from '../inline.js';
 import { labelFields } from '../label.js';
 import { EndpointStyle } from './interactive-graph.js';
@@ -33,14 +33,14 @@ export const NumberLineConfig = z.object({
   min: z.number(),
   max: z.number(),
   // Spacing between LABELED ticks (line units).
-  tickStep: z.number().positive().default(1),
+  tickStep: z._default(z.number().check(z.positive()), 1),
   // Unlabeled minor ticks drawn between each pair of labeled ticks (0 = none).
   // Visual only — never scored.
-  minorTicksPerStep: z.number().int().nonnegative().default(0),
+  minorTicksPerStep: z._default(z.number().check(z.int()).check(z.nonnegative()), 0),
   // When true, a dragged handle snaps to the nearest tick (minor if present,
   // else the labeled step). Keyboard nudge always moves by one tick regardless
   // (Shift = fine, one-tenth of a tick).
-  snapToTick: z.boolean().default(true),
+  snapToTick: z._default(z.boolean(), true),
 });
 export type NumberLineConfig = z.infer<typeof NumberLineConfig>;
 
@@ -51,9 +51,9 @@ export type NumberLineConfig = z.infer<typeof NumberLineConfig>;
 export const NumberLinePointInteraction = z.object({
   type: z.literal('plot_point'),
   // Correct positions in line units. A single point is the common case.
-  correctPoints: z.array(z.number()).min(1),
+  correctPoints: z.array(z.number()).check(z.minLength(1)),
   // Match radius in line units (a point is correct within +/- tolerance).
-  tolerance: z.number().nonnegative().default(0.1),
+  tolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type NumberLinePointInteraction = z.infer<
   typeof NumberLinePointInteraction
@@ -68,10 +68,10 @@ export type NumberLinePointInteraction = z.infer<
 // present (a two-sided-unbounded interval is the whole line — meaningless); the
 // factory + author UI guarantee it and the scorer assumes it.
 export const NumberLineInterval = z.object({
-  min: z.number().optional(),
-  minStyle: EndpointStyle.optional(),
-  max: z.number().optional(),
-  maxStyle: EndpointStyle.optional(),
+  min: z.optional(z.number()),
+  minStyle: z.optional(EndpointStyle),
+  max: z.optional(z.number()),
+  maxStyle: z.optional(EndpointStyle),
 });
 export type NumberLineInterval = z.infer<typeof NumberLineInterval>;
 
@@ -79,7 +79,7 @@ export const NumberLineIntervalInteraction = z.object({
   type: z.literal('plot_interval'),
   correctInterval: NumberLineInterval,
   // Match radius in line units, applied to each present endpoint.
-  tolerance: z.number().nonnegative().default(0.1),
+  tolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type NumberLineIntervalInteraction = z.infer<
   typeof NumberLineIntervalInteraction
@@ -101,15 +101,15 @@ export type NumberLineInteraction = z.infer<typeof NumberLineInteraction>;
 // all-or-nothing scoring (design decision 6); those fields are additive later
 // if asked for (YAGNI), exactly as the graph block reserved them across drops.
 export const NumberLineBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('number_line'),
-  number: z.number().int().positive().optional(),
+  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   prompt: z.array(InlineNode),
   config: NumberLineConfig,
   interaction: NumberLineInteraction,
-  solution: z.array(InlineNode).optional(),
-  skills: z.array(z.string()).default([]),
+  solution: z.optional(z.array(InlineNode)),
+  skills: z._default(z.array(z.string()), []),
   // Variable block sizing: optional width fraction + alignment (sizing.ts).
   // Additive/optional — no schemaVersion bump.
   ...sizingFields,

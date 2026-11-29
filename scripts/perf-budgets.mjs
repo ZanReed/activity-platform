@@ -540,6 +540,12 @@ export const CHUNK_LEDGER = [
         // MARKERS-FROM-INTERNALS trap below, armed by our own prose.
         marker: /ZodError/,
         maxGzKiB: 18,
+        // zod/mini ships no messages; packages/schema/src/zod.ts configures
+        // English, and the package's `sideEffects` list must name that file or
+        // the bundler drops the call (it did, in E1's first build: the ledger
+        // read 13.2 KiB and every "Details" line would have said "Invalid
+        // input"). This marker is in zod's English locale only.
+        mustContain: { marker: /Invalid input: expected /, what: "zod's English messages" },
         // ⚠ HOW TO MUTATION-TEST THIS ROW, because the obvious way is VACUOUS
         // and was measured so on 2026-08-23. Adding an UNREFERENCED
         // `import { ActivityDocument } from '@activity/schema'` to a shell file

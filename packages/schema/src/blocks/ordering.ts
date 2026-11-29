@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode } from '../inline.js';
 import { labelFields } from '../label.js';
 
@@ -20,7 +20,7 @@ import { labelFields } from '../label.js';
 // the MC/matching ChoiceImage/ChoiceGraph pattern is sitting there).
 
 export const OrderingItem = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   // Rich inline content (formatted text + inline math). Non-empty is an
   // editor concern, not a schema one (mid-edit drafts must save).
   content: z.array(InlineNode),
@@ -28,23 +28,23 @@ export const OrderingItem = z.object({
 export type OrderingItem = z.infer<typeof OrderingItem>;
 
 export const OrderingBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('ordering'),
-  number: z.number().int().positive().optional(),
+  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   // The question prose (rich inline content, like a problem statement).
   prompt: z.array(InlineNode),
   // Authored order = correct order. The renderer shuffles deterministically
   // (seeded by block id) for the student-facing arrangement.
-  items: z.array(OrderingItem).min(2),
+  items: z.array(OrderingItem).check(z.minLength(2)),
   // MC-parity problem chrome (one problem shape, one dashboard row shape).
-  solution: z.array(InlineNode).optional(),
+  solution: z.optional(z.array(InlineNode)),
   // A nudge shown after a WRONG check (schema-shortlist.md S3, 2026-11-15).
   // Stricter than a blank's hint, which is served to students: this one is
   // stripped from what they are served and returned only by a wrong check.
   // Absent = the plain ✗.
-  hint: z.array(InlineNode).optional(),
-  skills: z.array(z.string()).default([]),
-  workSpace: z.number().min(0).optional(),
+  hint: z.optional(z.array(InlineNode)),
+  skills: z._default(z.array(z.string()), []),
+  workSpace: z.optional(z.number().check(z.gte(0))),
 });
 export type OrderingBlock = z.infer<typeof OrderingBlock>;

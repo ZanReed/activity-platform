@@ -180,19 +180,31 @@ export const JOIN: Record<string, Join> = {
 
 // ---- zod introspection ---------------------------------------------------------
 // Structural, not `instanceof`: this package does not depend on zod (only
-// @activity/schema does), so the schemas are read through zod 3's `_def`.
+// @activity/schema does), so the schemas are read through zod 4's `_zod.def`
+// (zod 3's `_def.typeName` until review E1, 2026-11-29). A discriminated union
+// is `type: 'union'` with a `discriminator`; a literal carries `values`.
 interface ZodLike {
-    _def: { typeName?: string; shape?: () => Record<string, ZodLike>; options?: ZodLike[]; value?: unknown };
+    _zod: {
+        def: {
+            type?: string;
+            shape?: Record<string, ZodLike>;
+            options?: ZodLike[];
+            discriminator?: string;
+            values?: unknown[];
+        };
+    };
 }
-const kind = (schema: ZodLike | undefined): string => schema?._def.typeName ?? '';
+const kind = (schema: ZodLike | undefined): string => schema?._zod?.def.type ?? '';
 const shapeOf = (schema: ZodLike): Record<string, ZodLike> =>
-    kind(schema) === 'ZodObject' && schema._def.shape ? schema._def.shape() : {};
+    kind(schema) === 'object' ? (schema._zod.def.shape ?? {}) : {};
 const isRequired = (schema: ZodLike, key: string): boolean => {
     const field = shapeOf(schema)[key];
-    return field !== undefined && kind(field) !== 'ZodOptional';
+    return field !== undefined && kind(field) !== 'optional';
 };
 const unionMembers = (schema: ZodLike): ZodLike[] =>
-    kind(schema) === 'ZodDiscriminatedUnion' ? [...(schema._def.options ?? [])] : [];
+    kind(schema) === 'union' && schema._zod.def.discriminator !== undefined
+        ? [...(schema._zod.def.options ?? [])]
+        : [];
 
 /** score_shape read off the response schema that carries the answer. */
 function shapeFromResponse(response: ZodLike): ScoreShape {
@@ -206,7 +218,8 @@ export function gradedCurveFamilies(): string[] {
     return unionMembers(FunctionModel as unknown as ZodLike)
         .map((member) => {
             const family = shapeOf(member).family;
-            return kind(family) === 'ZodLiteral' ? String(family!._def.value) : '';
+            const values = kind(family) === 'literal' ? (family!._zod.def.values ?? []) : [];
+            return values.length === 1 ? String(values[0]) : '';
         })
         .filter((family) => family !== '');
 }

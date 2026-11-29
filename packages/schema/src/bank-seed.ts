@@ -19,7 +19,7 @@
 // varying slowest; derived columns follow, in declaration order.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from './zod.js';
 import { RESERVED_SEED_NAMES } from './seed-vars.js';
 
 /**
@@ -45,19 +45,19 @@ export const BANK_RESERVED_SEED_NAMES: readonly string[] = [
  *  template's referenced drawn variables (BE-5; PR #68 counts the same way). */
 export const BANK_COMBINATION_CAP = 10_000;
 
-const NAME = z.string().regex(/^[a-z][a-z0-9_]*$/);
+const NAME = z.string().check(z.regex(/^[a-z][a-z0-9_]*$/));
 
 export const BankDrawnVar = z.discriminatedUnion('kind', [
-  z.object({ name: NAME, kind: z.literal('int'), min: z.number().int(), max: z.number().int() }),
-  z.object({ name: NAME, kind: z.literal('list'), values: z.array(z.number()).min(1) }),
+  z.object({ name: NAME, kind: z.literal('int'), min: z.number().check(z.int()), max: z.number().check(z.int()) }),
+  z.object({ name: NAME, kind: z.literal('list'), values: z.array(z.number()).check(z.minLength(1)) }),
 ]);
 export type BankDrawnVar = z.infer<typeof BankDrawnVar>;
 
 /** One template's seed spec: only the variables IT references (PB-5). */
 export const BankSeedSpec = z.object({
   drawn: z.array(BankDrawnVar),
-  derived: z.array(z.object({ name: NAME, expr: z.string().min(1) })),
-  where: z.array(z.string().min(1)),
+  derived: z.array(z.object({ name: NAME, expr: z.string().check(z.minLength(1)) })),
+  where: z.array(z.string().check(z.minLength(1))),
 });
 export type BankSeedSpec = z.infer<typeof BankSeedSpec>;
 
@@ -67,17 +67,16 @@ export type BankSeedSpec = z.infer<typeof BankSeedSpec>;
 export const BankValueTable = z
   .object({
     columns: z.array(NAME),
-    rows: z.array(z.array(z.number())).min(1),
-    total: z.number().int().min(1),
-  })
-  .superRefine((t, ctx) => {
+    rows: z.array(z.array(z.number())).check(z.minLength(1)),
+    total: z.number().check(z.int()).check(z.gte(1)),
+  }).check(z.superRefine((t, ctx) => {
     if (t.rows.some((r) => r.length !== t.columns.length)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'every row has one value per column' });
+      ctx.addIssue({ code: 'custom', message: 'every row has one value per column' });
     }
     if (t.rows.length > t.total) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'more valid rows than combinations' });
+      ctx.addIssue({ code: 'custom', message: 'more valid rows than combinations' });
     }
-  });
+  }));
 export type BankValueTable = z.infer<typeof BankValueTable>;
 
 /** Row → name→value map, the shape every seeded surface substitutes from. */

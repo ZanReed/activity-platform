@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode } from '../inline.js';
 
 // Four variants is a deliberate constraint. More than this and styling
@@ -8,7 +8,7 @@ export const CalloutVariant = z.enum(['info', 'warning', 'success', 'note']);
 export type CalloutVariant = z.infer<typeof CalloutVariant>;
 
 export const CalloutBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('callout'),
   variant: CalloutVariant,
   content: z.array(InlineNode),

@@ -19,7 +19,7 @@ import { Block, isPageNumberedType } from '@activity/schema';
 import { PM_NAME_TO_SCHEMA_TYPE } from '../editor/problemNumbering';
 import { buildEditorExtensions } from '../editor/editorExtensions';
 
-const schemaTypes = Block.options.map((option) => option.shape.type.value);
+const schemaTypes = Block.def.options.map((option) => option.shape.type.def.values[0] as string);
 
 /** Every schema type that draws a number in at least one of its forms. The
  *  gradable extreme is the right probe: `when_gradable` types number there. */

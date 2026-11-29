@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 
 // =============================================================================
 // VideoBlock — a catch-up clip with pause points (D64, D73)
@@ -18,27 +18,27 @@ import { z } from 'zod';
 
 export const VideoPause = z.object({
   // Seconds from the start of the clip.
-  at: z.number().nonnegative(),
+  at: z.number().check(z.nonnegative()),
   // Where "Rewind" goes. Absent = the previous pause, or the start.
-  rewindTo: z.number().nonnegative().optional(),
+  rewindTo: z.optional(z.number().check(z.nonnegative())),
 });
 export type VideoPause = z.infer<typeof VideoPause>;
 
 export const VideoBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('video'),
-  title: z.string().min(1),
-  url: z.string().optional(),
-  captions: z.string().optional(),
+  title: z.string().check(z.minLength(1)),
+  url: z.optional(z.string()),
+  captions: z.optional(z.string()),
   // The beat hash the clip was recorded against (VP-5). Absent counts as stale.
-  recordedAgainst: z.string().optional(),
-  pauses: z.array(VideoPause).min(1),
-  stale: z.boolean().default(true),
+  recordedAgainst: z.optional(z.string()),
+  pauses: z.array(VideoPause).check(z.minLength(1)),
+  stale: z._default(z.boolean(), true),
   // How students first see it (author ruling 2026-11-21). 'open': a full-width
   // frame with the title and a play button. 'collapsed' (and absent, so every
   // catalogue clip): the "Missed this lesson?" card. Either way nothing is
   // fetched from the host until the student presses play (VP-6). Set only from
   // the editor's form; the ```video fence has no key for it.
-  display: z.enum(['open', 'collapsed']).optional(),
+  display: z.optional(z.enum(['open', 'collapsed'])),
 });
 export type VideoBlock = z.infer<typeof VideoBlock>;

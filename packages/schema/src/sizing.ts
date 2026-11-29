@@ -24,19 +24,19 @@
 // default case.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from './zod.js';
 
 export const BlockAlign = z.enum(['left', 'center', 'right']);
 export type BlockAlign = z.infer<typeof BlockAlign>;
 
 // Fraction of container width. gt(0) not min(0) — a zero-width block is a
 // hidden block, which is a different (nonexistent) feature.
-export const BlockWidthFraction = z.number().gt(0).max(1);
+export const BlockWidthFraction = z.number().check(z.gt(0)).check(z.lte(1));
 
 // Spread into a block's z.object({...}) shape. A plain object (not a Zod
 // schema) so each block keeps a flat field list and discriminatedUnion keeps
 // working untouched.
 export const sizingFields = {
-  width: BlockWidthFraction.optional(),
-  align: BlockAlign.optional(),
+  width: z.optional(BlockWidthFraction),
+  align: z.optional(BlockAlign),
 };

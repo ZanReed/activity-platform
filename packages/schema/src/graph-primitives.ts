@@ -23,7 +23,7 @@
 // from this module directly.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from './zod.js';
 
 // ---- Axis configuration -----------------------------------------------------
 // The coordinate plane the student works in. Graph units throughout — tolerance
@@ -41,17 +41,14 @@ const AxisConfigShape = z.object({
   xMax: z.number(),
   yMin: z.number(),
   yMax: z.number(),
-  xGridStep: z.number().positive().default(1),
-  yGridStep: z.number().positive().default(1),
-  showGrid: z.boolean().default(true),
+  xGridStep: z._default(z.number().check(z.positive()), 1),
+  yGridStep: z._default(z.number().check(z.positive()), 1),
+  showGrid: z._default(z.boolean(), true),
   // When true, a dragged handle snaps to the nearest grid intersection. Keyboard
   // nudge always moves by one grid step regardless (Shift = 0.1 step, fine).
-  snapToGrid: z.boolean().default(true),
+  snapToGrid: z._default(z.boolean(), true),
 });
-export const AxisConfig = AxisConfigShape.refine(
-  (a) => a.xMax > a.xMin && a.yMax > a.yMin,
-  { message: 'The axis window is empty: the maximum must be greater than the minimum on both axes.' },
-);
+export const AxisConfig = AxisConfigShape.check(z.refine((a) => a.xMax > a.xMin && a.yMax > a.yMin, { message: 'The axis window is empty: the maximum must be greater than the minimum on both axes.' }));
 export type AxisConfig = z.infer<typeof AxisConfig>;
 
 // ---- Endpoint style ---------------------------------------------------------
@@ -66,10 +63,10 @@ export type EndpointStyle = z.infer<typeof EndpointStyle>;
 // Domain restriction on a drawn curve (Drop 5/6): rays and segments of a
 // function. Styles mark whether each endpoint is included (closed) or not.
 export const CurveDomain = z.object({
-  min: z.number().optional(),
-  minStyle: EndpointStyle.optional(),
-  max: z.number().optional(),
-  maxStyle: EndpointStyle.optional(),
+  min: z.optional(z.number()),
+  minStyle: z.optional(EndpointStyle),
+  max: z.optional(z.number()),
+  maxStyle: z.optional(EndpointStyle),
 });
 export type CurveDomain = z.infer<typeof CurveDomain>;
 
@@ -91,8 +88,8 @@ export const LinearModel = z.object({
   family: z.literal('linear'),
   slope: z.number(),
   intercept: z.number(),
-  slopeTolerance: z.number().nonnegative().default(0.1),
-  interceptTolerance: z.number().nonnegative().default(0.1),
+  slopeTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  interceptTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type LinearModel = z.infer<typeof LinearModel>;
 
@@ -101,9 +98,9 @@ export const QuadraticModel = z.object({
   a: z.number(),
   b: z.number(),
   c: z.number(),
-  aTolerance: z.number().nonnegative().default(0.1),
-  bTolerance: z.number().nonnegative().default(0.1),
-  cTolerance: z.number().nonnegative().default(0.1),
+  aTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  bTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  cTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type QuadraticModel = z.infer<typeof QuadraticModel>;
 
@@ -113,10 +110,10 @@ export const CubicModel = z.object({
   b: z.number(),
   c: z.number(),
   d: z.number(),
-  aTolerance: z.number().nonnegative().default(0.1),
-  bTolerance: z.number().nonnegative().default(0.1),
-  cTolerance: z.number().nonnegative().default(0.1),
-  dTolerance: z.number().nonnegative().default(0.1),
+  aTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  bTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  cTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  dTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type CubicModel = z.infer<typeof CubicModel>;
 
@@ -127,11 +124,11 @@ export const QuarticModel = z.object({
   c: z.number(),
   d: z.number(),
   e: z.number(),
-  aTolerance: z.number().nonnegative().default(0.1),
-  bTolerance: z.number().nonnegative().default(0.1),
-  cTolerance: z.number().nonnegative().default(0.1),
-  dTolerance: z.number().nonnegative().default(0.1),
-  eTolerance: z.number().nonnegative().default(0.1),
+  aTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  bTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  cTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  dTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  eTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type QuarticModel = z.infer<typeof QuarticModel>;
 
@@ -140,9 +137,9 @@ export const AbsoluteModel = z.object({
   a: z.number(),
   h: z.number(),
   k: z.number(),
-  aTolerance: z.number().nonnegative().default(0.1),
-  hTolerance: z.number().nonnegative().default(0.1),
-  kTolerance: z.number().nonnegative().default(0.1),
+  aTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  hTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  kTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type AbsoluteModel = z.infer<typeof AbsoluteModel>;
 
@@ -151,9 +148,9 @@ export const SqrtModel = z.object({
   a: z.number(),
   h: z.number(),
   k: z.number(),
-  aTolerance: z.number().nonnegative().default(0.1),
-  hTolerance: z.number().nonnegative().default(0.1),
-  kTolerance: z.number().nonnegative().default(0.1),
+  aTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  hTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  kTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type SqrtModel = z.infer<typeof SqrtModel>;
 
@@ -161,8 +158,8 @@ export const ExponentialModel = z.object({
   family: z.literal('exponential'),
   a: z.number(),
   b: z.number(),
-  aTolerance: z.number().nonnegative().default(0.1),
-  bTolerance: z.number().nonnegative().default(0.1),
+  aTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  bTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type ExponentialModel = z.infer<typeof ExponentialModel>;
 
@@ -170,8 +167,8 @@ export const LogarithmicModel = z.object({
   family: z.literal('logarithmic'),
   a: z.number(),
   b: z.number(),
-  aTolerance: z.number().nonnegative().default(0.1),
-  bTolerance: z.number().nonnegative().default(0.1),
+  aTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
+  bTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type LogarithmicModel = z.infer<typeof LogarithmicModel>;
 
@@ -182,7 +179,7 @@ export type LogarithmicModel = z.infer<typeof LogarithmicModel>;
 export const VerticalModel = z.object({
   family: z.literal('vertical'),
   x: z.number(),
-  xTolerance: z.number().nonnegative().default(0.1),
+  xTolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type VerticalModel = z.infer<typeof VerticalModel>;
 
@@ -225,54 +222,54 @@ export type DrawableColorT = z.infer<typeof DrawableColor>;
 const PointDrawable = z.object({
   kind: z.literal('point'),
   at: z.tuple([z.number(), z.number()]),
-  label: z.string().optional(),
+  label: z.optional(z.string()),
   // open = hollow (excluded), closed = filled. Default closed.
-  style: EndpointStyle.optional(),
-  color: DrawableColor.optional(),
+  style: z.optional(EndpointStyle),
+  color: z.optional(DrawableColor),
 });
 const CurveDrawable = z.object({
   kind: z.literal('curve'),
   model: FunctionModel,
   // Drop 5: dashed boundary + half-plane shading turn a display curve into a
   // pictured inequality; domain restricts it to a ray/segment.
-  style: z.enum(['solid', 'dashed']).optional(),
-  shade: z.enum(['above', 'below', 'left', 'right']).optional(),
-  domain: CurveDomain.optional(),
+  style: z.optional(z.enum(['solid', 'dashed'])),
+  shade: z.optional(z.enum(['above', 'below', 'left', 'right'])),
+  domain: z.optional(CurveDomain),
   // Continuation arrowheads on UNBOUNDED ends (textbook convention: arrow =
   // "keeps going", dot = "stops here"). Drawn where the curve exits the visible
   // window; an authored domain bound suppresses that end's arrow (it gets the
   // open/closed dot instead). undefined = true — arrows are the convention,
   // this flag is the opt-out (author call 2026-07-10).
-  arrows: z.boolean().optional(),
-  color: DrawableColor.optional(),
+  arrows: z.optional(z.boolean()),
+  color: z.optional(DrawableColor),
 });
 
 // Drop 5: plot ANY parseable formula (sin(x), rationals, …) by sampling — the
 // escape hatch the graded families deliberately don't cover. Display-only.
 const ExpressionDrawable = z.object({
   kind: z.literal('expression'),
-  expression: z.string().min(1),
-  style: z.enum(['solid', 'dashed']).optional(),
+  expression: z.string().check(z.minLength(1)),
+  style: z.optional(z.enum(['solid', 'dashed'])),
   // Continuation arrowheads at both window exits (see CurveDrawable.arrows).
-  arrows: z.boolean().optional(),
-  color: DrawableColor.optional(),
+  arrows: z.optional(z.boolean()),
+  color: z.optional(DrawableColor),
 });
 const SegmentDrawable = z.object({
   kind: z.literal('segment'),
   from: z.tuple([z.number(), z.number()]),
   to: z.tuple([z.number(), z.number()]),
   // Drop 5: open/closed endpoint dots ([from, to]). Default closed.
-  endpoints: z.tuple([EndpointStyle, EndpointStyle]).optional(),
+  endpoints: z.optional(z.tuple([EndpointStyle, EndpointStyle])),
   // Y7 geometry (D4): a dashed segment — a height, a hidden edge, a
   // construction line. Same vocabulary as curve/expression.style.
-  style: z.enum(['solid', 'dashed']).optional(),
+  style: z.optional(z.enum(['solid', 'dashed'])),
   // A filled arrowhead at `to` — a translation vector shown as a stimulus
   // (arrowhead Drop 1, ruled 2026-10-09). Singular on purpose: ray/curve
   // `arrows` means "keeps going" and defaults ON; this is "points this way"
   // and defaults OFF. An arrowed segment draws NO endpoint dots, on either
   // renderer, whatever `endpoints` says.
-  arrow: z.boolean().optional(),
-  color: DrawableColor.optional(),
+  arrow: z.optional(z.boolean()),
+  color: z.optional(DrawableColor),
 });
 
 // Drop 5: a ray — starts at `from` (open/closed), passes through `through`,
@@ -281,16 +278,16 @@ const RayDrawable = z.object({
   kind: z.literal('ray'),
   from: z.tuple([z.number(), z.number()]),
   through: z.tuple([z.number(), z.number()]),
-  fromStyle: EndpointStyle.optional(),
+  fromStyle: z.optional(EndpointStyle),
   // Continuation arrowhead on the unbounded end (see CurveDrawable.arrows).
-  arrows: z.boolean().optional(),
-  color: DrawableColor.optional(),
+  arrows: z.optional(z.boolean()),
+  color: z.optional(DrawableColor),
 });
 const PolygonDrawable = z.object({
   kind: z.literal('polygon'),
-  vertices: z.array(z.tuple([z.number(), z.number()])).min(3),
-  filled: z.boolean().default(true),
-  color: DrawableColor.optional(),
+  vertices: z.array(z.tuple([z.number(), z.number()])).check(z.minLength(3)),
+  filled: z._default(z.boolean(), true),
+  color: z.optional(DrawableColor),
 });
 // ---- Geometry marks (Y7 figures, Q2) ------------------------------------------
 // STANDALONE, coordinate-based kinds rather than decorations on a polygon, so
@@ -311,10 +308,10 @@ const AngleMarkDrawable = z.object({
   at: Coord,
   from: Coord,
   to: Coord,
-  label: z.string().min(1).optional(),
-  style: z.enum(['arc', 'double', 'right']).optional(),
-  reflex: z.boolean().optional(),
-  color: DrawableColor.optional(),
+  label: z.optional(z.string().check(z.minLength(1))),
+  style: z.optional(z.enum(['arc', 'double', 'right'])),
+  reflex: z.optional(z.boolean()),
+  color: z.optional(DrawableColor),
 });
 // Equal-length ticks across the edge from→to (1, 2 or 3 strokes).
 const TickMarkDrawable = z.object({
@@ -322,7 +319,7 @@ const TickMarkDrawable = z.object({
   from: Coord,
   to: Coord,
   count: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  color: DrawableColor.optional(),
+  color: z.optional(DrawableColor),
 });
 // Parallel chevrons on the edge from→to, pointing from→to (single/double).
 const ParallelMarkDrawable = z.object({
@@ -330,7 +327,7 @@ const ParallelMarkDrawable = z.object({
   from: Coord,
   to: Coord,
   count: z.union([z.literal(1), z.literal(2)]),
-  color: DrawableColor.optional(),
+  color: z.optional(DrawableColor),
 });
 // A side label, placed outside the shape beside the edge from→to. Label text
 // is always INK (Q5), so it has no colour.
@@ -338,14 +335,14 @@ const SideLabelDrawable = z.object({
   kind: z.literal('side_label'),
   from: Coord,
   to: Coord,
-  text: z.string().min(1),
+  text: z.string().check(z.minLength(1)),
 });
 // Free text centred at a coordinate — the escape hatch for anything Q1's
 // automatic placement gets wrong. INK, no colour.
 const TextDrawable = z.object({
   kind: z.literal('text'),
   at: Coord,
-  text: z.string().min(1),
+  text: z.string().check(z.minLength(1)),
 });
 
 // The one 3-D drawable (D6, Q6): a cuboid in cabinet oblique — 45°, depth
@@ -357,14 +354,14 @@ const TextDrawable = z.object({
 // drawn by default because Y7 counts edges.
 const CuboidDrawable = z.object({
   kind: z.literal('cuboid'),
-  at: Coord.optional(),
-  length: z.number().positive(),
-  width: z.number().positive(),
-  height: z.number().positive(),
-  unit: z.string().min(1).optional(),
-  units: z.boolean().optional(),
-  hidden: z.boolean().optional(),
-  color: DrawableColor.optional(),
+  at: z.optional(Coord),
+  length: z.number().check(z.positive()),
+  width: z.number().check(z.positive()),
+  height: z.number().check(z.positive()),
+  unit: z.optional(z.string().check(z.minLength(1))),
+  units: z.optional(z.boolean()),
+  hidden: z.optional(z.boolean()),
+  color: z.optional(DrawableColor),
 });
 
 export const Drawable = z.discriminatedUnion('kind', [

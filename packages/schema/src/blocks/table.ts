@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { FillInBlankInline } from '../inline.js';
 import { labelFields } from '../label.js';
 
@@ -55,47 +55,47 @@ export type TableColumnAlign = z.infer<typeof TableColumnAlign>;
 // ids INSIDE `content`, which is what lets cell blanks ride the existing
 // SubmissionResponses.blanks map with no wire-version bump.
 export const TableCell = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   // The same inline alphabet fill_in_blank's body uses: text with marks,
   // inline math, hard breaks, and blank tokens. Deliberately NOT a block array:
   // it keeps every cell walkable, keeps the schema non-recursive (see the
   // TS7056 note in inline.ts), and keeps a cell a cell rather than a page.
-  content: z.array(FillInBlankInline).default([]),
+  content: z._default(z.array(FillInBlankInline), []),
 });
 export type TableCell = z.infer<typeof TableCell>;
 
 // NO `type` FIELD — see the header.
 export const TableRow = z.object({
-  id: z.string().uuid(),
-  cells: z.array(TableCell).default([]),
+  id: z.guid(),
+  cells: z._default(z.array(TableCell), []),
 });
 export type TableRow = z.infer<typeof TableRow>;
 
 export const TableBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('table'),
   // Auto-assigned worksheet number, as on every numbered block. Present only
   // when the table is gradable (a blankless table is a stimulus, not a
   // question) — resolved by numbering, not stored authority.
-  number: z.number().int().positive().optional(),
+  number: z.optional(z.number().check(z.int()).check(z.positive())),
   // Which axis carries the headers. Two booleans rather than a per-cell flag:
   // a header cell in the MIDDLE of a table is not a thing this vocabulary
   // should be able to express, and the a11y story needs to know which axis
   // names a cell ("Kilograms 2, Cost" reads correctly only if we know where the
   // labels live). `headerColumn` is not decoration — algebra tables are as
   // often transposed (x down the left) as not.
-  headerRow: z.boolean().default(true),
-  headerColumn: z.boolean().default(false),
+  headerRow: z._default(z.boolean(), true),
+  headerColumn: z._default(z.boolean(), false),
   // Per-column alignment, index-aligned with each row's cells. Optional with NO
   // default so a table authored without alignment re-serializes byte-identically
   // (the same optional-no-default discipline as BlankToken.answerType). A short
   // array is fine: columns past its end fall back to left.
-  columnAligns: z.array(TableColumnAlign).optional(),
+  columnAligns: z.optional(z.array(TableColumnAlign)),
   // The (a)/(b) markers on blank cells. Mirrors faded_worked_example's
   // showStepLabels — off gives a teacher maximum writing room on paper.
   // Defaulted so a document authored before this field renders labelled.
-  showCellLabels: z.boolean().default(true),
-  rows: z.array(TableRow).default([]),
+  showCellLabels: z._default(z.boolean(), true),
+  rows: z._default(z.array(TableRow), []),
   // The table's own page label (auto/custom/none), like every numbered type.
   ...labelFields,
 });

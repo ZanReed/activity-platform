@@ -32,8 +32,10 @@ import { A11Y_STORIES } from './a11yStories.js';
 
 // The established reflection trick (runtime-doc-contract.test.ts precedent):
 // read the union's type literals off the Zod schema at runtime.
-const schemaBlockTypes = Block.options.map(
-  (option) => option.shape.type.value as BlockType,
+// zod/mini (review E1): a union's members are on `.def.options` and a
+// literal's value on `.def.values[0]`.
+const schemaBlockTypes = Block.def.options.map(
+  (option) => option.shape.type.def.values[0] as BlockType,
 );
 
 // Probe the numbering rule engine in its gradable and ungradable extremes.
@@ -177,8 +179,8 @@ describe('a11y stories (ruling 6.1A)', () => {
 
 describe('interaction variants agree with the schema unions', () => {
   const variantsOf = (union: {
-    options: ReadonlyArray<{ shape: { type: { value: string } } }>;
-  }) => union.options.map((option) => option.shape.type.value);
+    def: { options: ReadonlyArray<{ shape: { type: { def: { values: readonly unknown[] } } } }> };
+  }) => union.def.options.map((option) => String(option.shape.type.def.values[0]));
 
   it('interactive_graph', () => {
     expect([...blockRegistry.interactive_graph.variants!].sort()).toEqual(

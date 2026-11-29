@@ -109,7 +109,7 @@ function makeHealthyDist(overrides = {}) {
         // a bare shell-absence row (docs/design/shell-slim-zod.md).
         // The marker is the minified SHAPE: zod assigns the class name as a
         // string literal, which is what survives minification.
-        'assets/zod-fixture.js': 'class E extends Error{constructor(){this.name="ZodError"}}',
+        'assets/zod-fixture.js': 'class E extends Error{constructor(){this.name="ZodError"}};const m="Invalid input: expected string";',
         'assets/mathjs-fixture.js': 'throw new TypeError("No signatures provided")',
         // The two screens rung 3 moved out of the shell (SHELL_EVICTED): each
         // must be found in SOME non-entry chunk, or its row reports a rotted marker.
@@ -626,6 +626,18 @@ test('shell: the entry chunk\'s static imports are measured as shell (Vite 8 spl
         assert.equal(code, 1, out);
         assert.match(out, /FAIL\s+shell JS \(entry \+ static imports, gz\)/);
         assert.match(out, /index-fixture\.js \+ 1 static import/);
+    } finally {
+        cleanup(dir);
+    }
+});
+
+test('ledger: a zod chunk without its English messages fails (E1: the locale was tree-shaken once)', () => {
+    const dir = makeHealthyDist();
+    writeFileSync(join(dir, 'assets/zod-fixture.js'), 'class E extends Error{constructor(){this.name="ZodError"}}');
+    try {
+        const { code, out } = runBudget(dir);
+        assert.equal(code, 1, out);
+        assert.match(out, /FAIL\s+ledger: zod carries zod's English messages\s+NO/);
     } finally {
         cleanup(dir);
     }

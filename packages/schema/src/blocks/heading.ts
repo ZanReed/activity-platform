@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode } from '../inline.js';
 
 // Three levels is a deliberate constraint. Worksheets don't need deeper
@@ -7,12 +7,12 @@ export const HeadingLevel = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export type HeadingLevel = z.infer<typeof HeadingLevel>;
 
 export const HeadingBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('heading'),
   level: HeadingLevel,
   content: z.array(InlineNode),
   // Left / centre / right (schema-shortlist.md S6-a, 2026-11-15). Absent =
   // left, so older documents re-serialize unchanged.
-  align: z.enum(['center', 'right']).optional(),
+  align: z.optional(z.enum(['center', 'right'])),
 });
 export type HeadingBlock = z.infer<typeof HeadingBlock>;

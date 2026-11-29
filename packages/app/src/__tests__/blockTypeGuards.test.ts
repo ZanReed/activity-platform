@@ -70,9 +70,9 @@ import { buildEditorExtensions } from '../editor/editorExtensions';
 import { blockControlsRegistry } from '../editor/blockControls';
 
 // Discriminator literals of a Zod discriminated union, read at runtime.
-const unionTypes = (union: { options: readonly unknown[] }): string[] =>
-    union.options.map(
-        (opt) => (opt as { shape: { type: { value: string } } }).shape.type.value,
+const unionTypes = (union: { def: { options: readonly unknown[] } }): string[] =>
+    union.def.options.map(
+        (opt) => (opt as { shape: { type: { def: { values: string[] } } } }).shape.type.def.values[0]!,
     );
 
 // A representative instance per cell-legal block type. Question types carry

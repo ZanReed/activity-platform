@@ -82,7 +82,7 @@
 //   returns the current shape with absent maps simply undefined.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from './zod.js';
 
 // One blank's response: what the student typed and whether the runtime scored
 // it correct. The `correct` boolean
@@ -154,7 +154,7 @@ export const RayResponse = z.object({
   // The student's chosen SHAPE (ray direction / segment) — a graded part of
   // the answer since the shape-toggle widget; absent = never chosen (or a
   // pre-toggle submission). Optional + additive within v4.
-  shape: z.enum(['ray_positive', 'ray_negative', 'segment']).optional(),
+  shape: z.optional(z.enum(['ray_positive', 'ray_negative', 'segment'])),
   fromStyle: z.enum(['open', 'closed']),
   correct: z.boolean(),
 });
@@ -163,7 +163,7 @@ export type RayResponse = z.infer<typeof RayResponse>;
 export const SegmentResponse = z.object({
   type: z.literal('plot_segment'),
   studentPoints: z.array(z.tuple([z.number(), z.number()])),
-  shape: z.enum(['ray_positive', 'ray_negative', 'segment']).optional(),
+  shape: z.optional(z.enum(['ray_positive', 'ray_negative', 'segment'])),
   endpoints: z.tuple([z.enum(['open', 'closed']), z.enum(['open', 'closed'])]),
   correct: z.boolean(),
 });
@@ -188,7 +188,7 @@ export const SystemInequalityResponse = z.object({
   type: z.literal('graph_inequality_system'),
   // One per boundary; at least two for a real system, but min(1) keeps the
   // scorer/parse total (an under-count can't match every authored key → wrong).
-  parts: z.array(InequalityResponse).min(1),
+  parts: z.array(InequalityResponse).check(z.minLength(1)),
   correct: z.boolean(),
 });
 export type SystemInequalityResponse = z.infer<typeof SystemInequalityResponse>;
@@ -206,7 +206,7 @@ export const SystemFunctionResponse = z.object({
   type: z.literal('plot_function_system'),
   // One per curve; min(1) keeps the parse total (an under-count can't match
   // every authored model → wrong).
-  parts: z.array(FunctionResponse).min(1),
+  parts: z.array(FunctionResponse).check(z.minLength(1)),
   correct: z.boolean(),
 });
 export type SystemFunctionResponse = z.infer<typeof SystemFunctionResponse>;
@@ -226,32 +226,31 @@ export type GraphResponse = z.infer<typeof GraphResponse>;
 // v4 is a historical shape). Applied as an extension of each variant so v3 rows
 // (no such fields) remain valid v4 rows.
 const V4Extras = {
-  noSolution: z.boolean().optional(),
-  earned: z.number().nonnegative().optional(),
-  total: z.number().positive().optional(),
+  noSolution: z.optional(z.boolean()),
+  earned: z.optional(z.number().check(z.nonnegative())),
+  total: z.optional(z.number().check(z.positive())),
   // Domain-restricted plot_function (rays/segments): the student's endpoint
   // positions + open/closed choices. Optional and additive within v4.
-  domain: z
+  domain: z.optional(z
     .object({
-      minX: z.number().optional(),
-      minStyle: z.enum(['open', 'closed']).optional(),
-      maxX: z.number().optional(),
-      maxStyle: z.enum(['open', 'closed']).optional(),
-    })
-    .optional(),
+      minX: z.optional(z.number()),
+      minStyle: z.optional(z.enum(['open', 'closed'])),
+      maxX: z.optional(z.number()),
+      maxStyle: z.optional(z.enum(['open', 'closed'])),
+    })),
 };
 export const GraphResponseV4 = z.discriminatedUnion('type', [
-  PointResponse.extend(V4Extras),
-  FunctionResponse.extend(V4Extras),
-  RegionResponse.extend(V4Extras),
-  InequalityResponse.extend(V4Extras),
-  RayResponse.extend(V4Extras),
-  SegmentResponse.extend(V4Extras),
+  z.extend(PointResponse, V4Extras),
+  z.extend(FunctionResponse, V4Extras),
+  z.extend(RegionResponse, V4Extras),
+  z.extend(InequalityResponse, V4Extras),
+  z.extend(RayResponse, V4Extras),
+  z.extend(SegmentResponse, V4Extras),
   // Graph systems: additive members. earned/total (V4Extras) carry the
   // per-object partial credit; noSolution/domain ride along but are unused by a
   // system (kept for union uniformity, like every other member).
-  SystemInequalityResponse.extend(V4Extras),
-  SystemFunctionResponse.extend(V4Extras),
+  z.extend(SystemInequalityResponse, V4Extras),
+  z.extend(SystemFunctionResponse, V4Extras),
 ]);
 export type GraphResponseV4 = z.infer<typeof GraphResponseV4>;
 
@@ -260,9 +259,9 @@ export type GraphResponseV4 = z.infer<typeof GraphResponseV4>;
 // parent SubmissionResponses.checkpointResults map. Not present in
 // single-mode submissions or for sections without isCheckpoint = true.
 export const CheckpointResult = z.object({
-  checkedAt: z.string().datetime(),                  // ISO timestamp from runtime
-                                         score: z.number().nonnegative(), // was fractional under the v4-era partialCredit flag (deleted 2026-08-24)
-                                         total: z.number().int().positive(),
+  checkedAt: z.string().check(z.iso.datetime()),                  // ISO timestamp from runtime
+                                         score: z.number().check(z.nonnegative()), // was fractional under the v4-era partialCredit flag (deleted 2026-08-24)
+                                         total: z.number().check(z.int()).check(z.positive()),
 });
 export type CheckpointResult = z.infer<typeof CheckpointResult>;
 
@@ -290,20 +289,16 @@ export type CheckpointResult = z.infer<typeof CheckpointResult>;
 // so the two correct halves never met. Widening the KEY is the whole fix; the
 // value shape is untouched.
 const BLANK_ID_KEY = z
-  .string()
-  .refine(
-    (s) =>
+  .string().check(z.refine((s) =>
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) ||
-      /^g[0-9a-f]{32}$/i.test(s),
-    { message: 'Blank id must be a uuid or a math-gap id (g + 32 hex)' },
-  );
+      /^g[0-9a-f]{32}$/i.test(s), { message: 'Blank id must be a uuid or a math-gap id (g + 32 hex)' }));
 
 // ---- v1 (legacy) shape ------------------------------------------------------
 // Pre-Stage-9a submissions. Kept so we can read old rows from the database
 // and migrate them forward on read. Never written by new code.
 export const SubmissionResponsesV1 = z.object({
   schemaVersion: z.literal(1),
-                                              blanks: z.record(z.string().uuid(), z.object({
+                                              blanks: z.record(z.guid(), z.object({
                                                 answer: z.string(),
                                                                                            correct: z.boolean(),
                                               })),
@@ -315,8 +310,8 @@ export type SubmissionResponsesV1 = z.infer<typeof SubmissionResponsesV1>;
 // forward on read. Never written by new code.
 export const SubmissionResponsesV2 = z.object({
   schemaVersion: z.literal(2),
-                                              blanks: z.record(z.string().uuid(), BlankResponse),
-                                              checkpointResults: z.record(z.string().uuid(), CheckpointResult).optional(),
+                                              blanks: z.record(z.guid(), BlankResponse),
+                                              checkpointResults: z.optional(z.record(z.guid(), CheckpointResult)),
 });
 export type SubmissionResponsesV2 = z.infer<typeof SubmissionResponsesV2>;
 
@@ -326,9 +321,9 @@ export type SubmissionResponsesV2 = z.infer<typeof SubmissionResponsesV2>;
 // forward on read. Never written by new code.
 export const SubmissionResponsesV3 = z.object({
   schemaVersion: z.literal(3),
-  blanks: z.record(z.string().uuid(), BlankResponse),
-  checkpointResults: z.record(z.string().uuid(), CheckpointResult).optional(),
-  graphResponses: z.record(z.string().uuid(), GraphResponse).optional(),
+  blanks: z.record(z.guid(), BlankResponse),
+  checkpointResults: z.optional(z.record(z.guid(), CheckpointResult)),
+  graphResponses: z.optional(z.record(z.guid(), GraphResponse)),
 });
 export type SubmissionResponsesV3 = z.infer<typeof SubmissionResponsesV3>;
 
@@ -338,9 +333,9 @@ export type SubmissionResponsesV3 = z.infer<typeof SubmissionResponsesV3>;
 // migrate forward on read. Never written by new code.
 export const SubmissionResponsesV4 = z.object({
   schemaVersion: z.literal(4),
-  blanks: z.record(z.string().uuid(), BlankResponse),
-  checkpointResults: z.record(z.string().uuid(), CheckpointResult).optional(),
-  graphResponses: z.record(z.string().uuid(), GraphResponseV4).optional(),
+  blanks: z.record(z.guid(), BlankResponse),
+  checkpointResults: z.optional(z.record(z.guid(), CheckpointResult)),
+  graphResponses: z.optional(z.record(z.guid(), GraphResponseV4)),
 });
 export type SubmissionResponsesV4 = z.infer<typeof SubmissionResponsesV4>;
 
@@ -356,7 +351,7 @@ export const ChoiceResponse = z.object({
   // Selected choice ids (MultipleChoiceOption.id), in document order.
   // Non-empty: an unanswered block is simply absent from the map (an
   // omission), like an unanswered graph.
-  selected: z.array(z.string().uuid()).min(1),
+  selected: z.array(z.guid()).check(z.minLength(1)),
   correct: z.boolean(),
 });
 export type ChoiceResponse = z.infer<typeof ChoiceResponse>;
@@ -367,10 +362,10 @@ export type ChoiceResponse = z.infer<typeof ChoiceResponse>;
 // migrate forward on read. Never written by new code.
 export const SubmissionResponsesV5 = z.object({
   schemaVersion: z.literal(5),
-  blanks: z.record(z.string().uuid(), BlankResponse),
-  checkpointResults: z.record(z.string().uuid(), CheckpointResult).optional(),
-  graphResponses: z.record(z.string().uuid(), GraphResponseV4).optional(),
-  choices: z.record(z.string().uuid(), ChoiceResponse).optional(),
+  blanks: z.record(z.guid(), BlankResponse),
+  checkpointResults: z.optional(z.record(z.guid(), CheckpointResult)),
+  graphResponses: z.optional(z.record(z.guid(), GraphResponseV4)),
+  choices: z.optional(z.record(z.guid(), ChoiceResponse)),
 });
 export type SubmissionResponsesV5 = z.infer<typeof SubmissionResponsesV5>;
 
@@ -384,13 +379,12 @@ export const MatchResponse = z.object({
   // item id → docked target id. Non-empty: a block with no pairs made is an
   // omission (absent from the map), like an unanswered graph or MC block.
   pairs: z
-    .record(z.string().uuid(), z.string().uuid())
-    .refine((pairs) => Object.keys(pairs).length > 0, {
+    .record(z.guid(), z.guid()).check(z.refine((pairs) => Object.keys(pairs).length > 0, {
       message: 'an answered matching block has at least one pair',
-    }),
+    })),
   correct: z.boolean(),
-  earned: z.number().int().nonnegative(),
-  total: z.number().int().positive(),
+  earned: z.number().check(z.int()).check(z.nonnegative()),
+  total: z.number().check(z.int()).check(z.positive()),
 });
 export type MatchResponse = z.infer<typeof MatchResponse>;
 
@@ -400,7 +394,7 @@ export type MatchResponse = z.infer<typeof MatchResponse>;
 // omission — the runtime only records a response once the student has moved
 // something.
 export const OrderResponse = z.object({
-  order: z.array(z.string().uuid()).min(2),
+  order: z.array(z.guid()).check(z.minLength(2)),
   correct: z.boolean(),
 });
 export type OrderResponse = z.infer<typeof OrderResponse>;
@@ -424,10 +418,10 @@ export type NumberLinePointResponse = z.infer<typeof NumberLinePointResponse>;
 // unbounded (ray) end.
 export const NumberLineIntervalResponse = z.object({
   type: z.literal('plot_interval'),
-  min: z.number().optional(),
-  minStyle: z.enum(['open', 'closed']).optional(),
-  max: z.number().optional(),
-  maxStyle: z.enum(['open', 'closed']).optional(),
+  min: z.optional(z.number()),
+  minStyle: z.optional(z.enum(['open', 'closed'])),
+  max: z.optional(z.number()),
+  maxStyle: z.optional(z.enum(['open', 'closed'])),
   correct: z.boolean(),
 });
 export type NumberLineIntervalResponse = z.infer<
@@ -452,7 +446,7 @@ export const DataPlotDotplotResponse = z.object({
   // Every dot the student placed, as its value on the axis (a multiset — the
   // frequency map derives from counting). Non-empty: a block with no dots is an
   // omission (absent from the map), like an unanswered graph or number line.
-  studentValues: z.array(z.number()).min(1),
+  studentValues: z.array(z.number()).check(z.minLength(1)),
   correct: z.boolean(),
 });
 export type DataPlotDotplotResponse = z.infer<typeof DataPlotDotplotResponse>;
@@ -461,7 +455,7 @@ export type DataPlotDotplotResponse = z.infer<typeof DataPlotDotplotResponse>;
 // Non-empty; an untouched histogram is an omission (absent from the map).
 export const DataPlotHistogramResponse = z.object({
   type: z.literal('build_histogram'),
-  studentBins: z.array(z.number()).min(1),
+  studentBins: z.array(z.number()).check(z.minLength(1)),
   correct: z.boolean(),
 });
 export type DataPlotHistogramResponse = z.infer<
@@ -500,12 +494,12 @@ export type DataPlotResponse = z.infer<typeof DataPlotResponse>;
 // migrate forward on read. Never written by new code.
 export const SubmissionResponsesV6 = z.object({
   schemaVersion: z.literal(6),
-  blanks: z.record(z.string().uuid(), BlankResponse),
-  checkpointResults: z.record(z.string().uuid(), CheckpointResult).optional(),
-  graphResponses: z.record(z.string().uuid(), GraphResponseV4).optional(),
-  choices: z.record(z.string().uuid(), ChoiceResponse).optional(),
-  matches: z.record(z.string().uuid(), MatchResponse).optional(),
-  orderings: z.record(z.string().uuid(), OrderResponse).optional(),
+  blanks: z.record(z.guid(), BlankResponse),
+  checkpointResults: z.optional(z.record(z.guid(), CheckpointResult)),
+  graphResponses: z.optional(z.record(z.guid(), GraphResponseV4)),
+  choices: z.optional(z.record(z.guid(), ChoiceResponse)),
+  matches: z.optional(z.record(z.guid(), MatchResponse)),
+  orderings: z.optional(z.record(z.guid(), OrderResponse)),
 });
 export type SubmissionResponsesV6 = z.infer<typeof SubmissionResponsesV6>;
 
@@ -515,15 +509,14 @@ export type SubmissionResponsesV6 = z.infer<typeof SubmissionResponsesV6>;
 // forward on read. Never written by new code.
 export const SubmissionResponsesV7 = z.object({
   schemaVersion: z.literal(7),
-  blanks: z.record(z.string().uuid(), BlankResponse),
-  checkpointResults: z.record(z.string().uuid(), CheckpointResult).optional(),
-  graphResponses: z.record(z.string().uuid(), GraphResponseV4).optional(),
-  choices: z.record(z.string().uuid(), ChoiceResponse).optional(),
-  matches: z.record(z.string().uuid(), MatchResponse).optional(),
-  orderings: z.record(z.string().uuid(), OrderResponse).optional(),
-  numberLineResponses: z
-    .record(z.string().uuid(), NumberLineResponse)
-    .optional(),
+  blanks: z.record(z.guid(), BlankResponse),
+  checkpointResults: z.optional(z.record(z.guid(), CheckpointResult)),
+  graphResponses: z.optional(z.record(z.guid(), GraphResponseV4)),
+  choices: z.optional(z.record(z.guid(), ChoiceResponse)),
+  matches: z.optional(z.record(z.guid(), MatchResponse)),
+  orderings: z.optional(z.record(z.guid(), OrderResponse)),
+  numberLineResponses: z.optional(z
+    .record(z.guid(), NumberLineResponse)),
 });
 export type SubmissionResponsesV7 = z.infer<typeof SubmissionResponsesV7>;
 
@@ -535,7 +528,7 @@ export type SubmissionResponsesV7 = z.infer<typeof SubmissionResponsesV7>;
 // a separate table, not in the response. Non-empty: an untouched prompt is an
 // omission (absent from the map), like any other unanswered block.
 export const FreeResponse = z.object({
-  text: z.string().min(1),
+  text: z.string().check(z.minLength(1)),
 });
 export type FreeResponse = z.infer<typeof FreeResponse>;
 
@@ -545,16 +538,15 @@ export type FreeResponse = z.infer<typeof FreeResponse>;
 // migrate forward on read. Never written by new code.
 export const SubmissionResponsesV8 = z.object({
   schemaVersion: z.literal(8),
-  blanks: z.record(z.string().uuid(), BlankResponse),
-  checkpointResults: z.record(z.string().uuid(), CheckpointResult).optional(),
-  graphResponses: z.record(z.string().uuid(), GraphResponseV4).optional(),
-  choices: z.record(z.string().uuid(), ChoiceResponse).optional(),
-  matches: z.record(z.string().uuid(), MatchResponse).optional(),
-  orderings: z.record(z.string().uuid(), OrderResponse).optional(),
-  numberLineResponses: z
-    .record(z.string().uuid(), NumberLineResponse)
-    .optional(),
-  dataPlotResponses: z.record(z.string().uuid(), DataPlotResponse).optional(),
+  blanks: z.record(z.guid(), BlankResponse),
+  checkpointResults: z.optional(z.record(z.guid(), CheckpointResult)),
+  graphResponses: z.optional(z.record(z.guid(), GraphResponseV4)),
+  choices: z.optional(z.record(z.guid(), ChoiceResponse)),
+  matches: z.optional(z.record(z.guid(), MatchResponse)),
+  orderings: z.optional(z.record(z.guid(), OrderResponse)),
+  numberLineResponses: z.optional(z
+    .record(z.guid(), NumberLineResponse)),
+  dataPlotResponses: z.optional(z.record(z.guid(), DataPlotResponse)),
 });
 export type SubmissionResponsesV8 = z.infer<typeof SubmissionResponsesV8>;
 
@@ -573,36 +565,34 @@ export const SubmissionResponses = z.object({
   // Keyed by section.id. Only present in locked/free submission modes for
   // sections that were actually checkpoint-checked. Absent in single mode
   // and absent for non-checkpoint sections.
-  checkpointResults: z.record(z.string().uuid(), CheckpointResult).optional(),
+  checkpointResults: z.optional(z.record(z.guid(), CheckpointResult)),
   // Keyed by interactive_graph block.id (uuid). Absent when the activity
   // has no graph blocks or none were answered. Sibling to `blanks`, never
   // merged into it — geometric answers are shaped differently and the
   // dashboard renders them differently (see the extension pattern above).
-  graphResponses: z.record(z.string().uuid(), GraphResponseV4).optional(),
+  graphResponses: z.optional(z.record(z.guid(), GraphResponseV4)),
   // Keyed by multiple_choice block.id (uuid). Absent when the activity has
   // no MC blocks or none were answered (same omission rule as graphs).
-  choices: z.record(z.string().uuid(), ChoiceResponse).optional(),
+  choices: z.optional(z.record(z.guid(), ChoiceResponse)),
   // Keyed by matching block.id (uuid). Same omission rule.
-  matches: z.record(z.string().uuid(), MatchResponse).optional(),
+  matches: z.optional(z.record(z.guid(), MatchResponse)),
   // Keyed by ordering block.id (uuid). Same omission rule.
-  orderings: z.record(z.string().uuid(), OrderResponse).optional(),
+  orderings: z.optional(z.record(z.guid(), OrderResponse)),
   // Keyed by number_line block.id (uuid). Absent when the activity has no
   // number-line blocks or none were answered. Sibling to `graphResponses`,
   // never merged — 1-D geometric answers are shaped differently and the
   // dashboard renders them differently.
-  numberLineResponses: z
-    .record(z.string().uuid(), NumberLineResponse)
-    .optional(),
+  numberLineResponses: z.optional(z
+    .record(z.guid(), NumberLineResponse)),
   // Keyed by data_plot block.id (uuid). Absent when the activity has no
   // graded data-plot blocks or none were answered (display data_plots are
   // ungraded and never appear). Sibling to the other geometric maps.
-  dataPlotResponses: z
-    .record(z.string().uuid(), DataPlotResponse)
-    .optional(),
+  dataPlotResponses: z.optional(z
+    .record(z.guid(), DataPlotResponse)),
   // Keyed by self_explanation block.id (uuid). Ungraded free text — never in
   // the score. Absent when the activity has no self-explanation blocks or none
   // were written. Phase 2.6 short_answer / essay will reuse this same map.
-  freeResponses: z.record(z.string().uuid(), FreeResponse).optional(),
+  freeResponses: z.optional(z.record(z.guid(), FreeResponse)),
 });
 export type SubmissionResponses = z.infer<typeof SubmissionResponses>;
 

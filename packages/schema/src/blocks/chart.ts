@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { sizingFields } from '../sizing.js';
 import { CHART_MAX_CATEGORIES, CHART_MAX_SERIES } from '../chart-limits.js';
 
@@ -37,30 +37,30 @@ export type ChartKind = z.infer<typeof ChartKind>;
 export const ChartSeries = z.object({
   // A NAMED series produces a legend (Q7). One unnamed series is the plain
   // bar chart; the importer refuses unnamed series beside named ones.
-  name: z.string().min(1).optional(),
+  name: z.optional(z.string().check(z.minLength(1))),
   // The baseline is ALWAYS zero (Q7: no truncated axes at Y7), so a negative
   // value has nowhere to be drawn.
-  values: z.array(z.number().finite().nonnegative()).min(1),
+  values: z.array(z.number().check(z.nonnegative())).check(z.minLength(1)),
 });
 export type ChartSeries = z.infer<typeof ChartSeries>;
 
 export const ChartBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('chart'),
   chart: ChartKind,
   // Drawn above the plot, and the hidden data table's caption (N3).
-  title: z.string().optional(),
-  xLabel: z.string().optional(),
-  yLabel: z.string().optional(),
+  title: z.optional(z.string()),
+  xLabel: z.optional(z.string()),
+  yLabel: z.optional(z.string()),
   // Names the chart for a screen reader when present (N3). Optional, unlike
   // a figure's: the data table is always there.
-  alt: z.string().optional(),
-  categories: z.array(z.string().min(1)).min(1).max(CHART_MAX_CATEGORIES),
-  series: z.array(ChartSeries).min(1).max(CHART_MAX_SERIES),
+  alt: z.optional(z.string()),
+  categories: z.array(z.string().check(z.minLength(1))).check(z.minLength(1)).check(z.maxLength(CHART_MAX_CATEGORIES)),
+  series: z.array(ChartSeries).check(z.minLength(1)).check(z.maxLength(CHART_MAX_SERIES)),
   // The value axis's top and step. Absent = the next 1/2/5 × 10ⁿ step above
   // the largest value (stacked: the largest total), computed by the renderer.
-  yMax: z.number().positive().optional(),
-  yStep: z.number().positive().optional(),
+  yMax: z.optional(z.number().check(z.positive())),
+  yStep: z.optional(z.number().check(z.positive())),
   // Width fraction + align (N6), the same fragment image/math/data_plot carry.
   ...sizingFields,
 });

@@ -31,19 +31,8 @@ const FAIL_AT = new Set(['moderate', 'high', 'critical']);
 
 /** GHSA id → why it stands and what clears it. */
 const KNOWN = {
-    'GHSA-mrhx-c7xc-m3w5': {
-        module: 'zod',
-        why:
-            'zod 3.25.76 is the last 3.x; the fix exists only in 4.6.6, and zod 4 is review E1. ' +
-            'Exposure: a large array failing an unbounded array schema. On the server zod parses ' +
-            'only documents read back from the database (upgradeActivityDocument over published ' +
-            'versions, in check-activity, get-activity, practice and video-pause), never a request ' +
-            'body. In browsers it also parses documents written by other teachers (Bank previews, ' +
-            'print of published versions) and the glossary payload in the student viewer. So the ' +
-            'worst case is a signed-in teacher storing an oversized array that then crashes a ' +
-            'function or a reader\'s tab; it is not reachable without an account. Read 2026-11-29.',
-        clears: 'the zod 4 migration (E1)',
-    },
+    // Empty since 2026-11-29: zod's GHSA-mrhx-c7xc-m3w5 cleared by the zod/mini
+    // migration (review E1). Add entries in the same shape: { module, why, clears }.
 };
 
 const run = spawnSync('pnpm', ['audit', '--prod', '--json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });

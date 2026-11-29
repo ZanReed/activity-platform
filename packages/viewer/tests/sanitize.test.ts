@@ -313,8 +313,8 @@ describe('schema-vs-registry secret completeness (future-block guard)', () => {
   const WHITELIST = new Set(['data_plot:data']);
 
   it('every suspicious top-level key is stripped', () => {
-    for (const option of Block.options) {
-      const type = option.shape.type.value as BlockType;
+    for (const option of Block.def.options) {
+      const type = option.shape.type.def.values[0] as BlockType;
       const strips = blockRegistry[type].sanitize.strip;
       for (const key of Object.keys(option.shape)) {
         if (!SUSPICIOUS_TOP_LEVEL.includes(key as never)) continue;
@@ -345,12 +345,12 @@ describe('schema-vs-registry secret completeness (future-block guard)', () => {
     ['data_plot', DataPlotInteraction],
   ] as const)('every suspicious %s interaction key is stripped', (type, union) => {
     const strips = blockRegistry[type].sanitize.strip;
-    for (const option of union.options) {
+    for (const option of union.def.options) {
       for (const key of Object.keys(option.shape)) {
         if (!SUSPICIOUS_INTERACTION.includes(key as never)) continue;
         expect(
           strips.includes(`interaction.${key}`),
-          `${type}.interaction.${key} (variant ${option.shape.type.value}) is not stripped`,
+          `${type}.interaction.${key} (variant ${String(option.shape.type.def.values[0])}) is not stripped`,
         ).toBe(true);
       }
     }

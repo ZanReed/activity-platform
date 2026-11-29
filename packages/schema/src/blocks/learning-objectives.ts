@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode } from '../inline.js';
 
 // =============================================================================
@@ -20,7 +20,7 @@ import { InlineNode } from '../inline.js';
 // =============================================================================
 
 export const LearningObjectivesBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('learning_objectives'),
   title: z.string(),
   items: z.array(z.array(InlineNode)),

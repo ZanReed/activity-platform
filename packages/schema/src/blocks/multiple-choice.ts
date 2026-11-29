@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode, MisconceptionId } from '../inline.js';
 import { labelFields } from '../label.js';
 import { AxisConfig, Drawable } from './interactive-graph.js';
@@ -32,8 +32,8 @@ import { AxisConfig, Drawable } from './interactive-graph.js';
 // DefinitionImage / Phase-1 ImageBlock: URL-only, no upload pipeline; alt
 // required but defaulting to '' for decorative figures (editor warns).
 export const ChoiceImage = z.object({
-  src: z.string().url(),
-  alt: z.string().default(''),
+  src: z.string().check(z.url()),
+  alt: z._default(z.string(), ''),
 });
 export type ChoiceImage = z.infer<typeof ChoiceImage>;
 
@@ -50,63 +50,63 @@ export type ChoiceImage = z.infer<typeof ChoiceImage>;
 // on. See docs/design/choice-figures-and-nested-lists.md.)*
 export const ChoiceGraph = z.object({
   axis: AxisConfig,
-  drawables: z.array(Drawable).default([]),
+  drawables: z._default(z.array(Drawable), []),
 });
 export type ChoiceGraph = z.infer<typeof ChoiceGraph>;
 
 export const MultipleChoiceOption = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   // Rich inline content (formatted text + inline math). Non-empty is an
   // editor concern, not a schema one (mid-edit drafts must save).
   content: z.array(InlineNode),
-  correct: z.boolean().default(false),
+  correct: z._default(z.boolean(), false),
   // Optional per-choice explanation, revealed post-check when this choice was
   // selected. Rich inline content, like blank mistakeFeedback entries.
-  feedback: z.array(InlineNode).optional(),
+  feedback: z.optional(z.array(InlineNode)),
   // Binds a distractor to a named misconception (opaque `mis.*` tag; the
   // taxonomy lives in the author's catalogue project). Returned on the check
   // verdict when the student selects this choice and it is wrong; the stored
   // verdicts row carries the aggregate signal. Meaningless on a correct
   // choice — the grader never emits it for one.
-  misconceptionId: MisconceptionId.optional(),
+  misconceptionId: z.optional(MisconceptionId),
   // Optional figure below the choice text — the additive widening the header
   // comment reserved. Both may technically coexist (image renders first);
   // the editor UI treats them as a single figure slot.
-  image: ChoiceImage.optional(),
-  graph: ChoiceGraph.optional(),
+  image: z.optional(ChoiceImage),
+  graph: z.optional(ChoiceGraph),
 });
 export type MultipleChoiceOption = z.infer<typeof MultipleChoiceOption>;
 
 export const MultipleChoiceBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('multiple_choice'),
-  number: z.number().int().positive().optional(),
+  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   // The question prose (rich inline content, like a problem statement).
   prompt: z.array(InlineNode),
-  choices: z.array(MultipleChoiceOption).min(2),
+  choices: z.array(MultipleChoiceOption).check(z.minLength(2)),
   // false = single answer (radios, exactly one selectable); true = "select
   // all that apply" (checkboxes). Scoring is set equality either way.
-  multiSelect: z.boolean().default(false),
+  multiSelect: z._default(z.boolean(), false),
   // Keep the authored choice order on paper (S5.5 D17A). Printed VERSIONS
   // shuffle choices to discourage copying, which is wrong for a question whose
   // order carries meaning — "all of the above" has to stay last, and "both A
   // and B" names positions outright. Optional with no default so a document
   // written before this re-serializes byte-identically; absent means shuffle,
   // which is the right default for the overwhelming majority of questions.
-  lockChoiceOrder: z.boolean().optional(),
+  lockChoiceOrder: z.optional(z.boolean()),
   // Worked explanation for the whole problem, revealed post-check regardless
   // of correctness (same contract as FillInBlankBlock.solution).
-  solution: z.array(InlineNode).optional(),
+  solution: z.optional(z.array(InlineNode)),
   // A nudge shown after a WRONG check (schema-shortlist.md S3, 2026-11-15).
   // Stricter than a blank's hint, which is served to students: this one is
   // stripped from what they are served and returned only by a wrong check.
   // Absent = the plain ✗.
-  hint: z.array(InlineNode).optional(),
-  skills: z.array(z.string()).default([]),
+  hint: z.optional(z.array(InlineNode)),
+  skills: z._default(z.array(z.string()), []),
   // Per-problem print work-space override (rem); absent = inherit the
   // activity-level default (see FillInBlankBlock.workSpace for the CSS
   // custom-property reasoning).
-  workSpace: z.number().min(0).optional(),
+  workSpace: z.optional(z.number().check(z.gte(0))),
 });
 export type MultipleChoiceBlock = z.infer<typeof MultipleChoiceBlock>;

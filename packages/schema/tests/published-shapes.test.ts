@@ -219,7 +219,7 @@ describe('frozen published documents (C8)', () => {
         held.add(entry.split(':')[0]!);
       }
     }
-    const union = Block.options.map((o) => o.shape.type.value as string);
+    const union = Block.def.options.map((o) => o.shape.type.def.values[0] as string);
     expect(union.filter((t) => !held.has(t)).sort()).toEqual([...NOT_YET_FROZEN].sort());
   });
 

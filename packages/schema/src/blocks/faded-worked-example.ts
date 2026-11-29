@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { ParagraphBlock } from './paragraph.js';
 import { HeadingBlock } from './heading.js';
 import { MathBlock } from './math-block.js';
@@ -50,7 +50,7 @@ export const FadedWorkedExampleChild = z.discriminatedUnion('type', [
 export type FadedWorkedExampleChild = z.infer<typeof FadedWorkedExampleChild>;
 
 export const FadedWorkedExampleBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('faded_worked_example'),
   title: z.string(),
   content: z.array(FadedWorkedExampleChild),
@@ -59,7 +59,7 @@ export const FadedWorkedExampleBlock = z.object({
   // consuming worksheet problem numbers. showStepLabels toggles those letters
   // off per box (bare blanks, no gutter) for teachers who want maximum writing
   // room. Defaulted so pre-existing documents (no field) render labelled.
-  showStepLabels: z.boolean().default(true),
+  showStepLabels: z._default(z.boolean(), true),
   // The box's OWN page label (viewer-numbering N6). It has always been one
   // numbered problem; this is what lets a teacher relabel it ("Warm-up") or
   // unnumber it, the same vocabulary every other numbered type already had.

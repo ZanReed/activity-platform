@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode } from '../inline.js';
 import { labelFields } from '../label.js';
 import { NumberLineConfig } from './number-line.js';
@@ -42,15 +42,15 @@ import { sizingFields } from '../sizing.js';
 // histogram-only extras (equal-width bins + an optional y-scale ceiling) are
 // consulted only when the chart is a histogram; unequal-bin `binEdges` is a
 // documented later lever (YAGNI in slice 1).
-export const DataPlotConfig = NumberLineConfig.extend({
+export const DataPlotConfig = z.extend(NumberLineConfig, {
   // Equal-width bin size spanning [min, max]; only read when chart ==
   // 'histogram'. Absent → the histogram falls back to `tickStep` as the bin
   // width. Positive.
-  binWidth: z.number().positive().optional(),
+  binWidth: z.optional(z.number().check(z.positive())),
   // Fixed ceiling for the histogram/dot-plot vertical scale. Absent → the
   // scale auto-fits the tallest bar/stack from `data`. A fixed value keeps
   // several plots on a page visually comparable. Positive integer (frequency).
-  maxFrequency: z.number().int().positive().optional(),
+  maxFrequency: z.optional(z.number().check(z.int()).check(z.positive())),
 });
 export type DataPlotConfig = z.infer<typeof DataPlotConfig>;
 
@@ -110,7 +110,7 @@ export const DataPlotBoxplotInteraction = z.object({
   type: z.literal('build_boxplot'),
   // Match radius in line units, applied to each of the five handles. Default
   // half a unit tick.
-  tolerance: z.number().nonnegative().default(0.5),
+  tolerance: z._default(z.number().check(z.nonnegative()), 0.5),
 });
 export type DataPlotBoxplotInteraction = z.infer<
   typeof DataPlotBoxplotInteraction
@@ -136,23 +136,23 @@ export type DataPlotInteraction = z.infer<typeof DataPlotInteraction>;
 // (no mistakeFeedback) — all-or-nothing scoring (decision 8); those fields
 // are additive later if asked for (YAGNI).
 export const DataPlotBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('data_plot'),
-  number: z.number().int().positive().optional(),
+  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   prompt: z.array(InlineNode),
   // The dataset. Single source of truth: the chart is drawn from it and, in
   // build mode, the correct answer is derived from it. Non-empty.
-  data: z.array(z.number()).min(1),
+  data: z.array(z.number()).check(z.minLength(1)),
   // Seeded dataset (R4): when set, `data` holds a representative literal
   // (editor preview and degraded paths render something honest) and serve +
   // grade splice the named `sample` variable's drawn list over it — the key
   // is computed from the SUBSTITUTED dataset, never from the literal.
-  dataVar: z.string().optional(),
+  dataVar: z.optional(z.string()),
   config: DataPlotConfig,
   interaction: DataPlotInteraction,
-  solution: z.array(InlineNode).optional(),
-  skills: z.array(z.string()).default([]),
+  solution: z.optional(z.array(InlineNode)),
+  skills: z._default(z.array(z.string()), []),
   // Variable block sizing: optional width fraction + alignment (sizing.ts).
   // Additive/optional — no schemaVersion bump.
   ...sizingFields,

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode } from '../inline.js';
 
 // =============================================================================
@@ -22,9 +22,9 @@ import { InlineNode } from '../inline.js';
 // =============================================================================
 
 export const SelfExplanationBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('self_explanation'),
   prompt: z.array(InlineNode),
-  placeholder: z.string().optional(),
+  placeholder: z.optional(z.string()),
 });
 export type SelfExplanationBlock = z.infer<typeof SelfExplanationBlock>;

@@ -25,7 +25,7 @@
 // print font-size config. Absent = content-determined height.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from './zod.js';
 
 import { Block } from './blocks/index.js';
 
@@ -42,15 +42,15 @@ export const ColumnGridLines = z.enum(['inherit', 'on', 'off']);
 export type ColumnGridLines = z.infer<typeof ColumnGridLines>;
 
 export const Column = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   // Per-column width weight (fr units). Optional; absent = equal split.
-  width: z.number().positive().optional(),
+  width: z.optional(z.number().check(z.positive())),
   // Reserved work-space floor in rem (a min-height, not a fixed height).
-  minHeight: z.number().positive().optional(),
+  minHeight: z.optional(z.number().check(z.positive())),
   // A column holds a non-empty STACK of blocks (block+). A column can hold a
   // heading followed by several problems — the thing a document tool needs and
   // a one-block-per-row model can't express.
-  blocks: z.array(Block).min(1),
+  blocks: z.array(Block).check(z.minLength(1)),
 });
 export type Column = z.infer<typeof Column>;
 
@@ -59,8 +59,8 @@ export type Column = z.infer<typeof Column>;
 // intentional dense layout still validates. One column is the identity state:
 // a full-width row that "remove column" cannot dissolve below.
 export const Row = z.object({
-  id: z.string().uuid(),
-  columns: z.array(Column).min(1).max(6),
-  gridLines: ColumnGridLines.default('inherit'),
+  id: z.guid(),
+  columns: z.array(Column).check(z.minLength(1)).check(z.maxLength(6)),
+  gridLines: z._default(ColumnGridLines, 'inherit'),
 });
 export type Row = z.infer<typeof Row>;

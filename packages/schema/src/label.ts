@@ -26,13 +26,13 @@
 // unresolved there; this comment used to state them as behaviour.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from './zod.js';
 
 export const BlockLabel = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('auto') }),
   // min(1): an empty custom label is meaningless — author either wants text or
   // wants `none`. Keeps round-trip honest (no empty-string ghosts).
-  z.object({ mode: z.literal('custom'), text: z.string().min(1) }),
+  z.object({ mode: z.literal('custom'), text: z.string().check(z.minLength(1)) }),
   z.object({ mode: z.literal('none') }),
 ]);
 export type BlockLabel = z.infer<typeof BlockLabel>;
@@ -41,5 +41,5 @@ export type BlockLabel = z.infer<typeof BlockLabel>;
 // schema) so each block keeps a flat field list and discriminatedUnion keeps
 // working, mirroring sizingFields.
 export const labelFields = {
-  label: BlockLabel.optional(),
+  label: z.optional(BlockLabel),
 };

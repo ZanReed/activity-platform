@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode, MisconceptionId } from '../inline.js';
 import { labelFields } from '../label.js';
 import { sizingFields } from '../sizing.js';
@@ -61,10 +61,10 @@ export const PointInteraction = z.object({
   type: z.literal('plot_point'),
   // One or more correct points; the student must plot all of them. A single
   // point is the common case; multiple supports e.g. "plot the two roots."
-  correctPoints: z.array(z.tuple([z.number(), z.number()])).min(1),
+  correctPoints: z.array(z.tuple([z.number(), z.number()])).check(z.minLength(1)),
   // Per-point tolerance in graph units (a Euclidean/each-axis radius, applied
   // by the kit's scorer). 0.1 default suits a snap-to-grid single point.
-  tolerance: z.number().nonnegative().default(0.1),
+  tolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type PointInteraction = z.infer<typeof PointInteraction>;
 
@@ -85,13 +85,13 @@ export type PointInteraction = z.infer<typeof PointInteraction>;
 // as one object each — so systems are additive, not a reshape (Drop 2 decision).
 export const FunctionInteraction = z.object({
   type: z.literal('plot_function'),
-  models: z.array(FunctionModel).min(1),
+  models: z.array(FunctionModel).check(z.minLength(1)),
   // Drop 6: optional per-curve domain restrictions ("graph y = 2x + 3 for
   // x >= 0"), parallel to models by index. The freeform parser fills these from
   // a `for …` clause; the widget's endpoint-drag UX is the planned follow-up —
   // until it lands, the domain is authoring metadata drawn on the key, and
   // scoring remains on the curve parameters.
-  domains: z.array(CurveDomain.nullable()).optional(),
+  domains: z.optional(z.array(z.nullable(CurveDomain))),
 });
 export type FunctionInteraction = z.infer<typeof FunctionInteraction>;
 
@@ -104,10 +104,10 @@ export type FunctionInteraction = z.infer<typeof FunctionInteraction>;
 // One target polygon: vertices in order (min 3) + the minimum intersection-over-
 // union with the student's polygon to count as correct.
 export const RegionAnswer = z.object({
-  correctVertices: z.array(z.tuple([z.number(), z.number()])).min(3),
+  correctVertices: z.array(z.tuple([z.number(), z.number()])).check(z.minLength(3)),
   // 0.9 is strict (near-exact on a snapped grid); lower it for hand-dragged /
   // approximate regions.
-  minOverlap: z.number().min(0).max(1).default(0.9),
+  minOverlap: z._default(z.number().check(z.gte(0)).check(z.lte(1)), 0.9),
 });
 export type RegionAnswer = z.infer<typeof RegionAnswer>;
 
@@ -115,7 +115,7 @@ export type RegionAnswer = z.infer<typeof RegionAnswer>;
 // as one object — so "shade both regions" is additive, matching plot_function.
 export const RegionInteraction = z.object({
   type: z.literal('shade_region'),
-  regions: z.array(RegionAnswer).min(1),
+  regions: z.array(RegionAnswer).check(z.minLength(1)),
 });
 export type RegionInteraction = z.infer<typeof RegionInteraction>;
 
@@ -140,7 +140,7 @@ export type InequalityAnswer = z.infer<typeof InequalityAnswer>;
 // become additive members, matching plot_function/shade_region.
 export const InequalityInteraction = z.object({
   type: z.literal('graph_inequality'),
-  inequalities: z.array(InequalityAnswer).min(1),
+  inequalities: z.array(InequalityAnswer).check(z.minLength(1)),
 });
 export type InequalityInteraction = z.infer<typeof InequalityInteraction>;
 
@@ -158,7 +158,7 @@ export type InequalityInteraction = z.infer<typeof InequalityInteraction>;
 
 export const DisplayInteraction = z.object({
   type: z.literal('display'),
-  drawables: z.array(Drawable).default([]),
+  drawables: z._default(z.array(Drawable), []),
 });
 export type DisplayInteraction = z.infer<typeof DisplayInteraction>;
 
@@ -177,16 +177,16 @@ export const RayAnswer = z.object({
   // Any second point ON the ray — names the direction; the student's through
   // handle may sit anywhere along the correct ray.
   through: z.tuple([z.number(), z.number()]),
-  fromStyle: EndpointStyle.default('closed'),
+  fromStyle: z._default(EndpointStyle, 'closed'),
   // Endpoint position tolerance in graph units (matches the domain-glider
   // default). Direction is scored by unit-vector alignment kit-side.
-  tolerance: z.number().nonnegative().default(0.25),
+  tolerance: z._default(z.number().check(z.nonnegative()), 0.25),
 });
 export type RayAnswer = z.infer<typeof RayAnswer>;
 
 export const RayInteraction = z.object({
   type: z.literal('plot_ray'),
-  rays: z.array(RayAnswer).min(1),
+  rays: z.array(RayAnswer).check(z.minLength(1)),
 });
 export type RayInteraction = z.infer<typeof RayInteraction>;
 
@@ -195,14 +195,14 @@ export const SegmentAnswer = z.object({
   to: z.tuple([z.number(), z.number()]),
   // [from-endpoint style, to-endpoint style]. Scored order-independently —
   // the student may draw the segment in either direction.
-  endpoints: z.tuple([EndpointStyle, EndpointStyle]).default(['closed', 'closed']),
-  tolerance: z.number().nonnegative().default(0.25),
+  endpoints: z._default(z.tuple([EndpointStyle, EndpointStyle]), ['closed', 'closed']),
+  tolerance: z._default(z.number().check(z.nonnegative()), 0.25),
 });
 export type SegmentAnswer = z.infer<typeof SegmentAnswer>;
 
 export const SegmentInteraction = z.object({
   type: z.literal('plot_segment'),
-  segments: z.array(SegmentAnswer).min(1),
+  segments: z.array(SegmentAnswer).check(z.minLength(1)),
 });
 export type SegmentInteraction = z.infer<typeof SegmentInteraction>;
 
@@ -219,13 +219,13 @@ export const VectorAnswer = z.object({
   dy: z.number(),
   // Per-component tolerance in graph units — the points answer's default, as
   // the curriculum side was told (B-135): a snapped vector is exact.
-  tolerance: z.number().nonnegative().default(0.1),
+  tolerance: z._default(z.number().check(z.nonnegative()), 0.1),
 });
 export type VectorAnswer = z.infer<typeof VectorAnswer>;
 
 export const VectorInteraction = z.object({
   type: z.literal('plot_vector'),
-  vectors: z.array(VectorAnswer).min(1).max(1),
+  vectors: z.array(VectorAnswer).check(z.minLength(1)).check(z.maxLength(1)),
 });
 export type VectorInteraction = z.infer<typeof VectorInteraction>;
 
@@ -245,10 +245,10 @@ export const TransformCurveInteraction = z.object({
   start: FunctionModel,
   // The target — one model (the array shape matches plot_function so shared
   // machinery reads both; systems of transforms are not a v1 feature).
-  models: z.array(FunctionModel).min(1).max(1),
+  models: z.array(FunctionModel).check(z.minLength(1)).check(z.maxLength(1)),
   // false = drag-only (a plot_function with a shown start curve). Default true:
   // the typed channel is the point of the variant.
-  requireEquation: z.boolean().default(true),
+  requireEquation: z._default(z.boolean(), true),
 });
 export type TransformCurveInteraction = z.infer<typeof TransformCurveInteraction>;
 
@@ -274,9 +274,9 @@ export type GraphInteraction = z.infer<typeof GraphInteraction>;
 // opt-in pattern FillInBlankBlock established; solution is shown post-check
 // regardless of correctness.
 export const InteractiveGraphBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('interactive_graph'),
-  number: z.number().int().positive().optional(),
+  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   prompt: z.array(InlineNode),
   axisConfig: AxisConfig,
@@ -285,17 +285,17 @@ export const InteractiveGraphBlock = z.object({
   // the answer key may mark THAT as the correct answer (trick questions). The
   // flag lands here (Drop 2); the student control + no-solution response ride the
   // Drop 4 wire bump.
-  allowNoSolution: z.boolean().default(false),
+  allowNoSolution: z._default(z.boolean(), false),
   // Trick questions: when true (requires allowNoSolution), "no solution" IS the
   // correct answer and the drawn answer key is a decoy. A student who selects
   // no-solution is correct; one who draws anything is not.
-  noSolutionCorrect: z.boolean().default(false),
+  noSolutionCorrect: z._default(z.boolean(), false),
   // Built-in mistake classifiers (swapped coordinates, swapped slope/intercept,
   // right-boundary-wrong-side, …) show a targeted nudge instead of the generic
   // "Not quite" after a check. Default ON; a teacher can switch them off. The
   // classifier catalogue + messages live kit-side (graph-score.ts) — this flag
   // only gates them.
-  builtinFeedback: z.boolean().default(true),
+  builtinFeedback: z._default(z.boolean(), true),
   // Authored anticipated mistakes — the graph twin of BlankToken.mistakeFeedback.
   // `match` is a freeform graph answer in the SAME syntax the authoring formula
   // field accepts ("(4, 3)", "y = x + 2", "y < 2x + 1"); the kit parses it with
@@ -305,13 +305,13 @@ export const InteractiveGraphBlock = z.object({
   // only) in the block's feedback line.
   // `misconceptionId` binds the entry to a named misconception (opaque
   // `mis.*` tag), same contract as BlankToken.mistakeFeedback.
-  mistakeFeedback: z.array(z.object({
+  mistakeFeedback: z._default(z.array(z.object({
     match: z.string(),
     feedback: z.array(InlineNode),
-    misconceptionId: MisconceptionId.optional(),
-  })).default([]),
-  solution: z.array(InlineNode).optional(),
-  skills: z.array(z.string()).default([]),
+    misconceptionId: z.optional(MisconceptionId),
+  })), []),
+  solution: z.optional(z.array(InlineNode)),
+  skills: z._default(z.array(z.string()), []),
   // STIMULUS (graded stimuli, 2026-10-04; y7-figures-and-charts.md D9 / Q10):
   // fixed drawables shown WITH a graded question — the pre-image and mirror
   // line of "plot the reflection", the points a line must pass through. It is
@@ -326,11 +326,11 @@ export const InteractiveGraphBlock = z.object({
   //
   // Guarded against rendered output by viewer/tests/components/
   // interactive-graph-stimulus.test.tsx and e2e/student/graph-stimulus.e2e.ts.
-  stimulus: z.array(Drawable).default([]),
+  stimulus: z._default(z.array(Drawable), []),
   // What the stimulus shows, for a screen reader (optional) — or, on a
   // show-only (display) graph, what the whole board shows. Joined to the
   // graph's accessible name; never holds an answer.
-  stimulusAlt: z.string().optional(),
+  stimulusAlt: z.optional(z.string()),
   // Variable block sizing: optional width fraction + alignment (sizing.ts).
   // Author-set display footprint for the figure; renderer honors it via the
   // shared .block-sized path. Additive/optional — no schemaVersion bump.

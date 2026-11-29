@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { sizingFields } from '../sizing.js';
 
 // A crop window: the visible rectangle inside the source image, as fractions of
@@ -10,15 +10,11 @@ import { sizingFields } from '../sizing.js';
 const CROP_EPSILON = 1e-6;
 export const CropRect = z
   .object({
-    x: z.number().min(0).lt(1),
-    y: z.number().min(0).lt(1),
-    w: z.number().gt(0).max(1),
-    h: z.number().gt(0).max(1),
-  })
-  .refine(
-    (c) => c.x + c.w <= 1 + CROP_EPSILON && c.y + c.h <= 1 + CROP_EPSILON,
-    { message: 'crop window must stay within the source (x+w ≤ 1, y+h ≤ 1)' },
-  );
+    x: z.number().check(z.gte(0)).check(z.lt(1)),
+    y: z.number().check(z.gte(0)).check(z.lt(1)),
+    w: z.number().check(z.gt(0)).check(z.lte(1)),
+    h: z.number().check(z.gt(0)).check(z.lte(1)),
+  }).check(z.refine((c) => c.x + c.w <= 1 + CROP_EPSILON && c.y + c.h <= 1 + CROP_EPSILON, { message: 'crop window must stay within the source (x+w ≤ 1, y+h ≤ 1)' }));
 export type CropRect = z.infer<typeof CropRect>;
 
 // Phase 1: URL-only. No upload pipeline; teachers paste a public URL.
@@ -27,13 +23,13 @@ export type CropRect = z.infer<typeof CropRect>;
 // `source` discriminator field later is non-breaking if existing rows are
 // treated as `source: 'url'` by default.
 export const ImageBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('image'),
-  src: z.string().url(),
+  src: z.string().check(z.url()),
   // alt is required for accessibility but defaults to empty string for
   // decorative images. Editors should warn (not block) on empty alt.
-  alt: z.string().default(''),
-  caption: z.string().optional(),
+  alt: z._default(z.string(), ''),
+  caption: z.optional(z.string()),
   // Variable block sizing: optional width fraction + alignment (sizing.ts).
   // This IS the image display-size mechanism — no separate intrinsic size.
   ...sizingFields,
@@ -44,7 +40,7 @@ export const ImageBlock = z.object({
   // neither (byte-identical to today). The pairing is enforced in the editor +
   // serialize (not a schema .refine — ImageBlock is a discriminatedUnion member
   // and refined objects can't be discriminated); see serialize.ts + CR-INV-both.
-  crop: CropRect.optional(),
-  srcAspect: z.number().positive().optional(),
+  crop: z.optional(CropRect),
+  srcAspect: z.optional(z.number().check(z.positive())),
 });
 export type ImageBlock = z.infer<typeof ImageBlock>;

@@ -147,7 +147,7 @@ function perBlockDocs(doc: ActivityDocument): [string, ActivityDocument][] {
     return out;
 }
 
-const SCHEMA_BLOCK_TYPES = BlockSchema.options.map((o) => o.shape.type.value as string);
+const SCHEMA_BLOCK_TYPES = BlockSchema.def.options.map((o) => o.shape.type.def.values[0] as string);
 
 
 // The viewer fixture models a video as SERVED (no url: sanitize strips it).

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode } from '../inline.js';
 import { labelFields } from '../label.js';
 
@@ -55,14 +55,14 @@ import { labelFields } from '../label.js';
 // an optional description of what full credit looks like. Leveled descriptor
 // grids (4/3/2/1 columns) are a future ADDITIVE extension of this shape.
 export const RubricCriterion = z.object({
-  id: z.string().uuid(),
-  label: z.string().min(1),
-  maxPoints: z.number().positive().finite(),
-  description: z.string().optional(),
+  id: z.guid(),
+  label: z.string().check(z.minLength(1)),
+  maxPoints: z.number().check(z.positive()),
+  description: z.optional(z.string()),
   // The level this line evidences, from a DoL's `dol_rubric_levels:` (e.g.
   // A/M/E for nz-ncea; curriculum §8, D65 DL-11). Read by the grading view to
   // prefill "DoL passed" when every BASE-level line is at full marks.
-  level: z.string().min(1).max(8).optional(),
+  level: z.optional(z.string().check(z.minLength(1)).check(z.maxLength(8))),
 });
 export type RubricCriterion = z.infer<typeof RubricCriterion>;
 
@@ -74,7 +74,7 @@ export type RubricCriterion = z.infer<typeof RubricCriterion>;
 // themselves are mutable and live in the `grades` TABLE, keyed by
 // (submission_id, block_id) + criterion id.
 export const Rubric = z.object({
-  criteria: z.array(RubricCriterion).min(1),
+  criteria: z.array(RubricCriterion).check(z.minLength(1)),
 });
 export type Rubric = z.infer<typeof Rubric>;
 
@@ -93,9 +93,9 @@ export type Rubric = z.infer<typeof Rubric>;
 // (docs/design/viewer-numbering.md, D8) — link 1 is here.
 const answerFields = {
   /** The canonical answer / marking guide. Teacher-only on every channel. */
-  answer: z.array(InlineNode).optional(),
+  answer: z.optional(z.array(InlineNode)),
   /** The post-check explanation — same release rule as every other `solution`. */
-  solution: z.array(InlineNode).optional(),
+  solution: z.optional(z.array(InlineNode)),
 };
 
 // The printed writing box's height, in rem (schema-shortlist.md S2,
@@ -103,15 +103,15 @@ const answerFields = {
 // uses, but on these two blocks it sizes the BOX the student writes in rather
 // than adding space below the question (the box is the work space). Absent =
 // the default box: 6em for a short answer, 12em for an essay. Print only.
-const answerSpace = { workSpace: z.number().min(0).optional() };
+const answerSpace = { workSpace: z.optional(z.number().check(z.gte(0))) };
 
 export const ShortAnswerBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('short_answer'),
   prompt: z.array(InlineNode),
-  placeholder: z.string().optional(),
+  placeholder: z.optional(z.string()),
   ...answerSpace,
-  rubric: Rubric.optional(),
+  rubric: z.optional(Rubric),
   ...answerFields,
   ...labelFields,
 });
@@ -119,25 +119,19 @@ export type ShortAnswerBlock = z.infer<typeof ShortAnswerBlock>;
 
 export const WordCountHint = z
   .object({
-    min: z.number().int().positive().optional(),
-    max: z.number().int().positive().optional(),
-  })
-  // Guard against an inverted range (min > max) — a nonsense hint the editor
-  // shouldn't be able to produce, but validation is the schema's job.
-  .refine(
-    (h) => h.min === undefined || h.max === undefined || h.min <= h.max,
-    { message: 'wordCountHint.min must be ≤ max' },
-  );
+    min: z.optional(z.number().check(z.int()).check(z.positive())),
+    max: z.optional(z.number().check(z.int()).check(z.positive())),
+  }).check(z.refine((h) => h.min === undefined || h.max === undefined || h.min <= h.max, { message: 'wordCountHint.min must be ≤ max' }));
 export type WordCountHint = z.infer<typeof WordCountHint>;
 
 export const EssayBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('essay'),
   prompt: z.array(InlineNode),
-  placeholder: z.string().optional(),
-  wordCountHint: WordCountHint.optional(),
+  placeholder: z.optional(z.string()),
+  wordCountHint: z.optional(WordCountHint),
   ...answerSpace,
-  rubric: Rubric.optional(),
+  rubric: z.optional(Rubric),
   ...answerFields,
   ...labelFields,
 });
@@ -161,12 +155,12 @@ export type EssayBlock = z.infer<typeof EssayBlock>;
 // =============================================================================
 
 export const PhotoResponseBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('photo_response'),
   prompt: z.array(InlineNode),
-  maxPhotos: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  maxPhotos: z.optional(z.union([z.literal(1), z.literal(2), z.literal(3)])),
   ...answerSpace,
-  rubric: Rubric.optional(),
+  rubric: z.optional(Rubric),
   ...answerFields,
   ...labelFields,
 });

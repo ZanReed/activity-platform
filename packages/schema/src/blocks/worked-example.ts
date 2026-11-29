@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { ParagraphBlock } from './paragraph.js';
 import { HeadingBlock } from './heading.js';
 import { MathBlock } from './math-block.js';
@@ -41,7 +41,7 @@ export const WorkedExampleChild = z.discriminatedUnion('type', [
 export type WorkedExampleChild = z.infer<typeof WorkedExampleChild>;
 
 export const WorkedExampleBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.literal('worked_example'),
   title: z.string(),
   content: z.array(WorkedExampleChild),

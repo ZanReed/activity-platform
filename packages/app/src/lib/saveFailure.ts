@@ -20,7 +20,9 @@ import { ActivityDocument } from '@activity/schema';
 import { BLOCK_NAMES } from './analyticsLabels';
 import { PermanentSaveError } from './useAutosave';
 
-type Path = readonly (string | number)[];
+// zod 4 types an issue's path as PropertyKey[]; a JSON document's path only
+// ever holds strings and numbers.
+type Path = readonly PropertyKey[];
 interface Issue {
     path: Path;
     message: string;
@@ -110,7 +112,7 @@ export function describeIssuePlace(doc: unknown, path: Path): string {
 function issueDetail(issues: readonly Issue[]): string {
     const first = issues[0];
     if (!first) return '';
-    const path = first.path.join('.');
+    const path = first.path.map(String).join('.');
     const more = issues.length > 1 ? ` (+${issues.length - 1} more)` : '';
     return `${path ? `${path}: ` : ''}${first.message}${more}`;
 }

@@ -7,7 +7,7 @@
 // always in that order.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from '../zod.js';
 
 import { ParagraphBlock } from './paragraph.js';
 import { HeadingBlock } from './heading.js';

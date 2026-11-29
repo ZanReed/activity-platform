@@ -10,7 +10,7 @@
 // and clear error messages on malformed data.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from './zod.js';
 // Both imports are LEAF-SAFE — neither module imports inline.ts, so neither
 // creates a cycle. sizing.js and blocks/image.js's CropRect are zod-only;
 // blocks/graph-figure.js reaches its axis/drawable primitives via the leaf
@@ -85,19 +85,19 @@ export const MathPrompt = z.object({
   // (uuid hyphens are unsafe), so the editor mints a MathLive-safe token.
   // Document-wide uniqueness (it keys into the blanks map) is an authoring-time
   // invariant, not a schema constraint.
-  id: z.string().min(1),
-  answer: z.string().min(1),
+  id: z.string().check(z.minLength(1)),
+  answer: z.string().check(z.minLength(1)),
   // Alternative acceptable forms ("also accept"). Empty array is the common case.
-  acceptableAnswers: z.array(z.string()).default([]),
+  acceptableAnswers: z._default(z.array(z.string()), []),
   // Equivalence mode: 'value' (default, any expression that evaluates equal) or
   // 'form' (equal AND in the key's form — docs/design/form-grading.md). Absent
   // = 'value'. 'exact-form' is RETIRED (FG-8): still accepted so an old export
   // imports, and upgradeActivityDocument maps it to 'form' on read. Mirrors
   // BlankToken. An unknown value is REFUSED — which is what makes an old
   // function refuse a 'form' document, so the deploy order is a rule.
-  equivalence: MathEquivalence.optional(),
+  equivalence: z.optional(MathEquivalence),
   // Absolute sampling tolerance. Absent = no extra slack. Mirrors BlankToken.
-  tolerance: z.number().min(0).optional(),
+  tolerance: z.optional(z.number().check(z.gte(0))),
 });
 export type MathPrompt = z.infer<typeof MathPrompt>;
 
@@ -113,7 +113,7 @@ export const InlineMathNode = z.object({
   // re-serializes BYTE-IDENTICALLY (a `.default([])` would materialize `prompts:
   // []` on every legacy node). Same optional-no-default discipline as
   // BlankToken.answerType/tolerance. See docs/design/math-blanks.md (Model A).
-  prompts: z.array(MathPrompt).optional(),
+  prompts: z.optional(z.array(MathPrompt)),
 });
 export type InlineMathNode = z.infer<typeof InlineMathNode>;
 
@@ -135,7 +135,7 @@ export type HardBreakNode = z.infer<typeof HardBreakNode>;
 const DefinitionContentText = z.object({
   type: z.literal('text'),
   text: z.string(),
-  marks: z.array(SimpleMark).default([]),
+  marks: z._default(z.array(SimpleMark), []),
 });
 export const DefinitionContentInline = z.discriminatedUnion('type', [
   DefinitionContentText,
@@ -172,7 +172,7 @@ export type DefinitionContentInline = z.infer<typeof DefinitionContentInline>;
 // crypto.randomUUID() at parse time, so parsing one stored document twice would
 // yield different ids and break re-serialization byte-identity.
 
-// Every schema below carries an EXPLICIT interface + `z.ZodType<…>` annotation
+// Every schema below carries an EXPLICIT interface + `z.ZodMiniType<…>` annotation
 // rather than relying on z.infer. This is not style: without it, adding a
 // 7-member block union inside a mark that every block's inline content can
 // reach overflows tsc's declaration-serialization limit and fails the build with
@@ -183,7 +183,7 @@ export type DefinitionContentInline = z.infer<typeof DefinitionContentInline>;
 // type safety, and the runtime objects are untouched (a discriminatedUnion still
 // parses as a discriminatedUnion).
 
-const DefinitionBlockId = z.string().uuid().optional();
+const DefinitionBlockId = z.optional(z.guid());
 
 // Shared sizing fragment, spelled out for the interfaces above.
 interface DefinitionSizing {
@@ -219,7 +219,7 @@ export interface DefinitionImageBlock extends DefinitionSizing {
 const DefinitionParagraphBlock = z.object({
   id: DefinitionBlockId,
   type: z.literal('paragraph'),
-  content: z.array(DefinitionContentInline).default([]),
+  content: z._default(z.array(DefinitionContentInline), []),
 });
 
 // Same three-level cap as HeadingBlock. The popover stylesheet scopes these
@@ -228,7 +228,7 @@ const DefinitionHeadingBlock = z.object({
   id: DefinitionBlockId,
   type: z.literal('heading'),
   level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  content: z.array(DefinitionContentInline).default([]),
+  content: z._default(z.array(DefinitionContentInline), []),
 });
 
 // Display math. A definition-local shape rather than blocks/math-block.ts's
@@ -255,10 +255,10 @@ const DefinitionImageBlock = z.object({
   id: DefinitionBlockId,
   type: z.literal('image'),
   src: z.string(),
-  alt: z.string().default(''),
+  alt: z._default(z.string(), ''),
   ...sizingFields,
-  crop: CropRect.optional(),
-  srcAspect: z.number().positive().optional(),
+  crop: z.optional(CropRect),
+  srcAspect: z.optional(z.number().check(z.positive())),
 });
 
 // Nested lists, mirroring blocks/list.ts's shape so Tab-to-indent in the
@@ -281,30 +281,25 @@ export interface DefinitionOrderedListBlock {
   items: DefinitionListItem[];
 }
 
-export const DefinitionListItem: z.ZodType<
-  DefinitionListItem,
-  z.ZodTypeDef,
-  unknown
-> = z.lazy(() =>
+export const DefinitionListItem: z.ZodMiniType<DefinitionListItem, unknown> = z.lazy(() =>
   z.object({
     id: DefinitionBlockId,
-    content: z.array(DefinitionContentInline).default([]),
-    children: z
-      .array(z.union([DefinitionBulletListBlock, DefinitionOrderedListBlock]))
-      .optional(),
+    content: z._default(z.array(DefinitionContentInline), []),
+    children: z.optional(z
+      .array(z.union([DefinitionBulletListBlock, DefinitionOrderedListBlock]))),
   }),
 );
 
 export const DefinitionBulletListBlock = z.object({
   id: DefinitionBlockId,
   type: z.literal('bullet_list'),
-  items: z.array(DefinitionListItem).default([]),
+  items: z._default(z.array(DefinitionListItem), []),
 });
 
 export const DefinitionOrderedListBlock = z.object({
   id: DefinitionBlockId,
   type: z.literal('ordered_list'),
-  items: z.array(DefinitionListItem).default([]),
+  items: z._default(z.array(DefinitionListItem), []),
 });
 
 // GraphFigureBlock is the ONE member reused verbatim: it is already inline-free
@@ -322,11 +317,7 @@ export type DefinitionBlock =
   | DefinitionOrderedListBlock
   | GraphFigureBlock;
 
-export const DefinitionBlock: z.ZodType<
-  DefinitionBlock,
-  z.ZodTypeDef,
-  unknown
-> = z.discriminatedUnion('type', [
+export const DefinitionBlock: z.ZodMiniType<DefinitionBlock, unknown> = z.discriminatedUnion('type', [
   DefinitionParagraphBlock,
   DefinitionHeadingBlock,
   DefinitionMathBlock,
@@ -351,8 +342,8 @@ export const DefinitionBlock: z.ZodType<
 // z.lazy() only on the cyclic edge.
 export const DefinitionMark = z.object({
   type: z.literal('definition'),
-  content: z.array(DefinitionBlock).default([]),
-  glossaryKey: z.string().optional(),
+  content: z._default(z.array(DefinitionBlock), []),
+  glossaryKey: z.optional(z.string()),
 });
 export type DefinitionMark = z.infer<typeof DefinitionMark>;
 
@@ -422,15 +413,11 @@ export function upgradeDefinitionMark(m: Record<string, unknown>): unknown {
 export const LinkMark = z.object({
   type: z.literal('link'),
   href: z
-    .string()
-    .max(2000)
-    .url()
-    .refine((h) => h.startsWith('https://'), { message: 'Links must start with https://' }),
+    .string().check(z.maxLength(2000)).check(z.url()).check(z.refine((h) => h.startsWith('https://'), { message: 'Links must start with https://' })),
 });
 export type LinkMark = z.infer<typeof LinkMark>;
 
-export const Mark = z.preprocess(
-  (m) => {
+export const Mark = z.pipe(z.transform((m) => {
     // Legacy: marks were bare strings ('bold').
     if (typeof m === 'string') return { type: m };
     if (
@@ -441,8 +428,7 @@ export const Mark = z.preprocess(
       return upgradeDefinitionMark(m as Record<string, unknown>);
     }
     return m;
-  },
-  z.discriminatedUnion('type', [
+  }), z.discriminatedUnion('type', [
     BoldMark,
     ItalicMark,
     UnderlineMark,
@@ -452,8 +438,7 @@ export const Mark = z.preprocess(
     HighlightMark,
     LinkMark,
     DefinitionMark,
-  ]),
-);
+  ]));
 export type Mark = z.infer<typeof Mark>;
 // The set of mark `type` discriminants, for callers that allow-list by name.
 export type MarkType = Mark['type'];
@@ -463,7 +448,7 @@ export const TextNode = z.object({
   type: z.literal('text'),
   text: z.string(),
   // Default to empty marks array so callers don't need to specify when none.
-  marks: z.array(Mark).default([]),
+  marks: z._default(z.array(Mark), []),
 });
 export type TextNode = z.infer<typeof TextNode>;
 
@@ -476,7 +461,7 @@ export type TextNode = z.infer<typeof TextNode>;
 // stored jsonb, and only this layer sees all three. Pattern validation is the
 // IMPORTER's job (a warning, never an error) so a future `skill.*` taxonomy
 // needs no platform change.
-export const MisconceptionId = z.string().min(1).max(120);
+export const MisconceptionId = z.string().check(z.minLength(1)).check(z.maxLength(120));
 export type MisconceptionId = z.infer<typeof MisconceptionId>;
 
 // ---- InlineNode union -------------------------------------------------------
@@ -512,7 +497,7 @@ export type InlineNode = z.infer<typeof InlineNode>;
 // also absent, it shows the generic ✗.
 export const BlankToken = z.object({
   type: z.literal('blank'),
-  id: z.string().uuid(),
+  id: z.guid(),
   // May be '' in a DRAFT (UI review G-2, 2026-11-13): a teacher who inserts a
   // blank and fills its answer later must not lose it on the next save. The
   // app's pre-publish check (app lib/prePublishCheck.ts, run by the editor's
@@ -522,10 +507,10 @@ export const BlankToken = z.object({
   // a free mark (an empty student value is unscored, viewer grading/blanks.ts).
   answer: z.string(),
   // Alternative correct answers. Empty array is the common case.
-  acceptableAnswers: z.array(z.string()).default([]),
+  acceptableAnswers: z._default(z.array(z.string()), []),
   // Optional teacher-authored nudge shown when this blank is wrong and no
   // mistakeFeedback entry matches. Rich inline content (formatted text + math).
-  hint: z.array(InlineNode).optional(),
+  hint: z.optional(z.array(InlineNode)),
   // Optional list of anticipated wrong answers paired with specific feedback.
   // If the student's wrong answer matches a `match` string (Phase 1: exact
   // match; the strategy-dispatch hook in the runtime supports smarter
@@ -535,11 +520,11 @@ export const BlankToken = z.object({
   // (an opaque `mis.*` tag — the taxonomy lives in the author's catalogue
   // project, not here). The grader returns it on the check verdict, and the
   // stored verdicts row is what makes the aggregate signal queryable.
-  mistakeFeedback: z.array(z.object({
+  mistakeFeedback: z.optional(z.array(z.object({
     match: z.string(),
     feedback: z.array(InlineNode),
-    misconceptionId: MisconceptionId.optional(),
-  })).optional(),
+    misconceptionId: z.optional(MisconceptionId),
+  }))),
   // Order-independent answer grouping. When true, this blank's answer is
   // interchangeable with the blank immediately before it (in document order,
   // within the same block) — e.g. factoring `(x + ☐)(x + ☐)` where (2,3) and
@@ -553,7 +538,7 @@ export const BlankToken = z.object({
   // cross-block) can be added later as an additive `group` field without a
   // breaking change. The first blank in a block ignores this flag (no
   // previous blank to group with).
-  interchangeableWithPrevious: z.boolean().default(false),
+  interchangeableWithPrevious: z._default(z.boolean(), false),
   // Answer interpretation mode. Absent (= 'text') keeps the Phase 1 behavior:
   // exact string match against answer + acceptableAnswers. 'numeric' tells the
   // runtime to parse BOTH the typed value and each key entry numerically
@@ -564,7 +549,7 @@ export const BlankToken = z.object({
   // 'math' (Model B math blanks) grades the typed value as a math EXPRESSION:
   // the runtime lazy-loads the graph-kit and compares by numeric-sampling
   // equivalence (2a ≡ a+a ≡ a*2), NOT string match. See docs/design/math-blanks.md.
-  answerType: z.enum(['text', 'numeric', 'math']).optional(),
+  answerType: z.optional(z.enum(['text', 'numeric', 'math'])),
   // A TEXT blank's case rule (author ruling 2026-11-15, schema-shortlist.md
   // S1). Absent = case is IGNORED ("paris" matches "Paris") — a ruled change
   // from the old exact match. `true` = "Match case" (Mg vs mg). Meaningless on
@@ -572,11 +557,11 @@ export const BlankToken = z.object({
   // BLANK_SECRET_FIELDS. Optional, so older documents re-serialize unchanged.
   // (A boolean, not literal(true): a hand-written `false` must not fail the
   // whole document's parse. Only `true` is ever saved.)
-  caseSensitive: z.boolean().optional(),
+  caseSensitive: z.optional(z.boolean()),
   // Absolute comparison tolerance. For 'numeric': |typed - key| <= tolerance.
   // For 'math': the absolute tolerance passed to the sampling comparison.
   // Absent = exact equality (numeric) / no extra slack (math).
-  tolerance: z.number().min(0).optional(),
+  tolerance: z.optional(z.number().check(z.gte(0))),
   // Required unit for a 'numeric' blank ({{=1.5 unit: km/h}}): the student
   // types value AND unit in the one input, the server splits and grades both
   // (value within tolerance AND unit accepted — a missing unit is wrong,
@@ -585,13 +570,13 @@ export const BlankToken = z.object({
   // (km/h vs kph). Meaningful only when answerType is 'numeric'; both are
   // answer-key material and ride BLANK_SECRET_FIELDS. Optional with no
   // default so pre-existing documents re-serialize byte-identically.
-  unit: z.string().min(1).optional(),
-  acceptableUnits: z.array(z.string()).optional(),
+  unit: z.optional(z.string().check(z.minLength(1))),
+  acceptableUnits: z.optional(z.array(z.string())),
   // Equivalence mode for 'math' blanks: 'value' (default, any expression that
   // evaluates equal) or 'form' ({{===…}}: equal AND in the key's form, D60 —
   // docs/design/form-grading.md). Only meaningful when answerType is 'math';
   // absent = 'value'. 'exact-form' is retired into 'form' (see MathPrompt).
-  equivalence: MathEquivalence.optional(),
+  equivalence: z.optional(MathEquivalence),
 });
 export type BlankToken = z.infer<typeof BlankToken>;
 

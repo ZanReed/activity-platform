@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { FillInBlankInline, InlineNode } from '../inline.js';
 import { labelFields } from '../label.js';
 
@@ -26,13 +26,13 @@ import { labelFields } from '../label.js';
 //     A default here would pin every block to a concrete value and defeat
 //     that inheritance. Print-only; ignored on screen.
 export const FillInBlankBlock = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
                                          type: z.literal('fill_in_blank'),
-                                         number: z.number().int().positive().optional(),
+                                         number: z.optional(z.number().check(z.int()).check(z.positive())),
                                          content: z.array(FillInBlankInline),
-                                         solution: z.array(InlineNode).optional(),
-                                         skills: z.array(z.string()).default([]),
-                                         workSpace: z.number().min(0).optional(),
+                                         solution: z.optional(z.array(InlineNode)),
+                                         skills: z._default(z.array(z.string()), []),
+                                         workSpace: z.optional(z.number().check(z.gte(0))),
                                          // Per-block display label (auto/custom/none). Absent = auto =
                                          // today's numbered behavior. See label.ts.
                                          ...labelFields,

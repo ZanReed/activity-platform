@@ -220,11 +220,11 @@ function recoveredByReload(): boolean {
     return reloadOnceForStaleBuild();
 }
 
-function describeParseFailure(error: { issues: { path: (string | number)[]; message: string }[] }): string {
+function describeParseFailure(error: { issues: { path: PropertyKey[]; message: string }[] }): string {
     console.error('[activity] stored document failed schema validation', error.issues);
     const first = error.issues[0];
     if (!first) return '';
-    const path = first.path.join('.');
+    const path = first.path.map(String).join('.');
     return path ? ` (${path}: ${first.message})` : ` (${first.message})`;
 }
 

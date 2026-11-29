@@ -30,7 +30,7 @@ describe('upgradeActivityDocument', () => {
   it('the exported constant matches the ActivityDocument literal', () => {
     // Reflection off the Zod schema, so the constant can't drift from the
     // parser (the same trick the registry guard uses on Block).
-    expect(ActivityDocument.shape.schemaVersion.value).toBe(
+    expect(ActivityDocument.shape.schemaVersion.def.values[0]).toBe(
       ACTIVITY_SCHEMA_VERSION,
     );
   });

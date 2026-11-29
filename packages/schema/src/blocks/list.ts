@@ -14,7 +14,7 @@
 // `type` discriminator; a top-level z.lazy() wrapper would defeat that.
 // =============================================================================
 
-import { z } from 'zod';
+import * as z from '../zod.js';
 import { InlineNode } from '../inline.js';
 
 // ---- TypeScript interfaces (forward declarations for the recursive types) ---
@@ -42,24 +42,23 @@ export interface OrderedListBlock {
 // Lazy because ListItem.children refers to the list blocks, which refer back
 // to ListItem. The arrow body only runs at parse time, by which point all
 // three exports are bound.
-export const ListItem: z.ZodType<ListItem, z.ZodTypeDef, unknown> = z.lazy(() =>
+export const ListItem: z.ZodMiniType<ListItem, unknown> = z.lazy(() =>
 z.object({
-    id: z.string().uuid(),
+    id: z.guid(),
          content: z.array(InlineNode),
-         children: z
-         .array(z.union([BulletListBlock, OrderedListBlock]))
-         .optional(),
+         children: z.optional(z
+         .array(z.union([BulletListBlock, OrderedListBlock]))),
 }),
 );
 
 export const BulletListBlock = z.object({
-    id: z.string().uuid(),
+    id: z.guid(),
                                         type: z.literal('bullet_list'),
                                         items: z.array(ListItem),
 });
 
 export const OrderedListBlock = z.object({
-    id: z.string().uuid(),
+    id: z.guid(),
                                          type: z.literal('ordered_list'),
                                          items: z.array(ListItem),
 });
