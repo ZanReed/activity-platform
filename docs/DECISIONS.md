@@ -544,7 +544,7 @@ Every serve used to copy the bank document into `mixed_session_items` or `dol_pr
 1. **Build it before February**, rather than park it behind a size trigger.
 2. **Store at import.** A version is saved each time a question's fingerprint changes. As built, this is a trigger on `practice_item`, so every writer is covered. The first document per fingerprint wins, so served rows keep the ids they were answered against.
 3. **Never delete old versions** of a bank item that exists. They are curriculum content, bank-sized, and need no retention row.
-4. **No link to the bank owner's account**, as today. Served rows and their versions survive the owner's deletion, and a session in progress still shows and grades the question as served. As built, `purge_soft_deleted` removes a version only after its item is gone with the owner's account AND no served row names it (see the D4 note: the author is asked to confirm this sweep against ruling 3).
+4. **No link to the bank owner's account**, as today. Served rows and their versions survive the owner's deletion, and a session in progress still shows and grades the question as served. As built, `purge_soft_deleted` removes a version only after its item is gone with the owner's account AND no served row names it The author confirmed this sweep on 2026-11-30 ("Keep the sweep"): ruling 3 covers versions of items that still exist.
 
 The snapshot guarantee is unchanged: for as long as a served row exists, it is shown and graded on the version it was served. The database refuses to delete a version a served row names.
 
