@@ -13,13 +13,16 @@
 //   - A READ THAT HANGS IS RETIRED. While a read is out, a watchdog ticks every
 //     `everyMs`: it checks the ends below, and once the read is HANG_READS ×
 //     `everyMs` old it retires it and asks again (stalled school Wi-Fi can hold
-//     a request open without ever failing it).
+//     a request open without ever failing it). A retired read never reaches
+//     the caller: on a link where EVERY read takes longer than that, a screen
+//     shows its last answer (or none) without a stale notice.
 //   - `now()` reads at once and RETIRES any read still out: that read's
 //     `live()` turns false, and the caller drops its result. A screen calls it
 //     when its own action makes the last answer stale (closing a snapshot).
 //   - A HIDDEN TAB does not read. On return, and on `online`, it reads at once
-//     if the last read STARTED longer than `everyMs` ago (the start counts as a
-//     read, so `immediate: false` holds).
+//     if the last read STARTED longer than `everyMs` ago (with `immediate:
+//     false` the start counts as a read; a loop started hidden with
+//     `immediate: true` reads on the first return).
 //   - A FAILED READ never stops the loop and never touches the screen's first
 //     load: the caller decides what a failure shows. The wait doubles after
 //     each failure, up to POLL_BACKOFF_MAX × `everyMs`, and resets on the next
@@ -66,7 +69,9 @@ export function startPoll(read: (live: () => boolean) => Promise<void>, options:
   let generation = 0;
   let inFlight = false;
   let failures = 0;
-  let lastStart = startedAt;
+  // `immediate: false` counts the start as a read; `immediate: true` started
+  // in a hidden tab owes its first read, so the return makes it at once.
+  let lastStart = immediate ? Number.NEGATIVE_INFINITY : startedAt;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';

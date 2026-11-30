@@ -34,6 +34,7 @@ void import('../lib/clientErrors'); // the teacher-only error log, loaded beside
 import { dayMonthLong } from '../lib/dates';
 import { browserTimeZone } from '../lib/timeZone';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePoll } from '@activity/viewer/poll';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useClassInfo } from '../lib/classList';
 import {
@@ -438,35 +439,45 @@ function Snapshot({
     const changedRef = useRef(onChanged);
     changedRef.current = onChanged;
 
-    const read = useCallback(async () => {
-        try {
-            const next = await fetchResults(probeId);
-            setData((prev) => {
-                // It closed by itself (the 7-day rule): refresh the overview too.
-                if (prev?.probe.state === 'open' && next.probe.state === 'closed') changedRef.current();
-                return next;
-            });
-            setStale(false);
-            setFailed(false);
-        } catch {
-            // Keep the last numbers and say so (DR-19).
-            setStale(true);
-            setFailed(true);
-        }
-    }, [probeId]);
+    // Only the newest read may land (review C10): a poll tick that left before
+    // Close used to land after it, write `open` back and restart the polling.
+    // Only the screen's OWN reads (the first, Try again, Close's) take a
+    // number; a poll tick lands only if no own read started after it, so a
+    // tick can never outrank Close's read (Fable review).
+    const own = useRef(0);
+    const read = useCallback(
+        async (live?: () => boolean) => {
+            const mine = live ? own.current : ++own.current;
+            const current = () => mine === own.current && (live?.() ?? true);
+            try {
+                const next = await fetchResults(probeId);
+                if (!current()) return;
+                setData((prev) => {
+                    // It closed by itself (the 7-day rule): refresh the overview too.
+                    if (prev?.probe.state === 'open' && next.probe.state === 'closed') changedRef.current();
+                    return next;
+                });
+                setStale(false);
+                setFailed(false);
+            } catch (error) {
+                // Keep the last numbers and say so (DR-19).
+                if (current()) {
+                    setStale(true);
+                    setFailed(true);
+                }
+                if (live) throw error; // a poll tick: the loop backs off
+            }
+        },
+        [probeId],
+    );
 
     useEffect(() => {
         void read();
     }, [read]);
 
-    // Poll while open and the tab is visible. Never while closed.
-    useEffect(() => {
-        if (!isOpen) return;
-        const timer = window.setInterval(() => {
-            if (document.visibilityState === 'visible') void read();
-        }, LIVE_POLL_MS);
-        return () => window.clearInterval(timer);
-    }, [isOpen, read]);
+    // Poll while open (the shared loop, @activity/viewer/poll: one read at a
+    // time, none in a hidden tab, one on return). Never while closed.
+    usePoll((live) => read(live), { enabled: isOpen, everyMs: LIVE_POLL_MS, immediate: false }, [read]);
 
     if (!data) {
         return (

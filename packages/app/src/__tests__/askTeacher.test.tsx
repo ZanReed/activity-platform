@@ -164,8 +164,14 @@ describe('the teacher strip polls (ST-6)', () => {
         const { result } = renderHook(() => useClassHelp('c1'));
         await act(async () => {});
         expect(result.current.help).toBeNull();
+        // The shared loop backs off after a failure (review C10): no retry at
+        // HELP_POLL_MS, one at 2 × HELP_POLL_MS — not given up on.
         await act(async () => {
-            vi.advanceTimersByTime(HELP_POLL_MS);
+            await vi.advanceTimersByTimeAsync(HELP_POLL_MS + 100);
+        });
+        expect(result.current.help).toBeNull();
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(HELP_POLL_MS);
         });
         expect(result.current.help).toEqual({ on: true, requests: [] });
     });

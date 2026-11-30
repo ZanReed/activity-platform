@@ -11,6 +11,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { GradingQueueRow } from '../lib/grading';
+import { usePoll } from '@activity/viewer/poll';
 // Imports NOTHING the Responses route imports at runtime: a module the two
 // shared would make Rollup fold the route into a shared chunk, and the perf
 // budget's "responses" journey measures that route by its own entry.
@@ -40,8 +41,11 @@ export function unavailablePhotoText(
   return 'This photo can’t be shown right now. Refresh to try again.';
 }
 
-/** Re-sign a little before the URLs' 10 minutes are up. */
-export const RESIGN_MS = 9 * 60 * 1000;
+/** Re-sign before the URLs' 10 minutes are up, early enough that one failed
+ *  try is retried a check later, still inside the 10 minutes. */
+export const RESIGN_MS = 8 * 60 * 1000;
+/** How often the loop asks whether a re-sign is due (or a failed one owed). */
+export const RESIGN_CHECK_MS = 60 * 1000;
 
 export interface WorkPhotoMaps {
   urls: Record<string, string | null>;
@@ -71,33 +75,49 @@ export function useWorkPhotos(activityId: string, rows: readonly GradingQueueRow
   const signature = keys.map((k) => k.photoId).join(',');
   const [maps, setMaps] = useState<WorkPhotoMaps>(EMPTY);
 
+  // Review C10 slice 3: the shared loop checks every RESIGN_CHECK_MS and
+  // RE-SIGNS only when the links are RESIGN_MS old or the last try failed. A
+  // failed re-sign (at 8 min) is retried a minute later, inside the links' 10
+  // minutes; it used to wait the full interval, after they had died. This read
+  // never REJECTS to the loop: its backoff would slow the checks themselves
+  // and let the links lapse (Fable review). The URLs and the states land
+  // separately (one used to throw the other away). A tab that comes back
+  // re-checks at once if a minute has passed.
+  const signedAt = useRef<number | null>(null);
+  const statesOk = useRef(false);
   useEffect(() => {
-    if (keys.length === 0) {
-      setMaps(EMPTY);
-      return;
-    }
-    let alive = true;
-    const load = async () => {
-      try {
-        const [urls, states] = await Promise.all([
-          signWorkPhotos(keys),
-          fetchPhotoStates(activityId, keys.map((k) => k.photoId)),
-        ]);
-        if (alive) setMaps({ urls, states, failed: false });
-      } catch {
-        if (alive) setMaps((m) => ({ ...m, failed: true }));
-      }
-    };
-    void load();
-    const timer = setInterval(() => void load(), RESIGN_MS);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-    // `signature` stands for `keys`: re-sign when the set of photos changes,
-    // not on every new array identity.
+    signedAt.current = null;
+    statesOk.current = false;
+    if (keys.length === 0) setMaps(EMPTY);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activityId, signature]);
+  usePoll(
+    async (live) => {
+      const due = signedAt.current === null || Date.now() - signedAt.current >= RESIGN_MS;
+      if (!due && statesOk.current) return;
+      // Stamped when the request LEAVES, so the age errs early: stamped on
+      // arrival, a check could fall just short and wait another minute.
+      const askedAt = Date.now();
+      const [urls, states] = await Promise.allSettled([
+        due ? signWorkPhotos(keys) : Promise.resolve(null),
+        fetchPhotoStates(activityId, keys.map((k) => k.photoId)),
+      ]);
+      if (!live()) return;
+      if (urls.status === 'fulfilled' && urls.value) signedAt.current = askedAt;
+      statesOk.current = states.status === 'fulfilled';
+      setMaps((m) => ({
+        urls: urls.status === 'fulfilled' && urls.value ? urls.value : m.urls,
+        states: states.status === 'fulfilled' ? states.value : m.states,
+        // "Couldn't be refreshed" is about the LINKS; a states read that
+        // failed alone is retried quietly at the next check.
+        failed: urls.status === 'rejected' ? true : urls.value ? false : m.failed,
+      }));
+    },
+    { enabled: keys.length > 0, everyMs: RESIGN_CHECK_MS },
+    // `signature` stands for `keys`: re-sign when the set of photos changes,
+    // not on every new array identity.
+    [activityId, signature],
+  );
 
   return maps;
 }

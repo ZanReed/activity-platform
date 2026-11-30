@@ -20,7 +20,7 @@ vi.mock('../lib/workPhotos', async (importOriginal) => ({
 }));
 
 import { WorkPhotoCount } from '../components/WorkPhotos';
-import WorkPhotoStrip, { RESIGN_MS, WorkPhotoViewer, unavailablePhotoText, viewerGeometry } from '../components/WorkPhotoViewer';
+import WorkPhotoStrip, { RESIGN_CHECK_MS, RESIGN_MS, WorkPhotoViewer, unavailablePhotoText, viewerGeometry } from '../components/WorkPhotoViewer';
 import { workPhotoObjectName } from '../lib/workPhotos';
 import type { GradingQueueRow } from '../lib/grading';
 
@@ -92,9 +92,49 @@ describe('an open photo answer signs only its own photos', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     render(<Harness rows={[row()]} />);
     await waitFor(() => expect(h.sign).toHaveBeenCalledTimes(1));
-    await act(async () => { vi.advanceTimersByTime(RESIGN_MS); });
+    // The loop checks every RESIGN_CHECK_MS; by RESIGN_MS one has re-signed.
+    for (let t = 0; t < RESIGN_MS; t += RESIGN_CHECK_MS) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(RESIGN_CHECK_MS); });
+    }
     await waitFor(() => expect(h.sign).toHaveBeenCalledTimes(2));
     expect(RESIGN_MS).toBeLessThan(10 * 60 * 1000);
+  });
+
+  // Review C10 slice 3: a failed re-sign used to wait the full interval (it
+  // retried after the links had died). Now it is retried a check later, still
+  // inside the 10 minutes.
+  it('a failed re-sign is retried before the 10-minute links lapse', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const start = Date.now();
+    render(<Harness rows={[row()]} />);
+    await waitFor(() => expect(h.sign).toHaveBeenCalledTimes(1));
+    h.sign.mockRejectedValueOnce(new Error('offline'));
+    for (let t = 0; t < RESIGN_MS; t += RESIGN_CHECK_MS) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(RESIGN_CHECK_MS); });
+    }
+    await waitFor(() => expect(h.sign).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(/couldn’t be refreshed/)).toBeTruthy();
+    await act(async () => { await vi.advanceTimersByTimeAsync(RESIGN_CHECK_MS); });
+    await waitFor(() => expect(h.sign).toHaveBeenCalledTimes(3));
+    expect(Date.now() - start).toBeLessThan(10 * 60 * 1000);
+    await waitFor(() => expect(screen.queryByText(/couldn’t be refreshed/)).toBeNull());
+  });
+
+  // A states read that keeps failing must not slow the re-signing (Fable
+  // review: with backoff it stretched the checks to 4 minutes and the links
+  // lapsed every cycle).
+  it('a states read that keeps failing does not delay the re-sign', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const start = Date.now();
+    h.states.mockRejectedValue(new Error('states down'));
+    render(<Harness rows={[row()]} />);
+    await waitFor(() => expect(h.sign).toHaveBeenCalledTimes(1));
+    for (let t = 0; t < RESIGN_MS; t += RESIGN_CHECK_MS) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(RESIGN_CHECK_MS); });
+    }
+    await waitFor(() => expect(h.sign).toHaveBeenCalledTimes(2));
+    expect(Date.now() - start).toBeLessThan(10 * 60 * 1000);
+    expect(screen.queryByText(/couldn’t be refreshed/)).toBeNull();
   });
 });
 

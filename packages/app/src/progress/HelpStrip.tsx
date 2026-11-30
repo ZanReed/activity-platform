@@ -2,12 +2,13 @@
 // progress/HelpStrip.tsx — "Asking for you" on Class Progress (S9, ST-5/6/7)
 // -----------------------------------------------------------------------------
 // The class's open help requests, longest-waiting first, each with Done.
-// There is no push (supabase.channel() is stubbed), so the strip POLLS:
-// every 15 s, only while the tab is visible and only while it can matter —
-// the switch is on, a request is still open, or nothing has loaded yet (a
-// failed first read is retried by the next tick, never given up on). Hide
-// names reaches the strip through `nameOf`, so a projected page stays
-// nameless. Nothing shows when nobody is asking.
+// There is no push (supabase.channel() is stubbed), so the strip POLLS, through
+// the shared loop (@activity/viewer/poll, review C10 slice 3): every 15 s, one
+// read at a time, none in a hidden tab and one on return, backing off while
+// failing, and only while it can matter — the switch is on, a request is still
+// open, or nothing has loaded yet (a failed first read is retried, never given
+// up on). Hide names reaches the strip through `nameOf`, so a projected page
+// stays nameless. Nothing shows when nobody is asking.
 //
 // Every read and every Done carries a sequence number, and only the newest
 // one may land: a poll that left before Done must not put the hand back up,
@@ -15,6 +16,7 @@
 // =============================================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePoll } from '@activity/viewer/poll';
 import { endHelp, fetchClassHelp, waitedWords, type ClassHelp } from '../lib/classHelp';
 
 export const HELP_POLL_MS = 15_000;
@@ -32,51 +34,29 @@ export function useClassHelp(classId: string): {
         setHelp(h);
     }, []);
 
-    const load = useCallback(() => {
-        const mine = ++seq.current;
-        fetchClassHelp(classId).then(
-            (h) => land(mine, h),
-            // Silent on purpose: this polls every 15 s, so reporting would
-            // log every tick of an offline afternoon; the strip keeps its last list.
-            () => undefined,
-        );
-    }, [classId, land]);
-
     // A new class starts from nothing, and anything still in flight for the
     // old one is outranked by the next number.
     useEffect(() => {
         setHelp(null);
         landed.current = ++seq.current;
-        load();
         return () => {
             landed.current = ++seq.current;
         };
-    }, [load]);
+    }, [classId]);
 
     const polling = help === null || help.on || help.requests.length > 0;
-    useEffect(() => {
-        if (!polling) return;
-        let timer: ReturnType<typeof setInterval> | null = null;
-        const start = () => {
-            if (timer === null) timer = setInterval(load, HELP_POLL_MS);
-        };
-        const stop = () => {
-            if (timer !== null) clearInterval(timer);
-            timer = null;
-        };
-        const onVisibility = () => {
-            if (document.visibilityState === 'visible') {
-                load();
-                start();
-            } else stop();
-        };
-        if (document.visibilityState === 'visible') start();
-        document.addEventListener('visibilitychange', onVisibility);
-        return () => {
-            stop();
-            document.removeEventListener('visibilitychange', onVisibility);
-        };
-    }, [polling, load]);
+    usePoll(
+        async (live) => {
+            const mine = ++seq.current;
+            // A failure is silent on purpose: this polls every 15 s, so
+            // reporting would log every tick of an offline afternoon; the strip
+            // keeps its last list. It rejects to the loop, which backs off.
+            const h = await fetchClassHelp(classId);
+            if (live()) land(mine, h);
+        },
+        { enabled: polling, everyMs: HELP_POLL_MS },
+        [classId],
+    );
 
     const done = useCallback(
         async (requestId: string) => {

@@ -10,16 +10,19 @@
 //   number-facts "needs a strategy" rows beside — never merged with — them),
 //   then "Same mistake twice"; name order inside each; "Everyone else (n)" is
 //   a count. No scores, rates or colour-only flags.
-//   LIVE. While open and the tab is visible it re-reads every 5 s (the
-//   realtime client is stubbed — CLAUDE.md). A failed read keeps the list and
-//   says when it was last updated (W-7).
+//   LIVE. While open it re-reads every 5 s through the shared loop
+//   (@activity/viewer/poll, review C10 slice 3: no reads in a hidden tab, one
+//   on return, backs off while failing; the realtime client is stubbed —
+//   CLAUDE.md). A failed read keeps the list and says when it was last
+//   updated (W-7).
 //   A ROW opens that student's last 10 first tries in this class (W-8).
 //
 // Words (W-9): never "struggling", "behind", "weak", "at risk" or "slow".
 // =============================================================================
 
 import { clock } from '../lib/dates';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePoll } from '@activity/viewer/poll';
 import {
     fetchStudentRecent,
     fetchWhoFirst,
@@ -58,41 +61,36 @@ export default function WhoFirst({ classId }: { classId: string }) {
     const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
     const [stale, setStale] = useState(false);
     const [drawer, setDrawer] = useState<string | null>(null);
-    // Each read carries a generation; closing the list (or a newer read)
-    // retires every older one, so a slow answer never lands after "Hide the
-    // list" or over a fresher list (Fable review 2026-10-23, P3-2).
-    const generation = useRef(0);
-
-    const read = useCallback(async () => {
-        const mine = ++generation.current;
-        try {
-            const next = await fetchWhoFirst(classId);
-            if (mine !== generation.current) return;
-            setData(next);
-            setUpdatedAt(new Date());
-            setStale(false);
-        } catch {
-            if (mine === generation.current) setStale(true);
-        }
-    }, [classId]);
+    // One read at a time, in order (the shared loop), so a slow answer is
+    // never outranked by the next tick: the list used to freeze whenever every
+    // read took longer than 5 s (review C10). Closing the list stops the loop,
+    // which retires a read still out, so a late answer never lands after
+    // "Hide the list" (W-2; Fable review 2026-10-23, P3-2).
+    usePoll(
+        async (live) => {
+            try {
+                const next = await fetchWhoFirst(classId);
+                if (!live()) return;
+                setData(next);
+                setUpdatedAt(new Date());
+                setStale(false);
+            } catch (error) {
+                if (live()) setStale(true);
+                throw error; // the loop backs off
+            }
+        },
+        { enabled: open, everyMs: WHO_FIRST_POLL_MS },
+        [classId],
+    );
 
     useEffect(() => {
-        if (!open) {
-            // Closed: the names leave the page (W-2), and any read still out
-            // is retired.
-            generation.current += 1;
-            setData(null);
-            setUpdatedAt(null);
-            setStale(false);
-            setDrawer(null);
-            return;
-        }
-        void read();
-        const timer = window.setInterval(() => {
-            if (document.visibilityState === 'visible') void read();
-        }, WHO_FIRST_POLL_MS);
-        return () => window.clearInterval(timer);
-    }, [open, read]);
+        if (open) return;
+        // Closed: the names leave the page (W-2).
+        setData(null);
+        setUpdatedAt(null);
+        setStale(false);
+        setDrawer(null);
+    }, [open]);
 
     const rows = (list: Row[]) =>
         list.map((row) => (

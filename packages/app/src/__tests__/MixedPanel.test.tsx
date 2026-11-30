@@ -258,6 +258,24 @@ describe('"Who to see first"', () => {
         expect(api.fetchWhoFirst).toHaveBeenCalledTimes(2); // closed: no polling
     });
 
+    // Review C10 slice 3: each tick used to outrank the read before it, so
+    // when every read took longer than the 5 s interval nothing ever landed
+    // and the list stayed on "Loading" with no stale notice.
+    it('a network slower than the interval still shows the list', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        api.fetchWhoFirst.mockImplementation(
+            () => new Promise((resolve) => setTimeout(() => resolve(who()), WHO_FIRST_POLL_MS + 1000)),
+        );
+        list();
+        fireEvent.click(screen.getByRole('button', { name: 'Show the list' }));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(WHO_FIRST_POLL_MS + 1500);
+        });
+        expect(screen.getByRole('region', { name: 'Getting stuck on a skill' }).textContent).toContain('Aroha');
+        // And one read at a time: no pile of overlapping requests.
+        expect(api.fetchWhoFirst).toHaveBeenCalledTimes(1);
+    });
+
     it('a row opens the student\'s last first tries, with the full skill label and the mistake (W-8)', async () => {
         api.fetchStudentRecent.mockResolvedValue([
             { practice_day: '2027-02-15', kind: 'skill', skill_id: 'rate.unit-rate', skill_label: 'Compute a unit rate from a ratio', correct: false, skipped: false, mistakes: [{ id: 'mis.rate.additive', label: 'Adds instead of scaling' }] },

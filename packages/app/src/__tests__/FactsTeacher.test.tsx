@@ -322,6 +322,38 @@ describe('the live view', () => {
         expect(api.closeProbe).toHaveBeenCalledWith('probe-1');
     });
 
+    // Review C10 slice 3: a poll tick that left before Close and landed after
+    // it wrote `open` back, put the live screen up again and restarted polling.
+    it('a poll that left before Close does not reopen the snapshot when it lands', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        api.fetchOverview.mockResolvedValue(open);
+        api.fetchResults.mockResolvedValueOnce(results({}, {}, roster));
+        page(LIVE);
+        await screen.findByText('Progress');
+        let land!: (v: unknown) => void;
+        api.fetchResults.mockImplementationOnce(() => new Promise((r) => { land = r; }));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(LIVE_POLL_MS + 50); // the tick leaves, slowly
+        });
+        const closed = results({ state: 'closed', closed_at: '2027-02-09T02:00:00Z' }, {}, roster);
+        api.closeProbe.mockImplementation(async () => {
+            api.fetchOverview.mockResolvedValue(
+                overview([{ ...open.probes[0]!, state: 'closed', closed_at: '2027-02-09T02:00:00Z', verdict: 'below' }]),
+            );
+            api.fetchResults.mockResolvedValue(closed);
+            return results({}, {}, roster).class;
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Close the snapshot…' }));
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Close it' }));
+        });
+        expect(await screen.findByText('Who needs what')).toBeTruthy();
+        // The slow tick lands with the OPEN numbers it left with.
+        await act(async () => land(results({}, {}, roster)));
+        expect(screen.getByText('Who needs what')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Close the snapshot…' })).toBeNull();
+    });
+
     it('after closing, the page shows that snapshot\'s results, not the open screen', async () => {
         api.fetchOverview.mockResolvedValue(open);
         api.fetchResults.mockResolvedValue(results({}, {}, roster));

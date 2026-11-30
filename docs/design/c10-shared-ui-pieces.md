@@ -1,6 +1,6 @@
 # Review C10 — dialogs, polls, undo toasts, saved viewer state (design pass)
 
-> **Doc status (checked 2026-12-01): PARTLY SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01). Slice 1 (saved viewer state) is pushed; slice 2 (the shared poller, the facts waiting room and the photo panel) is built on `main`; slices 3–6 are not built. This banner is rewritten as each slice lands.
+> **Doc status (checked 2026-12-01): PARTLY SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01). Slices 1 (saved viewer state) and 2 (the shared poller) are pushed and live; slice 3 (the four teacher polls on the poller) is built on `main`; slices 4–6 (dialogs, undo toasts) are not built. This banner is rewritten as each slice lands.
 
 Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C10. Two of C10's six lines are already closed: the `updated_at` stamp (0110) and `lib/dates.ts`. This pass covers the four lines still open. The review's counts were re-derived first (P10), and every one of them was wrong, in both directions:
 
@@ -115,6 +115,15 @@ The rules are fixed, not options. That is the point of having one piece:
   - A waiting room whose re-checks ALL fail (for example a sign-in expired in another tab) now says "This page checks again by itself" for up to 10 minutes, where it used to show "That did not load" at the first failure. This follows decision 5. A line after N straight failures would be a new UX ruling; it is not built.
   - P6's `setArrived` still takes no max. With reads in order, the count can no longer go down out of order.
 - **Guards (each mutation-tested red):** `viewer/tests/poll.test.ts` (14 rows: overlap, the hang watchdog, `now()`, backoff and reset, hidden and return, `immediate: false`, the `stopAfterMs` clamp, `until`, `stop`, `online`); a FactsEntry RTL row (a failed re-check keeps the room, and the next tick is 2 × `WAIT_POLL_MS` away); `e2e/student/facts-entry.e2e.ts` (a 503 re-check keeps the room, there is no re-check at 10 s, and the one at 20 s lets the student in; it went red with the backoff removed); `e2e/student/photo-handoff.e2e.ts` (offline after the code runs out: the asks stop once the grace period ends).
+
+### As built — slice 3 (2026-12-01)
+
+All six production data polls are now on the shared loop; only the dev playtest poll (`dev/mountPlaytest.tsx`) is left, by design.
+
+- **P3 Who to see first (`practice/WhoFirst.tsx`):** `usePoll` while the list is open. The generation counter is gone, because closing the list stops the loop, which retires a read still out. Fixes the freeze for reads slower than the interval: an RTL row in `MixedPanel.test.tsx` makes every read take 6 s and asserts the list shows (red on the old code). Left as is: if EVERY read takes over 20 s (4 × the interval), the watchdog retires each one, and the list shows its last answer, or none, with no stale notice.
+- **P2 Facts snapshot (`routes/FactsTeacher.tsx`):** only the screen's OWN reads (the first, Try again, Close's) take a number; a poll tick lands only if no own read started after it, so a tick can never outrank Close's read (the Fable review found a first version where it could, in the few milliseconds before React stopped the loop). The loop polls while open (`immediate: false`; the first read is the screen's own). Fixes the reopen: an RTL row in `FactsTeacher.test.tsx` lands a slow tick after Close and asserts the results screen stays (red on the old code).
+- **P1 Help strip (`progress/HelpStrip.tsx`):** `usePoll` while the strip can matter; the read-number rule that keeps Done from being undone by an older poll is kept. Behaviour change: a failed read is retried at 2 × 15 s (backoff), and the return to the tab is now throttled to one read per 15 s. `askTeacher.test.tsx` now pins the backoff (no retry at 15 s, one at 30 s). A page opened in a background tab reads as soon as it is shown (a `poll.ts` fix from the same review: a loop started hidden with `immediate` owes its first read).
+- **P4 work-photo links (`components/WorkPhotoViewer.tsx`):** a different shape on purpose. The loop checks every `RESIGN_CHECK_MS` (1 min) and re-signs only when the links are `RESIGN_MS` (now **8** min, was 9) old, stamped when the request LEAVES, or when the last try failed. So a failed re-sign is retried at minute 9, inside the links' 10 minutes. This read never rejects to the loop. The Fable review showed the loop's backoff would slow the checks themselves: after one failed re-sign the retry fell at minute 11, and a states read that kept failing stretched the checks to 4 minutes, so the links lapsed every cycle. URLs and states land separately (`allSettled`). "Couldn't be refreshed" speaks only of the links; a states read that failed alone is retried at the next check. Two `workPhotos.test.tsx` rows: a failed re-sign is retried before 10 minutes, and a failing states read does not delay the re-sign. Both are red with the throw-to-the-loop version, and the first is also red with `RESIGN_MS` back at 9.
 
 ### Why not `useLoad`
 
@@ -260,7 +269,7 @@ undo.offer({ id, message: 'Deleted “Ratios 2”', restore: () => restoreActivi
 |---|---|---|---|
 | **1** ✔ | (d) `normalizePersisted`, delete the 18 guards, version-pin test, header rewrite (built 2026-12-01; server copies kept, no deploy) | viewer unit, `student`, `sw` | measured at verify |
 | **2** ✔ | (b) `poll.ts` + `usePoll` + P5 (waiting-room fix) + P6 (built 2026-12-01) | `student` (facts-entry, photo-handoff) | 0 |
-| **3** | (b) P2, P3, P1, P4 | `student` (facts-teacher, mixed-teacher, photo-grading) | 0 |
+| **3** ✔ | (b) P2, P3, P1, P4 (built 2026-12-01) | `student` (facts-teacher, mixed-teacher, photo-grading) | 0 |
 | **4** | (a) the Escape rule, per site: bugs 1, 2, 3, 6, 7, 8 (no new component) | `chromium`, `student` | 0 |
 | **5** | (a) `<ModalDialog>` + move the 9 teacher modals + `aria-modal` ratchet | `chromium`, `student`, `a11y` | 0 |
 | **6** | (c) `useUndoToast` + A–D | `chromium`, `student` | 0 |

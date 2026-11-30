@@ -245,4 +245,15 @@ describe('startPoll', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(onStop).toHaveBeenCalledTimes(1);
   });
+  it('started in a hidden tab with immediate, it reads as soon as the tab is shown', async () => {
+    const { calls, read } = deferredReads();
+    setVisibility('hidden');
+    poll = startPoll(read, { everyMs: 15_000 });
+    await flush();
+    expect(calls).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(2000);
+    setVisibility('visible');
+    await flush();
+    expect(calls).toHaveLength(1);
+  });
 });
