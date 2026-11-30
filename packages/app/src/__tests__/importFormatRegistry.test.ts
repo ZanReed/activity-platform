@@ -129,7 +129,11 @@ describe('registry ↔ grammar (keys and options)', () => {
     // figure:) is still exercised. The misspelling is undone in the JSON
     // before comparing, so only a difference in how the line was READ counts.
     const readCases = FENCES.flatMap((f) =>
-        [...(f.directives ?? []), ...(f.refused ?? [])].map((key) => ({ tag: f.tag, key, f })),
+        [...(f.directives ?? []), ...(f.catalogueDirectives ?? []), ...(f.refused ?? [])].map((key) => ({
+            tag: f.tag,
+            key,
+            f,
+        })),
     );
     it.each(readCases)('$tag reads its $key: line', ({ f, key }) => {
         // A definitions fence emits nothing until the body refers to a term.
@@ -146,7 +150,7 @@ describe('registry ↔ grammar (keys and options)', () => {
     const refusedCases = FENCES.flatMap((f) => (f.refused ?? []).map((key) => ({ tag: f.tag, key, f })));
     it.each(refusedCases)('$tag warns that $key: does not apply', ({ f, key }) => {
         const { warnings } = convert(fence(f.tag, `${f.example}\n${key}: 2`));
-        expect(warnings.some((w) => w.includes(`${key}:`)), warnings.join(' | ')).toBe(true);
+        expect(warnings.some((w) => w.includes(`${key}:`) || w.includes(`“${key}”`)), warnings.join(' | ')).toBe(true);
     });
 
     const optionLines = FENCES.filter((f) => f.directives?.includes('options'));
@@ -369,9 +373,18 @@ describe('registry ↔ prompt + doc (documented)', () => {
                 return heading.startsWith('## ') && heading.includes('```' + tag) && heading.includes('fence');
             })
             .join('\n');
-    const keyCases = FENCES.flatMap((f) => (f.directives ?? []).map((key) => ({ tag: f.tag, key, f })));
-    it.each(keyCases)('$tag key "$key:" is named in its doc section and its prompt', ({ f, key }) => {
-        expect(docSection(f.tag), `the doc's ${f.tag} section never names ${key}:`).toContain(`${key}:`);
-        expect(f.catalogueOnly ? CATALOGUE_AUTHORING_PROMPT : MARKDOWN_IMPORT_AI_PROMPT).toContain(`${key}:`);
+    // A key is named as `key:` in prose, or as `key` in a table's first cell
+    // (the meta section's key tables). Not as part of a longer word:
+    // x_dol_skills: must not count for dol_skills.
+    const namesKey = (text: string, key: string): boolean =>
+        new RegExp(`(?<![\\w])${key}:|\\| \`${key}\` \\|`).test(text);
+    const keyCases = FENCES.flatMap((f) => [
+        ...(f.directives ?? []).map((key) => ({ tag: f.tag, key, f, catalogueKey: false })),
+        ...(f.catalogueDirectives ?? []).map((key) => ({ tag: f.tag, key, f, catalogueKey: true })),
+    ]);
+    it.each(keyCases)('$tag key "$key:" is named in its doc section and its prompt', ({ f, key, catalogueKey }) => {
+        expect(namesKey(docSection(f.tag), key), `the doc's ${f.tag} section never names ${key}:`).toBe(true);
+        const prompt = f.catalogueOnly || catalogueKey ? CATALOGUE_AUTHORING_PROMPT : MARKDOWN_IMPORT_AI_PROMPT;
+        expect(prompt).toContain(`${key}:`);
     });
 });

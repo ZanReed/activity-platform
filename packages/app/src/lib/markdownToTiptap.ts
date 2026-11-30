@@ -107,8 +107,8 @@ import {
 import { normalizeTags } from './normalizeTags';
 import { parseWorkSpace } from './workSpaceUnits';
 import { asPedagogicalRole, type PedagogicalRole } from './pedagogicalRole';
-import { FENCE_GRAMMAR } from './mdImport/fenceGrammar';
-import { everyKeyHandled, matchDirective, readDirectives, readOptions } from './mdImport/directives';
+import { FENCE_GRAMMAR, readerKeys } from './mdImport/fenceGrammar';
+import { everyKeyHandled, matchDirective, readDirectives, readOptions, type ReaderKey } from './mdImport/directives';
 
 // Minimal structural view of a markdown-it token — only the fields the mapper
 // reads. Defined locally (rather than importing markdown-it's Token type) so
@@ -4117,6 +4117,9 @@ function validateSeedReferences(blocks: JSONContent[], ctx: Ctx): void {
     for (const name of modeOfSampleNames(blocks, samples)) ctx.warnings.add(modeOfSampleWarning(name));
 }
 
+const isMetaKey = (key: string): key is ReaderKey<typeof FENCE_GRAMMAR.meta> =>
+    readerKeys(FENCE_GRAMMAR.meta).includes(key);
+
 function parseMetaFence(src: string, ctx: Ctx): void {
     const meta: ImportedMeta = ctx.meta ?? {};
     for (const rawLine of src.split('\n')) {
@@ -4145,6 +4148,12 @@ function parseMetaFence(src: string, ctx: Ctx): void {
         }
         if (value === '') {
             ctx.warnings.add(`Meta: “${key}:” had no value and was skipped.`);
+            continue;
+        }
+        if (!isMetaKey(key)) {
+            ctx.warnings.add(
+                `Meta: “${key}” isn’t a recognized key (${FENCE_GRAMMAR.meta.directives.join(', ')}, and — for catalogue files — ${FENCE_GRAMMAR.meta.catalogueDirectives.join(', ')}) and was skipped.`,
+            );
             continue;
         }
         switch (key) {
@@ -4323,9 +4332,7 @@ function parseMetaFence(src: string, ctx: Ctx): void {
                 break;
             }
             default:
-                ctx.warnings.add(
-                    `Meta: “${key}” isn’t a recognized key (title, course, unit, tags, role, type, submission, feedback, calculator, work, and — for catalogue files — key, skill, supporting_skills, chain_role) and was skipped.`,
-                );
+                everyKeyHandled(key);
         }
     }
     // ⚠ REFUSED COMBINATION (T1), checked after the whole fence because key

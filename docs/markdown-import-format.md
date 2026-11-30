@@ -1621,6 +1621,13 @@ the app may contain them and they are inert there.
 | `skill` | The **one** primary skill this activity targets, e.g. `rate.unit-rate`. Validated against `--skills-registry`. Exactly one — a comma here warns and is ignored, because "targets exactly one primary skill" is the rule this key exists to make checkable. Required under `--strict`. |
 | `supporting_skills` | Other skills the activity touches, comma-separated. Same validation. **Spelled in full rather than `skills`** deliberately: `skill` and `skills` differ by one character and mean different things, and the plural is the likelier typo — it would leave the activity with no primary skill at all. A file that says `skills:` gets a warning naming both keys. |
 
+Three more catalogue keys are read by the same fence but act elsewhere, so they
+are documented where they act: `chain_role:` (`consolidation` only on a
+consolidation; absent means `part`; a third axis beside `role` and `type`, see
+DECISIONS.md → "chain_role"), and `dol_skills:` /
+`dol_rubric_levels:` (the DoL section's skills and rubric levels; see "The DoL
+section" below).
+
 **`unit` usually comes from the chain, not from the file.** A chain registry
 maps each chain folder to the unit title, so renaming a chain is one line rather
 than an edit to every activity in it. The run reads it from

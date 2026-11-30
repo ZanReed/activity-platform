@@ -16,9 +16,12 @@
 import { readerKeys, type FenceGrammar } from './fenceGrammar';
 
 /** The keys a grammar's reader recognises, as a literal union. */
+type Keys<T> = T extends readonly string[] ? T[number] : never;
 export type ReaderKey<G extends FenceGrammar> =
     | G['directives'][number]
-    | (G['refused'] extends readonly string[] ? G['refused'][number] : never);
+    | Keys<G['catalogueDirectives']>
+    | Keys<G['aliases']>
+    | Keys<G['refused']>;
 
 export interface DirectiveLine<K extends string = string> {
     /** The trimmed line. */

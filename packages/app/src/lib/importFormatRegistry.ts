@@ -48,6 +48,8 @@ export interface FenceSpec {
     // and in the prompt that teaches it. Absent for figure / chart / video,
     // whose grammars live in their own modules.
     directives?: string[];
+    // Keys taught only in the catalogue prompt (meta's key, skill, …).
+    catalogueDirectives?: string[];
     // Keys the fence recognises only to warn that they do not apply to this
     // kind (`words:` on a short answer). Read, never taught.
     refused?: string[];
@@ -298,6 +300,7 @@ export const FENCES: FenceSpec[] = FENCE_ROWS.map((row) => {
         ...row,
         ...(grammar.options ? { options: [...grammar.options] } : {}),
         directives: [...grammar.directives],
+        ...(grammar.catalogueDirectives ? { catalogueDirectives: [...grammar.catalogueDirectives] } : {}),
         ...(grammar.refused ? { refused: [...grammar.refused] } : {}),
     };
 });

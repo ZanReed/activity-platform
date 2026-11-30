@@ -18,8 +18,10 @@
 // and the registry's summaries and examples are not needed there.
 //
 //   directives  keys the fence reads, taught in its doc section and prompt.
+//   catalogueDirectives  keys taught only in the catalogue prompt.
+//   aliases     other accepted spellings of a taught key. Not taught.
 //   refused     keys the fence RECOGNISES only to warn that they do not apply
-//               to this kind (a `words:` target on a short answer). Not taught.
+//               (a `words:` target on a short answer, meta's retired keys). Not taught.
 //   options     words its `options:` line accepts. An `options` directive with
 //               an empty list means the key is reserved: any word is refused.
 //   ownLoop     true where the parser keeps its own line loop because its
@@ -27,8 +29,10 @@
 //               `---`, blank-line-sensitive bodies). It still matches its
 //               keys through matchDirective with this grammar.
 //
-// seed reads free `name: spec` lines, so it has no fixed keys. meta's keys
-// are read by its own switch (parseMetaFence in markdownToTiptap.ts).
+// seed reads free `name: spec` lines, so it has no fixed keys. meta keeps its
+// own loop for its `x_` namespace and its `key :` spacing, but a key outside
+// this list is refused before its switch, and the switch ends in
+// everyKeyHandled. Its "isn't a recognized key" warning lists these keys.
 //
 // figure, chart and video are absent: each grammar lives in its own module
 // (figureFence.ts, chartFence.ts, videoFence.ts) with its own guards.
@@ -36,6 +40,10 @@
 
 export interface FenceGrammar {
     readonly directives: readonly string[];
+    /** Keys taught only to catalogue authors (the catalogue prompt), never a teacher. */
+    readonly catalogueDirectives?: readonly string[];
+    /** Other spellings the reader accepts for a taught key. Read, never taught. */
+    readonly aliases?: readonly string[];
     readonly refused?: readonly string[];
     readonly options?: readonly string[];
     readonly ownLoop?: true;
@@ -87,12 +95,25 @@ export const FENCE_GRAMMAR = {
     'teacher-guide': { directives: [], ownLoop: true },
     definitions: { directives: ['term'], ownLoop: true },
     seed: { directives: [], ownLoop: true },
-    meta: { directives: [], ownLoop: true },
+    meta: {
+        directives: ['title', 'course', 'unit', 'tags', 'role', 'type', 'submission', 'feedback', 'calculator', 'work', 'minutes'],
+        catalogueDirectives: ['key', 'skill', 'supporting_skills', 'chain_role', 'dol_skills', 'dol_rubric_levels'],
+        aliases: ['submissionmode', 'activitytype', 'answerfeedback', 'workspace'],
+        // skills: one letter from skill, and means something else. revision /
+        // grading (and their *mode spellings): removed keys, still named.
+        refused: ['skills', 'revision', 'revisionmode', 'grading', 'gradingmode'],
+        ownLoop: true,
+    },
 } as const satisfies Record<string, FenceGrammar>;
 
 export type GrammarTag = keyof typeof FENCE_GRAMMAR;
 
-/** Every key a fence's reader recognises: the taught ones and the refused ones. */
+/** Every key a fence's reader recognises: taught, catalogue-taught, aliases, refused. */
 export function readerKeys(grammar: FenceGrammar): readonly string[] {
-    return [...grammar.directives, ...(grammar.refused ?? [])];
+    return [
+        ...grammar.directives,
+        ...(grammar.catalogueDirectives ?? []),
+        ...(grammar.aliases ?? []),
+        ...(grammar.refused ?? []),
+    ];
 }
