@@ -25,7 +25,7 @@ Author-only: pushes, deploys, migrations.
 
 **Redeployed 2026-11-30 on Supabase CLI 3.4** (`pnpm deploy:check`, `pnpm deploy:get-activity`, now `--use-api --yes`): both bundles byte-identical to `main` (the drift audit's comment-only source-map change), `verify_jwt` flags unchanged.
 
-**D7 + E4 closed 2026-11-30, local, unpushed** (log → D7, E4): D7's four speed lines measured, none material, none built; E4's dead selectors and stale comments removed. Owed, in order: push; `pnpm deploy:check` + `pnpm deploy:get-activity`, hash-verify both (only the source maps changed: a `worked-example.ts` comment).
+**D7 + E4 closed and LIVE 2026-11-30** (log → D7, E4): D7's four speed lines measured, none material, none built; E4's dead selectors and stale comments removed. Pushed (`ab3581e8`); check-activity and get-activity redeployed (a comment in their source maps), both bundles hash-identical to `main`, flags unchanged. Nothing owed.
 
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
 
@@ -263,7 +263,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-11-30 — review D7 + E4 closed (local, unpushed). Earlier: review D4 LIVE (0112). Earlier the same day: docs hygiene, pushed, CI green at 89e2f834. NEXT: the iPad check.
+**Last updated:** 2026-11-30 — review D7 + E4 closed, pushed and redeployed. Earlier: review D4 LIVE (0112). Earlier the same day: docs hygiene, pushed, CI green at 89e2f834. NEXT: the iPad check.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 
