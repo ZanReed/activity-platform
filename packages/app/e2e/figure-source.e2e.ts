@@ -63,7 +63,7 @@ test('insert a graph figure, edit its source, apply — the node and the regener
     await boot(page);
     // The slash menu itself can't be driven under automation (@tiptap/suggestion
     // drops synthetic keys — see snap-motion.e2e.ts); that the item is OFFERED
-    // in the body is unit-tested (figureSlashItem.test.ts). Insert by command.
+    // in the body is unit-tested (blockMenuCoverage.test.ts). Insert by command.
     await page.evaluate(() => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (window as any).__tiptapEditor.chain().focus('end').insertGraphFigure().run();
