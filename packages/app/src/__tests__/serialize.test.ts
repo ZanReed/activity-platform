@@ -2147,8 +2147,8 @@ describe('rows (multi-column layout)', () => {
         expect(firstCell.content?.[0]?.attrs?.interaction).toEqual({
             type: 'plot_point', correctPoints: [[1, 2]], tolerance: 0.1,
         });
-        // ...and the assembled activity is schema-valid (the ColumnCellBlock
-        // union now admits interactive_graph).
+        // ...and the assembled activity is schema-valid (a Column holds any
+        // leaf Block, interactive_graph included).
         const activity = tiptapToActivity(doc, META);
         expect(ActivityDocument.safeParse(activity).success).toBe(true);
         const block = activity.sections[0]!.rows[0]!;

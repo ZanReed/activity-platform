@@ -1576,7 +1576,13 @@ and the five local-only sections are skipped. The guard also covers
   `inline.ts`'s blank-feedback comment corrected 2026-11-30 (drift audit); `blockTypeGuards.test.ts:18` (cites a
   test file that does not exist). ✔ 2026-11-30: it now names
   `schema/tests/rows.test.ts`, where the column guard went when rows of
-  columns replaced `ColumnCellBlock`.
+  columns replaced `ColumnCellBlock`. Four test comments that still called
+  `ColumnCellBlock` a live union (`data-plot`, `number-line`,
+  `content-blocks`, `serialize` tests) were corrected the same day. Left on
+  purpose: `schema/src/blocks/worked-example.ts:22-24` (same staleness, plus
+  the deleted `buildActivityIndex`), because it is source the server bundles'
+  source maps embed, so the fix would need both functions redeployed; fix it
+  with the next real change to that file.
 - 14 dead selectors in `editor.css`, 1 in `viewer.css`. ✔ Removed
   2026-11-30. Re-derived by a scan of every class in both files against all
   `.ts`/`.tsx`/`.mjs`/`.css`/`.html` in `packages/` and `scripts/` (e2e and

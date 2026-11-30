@@ -3,7 +3,7 @@
 // -----------------------------------------------------------------------------
 // The graded number-line block's schema: config defaults, the plot_point and
 // plot_interval interactions, block-level defaults, factory validity, and
-// membership in the top-level Block + ColumnCellBlock unions. Submission-side
+// that it is placeable in a Column's block stack. Submission-side
 // (numberLineResponses) coverage lives in submission.test.ts.
 // =============================================================================
 import { describe, it, expect } from 'vitest';

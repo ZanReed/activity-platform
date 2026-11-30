@@ -2,7 +2,7 @@
 // content-blocks.test.ts — learning_objectives + worked_example schema
 // -----------------------------------------------------------------------------
 // Pure content blocks added in Phase 2. Validates the factories, Block-union
-// membership, ColumnCellBlock membership (they're leaf blocks), the nested
+// membership, placement in a Column (they're leaf blocks), the nested
 // worked-example child union (content-only; questions/columns rejected), and
 // that both tolerate an empty items/content list (a legitimate round-trip).
 // =============================================================================

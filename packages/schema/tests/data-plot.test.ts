@@ -3,8 +3,8 @@
 // -----------------------------------------------------------------------------
 // The data_plot block's schema: config defaults (axis reused from
 // NumberLineConfig + histogram extras), the display and build_dotplot
-// interactions, block-level defaults, factory validity, and membership in the
-// top-level Block + ColumnCellBlock unions. Submission-side (dataPlotResponses)
+// interactions, block-level defaults, factory validity, and that it is
+// placeable in a Column's block stack. Submission-side (dataPlotResponses)
 // coverage lives in submission.test.ts.
 // =============================================================================
 import { describe, it, expect } from 'vitest';
