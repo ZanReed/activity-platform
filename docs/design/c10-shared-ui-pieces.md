@@ -1,0 +1,271 @@
+# Review C10 — dialogs, polls, undo toasts, saved viewer state (design pass)
+
+> **Doc status (checked 2026-12-01): DESIGN ONLY.** Nothing here is built. The decisions in §6 are waiting for the author's yes/no; until they are ruled, no slice starts. Every `file:line` below was read on `main` at `ba6c4119`.
+
+Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C10. Two of C10's six lines are already closed: the `updated_at` stamp (0110) and `lib/dates.ts`. This pass covers the four lines still open. The review's counts were re-derived first (P10), and every one of them was wrong, in both directions:
+
+| Line | Review said | Measured 2026-12-01 |
+|---|---|---|
+| (a) dialogs | 11 modals, 4 focus/Escape implementations, 13 Escape handlers | 15 modal surfaces, 7 non-modal dialogs/popovers, 4 focus strategies, ~17 dialog Escape handlers + ~25 non-dialog ones. No `<Dialog>` exists; `useDialogFocus` has 5 callers |
+| (b) pollers | 3 hand-rolled pollers | 6 production data polls (4 teacher, 2 student) + 1 dev-only. None uses `useLoad` |
+| (c) action/undo | 32 error + 30 busy states, 3 undo toasts, 2 windows | 42 error + 41 busy states; 5 undo surfaces, 3 windows (6 s, 7 s, 8 s) |
+| (d) viewer state | 17 guarded read sites | 18 read sites + 2 helpers whose parameter types were widened to allow it |
+
+All paths below are under `packages/`. The student shell is 161,036 B gz against a 159.9 KiB (163,737 B) ceiling: about 2.7 KB of headroom. Any spend over 256 B needs a `SHELL_SPEND` ledger row, and crossing the ceiling needs the author's ruling (`scripts/perf-budgets.mjs`).
+
+---
+
+## 1. (d) Saved viewer state — normalise once at hydrate
+
+### What is there
+
+- **Write:** `viewer/src/store/persistence.ts:176` stamps `VIEWER_STORE_SCHEMA_VERSION` (still **1**, `:37`; never bumped, `git log -S`) into localStorage key `activity-viewer:buffer:<user>:<activity>:<version>` (`store/buffer.ts:49–64`).
+- **Read gate:** `hydrateViewerState` (`persistence.ts:193–226`) checks the version, then the top-level shapes (`responses`, `checked`, `pending`, `inFlight` are records), then the user. It does **not** look inside `responses`.
+- **Install:** `store.ts:810` `responses: structuredClone(persisted.responses)`. A missing category stays missing.
+- **History:** the shape widened twice after blobs existed, with no version bump, on a "tolerate-absent" policy: `correspondences` (6ac17c57, 2026-09-01) and `photos` (2d3a061c, 2026-11-18). That policy is where the guards come from. `graphs` predates the buffer, so it has none.
+
+### The guards (fields `SectionResponses` in `check/wire.ts:62–89` calls required)
+
+`store.ts:267, 357, 423, 456, 464, 480, 656, 739` · `blocks/PhotoResponse.tsx:169, 197, 206` · `blocks/PhotoHandoffPanel.tsx:110, 174` · `blocks/photoUploader.ts:69, 99` · `container/ViewerContainer.tsx:520` · `container/context.tsx:262, 277` (the cast in `useResponse`/`useResponses`, which every block reads through). Widened helpers: `check/wire.ts:110` `hasLocalPhotos(photos: … | undefined)` and `container/answered.ts:50` `responses: unknown`. The comment at `wire.ts:87` ("Absent on a v3-shaped object") contradicts the type.
+
+### The real risk (not the guards)
+
+The guards are noise; the bump is the danger. The header policy (`persistence.ts:9–13`) says an incompatible change bumps the version and a mismatch means fresh state. Today a mismatch makes `hydrate` return `false`, which `routes/StudentViewer.tsx:591–592` ignores. The next keystroke's `buffer.save()` (`:594`) then overwrites the old blob under the same key. Nothing tells the student. That blob holds:
+
+- unchecked answers;
+- queued checks;
+- `inFlight` idempotency keys, so a retry would mint a new key and record a **duplicate attempt** (the exact case S6-3 exists for);
+- photo refs waiting to upload (orphaned, then garbage-collected).
+
+`restoreEarlierWork` brings back only server-checked sections. The republish pin (`bufferHasUnsentWork` / `findUnsentWork`, `buffer.ts:131, ~365`) ignores `schemaVersion`, so it would pin an old-schema blob that hydrate then refuses.
+
+No bump has happened yet, so nothing has been lost. But the first person to need one would follow the header and lose every open student's work in the field.
+
+### Proposal
+
+1. **`RESPONSE_CATEGORIES`:** one `as const` list of the 8 category names in `check/wire.ts`. `SectionResponses` is typed from it, and `scripts/tests/response-families.test.mjs` is bonded to it, so a new category is impossible to forget.
+2. **`normalizePersisted(candidate)`** in `persistence.ts`, called inside `hydrateViewerState` after the gate. It fills every missing category with `{}` and returns a value that really is a `PersistedViewerState`.
+3. **Delete the 18 guards.** Narrow `hasLocalPhotos` and `answered.ts` back to the required type, and fix the `wire.ts:87` comment. The server-side copies (`server/grading/index.ts:203, 262`, `check/mock.ts:112`) are redundant too, because `check-activity-handler.ts:387` already defaults them. They go in the same slice, which means a grading-bundle rebuild.
+4. **No migrate chain now** (P1: no primitive without a caller; the version has never moved). Instead, add a test (a new `viewer/tests/persistence.test.ts`) that fails if `VIEWER_STORE_SCHEMA_VERSION` is greater than 1 unless a `MIGRATIONS[n → n+1]` entry exists and a blob from every earlier version hydrates with its responses intact. The person making the first bump writes the first migration, because the test makes them. Rewrite the header comment so it says that, not "a mismatch means fresh state".
+
+### Cost and guard
+
+- **Bytes:** `persistence.ts` and `store.ts` are in the **student shell**. Estimate: normaliser +~100 B gz, deleted guards −40 to −80 B, net about +20 to +60 B, inside the 256 B band. Measured under CI's env at build; a ledger row only if over the band. Editor chunk: 0. Grading bundle: rebuilt, a few bytes smaller.
+- **Guard bound to rendered output:** a `student`-lane case in `e2e/student/failure-matrix.e2e.ts`. Seed the student's OWN v1 blob with no `correspondences`/`photos` (a `seedOwnWork` helper beside `seedForeignWork`, `e2e/helpers/studentSession.ts:154`), reload, and assert the typed answer is in the box and a correspondence block renders and accepts input. Mutation-test it once by removing the `normalizePersisted` call. Unit rows go in `viewer/tests/store.test.ts`.
+- **Lanes:** viewer unit tests, `student`, `sw` (its reload case reads the buffer).
+
+---
+
+## 2. (b) Polls — one `startPoll`
+
+### What is there
+
+| # | Site | Surface | Every | Hidden | On return | Overlap | Order guard | On failure |
+|---|---|---|---|---|---|---|---|---|
+| P1 | `app/src/progress/HelpStrip.tsx:61` | teacher | 15 s | cleared | reads at once, no throttle | no | yes `mine < landed` | silent, keeps list |
+| P2 | `app/src/routes/FactsTeacher.tsx:465` | teacher | 5 s while open | tick skipped | nothing | no | **none** | `stale` shown |
+| P3 | `app/src/practice/WhoFirst.tsx:91` | teacher | 5 s while open | tick skipped | nothing | no | `mine !== generation` (**strict**) | `stale` shown |
+| P4 | `app/src/components/WorkPhotoViewer.tsx:92` | teacher | 9 min | **ignored** | nothing | no | `alive` only | "couldn't be refreshed" |
+| P5 | `app/src/routes/FactsEntry.tsx:270` | **student** | 10 s, gives up at 10 min | tick skipped | nothing | no | **none** | **whole error card** |
+| P6 | `viewer/src/blocks/PhotoHandoffPanel.tsx:231` | **student** | 3 s until arrived or 60 s grace | **ignored** | nothing | no | **none** | silent |
+
+Not data polls (confirmed by reading): write retries (`useAutosave`, `retryLoop`, `saveQueue`, viewer `ports.ts`, `photoUploader`), the service-worker update check (`lib/swRegistration.ts:395`, an app-shell concern with its own 15-minute rule), clocks, debounces, toasts. `useLoad`'s `refreshOnReturn` is event-driven, not a loop. The dev playtest poll (`dev/mountPlaytest.tsx:117`) is left alone.
+
+### Bugs a copy has that the others do not (each read in the code)
+
+1. **P5 throws a student out of the waiting room on one blip.** `FactsEntry.tsx:249`: `if (!activeRef.current) setView({ kind: 'failed' })`. One failed 10 s tick swaps "This page checks again by itself" for "That did not load" (`role="alert"`) and stops the poll. A refresh failure is treated as a first-load failure. This is the only student-facing bug in C10.
+2. **P3 freezes silently on a slow network.** Each tick does `++generation.current` (`WhoFirst.tsx:67`), and an answer only lands if `mine === generation.current` (`:70`). If every read takes over 5 s, every answer is outranked before it lands. The list never updates and `stale` is never set. HelpStrip's `mine < landed` rule does not have this problem.
+3. **P2 can reopen a snapshot the teacher just closed.** `read()` sets data unconditionally (`FactsTeacher.tsx:443`). A tick that started before the close and lands after it writes `state: 'open'` back and restarts the poll until the next read.
+4. **P6 polls forever when offline, and its count can go down.** The stop test runs only on a successful answer (`PhotoHandoffPanel.tsx:234–241`). It also keeps polling every 3 s in a hidden tab, and `setArrived(r.arrived)` takes no max.
+5. **P4 leaves links expired after a laptop sleep.** Links live 10 min and are re-signed every 9 min, with no re-sign on return. A failed re-sign keeps URLs that die about a minute later. `Promise.all` throws away freshly signed URLs when only the `work_photo_states` read failed.
+6. No poll prevents a second request while one is in flight. None backs off, and none listens for `online`.
+
+### Proposal: `startPoll` (plain function) + `usePoll` (React hook)
+
+The code lives in `viewer/src/lib/poll.ts`, exported as a new subpath `@activity/viewer/poll`. It sits in the viewer because P6 lives there and the viewer cannot import the app.
+
+```ts
+startPoll(read: (live: () => boolean) => Promise<void>, {
+  everyMs: number,
+  immediate?: boolean,        // default true
+  stopAfterMs?: number,       // wall clock, checked every tick whatever the outcome (P5's 10 min, P6's grace)
+  until?: () => boolean,      // e.g. P6 "all slots arrived"
+}): { stop(): void; now(): void }
+```
+
+The rules are fixed, not options. That is the point of having one piece:
+
+- **Never two requests at once.** A tick while a read is out is skipped, so answers land in the order they were asked. This fixes P2's pile-up and P3's freeze.
+- **`now()`** starts a read at once and retires any read still out. `live()` turns false for the old one, so its result is dropped. P2's close and P1's `done()` call it, which fixes bug 3.
+- **Hidden tab: no ticks.** On return, read at once if the last read is older than `everyMs`. This fixes P4 after sleep and P6 in a hidden tab. P1 gains a throttle it lacks.
+- **`online`:** read at once.
+- **Failure:** the loop never stops and never touches first-load state. The interval doubles after each failed read, up to 4× `everyMs`, and resets on success (decision 4). Error display stays with each caller: P1 and P6 stay silent, P2 and P3 show `stale`, P4 shows its line, and P5 keeps the waiting screen (bug 1 is fixed in its caller; see the slice).
+- **`usePoll(read, opts, deps)`** is a ~15-line wrapper: start on mount, stop on unmount or when deps change.
+
+### Why not `useLoad`
+
+`useLoad` (`app/src/lib/useLoad.ts`) is teacher-only by ruling (decision 3 of [shared-data-loading.md](shared-data-loading.md)). It reports every failure to `client_errors`, which HelpStrip refuses on purpose (an offline afternoon would log every tick), and it cannot reach P5 or P6. An `everyMs` option on it would cover four of the six polls and leave the two student ones, which have the worst bugs, hand-rolled. The review's own reason for one poller is "one shape to convert at the realtime arc", and that only holds if all six share it. Alternative (b) in decision 3 records this option.
+
+### Cost and guard
+
+- **Bytes:** student shell **0**. `FactsEntry` is a lazy route, `PhotoHandoffPanel` a lazy chunk, and the teacher pages are not in the shell. Estimate ~0.35 KiB gz for `poll.ts` + `usePoll`, landing in each journey that imports it. The deleted hand-rolled loops roughly offset it, so the net on the facts, progress and responses journeys is about −0.1 to +0.2 KiB. Editor chunk: 0. Measured per slice; a journey that crosses its cap stops for the author.
+- **Guards bound to rendered output:**
+  - `student` lane, `facts-entry.e2e.ts`: fail one waiting-room re-check with a route stub; the waiting text stays and the next tick lets the student in.
+  - `student` lane, `facts-teacher.e2e.ts` + `mixed-teacher.e2e.ts`: (i) a delayed read that lands after Close does not reopen the snapshot; (ii) with every read slower than the interval, the Who-first list still updates.
+  - `student` lane, `photo-handoff.e2e.ts`: offline after the code expires → polling stops after the grace period (count the stubbed requests).
+  - Unit rows for `poll.ts` with fake timers: overlap, `now()` retiring, hidden/return, backoff and its reset, `stopAfterMs` while failing.
+  - Each mutation-tested once (put the old loop back, watch it go red).
+
+---
+
+## 3. (a) Dialogs — fix the Escape bugs, then one `<ModalDialog>` for the teacher modals
+
+### What is there
+
+| Group | Surfaces | Focus |
+|---|---|---|
+| A `useDialogFocus` (`app/src/lib/useDialogFocus.ts:16`) | ConfirmDialog, RepublishDialog, JoinBoard, MoveStudentDialog (`ClassRoster.tsx:251`), ShortcutsDialog | trap, document fallback, restore if the opener still exists. The same backdrop markup is copied 4× |
+| B `focus-trap-react` | ImportMarkdownDialog, BlockInsertModal, ImageEditPopover, BlankEditPopover | library trap, our own Escape (`escapeDeactivates: false`, the StrictMode ruling in DECISIONS → paste-markdown) |
+| C hand-rolled Tab loop | RemoveStudentDialog (`ClassRoster.tsx:406`), WorkPhotoViewer, GlossaryDialog (student) | three different loops |
+| D no trap | DraftPreview, DefinitionEditDialog, FactsTeacher close-confirm (`:616`) | none |
+| non-modal | ActivityConfigDrawer, TopicPanel, InsertMenu, DefinitionEditPopover, SectionBreak inline confirm, ReferencePanelTool (student), the calculator (student, graph-kit) | per surface |
+
+Student path: only ConfirmDialog (sign-out on Home, lazy-loaded), GlossaryDialog, ReferencePanelTool and the calculator. None of them has the bugs below.
+
+### Bugs (each read in the code)
+
+1. **Escape inside a field throws away the whole definition draft.** `editor/components/DefinitionEditDialog.tsx:112` cancels on any Escape and does not check `defaultPrevented`. A math field inside it calls `preventDefault()` to leave the field (`nodeViews/useMathFieldEditing.ts:258`), and the event still reaches the dialog, which cancels.
+2. **One Escape probably closes both the blank/image popover and the resources drawer.** `ActivityConfigDrawer.tsx:353` checks `defaultPrevented`, but the popovers call `preventDefault` from a *document* listener (`BlankEditPopover.tsx:363`, `ImageEditPopover.tsx:162`), which runs after React's handler on the portal's container. This follows from React's event order and has not been tested; the slice's first step is to reproduce it in the browser. The fix is on the drawer's side; the popovers' settled internals do not change.
+3. **A backdrop misclick discards typed work.** `ImportMarkdownDialog.tsx:143` loses the pasted markdown. `DefinitionEditDialog.tsx:104` loses the definition, despite its own comment ("too much work to lose to a misclick").
+4. **`aria-modal` with no trap:** DraftPreview (Tab walks into the editor behind it), DefinitionEditDialog (no initial focus either), FactsTeacher's close confirm (no trap, no Escape, focus drops to `body` on close).
+5. **RemoveStudentDialog lacks the document fallback.** While busy its buttons are disabled, focus falls to `body`, and Escape and Tab stop working: the exact case `useDialogFocus.ts:8–9` was written for. Unlike its sibling, it also has no backdrop close.
+6. **ImportMarkdownDialog's Escape does not stop propagation** (`:146`). Every other modal stops it.
+7. **`useDialogFocus`'s two halves disagree.** The React path stops propagation but does not `preventDefault` (`:53`); the document fallback does the reverse (`:33`). Window listeners that do not check `defaultPrevented` (`progress/AnswerPanel.tsx:129`, `PublishStatus.tsx:119`) can fire too.
+8. **Unguarded document Escape listeners close on any Escape.** `AddToClass.tsx:163` closes when Escape clears the Activities search. Others: `GridRowMenuHost:41`, `ColumnWidthPicker:64`, `CellHeightControl:54`.
+9. No modal locks body scroll (see decision 8).
+
+### One rule for Escape (written into the `useDialogFocus` header and DECISIONS on ruling)
+
+**A handler that consumes Escape calls `preventDefault()`. A handler that closes something on Escape ignores an event whose `defaultPrevented` is already true, and stops propagation once it acts.** Bugs 1, 2, 6, 7 and 8 are all breaches of this one rule, so the fix slice is per site and needs no new component.
+
+### Proposal: `<ModalDialog>` in `app/src/components/ModalDialog.tsx`
+
+```tsx
+<ModalDialog
+  labelledBy="id" | label="…"
+  onClose={fn}                // Escape, backdrop and close all go through it
+  busy?={bool}                // blocks every close path while true (Confirm/Republish/Move today)
+  dirty?={() => bool}         // backdrop asks first, or does nothing, when true (bug 3)
+  initialFocus?="selector"
+  role?="dialog" | "alertdialog"
+  escape?={true}              // DraftPreview passes false, on purpose (:47)
+  portal?={false}             // BlockInsertModal/DefinitionEditDialog pass true
+>
+```
+
+It is the backdrop + panel markup the five group-A files copy now, plus `useDialogFocus` with the rule above. It moves the 9 teacher modals: group A's five, RemoveStudentDialog, WorkPhotoViewer, the FactsTeacher close-confirm and DefinitionEditDialog. DraftPreview gains a trap via `escape={false}`.
+
+### NOT unified, and why
+
+- **ImageEditPopover and BlankEditPopover:** settled design (one host, `flushAll()` on every close path). Out of bounds.
+- **ImportMarkdownDialog and BlockInsertModal** stay on `focus-trap-react`. They work, and the StrictMode ruling (never `onDeactivate: onClose`) is tied to that library. They get only the Escape and backdrop fixes. Moving them saves no bytes, because the editor already ships the library for the popovers.
+- **GlossaryDialog, ReferencePanelTool, the calculator:** student-facing and bespoke (anchored at ≥768 px, non-modal floating panels with their own geometry and z-order rules in DECISIONS → floating-panel conventions). None has a bug. Moving them would put bytes in the student path for no student-visible gain.
+- **The drawers, menus and pickers** (non-modal): they follow only the Escape rule.
+
+### Cost and guard
+
+- **Bytes:** student shell **0** (ConfirmDialog is already lazy on Home). `ModalDialog` adds ~0.3 KiB gz over `useDialogFocus` and replaces four copies of the backdrop markup, so the net per journey is about +0.0 to +0.2 KiB (Activities, Classes, Responses, the facts teacher page). Editor chunk: about +0.1 KiB at most (ShortcutsDialog and DefinitionEditDialog move; the library stays). Measured per slice.
+- **Guards bound to rendered output:**
+  - `chromium` lane: math-field Escape inside the definition dialog keeps the dialog open with its text; one Escape in a blank popover inside the drawer leaves the drawer open; a backdrop click on a dirty import dialog keeps the text.
+  - `student` lane, `facts-teacher.e2e.ts`: the close-confirm traps Tab and returns focus to Close.
+  - `a11y` lane: the axe pass over the moved dialogs.
+  - RTL rows in `__tests__/` for `ModalDialog`: busy blocks every close path, the document fallback, and focus restore when the opener is gone.
+  - A ratchet in `__tests__/` that counts `aria-modal="true"` outside `ModalDialog.tsx` and the named exceptions, so a new hand-rolled modal goes red.
+  - Each new behaviour mutation-tested once.
+
+---
+
+## 4. (c) Undo toasts — one `useUndoToast`, not one `useAction`
+
+### What is there
+
+| # | Site | Action | Window | Many at once | Pause on hover/focus | Undo failure |
+|---|---|---|---|---|---|---|
+| A | `app/src/routes/Activities.tsx:441` | delete activity | 7000 (`UNDO_MS`, in the component body) | stacks | no | `actionError` line |
+| B | `app/src/routes/Classes.tsx:719` | delete class | 7000 (bare literal `:729`) | replaces | no | `actionError` line |
+| C | `app/src/components/ClassActivitiesPanel.tsx:213` | unshare from class | 6000 (`UNDO_WINDOW_MS :42`) | stacks | **yes** | row turns `failed`, never expires |
+| D | `app/src/components/AddToClass.tsx:216` | untick a class | 6000 (imports C's) | replaces | no | message, but **no catch** |
+| E | `app/src/editor/components/BlockQuickBarHost.tsx:163` | delete a block | 8000 (`DELETE_TOAST_MS :59`) | replaces | no | n/a (local history) |
+
+A–D commit at once, and Undo is a second RPC. E undoes from the editor's history. A and B also have Recently deleted as a 30-day safety net; C and D do not.
+
+### Bugs (each read in the code)
+
+1. **C's focus handoff (DR-14) is dead code.** `expireUndo(id, hadFocus)` is only ever called with `false` (`ClassActivitiesPanel.tsx:170`). After a successful Undo the row unmounts with focus inside it, so focus is lost.
+2. **C announces each removal twice:** the sr-only live region and the `role="status"` row say the same sentence. **C's Undo has no in-flight guard**, so a double click sends two share RPCs. A failed row never leaves.
+3. **D has no `catch`** in `add`, `remove` or `runUndo`: a rejected reload shows nothing and surfaces only as an unhandled rejection. **Closing the panel drops a live Undo** for a removal that already committed.
+4. **B reports "Couldn't restore the class" when the restore worked but the reload after it failed.**
+5. **A and B are one copied toast that has drifted:** A has ✕ and stacks, B has neither. Both sit at the same fixed position.
+
+### Proposal
+
+**`useUndoToast()` + `<UndoToasts>`** in `app/src/components/UndoToasts.tsx`, for A–D:
+
+```ts
+const undo = useUndoToast();
+undo.offer({ id, message: 'Deleted “Ratios 2”', restore: () => restoreActivity(id), after?: () => reload() });
+// <UndoToasts state={undo} focusAfter={ref} />
+```
+
+- **One window,** `UNDO_WINDOW_MS`, paused while the toast is hovered or holds focus (C's behaviour, now everywhere). Decision 9 picks the number.
+- **Stacks** (A and C do; B and D silently drop the older offer).
+- **Undo:** one press at a time. Failure leaves the row showing why, with ✕, and an expiry. A failed `after()` is reported as "restored, but the list didn't refresh", not as a failed restore (bug 4).
+- **One announcement,** from the row itself.
+- **Focus** goes to `focusAfter` when a focused toast leaves, which makes DR-14 work.
+- **Hoisting:** AddToClass's toast moves to its host page, so closing the panel no longer drops it (bug 3).
+
+### NOT unified, and why
+
+- **E (editor block delete):** a different mechanism. It is local history, closes on the next edit, keeps focus in the editor with `onMouseDown preventDefault`, and needs no RPC or failure path. Forcing it into the list toast would lose all three.
+- **`useAction()` for the 42 error / 41 busy states:** recommended **not** built. About 20 handlers share the exact shape, but they differ in what matters to each screen: copy (mapped vs raw), whether busy disables or only `aria-disabled`s, which flag is keyed by id, and whether success unmounts. No bug clusters in them. The one systematic gap is that no action failure reaches `client_errors` (`ClientErrorKind`, `lib/clientErrors.ts:29`, has no action kind). That is a reporting decision, not a hook. Decision 11 files it as a trigger; it is not built here.
+
+### Cost and guard
+
+- **Bytes:** teacher only; student shell **0**. ~0.6 KiB gz for the hook + component in a shared chunk, against the four copies it deletes (A's and B's toasts, C's timer map, D's slot). Net estimate about +0.1 to +0.3 KiB on the Activities (cap 50.5) and Classes (17.8) journeys; the editor chunk carries AddToClass, about +0.2 KiB. Measured per slice; a crossed cap stops for the author.
+- **Guards bound to rendered output:**
+  - RTL rows in `__tests__/UndoToasts.test.tsx`: hover pause; one announcement (count the live text); a double click sends one restore; a failed `after()` shows the "restored" copy; focus goes to `focusAfter`.
+  - `student` lane, a new teacher case (no e2e covers any undo toast today): unshare → Undo → the row is back; delete an activity → Undo → it is back in the list.
+  - A ratchet: no `setTimeout(… setUndo` outside `UndoToasts.tsx`.
+  - Each mutation-tested once.
+
+---
+
+## 5. Migration order (one slice at a time; each Fable-reviewed, cold `pnpm verify` + its lanes)
+
+| Slice | Content | Lanes | Shell |
+|---|---|---|---|
+| **1** | (d) `RESPONSE_CATEGORIES`, `normalizePersisted`, delete 18 guards + 3 server copies, version-bump test, header rewrite; grading bundle rebuilt | viewer unit, `student`, `sw` | +~20–60 B |
+| **2** | (b) `poll.ts` + `usePoll` + P5 (waiting-room fix) + P6 | `student` (facts-entry, photo-handoff) | 0 |
+| **3** | (b) P2, P3, P1, P4 | `student` (facts-teacher, mixed-teacher, photo-grading) | 0 |
+| **4** | (a) the Escape rule, per site: bugs 1, 2, 3, 6, 7, 8 (no new component) | `chromium`, `student` | 0 |
+| **5** | (a) `<ModalDialog>` + move the 9 teacher modals + `aria-modal` ratchet | `chromium`, `student`, `a11y` | 0 |
+| **6** | (c) `useUndoToast` + A–D | `chromium`, `student` | 0 |
+
+Slices 1 and 2 are the two with student-visible effect. Slice 1 changes the shell (and `check-activity` for the server copies, so `pnpm deploy:check` becomes a pending author action). No slice needs a migration or a touch-device check.
+
+## 6. Decisions for the author
+
+Recommendation first; the ruled answer is recorded here when given.
+
+1. **(d) Build slice 1?** Normalise saved viewer state once at hydrate, delete the 18 guards. **Yes.**
+2. **(d) Migrations:** no migrate chain now; instead a test that refuses a version bump without a migration that keeps old blobs' answers. **Yes** (vs. building a chain with no caller).
+3. **(b) One poller:** (a) `startPoll` in the viewer, used by all six polls, teacher and student; or (b) an `everyMs` option on `useLoad` for the four teacher polls, student polls left hand-rolled. **(a).**
+4. **(b) Back off after failed polls** (double the interval up to 4×, reset on success). **Yes.**
+5. **(b) Facts waiting room:** a failed re-check keeps the waiting screen and tries again, instead of showing "That did not load". **Yes.**
+6. **(a) Escape and backdrop fixes** as their own slice, under the one Escape rule in §3. **Yes.**
+7. **(a) `<ModalDialog>`** for the 9 teacher modals, leaving the focus-trap-react dialogs and popovers, the student glossary, reference panel and calculator as they are. **Yes.**
+8. **(a) Body scroll lock** on modals: **No for now.** On a no, it is filed in TODOS with the trigger "a teacher reports the page scrolling behind a dialog". It also needs an iPad check, which waits until the author has a device again.
+9. **(c) One undo window** for the four list toasts, paused on hover and focus: (a) 7 s (Activities and Classes today); or (b) 6 s (class panels today). **(a) 7 s.** The editor's 8 s block-delete toast stays as it is.
+10. **(c) Build `useUndoToast`** for the four list surfaces (stacking, one announcement, focus after, the AddToClass toast hoisted to its page). **Yes.**
+11. **(c) `useAction()`:** **No, leave as is.** Action failures reaching `client_errors` (no action kind exists) would be filed in TODOS with the trigger "the first teacher-reported failed action we could not see".
+12. **Order:** slices 1 → 6 as in §5, slices 1 and 2 before the first February class. **Yes** (or name a different order or a stopping point).

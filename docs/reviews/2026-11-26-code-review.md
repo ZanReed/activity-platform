@@ -951,6 +951,7 @@ file grows past where it is (5,433 lines). `batch-import.mjs`'s `main()` is
 next in there.
 
 ### C10 Smaller, same theme
+**Design pass 2026-12-01 for the four open lines** (dialogs, pollers, undo/action, persisted viewer state): [c10-shared-ui-pieces.md](../design/c10-shared-ui-pieces.md). The counts below were re-derived there; each one was off. Twelve decisions wait for the author (§6); nothing is built.
 - ✔ `activities.updated_at` is written from the browser clock
   (`ActivityEditor.tsx:791`, `ActivityPrint.tsx:322`, `discardDraft.ts:57`). It
   is the conflict token and the list order. `classes` got a trigger stamp in
