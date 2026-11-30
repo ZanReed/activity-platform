@@ -151,6 +151,10 @@ refuses the second check from a document-derived flag the browser cannot omit.
 
 
 
+## Archived from STATE 2026-12-01 — review D7 + E4 closed
+
+**D7 + E4 closed and LIVE 2026-11-30** (log → D7, E4): D7's four speed lines measured, none material, none built; E4's dead selectors and stale comments removed. Pushed (`ab3581e8`); check-activity and get-activity redeployed (a comment in their source maps), both bundles hash-identical to `main`, flags unchanged. Nothing owed.
+
 ## Archived from STATE 2026-11-30 — 0100, 0101 and 0103 live
 
 **0100, 0101, 0103 LIVE 2026-11-20**, verified live (0103 cleared 7 stale `audit_log.ip_hash` values).

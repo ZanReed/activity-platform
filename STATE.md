@@ -27,8 +27,6 @@ Author-only: pushes, deploys, migrations.
 
 **Review C10 RULED 2026-12-01 (yes to all 12; [c10-shared-ui-pieces.md](docs/design/c10-shared-ui-pieces.md)). Slice 1 BUILT, NOT PUSHED** (`6970406f`, saved viewer state normalised at hydrate; cold verify green, `student` + `sw` 168/168). Owed by the author: push, then `pnpm deploy:check` (the grading bundle's source map moved; its code did not) and the hash proof. Slices 2–6 not started.
 
-**D7 + E4 closed and LIVE 2026-11-30** (log → D7, E4): D7's four speed lines measured, none material, none built; E4's dead selectors and stale comments removed. Pushed (`ab3581e8`); check-activity and get-activity redeployed (a comment in their source maps), both bundles hash-identical to `main`, flags unchanged. Nothing owed.
-
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
 
 **February:** [readiness](docs/february-readiness.md), [stress test](docs/walkthrough/). **2026-11-26: both functions deployed (a65b9ede), hash-verified.**
@@ -265,7 +263,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-11-30 — review D7 + E4 closed, pushed and redeployed. Earlier: review D4 LIVE (0112). Earlier the same day: docs hygiene, pushed, CI green at 89e2f834. NEXT: the iPad check.
+**Last updated:** 2026-12-01 — review C10 ruled; slice 1 built, not pushed. Earlier: D7 + E4 closed and redeployed (HISTORY). NEXT: the author's push + deploy:check, then C10 slice 2.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 
