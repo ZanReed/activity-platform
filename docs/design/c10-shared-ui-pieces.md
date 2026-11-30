@@ -1,6 +1,6 @@
 # Review C10 — dialogs, polls, undo toasts, saved viewer state (design pass)
 
-> **Doc status (checked 2026-12-01): PARTLY SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01). Slices 1–3 (saved viewer state, the shared poller, the teacher polls) are pushed and live; slice 4 (the Escape and backdrop fixes) is built on `main`; slices 5–6 (`<ModalDialog>`, undo toasts) are not built. This banner is rewritten as each slice lands.
+> **Doc status (checked 2026-12-01): PARTLY SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01). Slices 1–4 are pushed and live; slice 5 (`<ModalDialog>`) is built on `main`; slice 6 (undo toasts) is not built. This banner is rewritten as each slice lands.
 
 Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C10. Two of C10's six lines are already closed: the `updated_at` stamp (0110) and `lib/dates.ts`. This pass covers the four lines still open. The review's counts were re-derived first (P10), and every one of them was wrong, in both directions:
 
@@ -200,7 +200,22 @@ The Escape rule, site by site; no new component, one helper.
 >
 ```
 
-It is the backdrop + panel markup the five group-A files copy now, plus `useDialogFocus` with the rule above. It moves the 9 teacher modals: group A's five, RemoveStudentDialog, WorkPhotoViewer, the FactsTeacher close-confirm and DefinitionEditDialog. DraftPreview gains a trap via `escape={false}`.
+It is the backdrop + panel markup the five group-A files copy now, plus `useDialogFocus` with the rule above. It moves the 9 teacher modals: group A's five, RemoveStudentDialog, WorkPhotoViewer, the FactsTeacher close-confirm and DefinitionEditDialog. DraftPreview gains a trap via `escape={false}`. *(Superseded by "As built — slice 5" below: 7 moved, DefinitionEditDialog, DraftPreview and WorkPhotoViewer handle focus their own way.)*
+
+### As built — slice 5 (2026-12-01)
+
+- **`components/ModalDialog.tsx`:** the backdrop + panel on `lib/useDialogFocus` and `lib/escape`. Props `onClose`, `busy`, `dirty`, `initialFocus`, `role`, `labelledBy`/`label`, `describedBy`, `backdrop` (false: the panel is the full-screen surface), `backdropClassName`, `className`, plus pass-through `data-*`. `portal` and `escape` from the proposal were dropped, because no caller needed them.
+- **Moved onto it (7):** ConfirmDialog, RepublishDialog, JoinBoard (`backdrop={false}`), MoveStudentDialog, ShortcutsDialog, RemoveStudentDialog (its own trap lost Escape and Tab while both actions were disabled; it also now closes from the backdrop like its sibling, and focus moves to "Copy code" when a new code appears), and the Facts close-snapshot confirm (no trap, no Escape, no focus return before; Escape and the backdrop now keep it open, the safe default).
+- **Re-derived out (P10), each handling focus its own way:**
+  - **DefinitionEditDialog** hosts portaled image popovers; the shared document fallback would take their Tab and Escape. It gains initial focus on the dialog itself, and still has no Tab loop. Focusing the EDITOR was tried first; the Fable review showed it runs a transaction in which Tiptap's trailing node can append a paragraph, which marked an untouched definition as changed and switched off slice 4's backdrop cancel.
+  - **DraftPreview** hosts a whole student page (math fields, the tools) that the shared Tab loop's focusable list does not see. It gains a `focusin` guard instead: focus that lands in the page behind (inside `#root`, outside the preview) goes back to Close; anything portaled under `<body>` is left alone.
+  - **WorkPhotoViewer** already handles keys at the document level (the same design as the shared fallback) with arrow paging, under the photo-grading e2e. It took only the Escape rule.
+- **Fixed from the Fable review:**
+  - `useDialogFocus`: a disabled initial target no longer leaves focus on the page; it falls back to the first enabled control, then the panel.
+  - RemoveStudentDialog: a backdrop misclick no longer dismisses the new-code screen (`dirty` while a new code shows).
+  - ActivityResponses: its two confirms are now lazy, which took the journey from 39.6 KiB to 38.0 KiB (with the boundary below) under a 39.5 cap, with no cap raised. They are warmed when the queue arrives. If the chunk cannot load at the click (offline after a failed warm-up), `ConfirmChunkBoundary` cancels the action instead of letting the app's error boundary replace the page and lose an unsaved grade.
+- **Left:** DraftPreview's focusin guard would also pull focus out of anything else mounted in `#root` while the preview is up. Nothing opens there today; a future one must portal to `<body>`.
+- **Guards (each red with the old file or a mutation):** `__tests__/modalDialog.test.tsx` (focus in, Tab, Escape and focus back; the backdrop; busy; Escape with focus fallen to the page; dirty) and its **ratchet**: an `aria-modal` dialog anywhere in the app outside `ModalDialog.tsx` must be one of six named exceptions, each with its reason. A stale exception fails too, and it matches `aria-modal`, `="true"` and `={expr}`. Plus a FactsTeacher row (close confirm), a draftPreview row (the focusin guard), a DefinitionEditDialog row (focus on open; an untouched definition ending in math still cancels from the backdrop) and `ConfirmChunkBoundary.test.tsx`.
 
 ### NOT unified, and why
 
@@ -285,7 +300,7 @@ undo.offer({ id, message: 'Deleted “Ratios 2”', restore: () => restoreActivi
 | **2** ✔ | (b) `poll.ts` + `usePoll` + P5 (waiting-room fix) + P6 (built 2026-12-01) | `student` (facts-entry, photo-handoff) | 0 |
 | **3** ✔ | (b) P2, P3, P1, P4 (built 2026-12-01) | `student` (facts-teacher, mixed-teacher, photo-grading) | 0 |
 | **4** ✔ | (a) the Escape rule, per site: bugs 1, 2, 3, 6, 7, 8 (no new component; built 2026-12-01) | `chromium`, `student` | 0 |
-| **5** | (a) `<ModalDialog>` + move the 9 teacher modals + `aria-modal` ratchet | `chromium`, `student`, `a11y` | 0 |
+| **5** ✔ | (a) `<ModalDialog>` + move 7 teacher modals (2 re-derived out) + `aria-modal` ratchet (built 2026-12-01) | `chromium`, `student`, `a11y` | 0 |
 | **6** | (c) `useUndoToast` + A–D | `chromium`, `student` | 0 |
 
 Slices 1 and 2 are the two with student-visible effect. Slice 1 changes the shell; as built it needs no deploy (the server copies stay). No slice needs a migration or a touch-device check.

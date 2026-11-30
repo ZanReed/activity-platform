@@ -6,8 +6,8 @@
 // so the page's journey budget pays for it only when Roster is opened.
 // =============================================================================
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { useDialogFocus } from '../lib/useDialogFocus';
+import { useEffect, useState } from 'react';
+import ModalDialog from './ModalDialog';
 import {
     formatDate,
     joinUrlFor,
@@ -221,8 +221,6 @@ function MoveStudentDialog({
     const [to, setTo] = useState(targets[0]?.id ?? '');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const dialogRef = useRef<HTMLDivElement>(null);
-    const onKeyDown = useDialogFocus(dialogRef, () => !busy && onClose(), 'select');
     const label = member.displayName ?? member.email;
     const toName = targets.find((t) => t.id === to)?.name ?? '';
     const move = async () => {
@@ -237,20 +235,12 @@ function MoveStudentDialog({
         }
     };
     return (
-        <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-6"
-        role="presentation"
-        onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !busy) onClose();
-        }}
-        onKeyDown={onKeyDown}
-        >
-        <div
-        ref={dialogRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="move-student-title"
+        <ModalDialog
+        onClose={onClose}
+        busy={busy}
+        initialFocus="select"
+        labelledBy="move-student-title"
+        backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-6"
         data-move-dialog
         className="w-full max-w-md rounded-lg border border-line bg-canvas p-6 shadow-lg outline-none"
         >
@@ -299,8 +289,7 @@ function MoveStudentDialog({
         {busy ? 'Moving…' : `Move to ${toName}`}
         </button>
         </div>
-        </div>
-        </div>
+        </ModalDialog>
     );
 }
 
@@ -309,8 +298,7 @@ function MoveStudentDialog({
  * a new class code" as EXPLICIT stacked choices — no default, plain vs
  * danger encodes the severity, consequence sublines make the choice legible.
  * Focus: opens on the safe action, trapped, Esc cancels, returns to the
- * invoking control (the browser restores it when the dialog unmounts is NOT
- * guaranteed — we do it by hand). Errors render IN the dialog: a page-level
+ * invoking control — all from ModalDialog (review C10 slice 5). Errors render IN the dialog: a page-level
  * message is invisible behind a modal backdrop (design OV#12).
  */
 function RemoveStudentDialog({
@@ -331,42 +319,14 @@ function RemoveStudentDialog({
     // the new code — the code to read aloud and the link to paste.
     const [newCode, setNewCode] = useState<string | null>(null);
     const [copied, setCopied] = useState<'code' | 'link' | null>(null);
-    const dialogRef = useRef<HTMLDivElement>(null);
-    const firstActionRef = useRef<HTMLButtonElement>(null);
-    const invokerRef = useRef<HTMLElement | null>(null);
-
+    // The shared modal (review C10 slice 5): focus, the Tab trap and the
+    // return to the opener come from ModalDialog. Its document fallback keeps
+    // Escape and Tab working while both actions are disabled mid-request,
+    // which this dialog's own trap lost (focus fell to the page). When the
+    // removal hands back a new code, focus moves to "Copy code".
     useEffect(() => {
-        invokerRef.current = document.activeElement as HTMLElement | null;
-        firstActionRef.current?.focus();
-        return () => invokerRef.current?.focus();
-    }, []);
-
-    const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key === 'Escape') {
-            e.stopPropagation();
-            if (!busy) {
-                if (newCode) onRemoved(newCode);
-                else onClose();
-            }
-            return;
-        }
-        if (e.key !== 'Tab') return;
-        // Minimal trap: cycle within the dialog's focusable controls.
-        const nodes = dialogRef.current?.querySelectorAll<HTMLElement>(
-            'button:not([disabled])',
-        );
-        if (!nodes || nodes.length === 0) return;
-        const first = nodes[0];
-        const last = nodes[nodes.length - 1];
-        if (!first || !last) return;
-        if (e.shiftKey && document.activeElement === first) {
-            e.preventDefault();
-            last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-            e.preventDefault();
-            first.focus();
-        }
-    };
+        if (newCode) document.querySelector<HTMLElement>('[data-remove-first]')?.focus();
+    }, [newCode]);
 
     const removeOnly = async () => {
         setBusy('remove');
@@ -397,17 +357,16 @@ function RemoveStudentDialog({
     const studentLabel = member.displayName ?? member.email;
 
     return (
-        <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-6"
-        role="presentation"
-        >
-        <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={newCode ? `${studentLabel} removed` : `Remove ${studentLabel} from ${info.name}?`}
-        onKeyDown={onKeyDown}
-        className="w-full max-w-md rounded-lg border border-line bg-canvas p-6 shadow-lg"
+        <ModalDialog
+        onClose={() => (newCode ? onRemoved(newCode) : onClose())}
+        busy={busy !== null}
+        // The new code is the point of the flow: a stray backdrop click must
+        // not dismiss it (Escape and Done still do).
+        dirty={() => newCode !== null}
+        initialFocus="[data-remove-first]"
+        label={newCode ? `${studentLabel} removed` : `Remove ${studentLabel} from ${info.name}?`}
+        backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-6"
+        className="w-full max-w-md rounded-lg border border-line bg-canvas p-6 shadow-lg outline-none"
         >
         {newCode ? (
             <>
@@ -421,7 +380,7 @@ function RemoveStudentDialog({
             {newCode}
             </span>
             <button
-            ref={firstActionRef}
+            data-remove-first
             type="button"
             onClick={() => {
                 void navigator.clipboard?.writeText(newCode).then(() => {
@@ -470,7 +429,7 @@ function RemoveStudentDialog({
             </p>
             <div className="mt-4 flex flex-col gap-2">
             <button
-            ref={firstActionRef}
+            data-remove-first
             type="button"
             disabled={busy !== null}
             onClick={() => void removeOnly()}
@@ -512,7 +471,6 @@ function RemoveStudentDialog({
             )}
             </>
         )}
-        </div>
-        </div>
+        </ModalDialog>
     );
 }

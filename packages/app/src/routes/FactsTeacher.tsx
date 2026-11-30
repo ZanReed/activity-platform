@@ -35,6 +35,7 @@ import { dayMonthLong } from '../lib/dates';
 import { browserTimeZone } from '../lib/timeZone';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePoll } from '@activity/viewer/poll';
+import ModalDialog from '../components/ModalDialog';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useClassInfo } from '../lib/classList';
 import {
@@ -623,8 +624,18 @@ function Live({
             </div>
 
             {confirming ? (
-                <div className="ft-dialog-backdrop">
-                    <div className="ft-dialog" role="alertdialog" aria-modal="true" aria-labelledby="ft-close-title">
+                // The shared modal (review C10 slice 5): it had no focus trap,
+                // no Escape and no focus return; "Keep it open" is the safe
+                // default, so Escape and the backdrop both keep it open.
+                <ModalDialog
+                    onClose={() => setConfirming(false)}
+                    busy={closing}
+                    role="alertdialog"
+                    labelledBy="ft-close-title"
+                    initialFocus="[data-ft-keep]"
+                    backdropClassName="ft-dialog-backdrop"
+                    className="ft-dialog"
+                >
                         <h2 id="ft-close-title" style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>
                             Close this snapshot?
                         </h2>
@@ -639,12 +650,11 @@ function Live({
                             <button type="button" className="ft-btn" disabled={closing} onClick={() => void close()}>
                                 {closing ? 'Closing…' : 'Close it'}
                             </button>
-                            <button type="button" className="ft-btn-primary" autoFocus onClick={() => setConfirming(false)}>
+                            <button type="button" className="ft-btn-primary" data-ft-keep onClick={() => setConfirming(false)}>
                                 Keep it open
                             </button>
                         </div>
-                    </div>
-                </div>
+                </ModalDialog>
             ) : null}
         </>
     );

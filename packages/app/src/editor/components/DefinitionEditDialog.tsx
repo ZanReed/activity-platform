@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { escapeUsed } from '../../lib/escape';
 import { createPortal } from 'react-dom';
 import { useEditor, EditorContent, type JSONContent } from '@tiptap/react';
@@ -92,6 +92,12 @@ export default function DefinitionEditDialog({
         },
     });
 
+    // Once, on open (see the panel's comment below).
+    const panelRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        panelRef.current?.focus();
+    }, []);
+
     const save = () => {
         onSave(tiptapToDefinitionContent(editor ? editor.getJSON() : draft));
     };
@@ -111,7 +117,15 @@ export default function DefinitionEditDialog({
             }}
         >
             <div
-                className="mt-12 w-full max-w-2xl rounded-lg border border-line bg-canvas shadow-xl"
+                // Focus starts on the dialog itself (review C10 slice 5: it
+                // opened with focus left behind on the page). Not the editor:
+                // focusing it runs a transaction, and Tiptap's trailing node
+                // can append a paragraph, which would mark an untouched
+                // definition as changed (Fable review). Not a ModalDialog: it
+                // hosts portaled popovers whose Tab and Escape are their own.
+                ref={panelRef}
+                tabIndex={-1}
+                className="mt-12 w-full max-w-2xl rounded-lg border border-line bg-canvas shadow-xl outline-none"
                 role="dialog"
                 aria-modal="true"
                 aria-label={`Edit the definition of ${term}`}

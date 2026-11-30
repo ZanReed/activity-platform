@@ -354,6 +354,27 @@ describe('the live view', () => {
         expect(screen.queryByRole('button', { name: 'Close the snapshot…' })).toBeNull();
     });
 
+    // Review C10 slice 5: the close confirm had no trap, no Escape and no
+    // focus return. Escape and the backdrop now keep it open (the safe
+    // default), and focus goes back to the button that opened it.
+    it('the close confirm: Escape keeps it open, Tab stays inside, focus goes back', async () => {
+        api.fetchOverview.mockResolvedValue(open);
+        api.fetchResults.mockResolvedValue(results({}, {}, roster));
+        page(LIVE);
+        await screen.findByText('Progress');
+        const opener = screen.getByRole('button', { name: 'Close the snapshot…' });
+        opener.focus();
+        fireEvent.click(opener);
+        const keep = screen.getByRole('button', { name: 'Keep it open' });
+        expect(document.activeElement).toBe(keep);
+        fireEvent.keyDown(keep, { key: 'Tab' });
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close it' }));
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+        expect(api.closeProbe).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close the snapshot…' }));
+    });
+
     it('after closing, the page shows that snapshot\'s results, not the open screen', async () => {
         api.fetchOverview.mockResolvedValue(open);
         api.fetchResults.mockResolvedValue(results({}, {}, roster));

@@ -37,4 +37,34 @@ describe('Preview as student', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Close preview' }));
         expect(onClose).toHaveBeenCalled();
     });
+
+    // Review C10 slice 5: aria-modal, but Tab used to walk into the editor
+    // behind. Focus that lands in the page behind (inside #root, outside the
+    // preview) goes back to Close; focus in something portaled straight under
+    // <body> is left alone.
+    it('focus that lands behind the preview goes back to Close', () => {
+        const root = document.createElement('div');
+        root.id = 'root';
+        const behind = document.createElement('button');
+        behind.textContent = 'Behind';
+        root.appendChild(behind);
+        document.body.appendChild(root);
+        const portaled = document.createElement('button');
+        portaled.textContent = 'Portaled';
+        document.body.appendChild(portaled);
+        try {
+            render(<DraftPreview draft={DRAFT} activityId="a1" onClose={() => {}} />, { container: root.appendChild(document.createElement('div')) });
+            const close = screen.getByRole('button', { name: 'Close preview' });
+            expect(close).toHaveFocus();
+            behind.focus();
+            expect(close).toHaveFocus();
+            portaled.focus();
+            expect(portaled).toHaveFocus();
+        } finally {
+            cleanup();
+            root.remove();
+            portaled.remove();
+        }
+    });
 });
+

@@ -48,10 +48,29 @@ export default function DraftPreview({
     // panel INSIDE the preview, and closing the preview throws the answers
     // away. Close is the button. Focus starts on it and goes back on close.
     const closeRef = useRef<HTMLButtonElement>(null);
+    const dialogRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const opener = document.activeElement as HTMLElement | null;
         closeRef.current?.focus();
-        return () => opener?.focus?.();
+        // The focus trap (review C10 slice 5): this is aria-modal, but Tab used
+        // to walk into the editor behind it. Not lib/useDialogFocus's Tab loop:
+        // the preview holds a whole student page (math fields, the tools), so
+        // the Tab order inside stays the browser's own. Focus that lands in the
+        // page BEHIND (inside the app root, outside the preview) goes back to
+        // Close; anything portaled straight under <body> (a viewer popover) is
+        // left alone.
+        const root = document.getElementById('root');
+        const guard = (e: FocusEvent) => {
+            const t = e.target as Node | null;
+            const d = dialogRef.current;
+            if (!t || !d || d.contains(t) || !root?.contains(t)) return;
+            closeRef.current?.focus();
+        };
+        document.addEventListener('focusin', guard);
+        return () => {
+            document.removeEventListener('focusin', guard);
+            opener?.focus?.();
+        };
     }, []);
     // A video clip's source comes from a live call the student page wires up
     // (setVideoLink). The preview makes no requests, so it unhooks it while
@@ -72,6 +91,7 @@ export default function DraftPreview({
 
     return (
         <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="draft-preview-title"

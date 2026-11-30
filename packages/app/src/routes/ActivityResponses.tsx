@@ -48,6 +48,7 @@
 
 void import('../lib/clientErrors'); // the teacher-only error log, loaded beside the page (review C5 slice 4)
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ConfirmChunkBoundary from '../components/ConfirmChunkBoundary';
 import { leaveOut } from '../lib/loadFailure';
 import { useParams, useSearchParams } from 'react-router';
 import { HIDE_NAMES_KEY, pseudonyms, readFlag, safeProgressPath, writeFlag } from '../lib/classProgress';
@@ -63,13 +64,20 @@ import {
   type GradingQueueRow,
 } from '../lib/grading';
 import { applySavedGrade, parseStoredGrade, type SavedChange } from '../lib/queuePatch';
-import ConfirmDialog from '../components/ConfirmDialog';
+
 import { WorkPhotoCount, WorkPhotoStrip, photoIdsOf } from '../components/WorkPhotos';
 import ActivityResultsHeader from '../components/ActivityResultsHeader';
 // The grading panel opens on a click, so it is its own chunk; the page warms
 // it as soon as the queue arrives, so the first click does not wait for it.
 const loadGradePanel = () => import('../components/GradePanel');
 const GradePanel = lazy(loadGradePanel);
+// The two confirms (release all; discard an unsaved grade) are lazy too: on
+// the shared ModalDialog they no longer fit the journey's first download
+// (review C10 slice 5). Warmed with the panel when the queue arrives, so one
+// opens at once and still works if the network drops later.
+const loadConfirmDialog = () => import('../components/ConfirmDialog');
+const ConfirmDialog = lazy(loadConfirmDialog);
+
 import { RELEASE_ALL_COPY, releaseEach } from '../lib/releaseAll';
 import { fetchDolPassStatus, type DolPassRow } from '../lib/dolPass';
 import {
@@ -333,8 +341,10 @@ export default function ActivityResponses() {
       setRefreshError(null);
       setLoading(false);
       void hydrateAssist(queue);
-      // Warm the panel's chunk while the teacher reads the list.
-      if (queue.length > 0) void loadGradePanel().catch(() => undefined);
+      // Warm the panel's and the confirms' chunks while the teacher reads the
+      // list. If a warm-up fails and the network is gone at the click, the
+      // confirm cancels its action (ConfirmChunkBoundary), keeping the grade.
+      if (queue.length > 0) void Promise.all([loadGradePanel(), loadConfirmDialog()]).catch(() => undefined);
       void (async () => {
         try {
           const versions = [...new Set(queue.map((r) => r.activity_version_id))];
@@ -706,6 +716,8 @@ export default function ActivityResponses() {
               </button>
             )}
             {confirmRelease && (
+              <ConfirmChunkBoundary onFail={() => setConfirmRelease(false)}>
+              <Suspense fallback={null}>
               <ConfirmDialog
                 title={RELEASE_ALL_COPY.title(unreleasedByStudent.size)}
                 confirmLabel={RELEASE_ALL_COPY.confirm}
@@ -717,6 +729,8 @@ export default function ActivityResponses() {
               >
                 <p>{RELEASE_ALL_COPY.body}</p>
               </ConfirmDialog>
+              </Suspense>
+              </ConfirmChunkBoundary>
             )}
             {stillFailed.length > 0 && releaseFailed && (
               <p role="alert" data-release-failed className="w-full text-sm text-danger">
@@ -925,6 +939,8 @@ export default function ActivityResponses() {
             </div>
           )}
           {pending && (
+            <ConfirmChunkBoundary onFail={() => setPending(null)}>
+            <Suspense fallback={null}>
             <ConfirmDialog
               title={NEXT_COPY.discardTitle}
               confirmLabel={NEXT_COPY.discardConfirm}
@@ -939,6 +955,8 @@ export default function ActivityResponses() {
             >
               <p>{NEXT_COPY.discardBody}</p>
             </ConfirmDialog>
+            </Suspense>
+            </ConfirmChunkBoundary>
           )}
         </>
       )}

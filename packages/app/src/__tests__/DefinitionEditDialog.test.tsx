@@ -69,5 +69,28 @@ describe('DefinitionEditDialog — Escape and the backdrop', () => {
         fireEvent.keyDown(pm, { key: 'Escape', keyCode: 27 });
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
+
+    // Fable review of slice 5: focusing the EDITOR on open ran a transaction,
+    // and Tiptap's trailing node appended a paragraph after a last math block,
+    // marking an untouched definition as changed — so the backdrop no longer
+    // cancelled it. Focus now goes to the dialog itself.
+    it('opens with focus on the dialog, and an untouched definition ending in math still cancels from the backdrop', async () => {
+        const onCancel = vi.fn();
+        render(
+            <DefinitionEditDialog
+                term="area"
+                initialContent={[{ type: 'math_block', latex: 'A = lw' } as never]}
+                onSave={() => {}}
+                onCancel={onCancel}
+            />,
+        );
+        const dialog = screen.getByRole('dialog', { name: 'Edit the definition of area' });
+        expect(document.activeElement).toBe(dialog);
+        await act(async () => {
+            await new Promise((r) => setTimeout(r, 20));
+        });
+        fireEvent.mouseDown(dialog.parentElement!);
+        expect(onCancel).toHaveBeenCalledTimes(1);
+    });
 });
 

@@ -14,8 +14,8 @@
 // (perf-budgets journeys).
 // =============================================================================
 
-import { useRef, useState, type ReactNode } from 'react';
-import { useDialogFocus } from '../lib/useDialogFocus';
+import { useState, type ReactNode } from 'react';
+import ModalDialog from './ModalDialog';
 
 export interface ConfirmDialogProps {
     title: string;
@@ -58,25 +58,14 @@ export default function ConfirmDialog({
         }
     };
 
-    const dialogRef = useRef<HTMLDivElement>(null);
-    const onKeyDown = useDialogFocus(dialogRef, cancel, '[data-confirm-cancel]');
-
     return (
-            <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4"
-                role="presentation"
-                onMouseDown={(e) => {
-                    if (e.target === e.currentTarget) cancel();
-                }}
-                onKeyDown={onKeyDown}
-            >
-                <div
-                    ref={dialogRef}
-                    tabIndex={-1}
+                <ModalDialog
+                    onClose={onCancel}
+                    busy={busy}
+                    initialFocus="[data-confirm-cancel]"
                     role="alertdialog"
-                    aria-modal="true"
-                    aria-labelledby="confirm-dialog-title"
-                    aria-describedby="confirm-dialog-body"
+                    labelledBy="confirm-dialog-title"
+                    describedBy="confirm-dialog-body"
                     data-confirm-dialog
                     className="w-full max-w-md rounded-lg border border-line bg-canvas p-6 shadow-lg outline-none"
                 >
@@ -111,7 +100,6 @@ export default function ConfirmDialog({
                             {busy ? 'Working…' : confirmLabel}
                         </button>
                     </div>
-                </div>
-            </div>
+                </ModalDialog>
     );
 }

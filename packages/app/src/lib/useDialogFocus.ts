@@ -26,7 +26,13 @@ export function useDialogFocus(
         const opener = document.activeElement as HTMLElement | null;
         const dialog = dialogRef.current;
         const first = (initialSelector && dialog?.querySelector<HTMLElement>(initialSelector)) || dialog?.querySelector<HTMLElement>(FOCUSABLE);
-        (first ?? dialog)?.focus();
+        first?.focus();
+        // A disabled target does not take focus (a dialog opened while busy):
+        // then the first enabled control, else the panel itself, never the
+        // page behind (review C10 slice 5).
+        if (dialog && !dialog.contains(document.activeElement)) {
+            (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
+        }
         const onDocKey = (e: globalThis.KeyboardEvent) => {
             const d = dialogRef.current;
             if (!d || d.contains(document.activeElement)) return;

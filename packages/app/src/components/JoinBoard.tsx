@@ -8,8 +8,8 @@
 // costs the Classes journey nothing.
 // =============================================================================
 
-import { useRef, useState } from 'react';
-import { useDialogFocus } from '../lib/useDialogFocus';
+import { useState } from 'react';
+import ModalDialog from './ModalDialog';
 
 export default function JoinBoard({
     className,
@@ -26,8 +26,6 @@ export default function JoinBoard({
     instructions: string;
     onClose: () => void;
 }) {
-    const ref = useRef<HTMLDivElement>(null);
-    const onKeyDown = useDialogFocus(ref, onClose, '[data-board-close]');
     const [copied, setCopied] = useState(false);
     const copy = async () => {
         try {
@@ -39,13 +37,11 @@ export default function JoinBoard({
         }
     };
     return (
-        <div
-            ref={ref}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Join code for ${className}`}
-            tabIndex={-1}
-            onKeyDown={onKeyDown}
+        <ModalDialog
+            onClose={onClose}
+            backdrop={false}
+            initialFocus="[data-board-close]"
+            label={`Join code for ${className}`}
             className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-canvas p-6 text-center outline-none"
             data-join-board
         >
@@ -71,6 +67,6 @@ export default function JoinBoard({
                     Close
                 </button>
             </div>
-        </div>
+        </ModalDialog>
     );
 }

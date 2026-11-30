@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { GradingQueueRow } from '../lib/grading';
 import { usePoll } from '@activity/viewer/poll';
+import { escapeUsed } from '../lib/escape';
 // Imports NOTHING the Responses route imports at runtime: a module the two
 // shared would make Rollup fold the route into a shared chunk, and the perf
 // budget's "responses" journey measures that route by its own entry.
@@ -254,6 +255,8 @@ export function WorkPhotoViewer({ urls, start, onClose }: { urls: string[]; star
     const onKey = (e: KeyboardEvent) => {
       const i = atRef.current;
       if (e.key === 'Escape') {
+        if (escapeUsed(e)) return; // the Escape rule (review C10 slice 4–5)
+        e.preventDefault();
         e.stopPropagation();
         onClose();
       } else if (e.key === 'ArrowRight' && i < last) showRef.current(i + 1);

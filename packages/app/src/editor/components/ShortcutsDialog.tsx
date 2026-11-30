@@ -7,31 +7,17 @@
 // The rows live in ../shortcutList.ts.
 // =============================================================================
 
-import { useRef } from 'react';
-import { useDialogFocus } from '../../lib/useDialogFocus';
+import ModalDialog from '../../components/ModalDialog';
 import { SHORTCUT_GROUPS } from '../shortcutList';
 
 export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
-    const dialogRef = useRef<HTMLDivElement>(null);
-    const onKeyDown = useDialogFocus(dialogRef, onClose);
     const ctrl = typeof navigator !== 'undefined' && !/Mac|iPhone|iPad/.test(navigator.platform);
     // Windows and Linux press Ctrl where a Mac presses ⌘.
     const keys = (k: string) => (ctrl ? k.replace(/⌘/g, 'Ctrl+').replace(/⇧/g, 'Shift+') : k);
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4"
-            role="presentation"
-            onMouseDown={(e) => {
-                if (e.target === e.currentTarget) onClose();
-            }}
-            onKeyDown={onKeyDown}
-        >
-            <div
-                ref={dialogRef}
-                tabIndex={-1}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="shortcuts-title"
+        <ModalDialog
+                onClose={onClose}
+                labelledBy="shortcuts-title"
                 data-shortcuts-dialog
                 className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-lg border border-line bg-canvas p-6 shadow-lg outline-none"
             >
@@ -60,7 +46,6 @@ export default function ShortcutsDialog({ onClose }: { onClose: () => void }) {
                         </dl>
                     </section>
                 ))}
-            </div>
-        </div>
+        </ModalDialog>
     );
 }
