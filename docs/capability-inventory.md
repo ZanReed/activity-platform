@@ -67,7 +67,9 @@ finding.
   `{{answer|alt}}` blanks and `{checkpoint}` heading suffix
   (`markdownToTiptap.ts:16–28`).
 - Recognized fence tags dispatch through the `FENCE_PARSERS` table in
-  `markdownToTiptap.ts`. **The authoritative set is `importFormatRegistry.FENCES`**:
+  `lib/mdImport/fenceTable.ts` (the importer's code lives in `lib/mdImport/`
+  since review C9; `markdownToTiptap.ts` is its public entry; the line numbers
+  in this section predate that split). **The authoritative set is `importFormatRegistry.FENCES`**:
   the table is keyed by the registry's `FenceTag` type, so the two cannot differ
   in either direction without a type error, and each fence's keys and options
   come from `mdImport/fenceGrammar.ts` (review C9, 2026-12-01; this replaced a

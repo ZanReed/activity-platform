@@ -10,8 +10,10 @@
 // everyKeyHandled(dkey), a type error if a declared key has no case; the rest
 // are held by importFormatRegistry.test.ts ("reads its key: line").
 // (The `graph:` inside a choice or a match side is choice TEXT syntax, not a
-// fence key, and stays in the choice parser.) importFormatRegistry.ts copies `directives` and `options`
-// from here onto each FENCES row; importFormatRegistry.test.ts holds every
+// fence key, and stays in the choice parser.)
+//
+// importFormatRegistry.ts copies `directives` and `options` from here onto
+// each FENCES row; importFormatRegistry.test.ts holds every
 // declared key and option to the converter, the doc and the prompts.
 //
 // Kept apart from the registry on purpose: the importer ships in a lazy chunk,
