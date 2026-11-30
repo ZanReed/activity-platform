@@ -1578,11 +1578,13 @@ and the five local-only sections are skipped. The guard also covers
   `schema/tests/rows.test.ts`, where the column guard went when rows of
   columns replaced `ColumnCellBlock`. Four test comments that still called
   `ColumnCellBlock` a live union (`data-plot`, `number-line`,
-  `content-blocks`, `serialize` tests) were corrected the same day. Left on
-  purpose: `schema/src/blocks/worked-example.ts:22-24` (same staleness, plus
-  the deleted `buildActivityIndex`), because it is source the server bundles'
-  source maps embed, so the fix would need both functions redeployed; fix it
-  with the next real change to that file.
+  `content-blocks`, `serialize` tests) were corrected the same day, and
+  `schema/src/blocks/worked-example.ts:19-24` (same staleness, plus the
+  deleted `buildActivityIndex`; the grader's walk does go into a worked
+  example, it just finds no question) after the author's yes. That file is in
+  both server bundles' inline source maps, so both bundles were rebuilt (only
+  the source-map line changed) and check-activity + get-activity are owed a
+  redeploy and hash check (STATE → Pending author actions).
 - 14 dead selectors in `editor.css`, 1 in `viewer.css`. ✔ Removed
   2026-11-30. Re-derived by a scan of every class in both files against all
   `.ts`/`.tsx`/`.mjs`/`.css`/`.html` in `packages/` and `scripts/` (e2e and

@@ -25,7 +25,7 @@ Author-only: pushes, deploys, migrations.
 
 **Redeployed 2026-11-30 on Supabase CLI 3.4** (`pnpm deploy:check`, `pnpm deploy:get-activity`, now `--use-api --yes`): both bundles byte-identical to `main` (the drift audit's comment-only source-map change), `verify_jwt` flags unchanged.
 
-**D7 + E4 closed 2026-11-30, local commits, not pushed** (log → D7, E4): the four open D7 speed lines were measured and none was material, so none was built (numbers in the log; the photo read-back fold-in is filed in TODOS with a trigger); E4's 16 dead selectors and the stale test comment removed. Owed: a push (Pages deploys the CSS); no deploy, migration or bundle.
+**D7 + E4 closed 2026-11-30, local, unpushed** (log → D7, E4): D7's four speed lines measured, none material, none built; E4's dead selectors and stale comments removed. Owed, in order: push; `pnpm deploy:check` + `pnpm deploy:get-activity`, hash-verify both (only the source maps changed: a `worked-example.ts` comment).
 
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
 

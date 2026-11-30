@@ -18,10 +18,10 @@ import { BulletListBlock, OrderedListBlock } from './list.js';
 // block math, lists, and images. The child union is deliberately a curated
 // subset of the Block union — leaf CONTENT blocks only. It excludes:
 //   - question blocks (a worked example is content, never scored),
-//   - columns and worked_example itself (so nesting terminates — no recursion,
-//     the same discipline as ColumnCellBlock forbidding columns-in-columns).
-// This also keeps the dashboard index untouched: a worked example can never
-// contain a question, so buildActivityIndex never needs to recurse into it.
+//   - worked_example itself (so nesting terminates — no recursion). Layout
+//     cannot nest here either: rows hold blocks, and a block never holds a row.
+// The grader still walks a worked example's content like any other
+// (grading/walk.ts walks every content array), but finds no question in it.
 //
 // The subset matches the editor-mappable content nodes 1:1 (WorkedExample.ts's
 // content expression), so serialize round-trips without silently dropping a
