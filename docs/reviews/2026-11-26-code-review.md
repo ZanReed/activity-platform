@@ -938,7 +938,7 @@ value, a fixture byte edit, a deleted fixture, an unfrozen type. Nothing found
 on current code. The optional `report:parse` over live rows is not built.
 
 ### C9 ✔ The importer's fence dispatch
-**CLOSED 2026-12-01** (`61d15ee8`, `aae99252`, `7d23d81a`, `14c7c8d7`, `8c9a0270`, `b5f8695f`; committed locally, the author pushes): one grammar + reader for keys and options, the `FENCE_PARSERS` table keyed by the registry's type, the source scan deleted, the file split into `lib/mdImport/`. Output unchanged except one warning (decision 8). Record: [c9-importer-fence-table.md](../design/c9-importer-fence-table.md) → As built.
+**CLOSED 2026-12-01** (`61d15ee8`, `aae99252`, `7d23d81a`, `14c7c8d7`, `8c9a0270`, `b5f8695f`; pushed, CI green): one grammar + reader for keys and options, the `FENCE_PARSERS` table keyed by the registry's type, the source scan deleted, the file split into `lib/mdImport/`. Output unchanged except one warning (decision 8). Record: [c9-importer-fence-table.md](../design/c9-importer-fence-table.md) → As built.
 `mapBlock` is 281 lines with 27 tag checks, reconciled with its registry by a
 test that regex-scrapes the source file. Directive keys (`prompt:`, `hint:`,
 `axis:`, …) are in neither the registry nor the guard. 21 hand-written line

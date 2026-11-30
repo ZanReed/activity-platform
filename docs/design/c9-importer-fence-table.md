@@ -1,6 +1,6 @@
 # Review C9 — the importer's fence table (design pass)
 
-> **Doc status (checked 2026-12-01): SHIPPED.** The author said yes to all eleven decisions in §7 (2026-12-01). All three slices and decision 8 are built and committed on `main` (local; the author pushes; nothing to deploy, the importer ships with the app). Read §8 "As built" as the record: §1–§6 describe the code as it was before, and where they differ from the code, the code wins.
+> **Doc status (checked 2026-12-01): SHIPPED.** The author said yes to all eleven decisions in §7 (2026-12-01). All three slices and decision 8 are built and pushed (`d116e6f5`, CI green; nothing to deploy, the importer ships with the app). Read §8 "As built" as the record: §1–§6 describe the code as it was before, and where they differ from the code, the code wins.
 
 Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C9. The paste-markdown importer is `packages/app/src/lib/markdownToTiptap.ts`; the batch importer reaches the same code through `lib/batchImportPipeline.ts`. Its contract is [markdown-import-format.md](../markdown-import-format.md).
 
