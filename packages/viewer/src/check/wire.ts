@@ -84,7 +84,8 @@ export interface SectionResponses {
   /** photo_response block id → the photos the student added, in their order
    * (wire v4). IDS ONLY: the server builds the object key from the check's own
    * activity, the caller's uid and the id, so a ref cannot point at another
-   * student's or another activity's photo. Absent on a v3-shaped object. */
+   * student's or another activity's photo. A blob saved before v4 has none;
+   * the viewer fills it at hydrate (store/persistence.ts), the server at parse. */
   photos: Record<string, PhotoRef[]>;
 }
 
@@ -108,10 +109,10 @@ export interface PhotoRef {
 /** Whether any of a section's photo questions still holds a photo waiting to
  *  upload. A check never fires while one does (slice 2b). */
 export function hasLocalPhotos(
-  photos: SectionResponses['photos'] | undefined,
+  photos: SectionResponses['photos'],
   blockIds: readonly string[] | undefined,
 ): boolean {
-  return (blockIds ?? []).some((id) => (photos?.[id] ?? []).some((r) => r.local === true));
+  return (blockIds ?? []).some((id) => (photos[id] ?? []).some((r) => r.local === true));
 }
 
 /** What a student built on a graphing surface. Mirrors the geometry the old

@@ -166,7 +166,7 @@ export default function PhotoResponse({ block, mode = 'screen' }: BlockComponent
     const gone = new Set(result?.removedPhotos ?? []);
     if (gone.size === 0) return;
     setNotHandedIn(true);
-    const current = store.getState().responses.photos?.[block.id] ?? [];
+    const current = store.getState().responses.photos[block.id] ?? [];
     if (current.some((r) => gone.has(r.id))) store.setPhotos(block.id, current.filter((r) => !gone.has(r.id)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [removedKey]);
@@ -194,7 +194,7 @@ export default function PhotoResponse({ block, mode = 'screen' }: BlockComponent
       trackPut(localId, write);
       return { localId, write };
     });
-    const current = store.getState().responses.photos?.[block.id] ?? [];
+    const current = store.getState().responses.photos[block.id] ?? [];
     store.setPhotos(block.id, [...current, ...writes.map(({ localId: id }) => ({ id, local: true, key: id }))]);
     for (const { localId, write } of writes) {
       try {
@@ -203,7 +203,7 @@ export default function PhotoResponse({ block, mode = 'screen' }: BlockComponent
         // It never became a photo: out of the answer, with the reason.
         const code = err instanceof PhotoError ? err.code : 'not_an_image';
         setPickErrors((list) => [...list, { key: localId, code }]);
-        const now = store.getState().responses.photos?.[block.id] ?? [];
+        const now = store.getState().responses.photos[block.id] ?? [];
         store.setPhotos(block.id, now.filter((r) => r.id !== localId));
       }
     }

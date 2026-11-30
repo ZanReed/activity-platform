@@ -264,7 +264,7 @@ export function isSectionUntouched(
   if (state.pending[sectionId] !== undefined) return false;
   if (state.inFlight[sectionId] !== undefined) return false;
   for (const category of RESPONSE_CATEGORIES) {
-    const answered = (state.responses[category] ?? {}) as Record<string, unknown>;
+    const answered = state.responses[category] as Record<string, unknown>;
     for (const id of items[category] ?? []) {
       if (answered[id] !== undefined) return false;
     }
@@ -352,9 +352,9 @@ export function createViewerStore(options: ViewerStoreOptions): ViewerStore {
     category: K,
     write: (current: SectionResponses[K]) => SectionResponses[K],
   ): void {
-    // `?? {}`: a state hydrated from a pre-v3 blob has no `correspondences`
-    // map at all (R7 — tolerate-absent, no schema bump).
-    const current = (state.responses[category] ?? {}) as SectionResponses[K];
+    // Every category is present: a blob from before one existed is filled
+    // at hydrate (persistence.ts, normalizePersisted).
+    const current = state.responses[category];
     commit({ ...state, responses: { ...state.responses, [category]: write(current) } });
   }
 
@@ -420,7 +420,7 @@ export function createViewerStore(options: ViewerStoreOptions): ViewerStore {
     swapPhoto(blockId, localId, serverId) {
       // The uploader's one write: a waiting photo is now in Storage. A ref the
       // student removed meanwhile is simply not found, and nothing changes.
-      const refs = state.responses.photos?.[blockId];
+      const refs = state.responses.photos[blockId];
       if (!refs?.some((r) => r.id === localId && r.local)) return;
       setResponse('photos', (m) => ({
         ...m,
@@ -453,7 +453,7 @@ export function createViewerStore(options: ViewerStoreOptions): ViewerStore {
         choices: pick(state.responses.choices, items.choices),
         matches: pick(state.responses.matches, items.matches),
         correspondences: pick(
-          state.responses.correspondences ?? {},
+          state.responses.correspondences,
           items.correspondences,
         ),
         orderings: pick(state.responses.orderings, items.orderings),
@@ -461,7 +461,7 @@ export function createViewerStore(options: ViewerStoreOptions): ViewerStore {
         graphs: pick(state.responses.graphs, items.graphs),
         // Ids only: `local` and `key` are the device's business.
         photos: Object.fromEntries(
-          Object.entries(pick(state.responses.photos ?? {}, items.photos)).map(([id, refs]) => [
+          Object.entries(pick(state.responses.photos, items.photos)).map(([id, refs]) => [
             id,
             refs.map((r) => ({ id: r.id })),
           ]),
@@ -477,7 +477,7 @@ export function createViewerStore(options: ViewerStoreOptions): ViewerStore {
       // The answers as the drift check compares them: photos with their keys.
       const keyedResponses: SectionResponses = {
         ...firedResponses,
-        photos: pick(state.responses.photos ?? {}, items.photos),
+        photos: pick(state.responses.photos, items.photos),
       };
       if (hasLocalPhotos(state.responses.photos, items.photos)) {
         commit({
@@ -653,7 +653,7 @@ export function createViewerStore(options: ViewerStoreOptions): ViewerStore {
       for (const category of RESPONSE_CATEGORIES) {
         const ids = items[category] ?? [];
         if (ids.length === 0) continue;
-        const next = { ...((responses[category] ?? {}) as Record<string, unknown>) };
+        const next = { ...(responses[category] as Record<string, unknown>) };
         for (const id of ids) delete next[id];
         (responses as Record<string, unknown>)[category] = next;
       }
@@ -736,7 +736,7 @@ export function createViewerStore(options: ViewerStoreOptions): ViewerStore {
         // never smuggle an answer into another section's input.
         for (const category of RESPONSE_CATEGORIES) {
           const from = (restored.responses?.[category] ?? {}) as Record<string, unknown>;
-          const into = (responses[category] ?? {}) as Record<string, unknown>;
+          const into = responses[category] as Record<string, unknown>;
           for (const id of items[category] ?? []) {
             if (from[id] !== undefined) into[id] = structuredClone(from[id]);
           }

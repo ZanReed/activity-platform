@@ -8,9 +8,19 @@
 //
 //   - Any incompatible change to `PersistedViewerState` (or anything nested in
 //     it — responses, section status, pending/in-flight checks) BUMPS
-//     `VIEWER_STORE_SCHEMA_VERSION`.
-//   - `hydrateViewerState` returns null on version mismatch or corruption —
-//     fresh state, never a mis-read of stale incompatible data.
+//     `VIEWER_STORE_SCHEMA_VERSION`, AND ships a migration from every earlier
+//     version in the same change. A blob holds unsent work: unchecked
+//     answers, queued checks, the in-flight idempotency keys (S6-3) and photos
+//     waiting to upload. A refused blob is overwritten by the student's next
+//     keystroke, so "fresh state on a mismatch" would silently lose all of it
+//     on every open device (review C10, 2026-12-01). The version-pin test in
+//     viewer/tests/persistence.test.ts goes red on a bump until it is
+//     rewritten around that migration.
+//   - `hydrateViewerState` returns null on corruption, on a version it cannot
+//     read, or on a foreign user — never a mis-read of incompatible data.
+//   - A NEW response category is not a bump: `normalizePersisted` fills any
+//     category a blob lacks (correspondences and photos were added that way),
+//     so the rest of the viewer reads `responses` exactly as typed.
 //
 // WHY THIS IS STILL VERSION 1 AFTER S6 ADDED THREE FIELDS (ruling S6-1):
 // nothing had ever WRITTEN a blob — the buffer that persists this shape ships
@@ -32,8 +42,8 @@ import {
 import type { SectionCheckResult } from '../check/wire.js';
 import type { CheckErrorKind } from '../client/httpCheckService.js';
 
-/** Bump on ANY incompatible persisted-shape change. Load returns null on
- * mismatch → fresh state, which is the correct behavior. */
+/** Bump on ANY incompatible persisted-shape change, with a migration in the
+ * same change (header). Never bumped yet. */
 export const VIEWER_STORE_SCHEMA_VERSION = 1;
 
 export type SectionStatus =
@@ -153,12 +163,10 @@ export function fingerprintResponses(responses: SectionResponses): string {
   // A photo fingerprints by its stable client `key` when it has one (slice
   // 2b): the uploader swapping a waiting photo's device id for the server's is
   // not the student changing their answer.
-  const photos = responses.photos
-    ? Object.fromEntries(
-        Object.entries(responses.photos).map(([id, refs]) => [id, refs.map((r) => r.key ?? r.id)]),
-      )
-    : undefined;
-  return JSON.stringify(photos ? { ...responses, photos } : responses, (_key, value: unknown) => {
+  const photos = Object.fromEntries(
+    Object.entries(responses.photos).map(([id, refs]) => [id, refs.map((r) => r.key ?? r.id)]),
+  );
+  return JSON.stringify({ ...responses, photos }, (_key, value: unknown) => {
     if (
       typeof value === 'object' &&
       value !== null &&
@@ -222,5 +230,25 @@ export function hydrateViewerState(
   if (expectedUserId !== undefined && candidate.userId !== expectedUserId) {
     return null;
   }
-  return candidate as PersistedViewerState;
+  return normalizePersisted(candidate as PersistedViewerState);
+}
+
+/** Fill every response category the blob lacks (or holds as a non-record)
+ * with an empty map. Blobs written before a category existed have none of it;
+ * this is the one place that knows, so no read site guards a required map.
+ * The server's `normalizeStoredResponses` does the same for stored rows.
+ *
+ * A key this build does not know is KEPT, and written back on the next save:
+ * it is a category a newer build added, read here by a tab still running this
+ * one (or after a rollback), and dropping it would lose that work. */
+function normalizePersisted(state: PersistedViewerState): PersistedViewerState {
+  const stored = state.responses as unknown as Record<string, unknown>;
+  const filled = Object.fromEntries(
+    Object.keys(emptySectionResponses()).map((category) => {
+      const map = stored[category];
+      return [category, isPlainRecord(map) ? map : {}];
+    }),
+  );
+  const responses = { ...stored, ...filled } as unknown as SectionResponses;
+  return { ...state, responses };
 }

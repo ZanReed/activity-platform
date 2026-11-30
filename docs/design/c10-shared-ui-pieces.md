@@ -1,6 +1,6 @@
 # Review C10 — dialogs, polls, undo toasts, saved viewer state (design pass)
 
-> **Doc status (checked 2026-12-01): DESIGN ONLY.** Nothing here is built. The decisions in §6 are waiting for the author's yes/no; until they are ruled, no slice starts. Every `file:line` below was read on `main` at `ba6c4119`.
+> **Doc status (checked 2026-12-01): PARTLY SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01). Slice 1 (saved viewer state) is BUILT and committed on `main`, not yet pushed; slices 2–6 are not built. This banner is rewritten as each slice lands.
 
 Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C10. Two of C10's six lines are already closed: the `updated_at` stamp (0110) and `lib/dates.ts`. This pass covers the four lines still open. The review's counts were re-derived first (P10), and every one of them was wrong, in both directions:
 
@@ -41,17 +41,21 @@ The guards are noise; the bump is the danger. The header policy (`persistence.ts
 
 No bump has happened yet, so nothing has been lost. But the first person to need one would follow the header and lose every open student's work in the field.
 
-### Proposal
+### Proposal — as built (slice 1, 2026-12-01)
 
-1. **`RESPONSE_CATEGORIES`:** one `as const` list of the 8 category names in `check/wire.ts`. `SectionResponses` is typed from it, and `scripts/tests/response-families.test.mjs` is bonded to it, so a new category is impossible to forget.
-2. **`normalizePersisted(candidate)`** in `persistence.ts`, called inside `hydrateViewerState` after the gate. It fills every missing category with `{}` and returns a value that really is a `PersistedViewerState`.
-3. **Delete the 18 guards.** Narrow `hasLocalPhotos` and `answered.ts` back to the required type, and fix the `wire.ts:87` comment. The server-side copies (`server/grading/index.ts:203, 262`, `check/mock.ts:112`) are redundant too, because `check-activity-handler.ts:387` already defaults them. They go in the same slice, which means a grading-bundle rebuild.
-4. **No migrate chain now** (P1: no primitive without a caller; the version has never moved). Instead, add a test (a new `viewer/tests/persistence.test.ts`) that fails if `VIEWER_STORE_SCHEMA_VERSION` is greater than 1 unless a `MIGRATIONS[n → n+1]` entry exists and a blob from every earlier version hydrates with its responses intact. The person making the first bump writes the first migration, because the test makes them. Rewrite the header comment so it says that, not "a mismatch means fresh state".
+Re-derived before building (P10), and two lines of the proposal changed:
+
+1. **No new category list.** `RESPONSE_CATEGORIES` already exists (`store/store.ts:240`), and `scripts/tests/response-families.test.mjs` already bonds it. The normaliser walks `emptySectionResponses()`, whose typed literal the compiler holds complete.
+2. **`normalizePersisted`** (`store/persistence.ts`) runs inside `hydrateViewerState`, which is the only way any blob reaches a store: the page's buffer, the tab-lock handback and MixedRunner's sessionStorage copy all call it. It keeps each category the blob holds as a map and fills a missing one (or one saved as a non-map) with `{}`. It KEEPS a key it does not know: that is a category a newer build added, read by a tab still on this build or after a rollback, and dropping it would lose the work on the next save (Fable review; pinned by a unit row, mutation-tested).
+3. **The guards went** at all 18 read sites, plus a 19th the review found in `fingerprintResponses`. `hasLocalPhotos` and `unansweredItems` take the required type again, and `wire.ts`'s photos comment says where the filling happens. `store.ts`'s `restored.responses?.[…]` stays: it reads the restore RESPONSE from the network, not a blob.
+4. **The three server-side copies stay** (`server/grading/index.ts:203, 262`, `check/mock.ts:112`). This reverses the plan. `gradeSection` has five production call sites (two in check-activity, practice, video pause, draft preview). Only check-activity's parser is known to fill every category, so deleting them risks a live crash for no student gain, and it would add a deploy. Slice 1 therefore needs **no deploy**.
+5. **Pre-existing, not changed:** a check queued in a blob from before `correspondences`/`photos` existed reads as "Checked your latest answers" when it fires, because its stored fingerprint lacks the two maps the fire-time fingerprint has. The old `?? {}` guards behaved the same; a one-time notice, no lost work.
+6. **The version pin** is a new `viewer/tests/persistence.test.ts`. It asserts the version is 1, and its header tells whoever bumps it to ship the migration and rewrite the test around it. The persistence header now says a bump ships a migration, not fresh state. No migration code exists (P1).
 
 ### Cost and guard
 
-- **Bytes:** `persistence.ts` and `store.ts` are in the **student shell**. Estimate: normaliser +~100 B gz, deleted guards −40 to −80 B, net about +20 to +60 B, inside the 256 B band. Measured under CI's env at build; a ledger row only if over the band. Editor chunk: 0. Grading bundle: rebuilt, a few bytes smaller.
-- **Guard bound to rendered output:** a `student`-lane case in `e2e/student/failure-matrix.e2e.ts`. Seed the student's OWN v1 blob with no `correspondences`/`photos` (a `seedOwnWork` helper beside `seedForeignWork`, `e2e/helpers/studentSession.ts:154`), reload, and assert the typed answer is in the box and a correspondence block renders and accepts input. Mutation-test it once by removing the `normalizePersisted` call. Unit rows go in `viewer/tests/store.test.ts`.
+- **Bytes:** `persistence.ts` and `store.ts` are in the **student shell**. Estimate: normaliser +~100 B gz, deleted guards −40 to −80 B, net about +20 to +60 B, inside the 256 B band. Measured under CI's env at build; a ledger row only if over the band. Editor chunk: 0. Grading bundle: unchanged (the server copies stay).
+- **Guard bound to rendered output (as built):** `e2e/student/old-saved-work.e2e.ts` (`student` lane). The student types an answer; the test rewrites the real buffer without `correspondences` and `photos`, reloads, and asserts the answer is back, the photo question (which reads `responses.photos` while rendering) is on screen, and there was no page error. Mutation-tested: with the `normalizePersisted` call removed, the page fails to render and the spec goes red. Two unit rows in `viewer/tests/store.test.ts` (old-shaped blob; a category saved as a non-map) are mutation-tested the same way.
 - **Lanes:** viewer unit tests, `student`, `sw` (its reload case reads the buffer).
 
 ---
@@ -244,18 +248,18 @@ undo.offer({ id, message: 'Deleted “Ratios 2”', restore: () => restoreActivi
 
 | Slice | Content | Lanes | Shell |
 |---|---|---|---|
-| **1** | (d) `RESPONSE_CATEGORIES`, `normalizePersisted`, delete 18 guards + 3 server copies, version-bump test, header rewrite; grading bundle rebuilt | viewer unit, `student`, `sw` | +~20–60 B |
+| **1** ✔ | (d) `normalizePersisted`, delete the 18 guards, version-pin test, header rewrite (built 2026-12-01; server copies kept, no deploy) | viewer unit, `student`, `sw` | measured at verify |
 | **2** | (b) `poll.ts` + `usePoll` + P5 (waiting-room fix) + P6 | `student` (facts-entry, photo-handoff) | 0 |
 | **3** | (b) P2, P3, P1, P4 | `student` (facts-teacher, mixed-teacher, photo-grading) | 0 |
 | **4** | (a) the Escape rule, per site: bugs 1, 2, 3, 6, 7, 8 (no new component) | `chromium`, `student` | 0 |
 | **5** | (a) `<ModalDialog>` + move the 9 teacher modals + `aria-modal` ratchet | `chromium`, `student`, `a11y` | 0 |
 | **6** | (c) `useUndoToast` + A–D | `chromium`, `student` | 0 |
 
-Slices 1 and 2 are the two with student-visible effect. Slice 1 changes the shell (and `check-activity` for the server copies, so `pnpm deploy:check` becomes a pending author action). No slice needs a migration or a touch-device check.
+Slices 1 and 2 are the two with student-visible effect. Slice 1 changes the shell; as built it needs no deploy (the server copies stay). No slice needs a migration or a touch-device check.
 
 ## 6. Decisions for the author
 
-Recommendation first; the ruled answer is recorded here when given.
+**RULED 2026-12-01: "Yes, all twelve"** (the author, relayed verbatim by the coordinating session). Each item below was ruled as its bold recommendation: 3 (a), 8 no for now, 9 (a) 7 s, 11 no; items 8 and 11 are filed in TODOS → "Review C10".
 
 1. **(d) Build slice 1?** Normalise saved viewer state once at hydrate, delete the 18 guards. **Yes.**
 2. **(d) Migrations:** no migrate chain now; instead a test that refuses a version bump without a migration that keeps old blobs' answers. **Yes** (vs. building a chain with no caller).

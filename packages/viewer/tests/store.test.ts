@@ -213,7 +213,54 @@ describe('persistence gate (VIEWER_STORE_SCHEMA_VERSION, ruling D9)', () => {
     expect(fresh.getState().sections['sec-1']?.phase).toBe('checked');
   });
 
-  it('a version-mismatched blob hydrates to nothing (fresh state is correct)', () => {
+  // Review C10 (2026-12-01): a blob saved before a response category existed
+  // (correspondences 2026-09, photos 2026-11 — added with no version bump)
+  // hydrates with that category filled, so no read site needs to guard it.
+  it('an old-shaped blob (no correspondences, no photos) hydrates with every category present', () => {
+    const old = JSON.parse(
+      serializeViewerState(emptyPersistedState(TEST_USER_ID, ACTIVITY, VERSION)),
+    ) as { responses: Record<string, unknown> };
+    old.responses = { blanks: { 'blank-1': '7' }, choices: {}, matches: {}, orderings: {}, freeText: {}, graphs: {} };
+    const { store } = makeStore();
+    expect(store.hydrate(JSON.stringify(old))).toBe(true);
+    const { responses } = store.getState();
+    expect(responses.blanks['blank-1']).toBe('7');
+    expect(responses.correspondences).toEqual({});
+    expect(responses.photos).toEqual({});
+    // The setters that used to need a guard work on the filled maps.
+    store.setCorrespondence('corr-1', 'item-1', 'col-1', 'target-1');
+    store.setPhotos('photo-1', [{ id: 'p1' }]);
+    expect(store.getState().responses.correspondences['corr-1']).toEqual({ 'item-1': { 'col-1': 'target-1' } });
+    expect(store.getState().responses.photos['photo-1']).toEqual([{ id: 'p1' }]);
+  });
+
+  it('a category saved as a non-map is replaced with an empty map, the others kept', () => {
+    const odd = JSON.parse(
+      serializeViewerState(emptyPersistedState(TEST_USER_ID, ACTIVITY, VERSION)),
+    ) as { responses: Record<string, unknown> };
+    odd.responses.photos = null;
+    odd.responses.matches = ['not', 'a', 'map'];
+    odd.responses.freeText = { 'ft-1': 'kept' };
+    const persisted = hydrateViewerState(JSON.stringify(odd));
+    expect(persisted?.responses.photos).toEqual({});
+    expect(persisted?.responses.matches).toEqual({});
+    expect(persisted?.responses.freeText).toEqual({ 'ft-1': 'kept' });
+  });
+
+  it('a category this build does not know survives hydrate and the next save (a newer build wrote it)', () => {
+    const newer = JSON.parse(
+      serializeViewerState(emptyPersistedState(TEST_USER_ID, ACTIVITY, VERSION)),
+    ) as { responses: Record<string, unknown> };
+    newer.responses.sketches = { 'sk-1': { strokes: 3 } };
+    const { store } = makeStore();
+    expect(store.hydrate(JSON.stringify(newer))).toBe(true);
+    store.setBlank('blank-1', '5');
+    const saved = JSON.parse(store.serialize()) as { responses: Record<string, unknown> };
+    expect(saved.responses.sketches).toEqual({ 'sk-1': { strokes: 3 } });
+    expect(saved.responses.blanks).toEqual({ 'blank-1': '5' });
+  });
+
+  it('a blob from a version this build cannot read hydrates to nothing', () => {
     const stale = JSON.parse(
       serializeViewerState(emptyPersistedState(TEST_USER_ID, ACTIVITY, VERSION)),
     ) as Record<string, unknown>;

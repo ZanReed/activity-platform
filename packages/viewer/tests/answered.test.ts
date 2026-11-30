@@ -2,6 +2,11 @@
 // the student top bar's "N of M answered" + Next (2026-11-15).
 import { describe, expect, it } from 'vitest';
 import { questionCount, unansweredItems } from '../src/container/answered.js';
+import { emptySectionResponses, type SectionResponses } from '../src/check/wire.js';
+
+// The store always holds every category (filled at hydrate); these fixtures
+// name only the ones they test, and some hold deliberately loose values.
+const full = (r: object) => ({ ...emptySectionResponses(), ...r }) as unknown as SectionResponses;
 
 const sec = (sectionId: string, items: Record<string, string[]>) =>
   ({ sectionId, isCheckpoint: false, items, blockIds: [], unsupported: [] }) as never;
@@ -20,12 +25,12 @@ describe('unansweredItems / questionCount', () => {
       matches: { m1: { i1: null } },
       graphs: { g1: { points: [] } },
     };
-    expect(unansweredItems(responses, sections).map((u) => u.id)).toEqual(['b2', 'mc1', 'm1', 'g1']);
+    expect(unansweredItems(full(responses), sections).map((u) => u.id)).toEqual(['b2', 'mc1', 'm1', 'g1']);
   });
 
   it('an untouched ordering counts as answered: the served order is an answer', () => {
     const secs = [sec('s1', { orderings: ['o1'], freeText: ['e1'] })];
-    expect(unansweredItems({ orderings: {}, freeText: { e1: '' } }, secs).map((u) => u.id)).toEqual(['e1']);
+    expect(unansweredItems(full({ orderings: {}, freeText: { e1: '' } }), secs).map((u) => u.id)).toEqual(['e1']);
   });
 
   it('a graph marked "cannot be graphed" is answered; an answered match is answered', () => {
@@ -35,7 +40,7 @@ describe('unansweredItems / questionCount', () => {
       matches: { m1: { i1: 't1' } },
       graphs: { g1: { points: [], noSolution: true } },
     };
-    expect(unansweredItems(responses, sections)).toEqual([]);
+    expect(unansweredItems(full(responses), sections)).toEqual([]);
   });
 
   // The count has to agree with the grader (buffer.graphWorkTouched is bonded
@@ -53,7 +58,7 @@ describe('unansweredItems / questionCount', () => {
       matches: { m1: { i1: 't1' } },
       graphs: { g1: work },
     };
-    expect(unansweredItems(responses, sections)).toEqual([]);
+    expect(unansweredItems(full(responses), sections)).toEqual([]);
   });
 
   it('a graph with an empty equation and nothing else is still blank', () => {
@@ -63,6 +68,6 @@ describe('unansweredItems / questionCount', () => {
       matches: { m1: { i1: 't1' } },
       graphs: { g1: { interaction: 'transform_curve', points: [], equation: '  ' } },
     };
-    expect(unansweredItems(responses, sections).map((u) => u.id)).toEqual(['g1']);
+    expect(unansweredItems(full(responses), sections).map((u) => u.id)).toEqual(['g1']);
   });
 });

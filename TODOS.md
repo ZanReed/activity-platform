@@ -20,6 +20,11 @@ Measured in the E1 Vite comparison (cold first visit, one asset request failed b
 ## Fold the photo read-back into `record_check` (filed 2026-11-30, review D7)
 A check that names photos makes a fourth sequential database call (`checkPhotos`, a primary-key read of `section_checks`, 10–15 ms warm locally) to learn which photos 0094 stored as removed; `record_check` could return that list instead. Measured not worth a migration on its own (log → D7; photos are pilot-only, live has none). **Trigger: the next migration that restates `record_check` for any other reason** — add the removed-photo ids to its result, restamp `dbShapes`, drop `checkPhotos` from the port, rebuild the grading bundle.
 
+## Review C10 — RULED 2026-12-01 (yes to all 12); slices in [c10-shared-ui-pieces.md](docs/design/c10-shared-ui-pieces.md) §5
+Two items the ruling filed, not built:
+- **Body scroll lock behind modals** (decision 8, "no for now"). Trigger: a teacher reports the page scrolling behind a dialog. Needs an iPad check when the author has one.
+- **Failed teacher actions never reach `client_errors`** (decision 11; `ClientErrorKind` in `lib/clientErrors.ts` has no action kind). Trigger: the first teacher-reported failed action we could not see in the log.
+
 ## React Compiler lint rules (filed 2026-11-29, review E1)
 eslint-plugin-react-hooks 7's `recommended` adds the React Compiler rules (`refs`, `set-state-in-effect`, `immutability`, `purity`, `static-components`, …). Turned on, they report 17 errors in the viewer alone, on components that work today; fixing them changes shipped components, so E1 kept the two rules react-hooks 5 had (`rules-of-hooks` error, `exhaustive-deps` warn), named in both `eslint.config.js` files. **Trigger: adopting the React Compiler, or the next pass over the viewer's effects.** Then turn the rules on package by package and fix each site with a test.
 

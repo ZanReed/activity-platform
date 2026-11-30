@@ -259,7 +259,7 @@ export function useResponse<K extends keyof SectionResponses>(
   key: string,
 ): SectionResponses[K][string] | undefined {
   return useViewerSelector(
-    (s) => (s.responses[category] as SectionResponses[K] | undefined)?.[key] as
+    (s) => (s.responses[category] as SectionResponses[K])[key] as
       | SectionResponses[K][string]
       | undefined,
   );
@@ -274,7 +274,7 @@ export function useResponses<K extends keyof SectionResponses>(
     (s) =>
       keys.map(
         (k) =>
-          (s.responses[category] as SectionResponses[K] | undefined)?.[k] as
+          (s.responses[category] as SectionResponses[K])[k] as
             | SectionResponses[K][string]
             | undefined,
       ),

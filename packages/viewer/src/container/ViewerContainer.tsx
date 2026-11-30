@@ -517,7 +517,7 @@ export function ViewerContainer({
       return {
         waiting: secs.some((s) => hasLocalPhotos(photos, s.items.photos)),
         missing: secs.reduce(
-          (n, s) => n + (s.items.photos ?? []).filter((id) => (photos?.[id] ?? []).length === 0).length,
+          (n, s) => n + (s.items.photos ?? []).filter((id) => (photos[id] ?? []).length === 0).length,
           0,
         ),
       };

@@ -66,7 +66,7 @@ function online(): boolean {
 
 function localRefs(store: ViewerStore): Array<{ blockId: string; localId: string }> {
   const out: Array<{ blockId: string; localId: string }> = [];
-  for (const [blockId, refs] of Object.entries(store.getState().responses.photos ?? {})) {
+  for (const [blockId, refs] of Object.entries(store.getState().responses.photos)) {
     for (const r of refs) if (r.local) out.push({ blockId, localId: r.id });
   }
   return out;
@@ -96,7 +96,7 @@ export function startUploader(store: ViewerStore): Uploader {
     timers.add(t);
   };
   const stillLocal = (blockId: string, localId: string) =>
-    (store.getState().responses.photos?.[blockId] ?? []).some((r) => r.id === localId && r.local);
+    (store.getState().responses.photos[blockId] ?? []).some((r) => r.id === localId && r.local);
 
   async function uploadOne(blockId: string, localId: string) {
     busy.add(localId);

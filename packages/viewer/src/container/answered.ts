@@ -10,6 +10,7 @@
 import { graphWorkTouched } from '../store/buffer.js';
 import { RESPONSE_CATEGORIES } from '../store/store.js';
 import type { SectionIndex } from './blockIndex.js';
+import type { SectionResponses } from '../check/wire.js';
 
 /** True when a stored response holds no answer at all. A cleared matching or
  * correspondence question is stored as `{}`, so emptiness is checked all the
@@ -47,13 +48,12 @@ export interface UnansweredItem {
 /** Every unanswered question in `sections`: section by section, and within
  * a section by kind (blanks, then choices …), NOT by position on the page —
  * a caller that needs page order sorts the elements (StudentViewer's Next). */
-export function unansweredItems(responses: unknown, sections: readonly SectionIndex[]): UnansweredItem[] {
-  const r = responses as Record<string, Record<string, unknown> | undefined>;
+export function unansweredItems(responses: SectionResponses, sections: readonly SectionIndex[]): UnansweredItem[] {
   const out: UnansweredItem[] = [];
   for (const s of sections) {
     for (const category of RESPONSE_CATEGORIES) {
       for (const id of s.items[category] ?? []) {
-        if (isUnanswered(category, r[category]?.[id])) out.push({ sectionId: s.sectionId, category, id });
+        if (isUnanswered(category, (responses[category] as Record<string, unknown>)[id])) out.push({ sectionId: s.sectionId, category, id });
       }
     }
   }

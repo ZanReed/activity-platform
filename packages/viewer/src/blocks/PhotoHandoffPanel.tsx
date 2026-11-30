@@ -107,7 +107,7 @@ async function pollOnce(
   const fresh = ids.filter((id) => !seen.has(id));
   fresh.forEach((id) => seen.add(id));
   if (fresh.length > 0) {
-    const current = store.getState().responses.photos?.[blockId] ?? [];
+    const current = store.getState().responses.photos[blockId] ?? [];
     const have = new Set(current.map((r) => r.id));
     const add = fresh.filter((id) => !have.has(id));
     const room = Math.max(0, maxPhotos - current.length);
@@ -171,7 +171,7 @@ export default function PhotoHandoffPanel({ store, blockId, maxPhotos, onClose }
     setArrived(0);
     setServerLive(true);
     const { activityId, versionId, responses } = store.getState();
-    const held = responses.photos?.[blockId]?.length ?? 0;
+    const held = responses.photos[blockId]?.length ?? 0;
     void Promise.resolve(
       link.client.rpc('start_photo_handoff', {
         p_activity_id: activityId,
