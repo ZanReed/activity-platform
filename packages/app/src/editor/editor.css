@@ -3077,8 +3077,7 @@ img.mc-block__figure-preview {
      flex: none;
  }
 
- .blank-edit-popover__input,
-.blank-edit-popover__textarea {
+ .blank-edit-popover__input {
     width: 100%;
     padding: 0.375rem 0.5rem;
     border: 1px solid var(--ed-border-strong); /* slate-300 */
@@ -3091,19 +3090,12 @@ img.mc-block__figure-preview {
     color: var(--ed-text); /* slate-900 */
 }
 
-.blank-edit-popover__textarea {
-    resize: vertical;
-    min-height: 2.5rem;
-}
-
-.blank-edit-popover__input:focus,
-.blank-edit-popover__textarea:focus {
+.blank-edit-popover__input:focus {
     border-color: var(--ed-accent); /* blue-500 */
     box-shadow: 0 0 0 3px var(--ed-focus-ring); /* blue-200 */
 }
 
-.blank-edit-popover__input::placeholder,
-.blank-edit-popover__textarea::placeholder {
+.blank-edit-popover__input::placeholder {
     color: var(--ed-text-muted);
 }
 
@@ -3404,22 +3396,6 @@ img.mc-block__figure-preview {
 
 .image-resize-handle--left  { left: -0.125rem; }
 .image-resize-handle--right { right: -0.125rem; }
-
-/* Bottom-edge handle (fixed height): horizontal pill centered on the lower
- * edge. The img sits inside the wrapper's 0.375rem padding (and the caption
- * may add a row below), so this hugs the wrapper's bottom — close enough to
- * read as "drag the image's bottom edge". */
-.image-resize-handle--bottom {
-    top: auto;
-    left: 50%;
-    bottom: -0.125rem;
-    width: 2.25rem;
-    max-width: 60%;
-    height: 0.4375rem;
-    max-height: none;
-    transform: translateX(-50%);
-    cursor: ns-resize;
-}
 
 .image-resize-handle:hover,
 .image-preview.is-resizing .image-resize-handle {
@@ -3909,18 +3885,6 @@ img.mc-block__figure-preview {
     cursor: default;
 }
 
-/* Compact numeric input sitting inline with chips (the height field). */
-.image-edit-popover__input--narrow {
-    width: 4.5rem;
-    flex: none;
-}
-
-.image-edit-popover__unit {
-    align-self: center;
-    font-size: 0.75rem;
-    color: var(--ed-text-muted); /* slate-500 */
-}
-
 /* =============================================================================
  *  Content blocks (Phase 2): learning_objectives + worked_example NodeViews.
  *  Both wrap an editable title input (a block attribute, in a
@@ -4195,42 +4159,10 @@ img.mc-block__figure-preview {
     resize: none;
 }
 
-.self-explanation-block__footer {
-    margin-top: 0.4rem;
-    font-size: 0.8rem;
-}
-
-.self-explanation-block__footer-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    color: var(--ed-text-muted); /* slate-500 */
-    background: none;
-    border: none;
-    padding: 0.1rem 0;
-    cursor: pointer;
-}
-
-.self-explanation-block__footer-badge {
-    color: var(--ed-text-strong); /* slate-700 */
-    font-style: italic;
-}
-
-.self-explanation-block__starter-input {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    margin-top: 0.3rem;
-    padding: 0.3rem 0.5rem;
-    font: inherit;
-    border: 1px solid var(--ed-border-strong); /* slate-300 */
-    border-radius: 0.25rem;
-}
-
 /* =============================================================================
  *  Free-response block NodeView (Phase 2.6): short_answer + essay. An editable
- *  prompt over a disabled preview textarea + an options footer (placeholder;
- *  essay adds word-count targets).
+ *  prompt over a disabled preview textarea; the options (placeholder, essay
+ *  word-count targets, rubric) live in the block's settings drawer.
  *  ========================================================================= */
 
 .free-response-block {
@@ -4357,62 +4289,7 @@ img.mc-block__figure-preview {
     color: var(--ed-faint); /* slate-400 */
 }
 
-.free-response-block__footer {
-    margin-top: 0.4rem;
-    font-size: 0.8rem;
-}
-
-.free-response-block__footer-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    color: var(--ed-text-muted); /* slate-500 */
-    background: none;
-    border: none;
-    padding: 0.1rem 0;
-    cursor: pointer;
-}
-
-.free-response-block__options {
-    margin-top: 0.35rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-}
-
-.free-response-block__option {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
-.free-response-block__option > span {
-    min-width: 5.5rem;
-    color: var(--ed-text-secondary); /* slate-600 */
-}
-
-.free-response-block__option input {
-    flex: 1;
-    padding: 0.25rem 0.45rem;
-    border: 1px solid var(--ed-border-strong); /* slate-300 */
-    border-radius: 0.25rem;
-    font: inherit;
-}
-
-.free-response-block__word-targets {
-    display: flex;
-    gap: 0.75rem;
-}
-
-.free-response-block__word-targets .free-response-block__option {
-    flex: 1;
-}
-
-.free-response-block__word-targets .free-response-block__option > span {
-    min-width: auto;
-}
-
-/* Rubric builder inside the free-response Options panel (Phase 2.6 slice 2). */
+/* Rubric builder (Phase 2.6 slice 2), rendered in the block's settings drawer by RubricEditor. */
 .free-response-block__rubric {
     border-top: 1px dashed var(--ed-border); /* slate-200 */
     padding-top: 0.45rem;
@@ -4492,11 +4369,6 @@ img.mc-block__figure-preview {
 .free-response-block__rubric-add:hover {
     border-color: var(--ed-faint);
     background: var(--ed-surface);
-}
-
-.free-response-block__footer-badge {
-    color: var(--ed-text-strong); /* slate-700 */
-    font-style: italic;
 }
 
 /* ---------------------------------------------------------------------------

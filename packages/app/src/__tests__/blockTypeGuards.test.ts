@@ -15,8 +15,9 @@
 // teacher-grading slice owns any successor index, and the viewer's per-block
 // conformance factory is the surviving per-type structural gate).
 //
-// The schema-side half (ColumnCellBlock = Block minus columns) is guarded in
-// packages/schema/tests/columns.test.ts. The reference-panel drawer guard
+// The schema-side half (a column holds any leaf Block and rejects a nested
+// row; the old ColumnCellBlock carve-out is gone) is guarded in
+// packages/schema/tests/rows.test.ts. The reference-panel drawer guard
 // (constrained editor registers every node its serializer emits) lives in
 // ActivityConfigDrawer.test.tsx.
 // =============================================================================

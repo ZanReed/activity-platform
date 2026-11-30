@@ -816,7 +816,6 @@
 
 /* ---- Question blocks ------------------------------------------------------- */
 
-.viewer-problem__body,
 .viewer-blanks__body,
 .viewer-mc__prompt,
 .viewer-matching__prompt,
@@ -1077,8 +1076,7 @@
  * into a space that was always its size instead of shoving the choices below
  * it down the page. This is what makes the lazy import free. */
 .viewer-choice-figure__img,
-.viewer-choice-figure__graph,
-.viewer-choice-figure__placeholder {
+.viewer-choice-figure__graph {
   aspect-ratio: 1 / 1;
   display: block;
   width: 100%;
@@ -1093,11 +1091,6 @@
   display: block;
   height: auto;
   width: 100%;
-}
-
-.viewer-choice-figure__placeholder {
-  background: var(--vw-color-raised);
-  border-radius: var(--vw-radius-md);
 }
 
 /* A8: a failed image is never a browser broken-image glyph. Whatever is on
