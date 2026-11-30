@@ -885,6 +885,7 @@ answer: -2 <= x < 5
 - `axis: -10..10 step 2` (optional) — the window and tick step (step optional, default 1). Left out, the window auto-fits the answer values (padded a step each side so points and endpoints aren't jammed at the edge, and a ray visibly extends). An answer value outside an *explicit* window imports with a warning (the student couldn't place it there).
 - `prompt:` the question text (optional). Accepts `$inline$` math; `{{…}}` blanks stay literal here.
 - `solution:` optional worked explanation.
+- `options:` is reserved: the number-line fence takes no options yet, so any word on that line imports the block as plain text with a warning.
 - **Marking follows the tick step.** A plotted point (or interval endpoint) counts when it is within a quarter of the `axis:` step of the answer, never more than 0.1: on an integer line that is 0.1 as before; on a tenths line (`step 0.1`) only the answer's own tick counts, and likewise for hundredths. (Until 2026-10-12 the tolerance was a fixed 0.1, so a tenths line marked the NEIGHBOURING tick right.) A teacher can still change the tolerance in the editor's advanced settings.
 - There is **no `show:` line** — unlike the graph and data-plot fences, the number-line block has no static display mode; both interactions are graded.
 
@@ -908,6 +909,7 @@ answer: dotplot
 - `axis: 0..20 step 5` (optional) — the number-line window and tick step (step optional, default 1). Left out, the window auto-fits the data, rounded out to the step. For a histogram the step doubles as the bar (bin) width. Data outside an explicit window imports with a warning (it wouldn't appear on the chart).
 - `prompt:` the question text (optional). Accepts `$inline$` math; `{{…}}` blanks stay literal here.
 - `solution:` optional worked explanation.
+- `options:` is reserved: the data-plot fence takes no options yet, so any word on that line imports the block as plain text with a warning.
 
 Scoring is all-or-nothing per chart (exact frequencies for dot plot/histogram; all five handles within tolerance for box plot). A malformed dataplot block imports as plain text with a warning.
 
@@ -930,6 +932,7 @@ solution: Add the ones column.
 - `prompt:` the question text. Both it and choice text accept `$inline$` math.
 - **Per-choice images**: a markdown image — `![alt](https://…)` — anywhere in a choice's text becomes the choice's figure, rendered below the text ("which diagram shows…"). The image markdown is stripped from the text; an image-only choice is legal. An unparseable URL stays as literal text so the author notices. **Per-choice graphs**: `graph: <show-spec>` on a choice line — e.g. `(x) graph: line y = 2x` — using the same `show:` forms as elsewhere (point/line/curve/segment/ray/region). One drawable per choice, and `expression` is refused (it needs the calculator's parser, which the static renderer does not carry). `graph:` and `![](…)` are mutually exclusive on one choice; a graph-only choice is legal. *(This sentence used to say per-choice graphs had no fence syntax and were editor-only. That was wrong from the day the importer learned to parse them — corrected 2026-08-22, and the corresponding renderer now exists, so the figure a teacher authors actually reaches the student.)*
 - `solution:` optional worked explanation revealed post-check.
+- `hint:` an optional nudge, shown only after a wrong check, and only when the chosen answer has no feedback of its own. Accepts `$inline$` math.
 - `options: keep-order` keeps the choices in the order written, on screen and in printed versions (they shuffle otherwise). Use it when the order carries meaning: the letters of figures above the question, or "all of the above". Per-choice feedback and `:: mis.*` bindings work as usual.
 - At least two choices and at least one `(x)` are required — a fence without a marked correct answer imports as plain text with a warning.
 
@@ -953,6 +956,8 @@ solution: Read the slope off the x coefficient.
 - **Per-side images**: `![alt](https://…)` on either side becomes that side's figure (the MC choice-image contract: stripped from the text, image-only sides legal, bad URLs stay literal). **Per-side graphs**: `graph: <show-spec>` works on either side too — prefer the `->` separator on a graph line, since the formula usually contains `=`. *(Also previously documented as editor-only; corrected 2026-08-22.)*
 - Several items may share one option (categorization-style) — always allowed. Write the shared option on each item's pair line: options that read the same (same text and math, ignoring extra spaces; same image URL; same graph) become **one** card that every such item is keyed to, and a distractor line repeating a real option adds nothing. A fence whose items all name a single option still needs a distractor, since a matching question needs two options.
 - `solution:` is the optional worked explanation.
+- `hint:` an optional nudge, shown only after a wrong check. Accepts `$inline$` math.
+- `options:` is reserved: the match fence takes no options yet, so any word on that line imports the block as plain text with a warning.
 - At least two pair lines are required. Scoring is **per pair** (each item is one point).
 
 ## Correspondence blocks (```correspond fence)
@@ -977,6 +982,7 @@ solution: Read the slope: positive rises, negative falls.
 - **Markers are never authored.** Each column shuffles independently and marks its cards in its own sequence (A/B/C, i/ii/iii, α/β/γ) so a written answer line reads unambiguously.
 - Cards and items take `$inline$` math, images, and `graph:` figures exactly as in ` ```match `.
 - Scoring is **per cell** — each (item, column) pairing is one point; the block is correct when every cell is right. `solution:` is the optional worked explanation.
+- `options:` is reserved: the correspond fence takes no options yet, so any word on that line imports the block as plain text with a warning.
 
 ## Ordering blocks (```order fence)
 
@@ -994,6 +1000,8 @@ prompt: Put the steps for solving $2x + 3 = 11$ in order.
 - Leading list markers (`1.`, `2)`, `-`) are tolerated decoration and stripped — the listed order is the answer either way.
 - Students see the items shuffled (publish-time deterministic, never the correct order) and drag them back into sequence. Scoring is **all-or-nothing** on the exact sequence.
 - `solution:` as in the other fences.
+- `hint:` an optional nudge, shown only after a wrong check. Accepts `$inline$` math.
+- `options:` is reserved: the order fence takes no options yet, so any word on that line imports the block as plain text with a warning.
 - At least two item lines are required.
 
 ## Misconception bindings (`:: mis.*`)

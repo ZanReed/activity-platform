@@ -22,6 +22,8 @@
 // and the heavier codegen/parser-consuming variants deliberately not taken here.
 // =============================================================================
 
+import { FENCE_GRAMMAR, type FenceGrammar } from './mdImport/fenceGrammar';
+
 // A fenced block DSL — ```<tag> … ```.
 export interface FenceSpec {
     // The fence info string the parser dispatches on (markdownToTiptap.ts mapBlock).
@@ -37,8 +39,18 @@ export interface FenceSpec {
     // with no warning — the behavioral probe the guard runs.
     example: string;
     // `options:`-line keywords this fence accepts. The guard checks each is (a)
-    // accepted by the parser and (b) named in the prompt.
+    // accepted by the parser and (b) named in the prompt. Copied from the
+    // importer's grammar (mdImport/fenceGrammar.ts), never written on a row,
+    // except for figure / chart / video.
     options?: string[];
+    // The `key:` lines this fence reads, copied from the importer's grammar.
+    // The guard checks each is read, and named in the fence's own doc section
+    // and in the prompt that teaches it. Absent for figure / chart / video,
+    // whose grammars live in their own modules.
+    directives?: string[];
+    // Keys the fence recognises only to warn that they do not apply to this
+    // kind (`words:` on a short answer). Read, never taught.
+    refused?: string[];
     // True when the fence's blocks land in ImportResult.referencePanel (the
     // reference-panel side channel) instead of the body — the guard probes
     // that field for blockType.
@@ -72,21 +84,16 @@ export interface BlankModifierSpec {
 // The fenced block DSLs (one entry per tag the parser dispatches — the source
 // scan below keeps the count honest). `example` bodies are intentionally
 // minimal — enough to import to `blockType` without a fallback/warning.
-// Options mirror the `options:` switch in each parse*Fence (markdownToTiptap.ts).
-export const FENCES: FenceSpec[] = [
+// `options` and `directives` are NOT written here: FENCES copies them from the
+// importer's own grammar (mdImport/fenceGrammar.ts), the list the parser reads.
+// Only figure, chart and video, whose grammars live in their own modules,
+// state `options: []` by hand.
+const FENCE_ROWS: FenceSpec[] = [
     {
         tag: 'graph',
         blockType: 'interactiveGraph',
         summary: 'a coordinate-plane question (or a static display graph)',
         example: 'answer: y = 2x + 3',
-        options: [
-            'allow-no-solution',
-            'no-solution-correct',
-            'no-builtin-feedback',
-            // transform_curve (design #5): with a start: line, adds the typed
-            // equation channel to the drag answer.
-            'type-equation',
-        ],
     },
     {
         // Y7 geometry (docs/design/y7-figures-and-charts.md, T4): a static
@@ -121,30 +128,24 @@ export const FENCES: FenceSpec[] = [
         blockType: 'numberLine',
         summary: 'a 1-D number-line question (plot points or graph an inequality)',
         example: 'answer: x >= 3',
-        options: [],
     },
     {
         tag: 'dataplot',
         blockType: 'dataPlot',
         summary: 'a statistics-chart question (dot plot / histogram / box plot)',
         example: 'data: 1, 2, 3\nanswer: dotplot',
-        options: [],
     },
     {
         tag: 'mc',
         blockType: 'multipleChoice',
         summary: 'a multiple-choice question (single or select-all)',
         example: 'prompt: Pick one\n(x) yes\n( ) no',
-        // keep-order: the choices stay in the order written (the letters of
-        // figures above the question; "all of the above").
-        options: ['keep-order'],
     },
     {
         tag: 'match',
         blockType: 'matching',
         summary: 'a matching question (items paired to options)',
         example: 'apple = fruit\ncarrot = vegetable',
-        options: [],
     },
     {
         tag: 'correspond',
@@ -154,14 +155,12 @@ export const FENCES: FenceSpec[] = [
             'columns: Graph | Description\n' +
             'y = 2x | rises through the origin | doubles each step\n' +
             'y = -x + 4 | falls, crossing y at 4 | drops by 1 each step',
-        options: [],
     },
     {
         tag: 'order',
         blockType: 'ordering',
         summary: 'a put-in-order question (listed order is the answer)',
         example: '1. first\n2. second',
-        options: [],
     },
     {
         tag: 'objectives',
@@ -227,10 +226,6 @@ export const FENCES: FenceSpec[] = [
         blockType: 'row',
         summary: 'a multi-column (side-by-side) row, columns divided by ---',
         example: 'left column\n---\nright column',
-        // ROW-level, not question-level: these set the gridLines tri-state
-        // ('on' / 'off'), which draws the boxed regions a student writes in or
-        // cuts out. Absent = 'inherit', so the activity-wide ⚙ toggle governs.
-        options: ['ruled', 'unruled'],
     },
     {
         tag: 'table',
@@ -280,7 +275,6 @@ export const FENCES: FenceSpec[] = [
         summary:
             'per-student seeded variables — flat `name: spec` lines (int MIN..MAX · list v1, v2, … · sample N of MIN..MAX); prose references them as {name}, blank answers as expressions over them, a dataplot as data: {name}',
         example: 'a: int 2..9\np: list 1.50, 1.75, 2.25\nscores: sample 8 of 55..99',
-        options: [],
         meta: true,
     },
     {
@@ -296,6 +290,17 @@ export const FENCES: FenceSpec[] = [
         meta: true,
     },
 ];
+
+export const FENCES: FenceSpec[] = FENCE_ROWS.map((row) => {
+    const grammar = (FENCE_GRAMMAR as Record<string, FenceGrammar | undefined>)[row.tag];
+    if (!grammar) return row;
+    return {
+        ...row,
+        ...(grammar.options ? { options: [...grammar.options] } : {}),
+        directives: [...grammar.directives],
+        ...(grammar.refused ? { refused: [...grammar.refused] } : {}),
+    };
+});
 
 // The inline fill-in-the-blank grammar (parseBlankSpec in markdownToTiptap.ts).
 export const BLANK_MODIFIERS: BlankModifierSpec[] = [

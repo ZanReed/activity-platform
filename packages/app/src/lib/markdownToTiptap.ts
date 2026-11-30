@@ -107,6 +107,8 @@ import {
 import { normalizeTags } from './normalizeTags';
 import { parseWorkSpace } from './workSpaceUnits';
 import { asPedagogicalRole, type PedagogicalRole } from './pedagogicalRole';
+import { FENCE_GRAMMAR } from './mdImport/fenceGrammar';
+import { everyKeyHandled, matchDirective, readDirectives, readOptions } from './mdImport/directives';
 
 // Minimal structural view of a markdown-it token — only the fields the mapper
 // reads. Defined locally (rather than importing markdown-it's Token type) so
@@ -2270,7 +2272,7 @@ function joinWrappedProse(src: string): string {
         BODY_HEADING.test(line) ||
         BODY_IMAGE.test(line) ||
         line.startsWith('$$') ||
-        /^(title|axes|graph):/i.test(line);
+        matchDirective(line, FENCE_GRAMMAR.reference) !== null;
     const out: string[] = [];
     let prose = false;
     for (const raw of src.split('\n')) {
@@ -2451,10 +2453,7 @@ function parseMcFence(src: string, ctx: Ctx): JSONContent | null {
         graph?: { axis: typeof DEFAULT_CHOICE_AXIS; drawables: Record<string, unknown>[] };
     }[] = [];
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-
+    for (const { line, key: dkey, value } of readDirectives(src, FENCE_GRAMMAR.mc)) {
         const choiceMatch = /^([([])\s*([xX]?)\s*[)\]]\s*(.*)$/.exec(line);
         if (choiceMatch) {
             sawSquare = sawSquare || choiceMatch[1] === '[';
@@ -2529,14 +2528,12 @@ function parseMcFence(src: string, ctx: Ctx): JSONContent | null {
             continue;
         }
 
-        const m = /^(prompt|solution|hint|options):\s*(.*)$/i.exec(line);
-        if (!m) {
+        if (dkey === undefined) {
             return fail(
                 `unrecognized line "${line}" (choices look like "( ) text" or "(x) text")`,
             );
         }
-        const value = (m[2] ?? '').trim();
-        switch ((m[1] ?? '').toLowerCase()) {
+        switch (dkey) {
             case 'prompt':
                 prompt = value;
                 break;
@@ -2547,19 +2544,19 @@ function parseMcFence(src: string, ctx: Ctx): JSONContent | null {
                 // S3: shown after a wrong check (schema-shortlist.md).
                 if (value) hint = schemaInlineContent(value, ctx);
                 break;
-            case 'options':
-                for (const opt of value
-                    .split(',')
-                    .map((o) => o.trim().toLowerCase())) {
-                    // keep-order: the choices stay in the order written, on
-                    // screen and in printed versions (the block's existing
-                    // lockChoiceOrder). For choices whose ORDER carries
-                    // meaning: the letters of figures above the question,
-                    // "all of the above".
-                    if (opt === 'keep-order') keepOrder = true;
-                    else if (opt) return fail(`unknown option "${opt}"`);
-                }
+            case 'options': {
+                const { words, unknown } = readOptions(value, FENCE_GRAMMAR.mc.options);
+                if (unknown[0]) return fail(`unknown option "${unknown[0]}"`);
+                // keep-order: the choices stay in the order written, on screen
+                // and in printed versions (the block's existing
+                // lockChoiceOrder). For choices whose ORDER carries meaning:
+                // the letters of figures above the question, "all of the
+                // above".
+                if (words.includes('keep-order')) keepOrder = true;
                 break;
+            }
+            default:
+                everyKeyHandled(dkey);
         }
     }
 
@@ -2689,16 +2686,9 @@ function parseCorrespondFence(src: string, ctx: Ctx): JSONContent | null {
     const items: Side[] = [];
     const key: Record<string, Record<string, string>> = {};
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-
-        const directive = /^(prompt|solution|columns|options):\s*(.*)$/i.exec(
-            line,
-        );
-        if (directive && !line.startsWith('|')) {
-            const value = (directive[2] ?? '').trim();
-            switch ((directive[1] ?? '').toLowerCase()) {
+    for (const { line, key: dkey, value } of readDirectives(src, FENCE_GRAMMAR.correspond)) {
+        if (dkey !== undefined) {
+            switch (dkey) {
                 case 'prompt':
                     prompt = value;
                     break;
@@ -2722,13 +2712,13 @@ function parseCorrespondFence(src: string, ctx: Ctx): JSONContent | null {
                     }));
                     break;
                 }
-                case 'options':
-                    for (const opt of value
-                        .split(',')
-                        .map((o) => o.trim().toLowerCase())) {
-                        if (opt) return fail(`unknown option "${opt}"`);
-                    }
+                case 'options': {
+                    const unknown = readOptions(value, FENCE_GRAMMAR.correspond.options).unknown[0];
+                    if (unknown) return fail(`unknown option "${unknown}"`);
                     break;
+                }
+                default:
+                    everyKeyHandled(dkey);
             }
             continue;
         }
@@ -2887,14 +2877,9 @@ function parseMatchFence(src: string, ctx: Ctx): JSONContent | null {
         };
     };
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-
-        const directive = /^(prompt|solution|hint|options):\s*(.*)$/i.exec(line);
-        if (directive) {
-            const value = (directive[2] ?? '').trim();
-            switch ((directive[1] ?? '').toLowerCase()) {
+    for (const { line, key: dkey, value } of readDirectives(src, FENCE_GRAMMAR.match)) {
+        if (dkey !== undefined) {
+            switch (dkey) {
                 case 'prompt':
                     prompt = value;
                     break;
@@ -2905,13 +2890,13 @@ function parseMatchFence(src: string, ctx: Ctx): JSONContent | null {
                     // S3: shown after a wrong check (schema-shortlist.md).
                     if (value) hint = schemaInlineContent(value, ctx);
                     break;
-                case 'options':
-                    for (const opt of value
-                        .split(',')
-                        .map((o) => o.trim().toLowerCase())) {
-                        if (opt) return fail(`unknown option "${opt}"`);
-                    }
+                case 'options': {
+                    const unknown = readOptions(value, FENCE_GRAMMAR.match.options).unknown[0];
+                    if (unknown) return fail(`unknown option "${unknown}"`);
                     break;
+                }
+                default:
+                    everyKeyHandled(dkey);
             }
             continue;
         }
@@ -2999,14 +2984,9 @@ function parseOrderFence(src: string, ctx: Ctx): JSONContent | null {
     let hint: InlineNode[] | null = null;
     const items: { id: string; content: InlineNode[] }[] = [];
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-
-        const directive = /^(prompt|solution|hint|options):\s*(.*)$/i.exec(line);
-        if (directive) {
-            const value = (directive[2] ?? '').trim();
-            switch ((directive[1] ?? '').toLowerCase()) {
+    for (const { line, key: dkey, value } of readDirectives(src, FENCE_GRAMMAR.order)) {
+        if (dkey !== undefined) {
+            switch (dkey) {
                 case 'prompt':
                     prompt = value;
                     break;
@@ -3017,13 +2997,13 @@ function parseOrderFence(src: string, ctx: Ctx): JSONContent | null {
                     // S3: shown after a wrong check (schema-shortlist.md).
                     if (value) hint = schemaInlineContent(value, ctx);
                     break;
-                case 'options':
-                    for (const opt of value
-                        .split(',')
-                        .map((o) => o.trim().toLowerCase())) {
-                        if (opt) return fail(`unknown option "${opt}"`);
-                    }
+                case 'options': {
+                    const unknown = readOptions(value, FENCE_GRAMMAR.order.options).unknown[0];
+                    if (unknown) return fail(`unknown option "${unknown}"`);
                     break;
+                }
+                default:
+                    everyKeyHandled(dkey);
             }
             continue;
         }
@@ -3057,13 +3037,9 @@ function parseObjectivesFence(src: string, ctx: Ctx): JSONContent | null {
     let title = 'Learning objectives';
     const items: JSONContent[] = [];
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-
-        const t = /^title:\s*(.*)$/i.exec(line);
-        if (t) {
-            const v = unescapeMarkdown((t[1] ?? '').trim());
+    for (const { line, key: dkey, value } of readDirectives(src, FENCE_GRAMMAR.objectives)) {
+        if (dkey === 'title') {
+            const v = unescapeMarkdown(value);
             if (v) title = v;
             continue;
         }
@@ -3090,13 +3066,9 @@ function parseExplainFence(src: string, ctx: Ctx): JSONContent | null {
     let placeholder = '';
     const promptLines: string[] = [];
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-
-        const s = /^starter:\s*(.*)$/i.exec(line);
-        if (s) {
-            placeholder = (s[1] ?? '').trim();
+    for (const { line, key: dkey, value } of readDirectives(src, FENCE_GRAMMAR.explain)) {
+        if (dkey === 'starter') {
+            placeholder = value;
             continue;
         }
         promptLines.push(line);
@@ -3133,13 +3105,9 @@ function parseCalloutFence(src: string, ctx: Ctx): JSONContent | null {
     let variant = 'info';
     const bodyLines: string[] = [];
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-
-        const v = /^variant:\s*(.*)$/i.exec(line);
-        if (v) {
-            const raw = (v[1] ?? '').trim().toLowerCase();
+    for (const { line, key: dkey, value } of readDirectives(src, FENCE_GRAMMAR.callout)) {
+        if (dkey === 'variant') {
+            const raw = value.toLowerCase();
             const mapped = CALLOUT_VARIANTS[raw];
             if (mapped) variant = mapped;
             else if (raw)
@@ -3453,13 +3421,9 @@ function parseTableFence(src: string, ctx: Ctx): JSONContent | null {
     let aligns: ('left' | 'center' | 'right')[] | null = null;
     const rows: JSONContent[][][] = [];
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (line.length === 0) continue;
-
-        const directive = /^header:\s*(.*)$/i.exec(line);
-        if (directive) {
-            const value = (directive[1] ?? '').trim().toLowerCase();
+    for (const { line, key: dkey, value: rawValue } of readDirectives(src, FENCE_GRAMMAR.table)) {
+        if (dkey === 'header') {
+            const value = rawValue.toLowerCase();
             if (value === 'row') axis = { headerRow: true, headerColumn: false };
             else if (value === 'column') axis = { headerRow: false, headerColumn: true };
             else if (value === 'both') axis = { headerRow: true, headerColumn: true };
@@ -3519,11 +3483,12 @@ function parseExampleFence(
     // sticks — folding that into the grouper would be a behaviour change
     // wearing a refactor's clothes.
     const body: string[] = [];
+    const grammar = nodeType === 'workedExample' ? FENCE_GRAMMAR.worked : FENCE_GRAMMAR.faded;
     for (const rawLine of src.split('\n')) {
         const line = rawLine.trim();
-        const t = /^title:\s*(.*)$/i.exec(line);
-        if (t) {
-            const v = unescapeMarkdown((t[1] ?? '').trim());
+        const t = matchDirective(line, grammar);
+        if (t?.key === 'title') {
+            const v = unescapeMarkdown(t.value);
             if (v) title = v;
             continue;
         }
@@ -3610,7 +3575,8 @@ function parseColumnsFence(src: string, ctx: Ctx): JSONContent | null {
     const captions: string[] = [];
     const columns: JSONContent[] = segments.map((lines) => {
         const first = lines.findIndex((l) => l.trim() !== '');
-        const marker = first === -1 ? null : /^figure:\s*(.*)$/i.exec(lines[first]!.trim());
+        const firstKey = first === -1 ? null : matchDirective(lines[first]!.trim(), FENCE_GRAMMAR.columns);
+        const marker = firstKey?.key === 'figure' ? firstKey : null;
         if (marker) {
             figureColumns++;
             // `figure: A` — the text after the colon is the figure's CAPTION
@@ -3618,12 +3584,12 @@ function parseColumnsFence(src: string, ctx: Ctx): JSONContent | null {
             // side in C-50): the letter a "which diagram?" question names, or a
             // word. It is handed to the figure parser as a `caption:` line, so
             // a standalone ```figure and a figure column share one rule.
-            const captionText = (marker[1] ?? '').trim();
+            const captionText = marker.value;
             // An `options:` line sets the WHOLE row, so inside a figure column
             // it would be ambiguous: refused there (C-36), valid in text columns.
             const body: string[] = [];
             for (const line of lines.slice(first + 1)) {
-                if (/^options:/i.test(line.trim())) {
+                if (matchDirective(line.trim(), FENCE_GRAMMAR.columns)?.key === 'options') {
                     figureProblem(
                         `Columns block figure: "${line.trim()}" — options: sets the whole row, so it goes in a text column, never a figure column; the line was skipped.`,
                     );
@@ -3657,20 +3623,19 @@ function parseColumnsFence(src: string, ctx: Ctx): JSONContent | null {
         // needs a way to opt ONE row out, and that is what `unruled` is for.
         const text: string[] = [];
         for (const rawLine of lines) {
-            const directive = /^options:\s*(.*)$/i.exec(rawLine.trim());
-            if (!directive) {
+            const directive = matchDirective(rawLine.trim(), FENCE_GRAMMAR.columns);
+            if (directive?.key !== 'options') {
                 text.push(rawLine);
                 continue;
             }
-            for (const opt of (directive[1] ?? '')
-                .split(',')
-                .map((o) => o.trim().toLowerCase())) {
+            const { words, unknown } = readOptions(directive.value, FENCE_GRAMMAR.columns.options);
+            for (const opt of unknown)
+                ctx.warnings.add(
+                    `Columns block: unknown option “${opt}” (use ruled or unruled) — ignored.`,
+                );
+            for (const opt of words) {
                 if (opt === 'ruled') gridLines = 'on';
                 else if (opt === 'unruled') gridLines = 'off';
-                else if (opt)
-                    ctx.warnings.add(
-                        `Columns block: unknown option “${opt}” (use ruled or unruled) — ignored.`,
-                    );
             }
         }
         // Column.blocks is the FULL Block union, so a column takes the same
@@ -3800,21 +3765,20 @@ function parseContentLines(
             continue;
         }
 
-        const t = /^title:\s*(.*)$/i.exec(line);
-        if (t) {
+        const directive = matchDirective(line, FENCE_GRAMMAR.reference);
+        if (directive?.key === 'title') {
             flushList();
             flushFigure();
-            const v = unescapeMarkdown((t[1] ?? '').trim());
+            const v = unescapeMarkdown(directive.value);
             if (v && title === undefined) title = v;
             continue;
         }
 
-        const axes = /^axes:\s*(.*)$/i.exec(line);
-        if (axes) {
+        if (directive?.key === 'axes') {
             flushList();
             flushFigure();
             const a = /^(-?[\d.]+)\s*\.\.\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\.\.\s*(-?[\d.]+)$/.exec(
-                (axes[1] ?? '').trim(),
+                directive.value,
             );
             if (!a) {
                 ctx.warnings.add(
@@ -3836,10 +3800,9 @@ function parseContentLines(
             continue;
         }
 
-        const graph = /^graph:\s*(.*)$/i.exec(line);
-        if (graph) {
+        if (directive?.key === 'graph') {
             flushList();
-            const r = parseShowDrawable((graph[1] ?? '').trim());
+            const r = parseShowDrawable(directive.value);
             if (!r.ok) {
                 ctx.warnings.add(
                     `${surface}: ${r.message} — the graph line was skipped.`,
@@ -4403,9 +4366,9 @@ function parseDefinitionsFence(src: string, ctx: Ctx): void {
         let term: string | undefined;
         const bodyLines: string[] = [];
         for (const rawLine of entry.split('\n')) {
-            const m = /^\s*term:\s*(.*)$/i.exec(rawLine);
-            if (m && term === undefined) {
-                term = (m[1] ?? '').trim();
+            const m = matchDirective(rawLine.trim(), FENCE_GRAMMAR.definitions);
+            if (m?.key === 'term' && term === undefined) {
+                term = m.value;
                 continue;
             }
             bodyLines.push(rawLine);
@@ -4558,39 +4521,34 @@ function parseFreeResponseFence(
     // bare lines until an `answer:` or `solution:` key claims them.
     let target = promptLines;
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-
-        const s = /^starter:\s*(.*)$/i.exec(line);
-        if (s) {
+    const grammar =
+        kind === 'photo' ? FENCE_GRAMMAR.photo : kind === 'essay' ? FENCE_GRAMMAR.essay : FENCE_GRAMMAR.shortanswer;
+    for (const { line, key: dkey, value } of readDirectives(src, grammar)) {
+        if (dkey === 'starter') {
             if (kind === 'photo') {
                 ctx.warnings.add(label + ': a photo question has no typing box, so starter: is ignored.');
             } else {
-                placeholder = (s[1] ?? '').trim();
+                placeholder = value;
             }
             continue;
         }
 
-        const p = /^prompt:\s*(.*)$/i.exec(line);
-        if (p) {
-            const v = (p[1] ?? '').trim();
+        if (dkey === 'prompt') {
+            const v = value;
             target = promptLines;
             if (v) promptLines.push(v);
             continue;
         }
 
-        const a = /^answer:\s*(.*)$/i.exec(line);
-        if (a) {
-            const v = (a[1] ?? '').trim();
+        if (dkey === 'answer') {
+            const v = value;
             target = answerLines;
             if (v) answerLines.push(v);
             continue;
         }
 
-        const sol = /^solution:\s*(.*)$/i.exec(line);
-        if (sol) {
-            const v = (sol[1] ?? '').trim();
+        if (dkey === 'solution') {
+            const v = value;
             target = solutionLines;
             if (v) solutionLines.push(v);
             continue;
@@ -4598,9 +4556,8 @@ function parseFreeResponseFence(
 
         // ```photo (media submissions slice 6, MS-14): how many photos a
         // student may hand in, 1–3 (MS-4). Only a photo question takes it.
-        const ph = /^photos:\s*(.*)$/i.exec(line);
-        if (ph) {
-            const n = Number((ph[1] ?? '').trim());
+        if (dkey === 'photos') {
+            const n = Number(value);
             if (kind !== 'photo') {
                 ctx.warnings.add(label + ': photos: applies only to a ```photo question — ignored.');
             } else if (n === 1 || n === 2 || n === 3) {
@@ -4611,15 +4568,14 @@ function parseFreeResponseFence(
             continue;
         }
 
-        const w = /^words:\s*(.*)$/i.exec(line);
-        if (w) {
+        if (dkey === 'words') {
             if (kind !== 'essay') {
                 ctx.warnings.add(
                     label +
                         ': a word-count target (words:) applies only to an essay — ignored.',
                 );
             } else {
-                const range = parseWordRange((w[1] ?? '').trim());
+                const range = parseWordRange(value);
                 if (range) {
                     wordMin = range.min;
                     wordMax = range.max;
@@ -4633,9 +4589,8 @@ function parseFreeResponseFence(
             continue;
         }
 
-        const r = /^rubric:\s*(.*)$/i.exec(line);
-        if (r) {
-            const crit = parseRubricLine((r[1] ?? '').trim());
+        if (dkey === 'rubric') {
+            const crit = parseRubricLine(value);
             if (crit) criteria.push(crit);
             else
                 ctx.warnings.add(
@@ -4728,24 +4683,20 @@ function parseDataPlotFence(src: string, ctx: Ctx): JSONContent | null {
         return w === 'dotplot' || w === 'histogram' || w === 'boxplot' ? w : null;
     };
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-        const m = /^(prompt|data|axis|answer|show|solution|options):\s*(.*)$/i.exec(line);
-        if (!m) return fail(`unrecognized line "${line}"`);
-        const value = (m[2] ?? '').trim();
-        switch ((m[1] ?? '').toLowerCase()) {
+    for (const { line, key: dkey, value } of readDirectives(src, FENCE_GRAMMAR.dataplot)) {
+        if (dkey === undefined) return fail(`unrecognized line "${line}"`);
+        switch (dkey) {
             case 'prompt':
                 prompt = value;
                 break;
             case 'solution':
                 if (value) solution = schemaInlineContent(value, ctx);
                 break;
-            case 'options':
-                for (const opt of value.split(',').map((o) => o.trim().toLowerCase())) {
-                    if (opt) return fail(`unknown option "${opt}"`);
-                }
+            case 'options': {
+                const unknown = readOptions(value, FENCE_GRAMMAR.dataplot.options).unknown[0];
+                if (unknown) return fail(`unknown option "${unknown}"`);
                 break;
+            }
             case 'data': {
                 // Seeded dataset (R4): `data: {scores}` draws each student's
                 // list from a declared `sample` variable; the stored literal
@@ -4822,6 +4773,8 @@ function parseDataPlotFence(src: string, ctx: Ctx): JSONContent | null {
                 interaction = { type: 'display', chart };
                 break;
             }
+            default:
+                everyKeyHandled(dkey);
         }
     }
 
@@ -4896,24 +4849,20 @@ function parseNumberLineFence(src: string, ctx: Ctx): JSONContent | null {
     // auto-fit window is sized around.
     let anchors: number[] = [];
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-        const m = /^(prompt|answer|axis|solution|options):\s*(.*)$/i.exec(line);
-        if (!m) return fail(`unrecognized line "${line}"`);
-        const value = (m[2] ?? '').trim();
-        switch ((m[1] ?? '').toLowerCase()) {
+    for (const { line, key: dkey, value } of readDirectives(src, FENCE_GRAMMAR.numberline)) {
+        if (dkey === undefined) return fail(`unrecognized line "${line}"`);
+        switch (dkey) {
             case 'prompt':
                 prompt = value;
                 break;
             case 'solution':
                 if (value) solution = schemaInlineContent(value, ctx);
                 break;
-            case 'options':
-                for (const opt of value.split(',').map((o) => o.trim().toLowerCase())) {
-                    if (opt) return fail(`unknown option "${opt}"`);
-                }
+            case 'options': {
+                const unknown = readOptions(value, FENCE_GRAMMAR.numberline.options).unknown[0];
+                if (unknown) return fail(`unknown option "${unknown}"`);
                 break;
+            }
             case 'axis': {
                 const a = /^(-?[\d.]+)\s*\.\.\s*(-?[\d.]+)(?:\s+step\s+([\d.]+))?$/i.exec(value);
                 if (!a) return fail('axis must look like "-10..10" or "-10..10 step 2"');
@@ -4955,6 +4904,8 @@ function parseNumberLineFence(src: string, ctx: Ctx): JSONContent | null {
                 }
                 break;
             }
+            default:
+                everyKeyHandled(dkey);
         }
     }
 
@@ -5194,13 +5145,9 @@ function parseGraphFence(src: string, ctx: Ctx): JSONContent | null {
     };
     const pointList = (text: string): [number, number][] | null => parsePointList(text);
 
-    for (const rawLine of src.split('\n')) {
-        const line = rawLine.trim();
-        if (!line) continue;
-        const m = /^(axes|prompt|answer|show|options|mistake|start|alt):\s*(.*)$/i.exec(line);
-        if (!m) return fail(`unrecognized line "${line}"`);
-        const value = (m[2] ?? '').trim();
-        switch ((m[1] ?? '').toLowerCase()) {
+    for (const { line, key: dkey, value } of readDirectives(src, FENCE_GRAMMAR.graph)) {
+        if (dkey === undefined) return fail(`unrecognized line "${line}"`);
+        switch (dkey) {
             case 'axes': {
                 const a = /^(-?[\d.]+)\s*\.\.\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\.\.\s*(-?[\d.]+)$/.exec(value);
                 if (!a) return fail('axes must look like "-10..10, -10..10"');
@@ -5241,15 +5188,17 @@ function parseGraphFence(src: string, ctx: Ctx): JSONContent | null {
                 });
                 break;
             }
-            case 'options':
-                for (const opt of value.split(',').map((o) => o.trim().toLowerCase())) {
+            case 'options': {
+                const { words, unknown } = readOptions(value, FENCE_GRAMMAR.graph.options);
+                if (unknown[0]) return fail(`unknown option "${unknown[0]}"`);
+                for (const opt of words) {
                     if (opt === 'allow-no-solution') allowNoSolution = true;
                     else if (opt === 'no-solution-correct') { allowNoSolution = true; noSolutionCorrect = true; }
                     else if (opt === 'no-builtin-feedback') builtinFeedback = false;
                     else if (opt === 'type-equation') typeEquation = true;
-                    else if (opt) return fail(`unknown option "${opt}"`);
                 }
                 break;
+            }
             case 'answer': {
                 if (interaction) return fail('multiple answer lines (systems are a future addition)');
                 if (/^none$/i.test(value)) {
@@ -5334,6 +5283,8 @@ function parseGraphFence(src: string, ctx: Ctx): JSONContent | null {
                 // stimuli). Only meaningful beside show: + answer:.
                 stimulusAlt = value;
                 break;
+            default:
+                everyKeyHandled(dkey);
         }
     }
 

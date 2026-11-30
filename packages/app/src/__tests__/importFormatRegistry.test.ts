@@ -5,17 +5,23 @@
 // This test makes it TRUE by binding it four ways so it can't silently drift
 // from the code or the docs:
 //
-//   registry ↔ parser (source scan) — every fence the parser DISPATCHES and
-//       every `options:` literal it accepts is declared in the registry, and
-//       vice-versa. This is the B+ guard: an option added to the parser but not
-//       the registry (the exact `no-solution-correct` / `no-builtin-feedback`
-//       case the capability inventory found) turns this red.
+//   registry ↔ parser (source scan) — every fence the parser DISPATCHES is
+//       declared in the registry, and vice-versa.
+//   registry ↔ grammar — `directives`, `refused` and `options` are copied
+//       from the importer's own grammar (mdImport/fenceGrammar.ts), which the
+//       parser reads through readDirectives / readOptions. Each declared key
+//       must change the converter's output, each refused key must warn, and an
+//       undeclared option word must be refused. (This replaced the scan of
+//       `opt === '<x>'` literals, review C9; it still catches the exact
+//       `no-solution-correct` / `no-builtin-feedback` case the capability
+//       inventory found, an option the parser takes that the registry omits.)
 //   registry ↔ converter (behavioral) — each fence's minimal `example` actually
 //       imports to its `blockType` with no warning; each declared option is
 //       accepted (no "unknown option"); each blank modifier's example imports a
 //       `blank` node.
 //   registry ↔ prompt + doc — every fence tag and option appears in the AI
-//       prompt and the human doc, so a real capability can't go untaught.
+//       prompt and the human doc, and every key in its fence's own doc
+//       section and its prompt, so a real capability can't go untaught.
 //
 // Blank-modifier PROMPT coverage (the distinct sigils) is bound separately by
 // markdownImportPrompt.test.ts's CLAIMS; here blanks get behavioural coverage.
@@ -32,6 +38,7 @@ import {
 import { MARKDOWN_IMPORT_AI_PROMPT } from '../lib/markdownImportPrompt';
 import { CATALOGUE_AUTHORING_PROMPT } from '../lib/catalogueAuthoringPrompt';
 import { FENCES, BLANK_MODIFIERS } from '../lib/importFormatRegistry';
+import { FENCE_GRAMMAR } from '../lib/mdImport/fenceGrammar';
 
 let convert: MarkdownImporter;
 beforeAll(async () => {
@@ -80,17 +87,14 @@ const findDefinitionMark = (
 const fence = (tag: string, body: string): string =>
     '```' + tag + '\n' + body + '\n```';
 
-// What the parser ACTUALLY recognizes, scraped from its source. Fence dispatch
-// is `(node.token.info ?? '').trim() === '<tag>'`; each option is `opt === '<x>'`.
+// What the parser ACTUALLY dispatches, scraped from its source:
+// `(node.token.info ?? '').trim() === '<tag>'`. (Options are no longer scraped:
+// the parser reads them only through readOptions against the grammar that
+// FENCES copies, so the two cannot differ — review C9.)
 const parserFenceTags = [
     // [\w-]: tags may be hyphenated (```teacher-guide).
     ...PARSER_SRC.matchAll(/node\.token\.info.*?=== '([\w-]+)'/g),
 ].map((m) => m[1]!);
-const parserOptionLiterals = [
-    ...PARSER_SRC.matchAll(/\bopt === '([a-z-]+)'/g),
-].map((m) => m[1]!);
-
-const registryOptions = new Set(FENCES.flatMap((f) => f.options ?? []));
 
 // =============================================================================
 // registry ↔ parser (source scan) — the B+ undocumented-capability guard
@@ -100,24 +104,55 @@ describe('registry ↔ parser (source scan)', () => {
     it('the registry lists exactly the fences the parser dispatches', () => {
         expect(new Set(parserFenceTags)).toEqual(new Set(FENCES.map((f) => f.tag)));
     });
+});
 
-    it('no option the parser accepts is missing from the registry', () => {
-        const missing = [...new Set(parserOptionLiterals)].filter(
-            (o) => !registryOptions.has(o),
-        );
-        expect(
-            missing,
-            `parser accepts these options but the registry omits them: ${missing.join(', ')}`,
-        ).toEqual([]);
+// =============================================================================
+// registry ↔ grammar (review C9) — keys and options are the parser's own list
+// =============================================================================
+// FENCES copies `directives`, `refused` and `options` from mdImport/fenceGrammar.ts,
+// and the parser reads keys only through readDirectives(src, grammar) and
+// options only through readOptions(value, grammar.options) — except the
+// `ownLoop` fences, which keep their own line loops but match keys through
+// matchDirective with the same grammar. So the parser cannot read a key the
+// registry omits. The other direction (a declared key the parser ignores) is
+// a type error in the switch-based fences (everyKeyHandled) and is checked
+// here from the converter's side for all: each declared key must CHANGE the
+// output compared with the same line misspelled.
+
+describe('registry ↔ grammar (keys and options)', () => {
+    it('every grammar tag is a registered fence', () => {
+        const tags = new Set(FENCES.map((f) => f.tag));
+        for (const tag of Object.keys(FENCE_GRAMMAR)) expect(tags.has(tag), tag).toBe(true);
     });
 
-    it('every registry option is one the parser actually accepts', () => {
-        const parserOpts = new Set(parserOptionLiterals);
-        const notReal = [...registryOptions].filter((o) => !parserOpts.has(o));
+    // Prepend so a key that only counts on a segment's first line (columns'
+    // figure:) is still exercised. The misspelling is undone in the JSON
+    // before comparing, so only a difference in how the line was READ counts.
+    const readCases = FENCES.flatMap((f) =>
+        [...(f.directives ?? []), ...(f.refused ?? [])].map((key) => ({ tag: f.tag, key, f })),
+    );
+    it.each(readCases)('$tag reads its $key: line', ({ f, key }) => {
+        // A definitions fence emits nothing until the body refers to a term.
+        const after = f.definitions ? '\n\nThe [[probe]] here.' : '';
+        const opts = f.catalogueOnly ? { catalogue: true as const } : {};
+        const asKey = convert(fence(f.tag, `${key}: probe\n${f.example}`) + after, opts);
+        const asText = convert(fence(f.tag, `zz${key}: probe\n${f.example}`) + after, opts);
         expect(
-            notReal,
-            `registry lists options the parser rejects: ${notReal.join(', ')}`,
-        ).toEqual([]);
+            JSON.stringify(asKey).replace(/"#?[0-9a-f-]{36}"/g, '"id"'),
+            `${f.tag} treats "${key}:" exactly like any other text line — the parser does not read it`,
+        ).not.toBe(JSON.stringify(asText).split(`zz${key}`).join(key).replace(/"#?[0-9a-f-]{36}"/g, '"id"'));
+    });
+
+    const refusedCases = FENCES.flatMap((f) => (f.refused ?? []).map((key) => ({ tag: f.tag, key, f })));
+    it.each(refusedCases)('$tag warns that $key: does not apply', ({ f, key }) => {
+        const { warnings } = convert(fence(f.tag, `${f.example}\n${key}: 2`));
+        expect(warnings.some((w) => w.includes(`${key}:`)), warnings.join(' | ')).toBe(true);
+    });
+
+    const optionLines = FENCES.filter((f) => f.directives?.includes('options'));
+    it.each(optionLines)('$tag refuses an option word it does not declare', (f) => {
+        const { warnings } = convert(fence(f.tag, `${f.example}\noptions: zz-not-an-option`));
+        expect(warnings.some((w) => /unknown option/i.test(w) && w.includes('zz-not-an-option')), warnings.join(' | ')).toBe(true);
     });
 });
 
@@ -322,5 +357,21 @@ describe('registry ↔ prompt + doc (documented)', () => {
     );
     it.each(optionCases)('$tag option "$opt" is named in the prompt', ({ opt }) => {
         expect(MARKDOWN_IMPORT_AI_PROMPT).toContain(opt);
+    });
+
+    // Each key in its fence's OWN doc section (the "## … (```tag fence)"
+    // section, up to the next "## "), not anywhere in the doc: the prompt's
+    // copy inside the doc named hint: while three fence sections did not.
+    const docSection = (tag: string): string =>
+        DOC.split(/\n(?=## )/)
+            .filter((sec) => {
+                const heading = sec.split('\n')[0] ?? '';
+                return heading.startsWith('## ') && heading.includes('```' + tag) && heading.includes('fence');
+            })
+            .join('\n');
+    const keyCases = FENCES.flatMap((f) => (f.directives ?? []).map((key) => ({ tag: f.tag, key, f })));
+    it.each(keyCases)('$tag key "$key:" is named in its doc section and its prompt', ({ f, key }) => {
+        expect(docSection(f.tag), `the doc's ${f.tag} section never names ${key}:`).toContain(`${key}:`);
+        expect(f.catalogueOnly ? CATALOGUE_AUTHORING_PROMPT : MARKDOWN_IMPORT_AI_PROMPT).toContain(`${key}:`);
     });
 });
