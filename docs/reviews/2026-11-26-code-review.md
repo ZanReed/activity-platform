@@ -950,7 +950,8 @@ file grows past where it is (5,433 lines). `batch-import.mjs`'s `main()` is
 1,770 lines with 83 bindings in one scope; continue its `plan*` extraction when
 next in there.
 
-### C10 Smaller, same theme
+### C10 ✔ Smaller, same theme
+**CLOSED 2026-12-01: all six slices built and pushed** (`6970406f`, `5cce3ba7`, `5434ab95`, `e8569d45`, `b93940d4`, `725f2a98`); each slice's "As built" section in the design doc is the record. Two items were filed in TODOS → "Review C10" by ruling (scroll lock; failed teacher actions in `client_errors`).
 **Design pass 2026-12-01 for the four open lines** (dialogs, pollers, undo/action, persisted viewer state): [c10-shared-ui-pieces.md](../design/c10-shared-ui-pieces.md). The counts below were re-derived there; each one was off. Twelve decisions wait for the author (§6); nothing is built.
 - ✔ `activities.updated_at` is written from the browser clock
   (`ActivityEditor.tsx:791`, `ActivityPrint.tsx:322`, `discardDraft.ts:57`). It

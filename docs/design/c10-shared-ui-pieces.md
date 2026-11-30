@@ -1,6 +1,6 @@
 # Review C10 — dialogs, polls, undo toasts, saved viewer state (design pass)
 
-> **Doc status (checked 2026-12-01): SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01), and all six slices are built: saved viewer state, the shared poller and the teacher polls on it, the Escape rule, `<ModalDialog>`, and the undo window. Slices 1–5 are pushed; slice 6 is committed on `main`. Read the "As built" sections as the record: where the code and this doc differ, the code wins.
+> **Doc status (checked 2026-12-01): SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01), and all six slices are built and pushed: saved viewer state, the shared poller and the teacher polls on it, the Escape rule, `<ModalDialog>`, and the undo window. Read the "As built" sections as the record: where the code and this doc differ, the code wins.
 
 Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C10. Two of C10's six lines are already closed: the `updated_at` stamp (0110) and `lib/dates.ts`. This pass covers the four lines still open. The review's counts were re-derived first (P10), and every one of them was wrong, in both directions:
 
