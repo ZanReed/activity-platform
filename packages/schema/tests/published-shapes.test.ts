@@ -267,7 +267,11 @@ describe('frozen published documents (C8)', () => {
       expect(blockTrail(doc)).toEqual(folded);
     });
 
-    it('the read keeps every stored value (defaults may only add)', () => {
+    // A walk of every stored value against the read document: ~2 s on a dev
+    // laptop for the large stress-test file, past vitest's 5 s default on a
+    // busy CI runner (red at 46499587876, 2026-12-01). The timeout, not the
+    // check, is what changed.
+    it('the read keeps every stored value (defaults may only add)', { timeout: 30_000 }, () => {
       const raw: unknown = JSON.parse(bytes(frozen.file).toString('utf8'));
       const { doc } = upgradeActivityDocument(raw);
       const allowed = frozen.droppedOnRead ?? [];
