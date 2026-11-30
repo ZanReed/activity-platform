@@ -5,16 +5,17 @@
 // This test makes it TRUE by binding it four ways so it can't silently drift
 // from the code or the docs:
 //
-//   registry ↔ parser (source scan) — every fence the parser DISPATCHES is
-//       declared in the registry, and vice-versa.
+//   registry ↔ dispatch — the importer's FENCE_PARSERS table is keyed by the
+//       registry's FenceTag type (compile time, both directions); at run time
+//       every registered tag reaches a parser and any other tag is refused.
 //   registry ↔ grammar — `directives`, `refused` and `options` are copied
 //       from the importer's own grammar (mdImport/fenceGrammar.ts), which the
 //       parser reads through readDirectives / readOptions. Each declared key
 //       must change the converter's output, each refused key must warn, and an
-//       undeclared option word must be refused. (This replaced the scan of
-//       `opt === '<x>'` literals, review C9; it still catches the exact
-//       `no-solution-correct` / `no-builtin-feedback` case the capability
-//       inventory found, an option the parser takes that the registry omits.)
+//       undeclared option word must be refused. (These replaced a scan of the
+//       parser's source text, review C9; the `no-solution-correct` /
+//       `no-builtin-feedback` case the capability inventory found, an option
+//       the parser takes that the registry omits, can no longer be written.)
 //   registry ↔ converter (behavioral) — each fence's minimal `example` actually
 //       imports to its `blockType` with no warning; each declared option is
 //       accepted (no "unknown option"); each blank modifier's example imports a
@@ -51,10 +52,6 @@ const DOC = readFileSync(
     ),
     'utf8',
 );
-const PARSER_SRC = readFileSync(
-    fileURLToPath(new URL('../lib/markdownToTiptap.ts', import.meta.url)),
-    'utf8',
-);
 
 function flatten(blocks: JSONContent[]): JSONContent[] {
     const out: JSONContent[] = [];
@@ -87,23 +84,35 @@ const findDefinitionMark = (
 const fence = (tag: string, body: string): string =>
     '```' + tag + '\n' + body + '\n```';
 
-// What the parser ACTUALLY dispatches, scraped from its source:
-// `(node.token.info ?? '').trim() === '<tag>'`. (Options are no longer scraped:
-// the parser reads them only through readOptions against the grammar that
-// FENCES copies, so the two cannot differ — review C9.)
-const parserFenceTags = [
-    // [\w-]: tags may be hyphenated (```teacher-guide).
-    ...PARSER_SRC.matchAll(/node\.token\.info.*?=== '([\w-]+)'/g),
-].map((m) => m[1]!);
-
 // =============================================================================
-// registry ↔ parser (source scan) — the B+ undocumented-capability guard
+// registry ↔ dispatch (review C9) — the importer's FENCE_PARSERS table is keyed
+// by the registry's FenceTag type, so a parser without a row, or a row without
+// a parser, does not compile. That replaced a scan of this file's source for
+// `node.token.info === '<tag>'`. What the compiler cannot see is checked here:
+// every registered tag reaches a parser at run time, and any other tag gets
+// the "isn't imported yet" warning.
 // =============================================================================
 
-describe('registry ↔ parser (source scan)', () => {
-    it('the registry lists exactly the fences the parser dispatches', () => {
-        expect(new Set(parserFenceTags)).toEqual(new Set(FENCES.map((f) => f.tag)));
+const UNREGISTERED = /fence isn’t imported yet/;
+
+describe('registry ↔ dispatch', () => {
+    it.each(FENCES)('```$tag reaches its parser', (f) => {
+        // An empty body still goes through the tag's own parser: whatever it
+        // says, it never says the tag is unknown.
+        const opts = f.catalogueOnly ? { catalogue: true as const } : {};
+        for (const body of ['', 'zz unparseable zz']) {
+            const { warnings } = convert(fence(f.tag, body), opts);
+            expect(warnings.filter((w) => UNREGISTERED.test(w)), f.tag).toEqual([]);
+        }
     });
+
+    it.each(['python', 'graphs', 'MC', 'constructor', '__proto__', 'toString'])(
+        '```%s is not a registered fence',
+        (tag) => {
+            const { warnings } = convert(fence(tag, 'x'));
+            expect(warnings.some((w) => UNREGISTERED.test(w)), warnings.join(' | ')).toBe(true);
+        },
+    );
 });
 
 // =============================================================================
@@ -150,7 +159,10 @@ describe('registry ↔ grammar (keys and options)', () => {
     const refusedCases = FENCES.flatMap((f) => (f.refused ?? []).map((key) => ({ tag: f.tag, key, f })));
     it.each(refusedCases)('$tag warns that $key: does not apply', ({ f, key }) => {
         const { warnings } = convert(fence(f.tag, `${f.example}\n${key}: 2`));
+        // Its OWN warning: meta's generic "isn't a recognized key" also quotes
+        // the key, and would pass for any word at all.
         expect(warnings.some((w) => w.includes(`${key}:`) || w.includes(`“${key}”`)), warnings.join(' | ')).toBe(true);
+        expect(warnings.filter((w) => w.includes('isn’t a recognized key')), warnings.join(' | ')).toEqual([]);
     });
 
     const optionLines = FENCES.filter((f) => f.directives?.includes('options'));
@@ -373,11 +385,12 @@ describe('registry ↔ prompt + doc (documented)', () => {
                 return heading.startsWith('## ') && heading.includes('```' + tag) && heading.includes('fence');
             })
             .join('\n');
-    // A key is named as `key:` in prose, or as `key` in a table's first cell
-    // (the meta section's key tables). Not as part of a longer word:
-    // x_dol_skills: must not count for dol_skills.
+    // A key is named as `key:` in prose, or as `key` in a table row's first
+    // cell (the meta section's key tables). Not as part of a longer word:
+    // x_dol_skills: must not count for dol_skills. (Known limit: meta's `key`
+    // is also matched by the prose "`key: value` lines".)
     const namesKey = (text: string, key: string): boolean =>
-        new RegExp(`(?<![\\w])${key}:|\\| \`${key}\` \\|`).test(text);
+        new RegExp(`(?<![\\w])${key}:|^\\| \`${key}\` \\|`, 'm').test(text);
     const keyCases = FENCES.flatMap((f) => [
         ...(f.directives ?? []).map((key) => ({ tag: f.tag, key, f, catalogueKey: false })),
         ...(f.catalogueDirectives ?? []).map((key) => ({ tag: f.tag, key, f, catalogueKey: true })),
@@ -385,6 +398,6 @@ describe('registry ↔ prompt + doc (documented)', () => {
     it.each(keyCases)('$tag key "$key:" is named in its doc section and its prompt', ({ f, key, catalogueKey }) => {
         expect(namesKey(docSection(f.tag), key), `the doc's ${f.tag} section never names ${key}:`).toBe(true);
         const prompt = f.catalogueOnly || catalogueKey ? CATALOGUE_AUTHORING_PROMPT : MARKDOWN_IMPORT_AI_PROMPT;
-        expect(prompt).toContain(`${key}:`);
+        expect(namesKey(prompt, key), `the prompt never names ${key}:`).toBe(true);
     });
 });

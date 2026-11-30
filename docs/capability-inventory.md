@@ -66,10 +66,12 @@ finding.
 - Two bespoke grammars resolved in the mapper, never by patching markdown-it:
   `{{answer|alt}}` blanks and `{checkpoint}` heading suffix
   (`markdownToTiptap.ts:16–28`).
-- Recognized fence tags dispatch in `mapBlock` (`markdownToTiptap.ts:275–359`).
-  **The authoritative set is `importFormatRegistry.FENCES`**, bound to the
-  parser in BOTH directions by `importFormatRegistry.test.ts` (it scrapes this
-  file for `node.token.info === '<tag>'` and asserts set equality). A count
+- Recognized fence tags dispatch through the `FENCE_PARSERS` table in
+  `markdownToTiptap.ts`. **The authoritative set is `importFormatRegistry.FENCES`**:
+  the table is keyed by the registry's `FenceTag` type, so the two cannot differ
+  in either direction without a type error, and each fence's keys and options
+  come from `mdImport/fenceGrammar.ts` (review C9, 2026-12-01; this replaced a
+  scan of the parser's source for `node.token.info === '<tag>'`). A count
   written here instead would be a claim needing its own guard — policy P11 —
   and this one was wrong (it said 13 while `callout`, `reference`,
   `definitions`, `meta` and now `table` had landed). Every unregistered fence →

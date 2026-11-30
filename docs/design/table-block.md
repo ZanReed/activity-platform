@@ -309,7 +309,7 @@ found while building and all recorded here rather than in a commit message:
 2. **The drift guard forbids registering ```table before Slice 3.**
    `importFormatRegistry.test.ts` scrapes the parser for
    `node.token.info === '<tag>'` and requires every scraped tag to be a
-   registered fence whose example imports with **no warnings**. So the fence is
+   registered fence whose example imports with **no warnings**. *(Retired by review C9, 2026-12-01: the source scan is gone; dispatch is the `FENCE_PARSERS` table keyed by the registry's `FenceTag` type. See [c9-importer-fence-table.md](c9-importer-fence-table.md).)* So the fence is
    taught in the doc + prompt (and named in the prompt's allowlist, which is
    phrased as a prohibition) while deliberately staying out of `FENCES`. It
    joins the registry in Slice 3, when it can honour the contract. A

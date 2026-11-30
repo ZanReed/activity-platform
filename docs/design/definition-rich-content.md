@@ -214,7 +214,7 @@ The **[[Slope]]** of this line is 2, and its [[intercept]] is 0.
 
 Registered in `importFormatRegistry.ts` so the anti-drift guard forces `markdownImportPrompt.ts`
 and `docs/markdown-import-format.md` to stay in sync — the fence rides the existing source-scan +
-converter + prompt/doc bindings. The `[[term]]` reference form is a *mark*, not a fence, so like
+converter + prompt/doc bindings. *(Retired by review C9, 2026-12-01: the source scan is gone; dispatch is the `FENCE_PARSERS` table keyed by the registry's `FenceTag` type. See [c9-importer-fence-table.md](c9-importer-fence-table.md).)* The `[[term]]` reference form is a *mark*, not a fence, so like
 the existing `[[term :: definition]]` it is guarded by a `markdownImportPrompt` CLAIM rather than
 by the registry.
 

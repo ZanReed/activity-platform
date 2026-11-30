@@ -246,7 +246,7 @@ when the first catalogue activity is taught by a teacher other than the author.
   line into its own paragraph), with a child context in `proseOnly` mode so a
   `{{…}}` stays literal. Non-prose blocks are dropped with a warning naming
   them. The import-format registry's source scan needed `[\w-]+` to see a
-  hyphenated tag.
+  hyphenated tag. *(Retired by review C9, 2026-12-01: the source scan is gone; dispatch is the `FENCE_PARSERS` table keyed by the registry's `FenceTag` type. See [c9-importer-fence-table.md](c9-importer-fence-table.md).)*
 - **Paste import (not in the original TG list, forced by the registry guard):**
   every fence the parser accepts must be taught in the paste prompt, so the
   paste path takes a guide too — appended to the editor's guide, never

@@ -108,6 +108,7 @@ import { normalizeTags } from './normalizeTags';
 import { parseWorkSpace } from './workSpaceUnits';
 import { asPedagogicalRole, type PedagogicalRole } from './pedagogicalRole';
 import { FENCE_GRAMMAR, readerKeys } from './mdImport/fenceGrammar';
+import type { FenceTag } from './importFormatRegistry';
 import { everyKeyHandled, matchDirective, readDirectives, readOptions, type ReaderKey } from './mdImport/directives';
 
 // Minimal structural view of a markdown-it token — only the fields the mapper
@@ -1134,15 +1135,13 @@ function tokensToBlocks(
             ctx.dolSeedSrc = token.content;
             continue;
         }
-        if (info === 'definitions') parseDefinitionsFence(token.content, ctx);
-        else if (info === 'meta') parseMetaFence(token.content, ctx);
-        // ```seed rides the same pre-pass as ```meta and for the same reason —
-        // and for one more: the dataplot fence resolves `data: {name}` against
-        // the declarations, so they must exist before any body block maps.
-        else if (info === 'seed') parseSeedFence(token.content, ctx);
-        // ```teacher-guide: activity-level like ```meta, so position in the
-        // file does not matter (convention: last).
-        else if (info === 'teacher-guide') parseTeacherGuideFence(token.content, ctx);
+        // definitions, meta, seed and teacher-guide (their FENCE_PARSERS rows
+        // carry a prePass). ```seed rides it for one more reason than ```meta:
+        // the dataplot fence resolves `data: {name}` against the declarations,
+        // so they must exist before any body block maps. ```teacher-guide is
+        // activity-level like ```meta, so position in the file does not
+        // matter (convention: last).
+        fenceParser(info)?.prePass?.(token.content, ctx);
     }
     if (options?.glossary) glossaryPrePass(tokens, ctx, options.glossary);
     const blocks = mapBlocks(nest(tokens), ctx);
@@ -1188,6 +1187,169 @@ function tokensToBlocks(
 // A single token node can expand to zero, one, or several blocks (a blockquote
 // unwraps to its inner blocks; a blank-bearing list flattens to one fillInBlank
 // per item), so every block mapper returns an array and we flatten.
+// =============================================================================
+// FENCE_PARSERS — the one fence dispatch (review C9)
+// -----------------------------------------------------------------------------
+// One row per registered fence tag, keyed by the registry's own FenceTag type
+// (importFormatRegistry.ts): a parser without a registry row, or a row without
+// a parser, does not compile. mapBlock calls `body` for a fence in the body;
+// tokensToBlocks' pre-pass calls `prePass` (the side channels that describe
+// the whole activity) before any body block is mapped. Any other tag gets the
+// "isn't imported yet" warning in mapBlock.
+// =============================================================================
+
+interface FenceParser {
+    /** What the fence contributes to the body (a side channel returns [] once parsed). */
+    readonly body: (src: string, ctx: Ctx) => JSONContent[];
+    /** Read before any body block maps, in document order. */
+    readonly prePass?: (src: string, ctx: Ctx) => void;
+}
+
+/** A parsed block, or the fence's own text as a paragraph when it did not parse. */
+function orText(block: JSONContent | null, src: string): JSONContent[] {
+    return block ? [block] : [rawTextParagraph(src)];
+}
+
+const FENCE_PARSERS = {
+    graph: { body: (src, ctx) => orText(parseGraphFence(src, ctx), src) },
+    mc: { body: (src, ctx) => orText(parseMcFence(src, ctx), src) },
+    match: { body: (src, ctx) => orText(parseMatchFence(src, ctx), src) },
+    correspond: { body: (src, ctx) => orText(parseCorrespondFence(src, ctx), src) },
+    order: { body: (src, ctx) => orText(parseOrderFence(src, ctx), src) },
+    dataplot: { body: (src, ctx) => orText(parseDataPlotFence(src, ctx), src) },
+    numberline: { body: (src, ctx) => orText(parseNumberLineFence(src, ctx), src) },
+    objectives: { body: (src, ctx) => orText(parseObjectivesFence(src, ctx), src) },
+    explain: { body: (src, ctx) => orText(parseExplainFence(src, ctx), src) },
+    worked: { body: (src, ctx) => orText(parseWorkedFence(src, ctx), src) },
+    faded: { body: (src, ctx) => orText(parseFadedFence(src, ctx), src) },
+    shortanswer: { body: (src, ctx) => orText(parseFreeResponseFence(src, ctx, 'shortAnswer', 'Short-answer block'), src) },
+    essay: { body: (src, ctx) => orText(parseFreeResponseFence(src, ctx, 'essay', 'Essay block'), src) },
+    photo: {
+        body: (src, ctx) => {
+            if (ctx.photoRefused) {
+                ctx.warnings.add('Photo question: photo answers are open only to pilot teachers for now, so this one was left out.');
+                return [];
+            }
+            return orText(parseFreeResponseFence(src, ctx, 'photo', 'Photo question'), src);
+        },
+    },
+    columns: { body: (src, ctx) => orText(parseColumnsFence(src, ctx), src) },
+    table: { body: (src, ctx) => orText(parseTableFence(src, ctx), src) },
+    callout: { body: (src, ctx) => orText(parseCalloutFence(src, ctx), src) },
+    definitions: {
+        prePass: parseDefinitionsFence,
+        body: (src, ctx) => {
+            // Already consumed by the pre-pass in tokensToBlocks. Like
+            // ```reference this is a SIDE CHANNEL — it contributes no body
+            // blocks. Degrade to plain text only if nothing parsed at all,
+            // so a malformed fence is still visible to the teacher.
+            return ctx.definitions.size > 0
+                ? []
+                : [rawTextParagraph(src)];
+        },
+    },
+    meta: {
+        prePass: parseMetaFence,
+        body: (src, ctx) => {
+            // Already consumed by the pre-pass in tokensToBlocks. The
+            // PUREST side channel in this file: it contributes no body
+            // blocks, no panel blocks, and no mark content — it describes
+            // the activity. Degrade to plain text only when nothing parsed
+            // at all, so a malformed fence stays visible to the teacher
+            // instead of vanishing (the ```definitions precedent).
+            return ctx.meta ? [] : [rawTextParagraph(src)];
+        },
+    },
+    seed: {
+        prePass: parseSeedFence,
+        body: (src, ctx) => {
+            // Already consumed by the pre-pass (a ```meta-class side
+            // channel — it declares variables, contributes no blocks).
+            // Degrade to plain text only when nothing parsed at all.
+            // The DoL's own fence (D65) is answer-bearing: it must NEVER
+            // degrade into a visible paragraph.
+            if (ctx.dolSeedSrc !== undefined && src === ctx.dolSeedSrc) return [];
+            return ctx.meta?.seedVars && ctx.meta.seedVars.length > 0
+                ? []
+                : [rawTextParagraph(src)];
+        },
+    },
+    figure: {
+        body: (src, ctx) => {
+            // Y7 geometry figure (figureFence.ts). A body-level graph_figure.
+            // A fence with nothing drawable produces NO block and never the
+            // raw fence as text (ER-12b): an eleven-year-old must not see
+            // fence source.
+            const fig = parseFigureFence(src, (line) => parseShowDrawable(line));
+            for (const p of fig.problems) {
+                ctx.warnings.add(p);
+                ctx.figureProblems.push(p);
+            }
+            if (!fig.attrs) return [];
+            return [{ type: 'graphFigure', attrs: { id: crypto.randomUUID(), ...fig.attrs } }];
+        },
+    },
+    chart: {
+        body: (src, ctx) => {
+            // Y7 statistics chart (chartFence.ts). A body-level chart block.
+            // Its problems ride the figure channel on purpose: a skipped
+            // series is a chart showing the wrong data, and a question
+            // about that chart is then a wrong question — the same reason
+            // a figure problem skips the file in a batch run (ER-13).
+            // Like a figure, a fence with nothing drawable produces NO
+            // block, never the raw fence as text.
+            const parsed = parseChartFence(src);
+            for (const p of parsed.problems) {
+                ctx.warnings.add(p);
+                ctx.figureProblems.push(p);
+            }
+            if (!parsed.attrs) return [];
+            return [{ type: 'chart', attrs: { id: crypto.randomUUID(), data: parsed.attrs } }];
+        },
+    },
+    video: {
+        body: (src, ctx) => {
+            // D64 catch-up clip. Its problems ride the figure channel, so a
+            // batch run skips the file: a wrong pause map stops a student
+            // at the wrong moment. finalizeVideos checks where it sits.
+            const refusal = ctx.bankSection
+                ? 'Video: a practice bank can\'t have a clip.'
+                : ctx.catalogue
+                  ? null
+                  : 'Video: clips can only be added through the catalogue importer, so this one was left out.';
+            const parsed = refusal ? { attrs: null, problems: [refusal] } : parseVideoFence(src);
+            for (const p of parsed.problems) {
+                ctx.warnings.add(p);
+                ctx.figureProblems.push(p);
+            }
+            if (!parsed.attrs) return [];
+            return [{ type: 'video', attrs: { id: crypto.randomUUID(), data: parsed.attrs } }];
+        },
+    },
+    'teacher-guide': {
+        prePass: parseTeacherGuideFence,
+        body: () => {
+            // Side channel, consumed in the pre-pass: zero body blocks,
+            // and NEVER a degraded paragraph — this text is teacher-only.
+            return [];
+        },
+    },
+    reference: {
+        body: (src, ctx) => {
+            // Side channel: the fence's blocks land in ctx.refPanelBlocks
+            // (the activity's reference panel), NOT the body — so a
+            // successful parse contributes zero body blocks here.
+            if (parseReferenceFence(src, ctx)) return [];
+            return [rawTextParagraph(src)];
+        },
+    },
+} satisfies Record<FenceTag, FenceParser>;
+
+/** The table row for a fence's info string, if the tag is registered. */
+function fenceParser(info: string): FenceParser | undefined {
+    return Object.hasOwn(FENCE_PARSERS, info) ? FENCE_PARSERS[info as FenceTag] : undefined;
+}
+
 function mapBlocks(nodes: TokNode[], ctx: Ctx): JSONContent[] {
     const out: JSONContent[] = [];
     for (const node of nodes) {
@@ -1208,211 +1370,16 @@ function mapBlock(node: TokNode, ctx: Ctx): JSONContent[] {
             return mapList(node, 'orderedList', ctx);
 
         case 'fence': {
-            // Tagged fences are block DSLs — ```graph (Drop 7), ```mc,
-            // ```match, ```order, ```dataplot, ```numberline, and the Phase 2
-            // pedagogical blocks ```objectives / ```explain / ```worked /
-            // ```faded; other fences stay unsupported.
-            if ((node.token.info ?? '').trim() === 'graph') {
-                const graph = parseGraphFence(node.token.content, ctx);
-                if (graph) return [graph];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'mc') {
-                const mc = parseMcFence(node.token.content, ctx);
-                if (mc) return [mc];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'match') {
-                const match = parseMatchFence(node.token.content, ctx);
-                if (match) return [match];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'correspond') {
-                const correspond = parseCorrespondFence(node.token.content, ctx);
-                if (correspond) return [correspond];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'order') {
-                const order = parseOrderFence(node.token.content, ctx);
-                if (order) return [order];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'dataplot') {
-                const dataPlot = parseDataPlotFence(node.token.content, ctx);
-                if (dataPlot) return [dataPlot];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'numberline') {
-                const numberLine = parseNumberLineFence(node.token.content, ctx);
-                if (numberLine) return [numberLine];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'objectives') {
-                const objectives = parseObjectivesFence(node.token.content, ctx);
-                if (objectives) return [objectives];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'explain') {
-                const explain = parseExplainFence(node.token.content, ctx);
-                if (explain) return [explain];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'worked') {
-                const worked = parseWorkedFence(node.token.content, ctx);
-                if (worked) return [worked];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'faded') {
-                const faded = parseFadedFence(node.token.content, ctx);
-                if (faded) return [faded];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'shortanswer') {
-                const block = parseFreeResponseFence(
-                    node.token.content,
-                    ctx,
-                    'shortAnswer',
-                    'Short-answer block',
-                );
-                if (block) return [block];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'essay') {
-                const block = parseFreeResponseFence(
-                    node.token.content,
-                    ctx,
-                    'essay',
-                    'Essay block',
-                );
-                if (block) return [block];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'photo') {
-                if (ctx.photoRefused) {
-                    ctx.warnings.add('Photo question: photo answers are open only to pilot teachers for now, so this one was left out.');
-                    return [];
-                }
-                const block = parseFreeResponseFence(
-                    node.token.content,
-                    ctx,
-                    'photo',
-                    'Photo question',
-                );
-                if (block) return [block];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'columns') {
-                const cols = parseColumnsFence(node.token.content, ctx);
-                if (cols) return [cols];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'table') {
-                const table = parseTableFence(node.token.content, ctx);
-                if (table) return [table];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'callout') {
-                const callout = parseCalloutFence(node.token.content, ctx);
-                if (callout) return [callout];
-                return [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'definitions') {
-                // Already consumed by the pre-pass in tokensToBlocks. Like
-                // ```reference this is a SIDE CHANNEL — it contributes no body
-                // blocks. Degrade to plain text only if nothing parsed at all,
-                // so a malformed fence is still visible to the teacher.
-                return ctx.definitions.size > 0
-                    ? []
-                    : [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'meta') {
-                // Already consumed by the pre-pass in tokensToBlocks. The
-                // PUREST side channel in this file: it contributes no body
-                // blocks, no panel blocks, and no mark content — it describes
-                // the activity. Degrade to plain text only when nothing parsed
-                // at all, so a malformed fence stays visible to the teacher
-                // instead of vanishing (the ```definitions precedent).
-                return ctx.meta ? [] : [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'seed') {
-                // Already consumed by the pre-pass (a ```meta-class side
-                // channel — it declares variables, contributes no blocks).
-                // Degrade to plain text only when nothing parsed at all.
-                // The DoL's own fence (D65) is answer-bearing: it must NEVER
-                // degrade into a visible paragraph.
-                if (ctx.dolSeedSrc !== undefined && node.token.content === ctx.dolSeedSrc) return [];
-                return ctx.meta?.seedVars && ctx.meta.seedVars.length > 0
-                    ? []
-                    : [rawTextParagraph(node.token.content)];
-            }
-            if ((node.token.info ?? '').trim() === 'figure') {
-                // Y7 geometry figure (figureFence.ts). A body-level graph_figure.
-                // A fence with nothing drawable produces NO block and never the
-                // raw fence as text (ER-12b): an eleven-year-old must not see
-                // fence source.
-                const fig = parseFigureFence(node.token.content, (line) => parseShowDrawable(line));
-                for (const p of fig.problems) {
-                    ctx.warnings.add(p);
-                    ctx.figureProblems.push(p);
-                }
-                if (!fig.attrs) return [];
-                return [{ type: 'graphFigure', attrs: { id: crypto.randomUUID(), ...fig.attrs } }];
-            }
-            if ((node.token.info ?? '').trim() === 'chart') {
-                // Y7 statistics chart (chartFence.ts). A body-level chart block.
-                // Its problems ride the figure channel on purpose: a skipped
-                // series is a chart showing the wrong data, and a question
-                // about that chart is then a wrong question — the same reason
-                // a figure problem skips the file in a batch run (ER-13).
-                // Like a figure, a fence with nothing drawable produces NO
-                // block, never the raw fence as text.
-                const parsed = parseChartFence(node.token.content);
-                for (const p of parsed.problems) {
-                    ctx.warnings.add(p);
-                    ctx.figureProblems.push(p);
-                }
-                if (!parsed.attrs) return [];
-                return [{ type: 'chart', attrs: { id: crypto.randomUUID(), data: parsed.attrs } }];
-            }
-            if ((node.token.info ?? '').trim() === 'video') {
-                // D64 catch-up clip. Its problems ride the figure channel, so a
-                // batch run skips the file: a wrong pause map stops a student
-                // at the wrong moment. finalizeVideos checks where it sits.
-                const refusal = ctx.bankSection
-                    ? 'Video: a practice bank can\'t have a clip.'
-                    : ctx.catalogue
-                      ? null
-                      : 'Video: clips can only be added through the catalogue importer, so this one was left out.';
-                const parsed = refusal ? { attrs: null, problems: [refusal] } : parseVideoFence(node.token.content);
-                for (const p of parsed.problems) {
-                    ctx.warnings.add(p);
-                    ctx.figureProblems.push(p);
-                }
-                if (!parsed.attrs) return [];
-                return [{ type: 'video', attrs: { id: crypto.randomUUID(), data: parsed.attrs } }];
-            }
-            if ((node.token.info ?? '').trim() === 'teacher-guide') {
-                // Side channel, consumed in the pre-pass: zero body blocks,
-                // and NEVER a degraded paragraph — this text is teacher-only.
-                return [];
-            }
-            if ((node.token.info ?? '').trim() === 'reference') {
-                // Side channel: the fence's blocks land in ctx.refPanelBlocks
-                // (the activity's reference panel), NOT the body — so a
-                // successful parse contributes zero body blocks here.
-                if (parseReferenceFence(node.token.content, ctx)) return [];
-                return [rawTextParagraph(node.token.content)];
-            }
+            const tag = (node.token.info ?? '').trim();
+            const parser = fenceParser(tag);
+            if (parser) return parser.body(node.token.content, ctx);
             // Name the tag. An unrecognized fence is nearly always a REAL
-            // authoring intent the importer does not carry yet (```table today),
-            // and "Code blocks aren't supported" sends the author looking for a
-            // code block they never wrote. Deliberately NOT a dispatch branch
-            // per tag: importFormatRegistry.test.ts scrapes this file for
-            // `node.token.info === '<tag>'` and requires every scraped tag to be
-            // a registered, working fence — so a tag-specific branch here would
-            // have to claim a capability that does not exist yet.
+            // authoring intent the importer does not carry yet, and "Code
+            // blocks aren't supported" sends the author looking for a code
+            // block they never wrote. Deliberately NOT a dispatch branch per
+            // tag: every tag the importer handles is a FENCE_PARSERS row, which
+            // only compiles beside a registry row (review C9).
             {
-                const tag = (node.token.info ?? '').trim();
                 ctx.warnings.add(
                     tag.length > 0
                         ? `The \`\`\`${tag} fence isn’t imported yet — imported as plain ` +

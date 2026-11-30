@@ -8,17 +8,23 @@
 // for an anti-drift guard: importFormatRegistry.test.ts binds this list to the
 // three hand-maintained artifacts so none can silently diverge.
 //
-//   registry  ←→  parser   every fence the parser DISPATCHES is listed here and
-//                          vice-versa (source-scan); every listed fence/option
-//                          actually imports (behavioral).
-//   registry  ←→  prompt   every fence tag + option appears in
-//                          MARKDOWN_IMPORT_AI_PROMPT (so the AI prompt teaches it).
+//   registry  ←→  parser   the importer's FENCE_PARSERS table is keyed by this
+//                          file's FenceTag type, so every fence the parser
+//                          dispatches is listed here and vice-versa (compile
+//                          time); `directives` / `options` are copied from the
+//                          importer's grammar (mdImport/fenceGrammar.ts); every
+//                          listed fence, key and option actually imports
+//                          (behavioral). Review C9 replaced a scan of the
+//                          parser's source text with this.
+//   registry  ←→  prompt   every fence tag, option and key appears in
+//                          MARKDOWN_IMPORT_AI_PROMPT (so the AI prompt teaches it),
+//                          and every key in its fence's own doc section.
 //
 // This registry is DATA, not codegen: the prompt (markdownImportPrompt.ts) and
 // the doc (docs/markdown-import-format.md) stay hand-written for prose quality;
 // the registry + its test only guarantee they never OMIT or CONTRADICT a real
-// capability. Add a fence/option to the parser and this list (and the prompt) or
-// the guard goes red. See docs/capability-inventory.md §5 for the seam rationale
+// capability. A new fence is a row here, a FENCE_PARSERS row in the importer
+// (the build fails until both exist), and its keys in fenceGrammar.ts. See docs/capability-inventory.md §5 for the seam rationale
 // and the heavier codegen/parser-consuming variants deliberately not taken here.
 // =============================================================================
 
@@ -42,17 +48,17 @@ export interface FenceSpec {
     // accepted by the parser and (b) named in the prompt. Copied from the
     // importer's grammar (mdImport/fenceGrammar.ts), never written on a row,
     // except for figure / chart / video.
-    options?: string[];
+    options?: readonly string[];
     // The `key:` lines this fence reads, copied from the importer's grammar.
     // The guard checks each is read, and named in the fence's own doc section
     // and in the prompt that teaches it. Absent for figure / chart / video,
     // whose grammars live in their own modules.
-    directives?: string[];
+    directives?: readonly string[];
     // Keys taught only in the catalogue prompt (meta's key, skill, …).
-    catalogueDirectives?: string[];
+    catalogueDirectives?: readonly string[];
     // Keys the fence recognises only to warn that they do not apply to this
     // kind (`words:` on a short answer). Read, never taught.
-    refused?: string[];
+    refused?: readonly string[];
     // True when the fence's blocks land in ImportResult.referencePanel (the
     // reference-panel side channel) instead of the body — the guard probes
     // that field for blockType.
@@ -90,7 +96,7 @@ export interface BlankModifierSpec {
 // importer's own grammar (mdImport/fenceGrammar.ts), the list the parser reads.
 // Only figure, chart and video, whose grammars live in their own modules,
 // state `options: []` by hand.
-const FENCE_ROWS: FenceSpec[] = [
+const FENCE_ROWS = [
     {
         tag: 'graph',
         blockType: 'interactiveGraph',
@@ -291,9 +297,14 @@ const FENCE_ROWS: FenceSpec[] = [
             'title: Factoring Trinomials\ncourse: Algebra I\nunit: Quadratics\ntags: factoring, vertex form\nrole: lesson\ntype: exit_ticket\nsubmission: locked\nfeedback: on_check\ncalculator: graphing\nwork: 3 lines',
         meta: true,
     },
-];
+] as const satisfies readonly FenceSpec[];
 
-export const FENCES: FenceSpec[] = FENCE_ROWS.map((row) => {
+/** Every registered fence tag. The importer's FENCE_PARSERS table is keyed by
+ *  this type, so a parser without a row, or a row without a parser, does not
+ *  compile (review C9). */
+export type FenceTag = (typeof FENCE_ROWS)[number]['tag'];
+
+export const FENCES: FenceSpec[] = FENCE_ROWS.map((row): FenceSpec => {
     const grammar = (FENCE_GRAMMAR as Record<string, FenceGrammar | undefined>)[row.tag];
     if (!grammar) return row;
     return {

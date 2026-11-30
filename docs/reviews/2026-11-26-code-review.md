@@ -1678,7 +1678,7 @@ author's.
 | Command-bar controls | `editor/blockControls.ts` | hand | keys only |
 | Editor numbering bridge | `editor/problemNumbering.ts:38` | hand | bound to schema set |
 | Editor block CSS | `editor/editor.css` | hand | **none** |
-| Importer fence parser + dispatch | `lib/markdownToTiptap.ts` | hand | source scan |
+| Importer fence parser + dispatch | `lib/markdownToTiptap.ts` (`FENCE_PARSERS`), `lib/mdImport/fenceGrammar.ts` | hand | `FenceTag`-keyed table (type check) + converter checks (C9) |
 | Fence registry | `lib/importFormatRegistry.ts` | hand | same test |
 | Teacher prompt + format doc | `lib/markdownImportPrompt.ts`, `docs/markdown-import-format.md` | hand prose | presence + embed tests |
 | Catalogue prompt + doc | `lib/catalogueAuthoringPrompt.ts` | generated | drift test |

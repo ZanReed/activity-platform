@@ -1626,7 +1626,7 @@ are documented where they act: `chain_role:` (`consolidation` only on a
 consolidation; absent means `part`; a third axis beside `role` and `type`, see
 DECISIONS.md → "chain_role"), and `dol_skills:` /
 `dol_rubric_levels:` (the DoL section's skills and rubric levels; see "The DoL
-section" below).
+section" above).
 
 **`unit` usually comes from the chain, not from the file.** A chain registry
 maps each chain folder to the unit title, so renaming a chain is one line rather
