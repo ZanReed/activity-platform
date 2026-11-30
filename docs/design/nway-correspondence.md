@@ -52,6 +52,9 @@ decisions below; the original text is kept as the record.
 - **R7 (persistence).** The viewer store's persisted shape gains the map
   tolerate-absent (`?? {}` guards on hydration), NO
   `VIEWER_STORE_SCHEMA_VERSION` bump — a bump discards buffered student work.
+  *(Superseded 2026-12-01, review C10 slice 1: the `?? {}` read-site guards are
+  gone; `normalizePersisted` fills a missing map once at hydrate —
+  [c10-shared-ui-pieces.md](c10-shared-ui-pieces.md) §1.)*
 - **R8 (cost tail, from the review's enumeration).** Beyond the original cost
   line: Block union + `block-predicates.ts` (`ALWAYS_NUMBERED_TYPES`,
   `isGradeable`) + the editor's `problemNumbering.ts` mirror;
