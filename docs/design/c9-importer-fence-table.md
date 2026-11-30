@@ -1,6 +1,6 @@
 # Review C9 — the importer's fence table (design pass)
 
-> **Doc status (checked 2026-12-01): DESIGN ONLY.** Nothing in the importer has changed. The output guard (§2) is built and committed; the slices in §5 wait for the author's answers to the decisions in §7.
+> **Doc status (checked 2026-12-01): SHIPPED.** The author said yes to all eleven decisions in §7 (2026-12-01). All three slices and decision 8 are built and committed on `main` (local; the author pushes; nothing to deploy, the importer ships with the app). Read §8 "As built" as the record: §1–§6 describe the code as it was before, and where they differ from the code, the code wins.
 
 Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C9. The paste-markdown importer is `packages/app/src/lib/markdownToTiptap.ts`; the batch importer reaches the same code through `lib/batchImportPipeline.ts`. Its contract is [markdown-import-format.md](../markdown-import-format.md).
 
@@ -152,3 +152,27 @@ Each slice: a Fable subagent review before it counts, the two generated files by
 9. **No line-coverage measurement of the corpus** — the directive corpus is written against the key list, and the catalogue run backs it. **Recommend yes.**
 10. **`batch-import.mjs` `main()` stays out of scope** (§3f). **Recommend yes.**
 11. **Commit the output guard now**, before any answer, so it protects `main` whichever way the rest goes. **Recommend yes** (it changes no production code).
+
+## 8. As built (2026-12-01)
+
+Commits on `main`: `61d15ee8` (output guard + this doc), `aae99252` (slice 1), `7d23d81a` (decision 8), `14c7c8d7` (slice 2), `8c9a0270` (slice 2 review fixes), `b5f8695f` (slice 3). Each slice was reviewed by a Fable subagent before it counted; slice 1's reviewer ran a 225,000-input differential fuzz of the old and new importer (0 differences).
+
+**What moved**
+- `lib/mdImport/fenceGrammar.ts` is the one list of each fence's keys (`directives`, `catalogueDirectives`, `aliases`, `refused`) and `options:` words. It is a separate module, not columns on the registry rows, so the importer's lazy chunk does not carry the registry's summaries and examples. The registry copies `directives` / `options` from it.
+- `lib/mdImport/directives.ts`: `readDirectives` (the 12 regular loops), `matchDirective` (the own-loop parsers: worked/faded, columns, reference content lines, definitions, the wrapped-prose test), `readOptions`, and `everyKeyHandled`. No parser keeps a hand-typed key regex. The `graph:` inside a choice or a match side is choice text, not a fence key, and stays in the choice parser.
+- `FENCE_PARSERS` (`lib/mdImport/fenceTable.ts`), `satisfies Record<FenceTag, FenceParser>`; `FenceTag` comes from the registry's `as const` rows through a type-only import. Side channels carry a `prePass`. Lookup is `hasOwnProperty.call` (not `Object.hasOwn`, which needs Safari 15.4+).
+- The split: `core.ts` 670 lines, `inline.ts` 1,077 (the planned `fenceBody.ts` was merged into it, because fence-body helpers and inline helpers call each other), `model.ts` 420, `fenceTable.ts` 189, `fences/*` 173–749. `markdownToTiptap.ts` re-exports. No value-import cycle: the teacher-guide fence reaches the block mapper through `ctx.mapBlocks` (like `ctx.parseBlock`), and `nest` moved to `model.ts`.
+
+**Guards, as built**
+- Compile time: a table row without a registry row, or the reverse, fails typecheck; so does a declared key with no `case` in a switch-based parser (`everyKeyHandled`), meta included; and `FenceTag` widening to `string` (rows losing `as const`). Each mutation-tested.
+- `importFormatRegistry.test.ts` no longer reads any source file except the format doc. Converter checks: every registered tag reaches its parser and unregistered tags (prototype names included) are refused; each declared key changes the output compared with the same line misspelled; each refused key gets its own warning; an undeclared option word is refused; each key is named in its fence's own doc section (as `key:` or a key-table row) and in the prompt that teaches it.
+- `importerOutputGolden.test.ts` pins everything else.
+- Known limits: meta's `key` is also matched by the doc's prose "`key: value` lines"; the doc-section check is a text match, so a sentence like "there is no `show:` line" would satisfy a `show` key; a new hand-written `if (tag === …)` before the table lookup would be invisible (as it was to the old scan).
+
+**Output changes:** exactly one, decision 8: meta's "isn't a recognized key" warning lists its keys from the grammar and gains `minutes`, `dol_skills`, `dol_rubric_levels`. Correspond's `!line.startsWith('|')` check was dropped as dead code (a `|` line can never match a key).
+
+**Docs:** the format doc gained `hint:` on mc/match/order (mc's with the rule that a chosen answer's own feedback takes its place), reserved `options:` on five fences, and `chain_role:` / `dol_skills:` / `dol_rubric_levels:` in the meta section. The two generated files (`capability-facts.json`, `catalogue-authoring-prompt.md`) regenerate byte-identical: no pin bump, no Notion stamp.
+
+**Bundle:** the `ImportMarkdownDialog` chunk against `b2d31ff8`: raw 129,978 → 129,796 B, gzip 45,569 → 46,456 B (+887 B; I had predicted a slight shrink). The shell and every journey are unmoved; all 88 budgets pass. A first split wrote `import { type FenceTag }`, which under `verbatimModuleSyntax` kept a runtime import of the registry (+2.6 KB gzip); measuring caught it.
+
+**Left as it was:** `scripts/batch-import.mjs` `main()` (decision 10); the separate source scan of `figureFence.ts` in `capabilityFacts.test.ts` (same pattern, outside C9); line numbers cited by older design docs.

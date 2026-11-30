@@ -937,7 +937,8 @@ applied to the fixture with a `migratedBy` entry. Mutation-tested: a blank
 value, a fixture byte edit, a deleted fixture, an unfrozen type. Nothing found
 on current code. The optional `report:parse` over live rows is not built.
 
-### C9 The importer's fence dispatch
+### C9 ✔ The importer's fence dispatch
+**CLOSED 2026-12-01** (`61d15ee8`, `aae99252`, `7d23d81a`, `14c7c8d7`, `8c9a0270`, `b5f8695f`; committed locally, the author pushes): one grammar + reader for keys and options, the `FENCE_PARSERS` table keyed by the registry's type, the source scan deleted, the file split into `lib/mdImport/`. Output unchanged except one warning (decision 8). Record: [c9-importer-fence-table.md](../design/c9-importer-fence-table.md) → As built.
 `mapBlock` is 281 lines with 27 tag checks, reconciled with its registry by a
 test that regex-scrapes the source file. Directive keys (`prompt:`, `hint:`,
 `axis:`, …) are in neither the registry nor the guard. 21 hand-written line
@@ -949,7 +950,7 @@ registry from it; delete the source scan; then split. **M.** Do this before the
 file grows past where it is (5,433 lines). `batch-import.mjs`'s `main()` is
 1,770 lines with 83 bindings in one scope; continue its `plan*` extraction when
 next in there.
-**Design pass 2026-12-01:** [c9-importer-fence-table.md](../design/c9-importer-fence-table.md). Counts re-derived there (25 fence branches, not 27; 23 line loops; 7 alternation + 18 single-key regexes). The output guard is built (`importerOutputGolden.test.ts`, mutation-tested); eleven decisions wait for the author (§7); the importer is unchanged.
+**Design pass 2026-12-01:** [c9-importer-fence-table.md](../design/c9-importer-fence-table.md). Counts re-derived there (25 fence branches, not 27; 23 line loops; 7 alternation + 18 single-key regexes). All eleven decisions ruled yes the same day.
 
 ### C10 ✔ Smaller, same theme
 **CLOSED 2026-12-01: all six slices built and pushed** (`6970406f`, `5cce3ba7`, `5434ab95`, `e8569d45`, `b93940d4`, `725f2a98`); each slice's "As built" section in the design doc is the record. Two items were filed in TODOS → "Review C10" by ruling (scroll lock; failed teacher actions in `client_errors`).
