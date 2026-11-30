@@ -9,7 +9,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import ConfirmDialog from '../components/ConfirmDialog';
 
@@ -63,6 +63,34 @@ describe('ConfirmDialog', () => {
         (document.activeElement as HTMLElement | null)?.blur();
         fireEvent.keyDown(document.body, { key: 'Escape' });
         expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    // Review C10 slice 4: both halves of useDialogFocus claim Escape the same
+    // way, and neither acts on one something inside already used.
+    it('an Escape something inside already used does not cancel', () => {
+        render(<Harness onConfirm={async () => {}} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+        const ev = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        ev.preventDefault();
+        act(() => {
+            screen.getByRole('button', { name: 'Cancel' }).dispatchEvent(ev);
+        });
+        expect(screen.getByRole('alertdialog')).toBeTruthy();
+    });
+
+    it('with focus fallen to the page, the Escape that cancels does not reach a window listener', () => {
+        const behind = vi.fn();
+        window.addEventListener('keydown', behind);
+        try {
+            render(<Harness onConfirm={async () => {}} />);
+            fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+            (document.activeElement as HTMLElement | null)?.blur();
+            fireEvent.keyDown(document.body, { key: 'Escape' });
+            expect(screen.queryByRole('alertdialog')).toBeNull();
+            expect(behind).not.toHaveBeenCalled();
+        } finally {
+            window.removeEventListener('keydown', behind);
+        }
     });
 
     it('a failed action shows its error and the dialog stays open', async () => {

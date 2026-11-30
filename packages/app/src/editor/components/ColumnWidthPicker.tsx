@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { escapeUsed } from '../../lib/escape';
 import type { Editor } from '@tiptap/react';
 import {
     activeColumnsWidthInfo,
@@ -61,7 +62,7 @@ export default function ColumnWidthPicker({ editor }: ColumnWidthPickerProps) {
             }
         };
         const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setOpen(false);
+            if (e.key === 'Escape' && !escapeUsed(e)) setOpen(false); // used inside? lib/escape.ts (review C10 slice 4)
         };
         document.addEventListener('mousedown', onPointerDown);
         document.addEventListener('keydown', onKeyDown);

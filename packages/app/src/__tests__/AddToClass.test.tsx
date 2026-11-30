@@ -147,6 +147,20 @@ async function openUnitPanel() {
     return screen.getByRole('group', { name: 'Add Integers to a class' });
 }
 
+// Review C10 slice 4: the panel closed on ANY Escape on the page, so clearing
+// the search box also closed it.
+describe('Escape (review C10)', () => {
+    it('Escape in the search box clears the search and leaves the panel open', async () => {
+        const panel = await openUnitPanel();
+        const search = screen.getByRole('textbox', { name: 'Search activities and topics' });
+        fireEvent.change(search, { target: { value: 'Int' } });
+        fireEvent.keyDown(search, { key: 'Escape' });
+        expect(search).toHaveValue('');
+        expect(panel).toBeInTheDocument();
+        expect(screen.getByRole('group', { name: 'Add Integers to a class' })).toBeInTheDocument();
+    });
+});
+
 describe('add a unit to a class from My activities (A1–A4)', () => {
     it('sends the unit LAST-FIRST, skips the draft, and says so', async () => {
         const panel = await openUnitPanel();

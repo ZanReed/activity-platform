@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { escapeUsed } from '../../lib/escape';
 import { createPortal } from 'react-dom';
 import type { Editor } from '@tiptap/react';
 import { Combine, Plus } from 'lucide-react';
@@ -38,7 +39,7 @@ export default function GridRowMenuHost({ editor }: GridRowMenuHostProps) {
             }
         };
         const onKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') closeRowMenu();
+            if (event.key === 'Escape' && !escapeUsed(event)) closeRowMenu(); // used inside? lib/escape.ts (review C10 slice 4)
         };
         const armed = window.setTimeout(() => {
             document.addEventListener('mousedown', onPointerDown);

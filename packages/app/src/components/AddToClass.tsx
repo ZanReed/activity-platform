@@ -23,6 +23,7 @@
 // =============================================================================
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { escapeUsed } from '../lib/escape';
 import { Link } from 'react-router';
 import type { ClassInfo } from '../lib/classes';
 import { CLASS_LIST_KEY, useClassList } from '../lib/classList';
@@ -160,7 +161,7 @@ export function AddToClassPanel({
     // Escape closes, like the editor's "Add to a class…" select.
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Escape' && !escapeUsed(e)) onClose(); // used inside? lib/escape.ts (review C10 slice 4)
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);

@@ -676,6 +676,9 @@ export default function Activities() {
         onChange={(e) => setSearch(e.target.value)}
         onKeyDown={(e) => {
             if (e.key === 'Escape') {
+                // Claimed (review C10 slice 4): clearing the search must not
+                // also close an open "Add to a class" panel.
+                e.preventDefault();
                 setSearch('');
                 e.currentTarget.blur();
             }

@@ -10,6 +10,7 @@
 // =============================================================================
 
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
+import { escapeUsed } from './escape';
 
 const FOCUSABLE = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)';
 
@@ -30,7 +31,13 @@ export function useDialogFocus(
             const d = dialogRef.current;
             if (!d || d.contains(document.activeElement)) return;
             if (e.key === 'Escape') {
+                if (escapeUsed(e)) return;
+                // Both halves claim the same way (review C10 slice 4): stop it
+                // (no window listener sees it) AND mark it (a later document
+                // listener that checks escapeUsed skips it). A document
+                // listener registered EARLIER has already run.
                 e.preventDefault();
+                e.stopPropagation();
                 escapeRef.current();
             } else if (e.key === 'Tab') {
                 e.preventDefault();
@@ -50,6 +57,8 @@ export function useDialogFocus(
 
     return (e: KeyboardEvent<HTMLElement>) => {
         if (e.key === 'Escape') {
+            if (escapeUsed(e)) return; // used inside (a field, a menu)
+            e.preventDefault();
             e.stopPropagation();
             escapeRef.current();
             return;

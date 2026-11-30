@@ -1,6 +1,6 @@
 # Review C10 — dialogs, polls, undo toasts, saved viewer state (design pass)
 
-> **Doc status (checked 2026-12-01): PARTLY SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01). Slices 1 (saved viewer state) and 2 (the shared poller) are pushed and live; slice 3 (the four teacher polls on the poller) is built on `main`; slices 4–6 (dialogs, undo toasts) are not built. This banner is rewritten as each slice lands.
+> **Doc status (checked 2026-12-01): PARTLY SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01). Slices 1–3 (saved viewer state, the shared poller, the teacher polls) are pushed and live; slice 4 (the Escape and backdrop fixes) is built on `main`; slices 5–6 (`<ModalDialog>`, undo toasts) are not built. This banner is rewritten as each slice lands.
 
 Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C10. Two of C10's six lines are already closed: the `updated_at` stamp (0110) and `lib/dates.ts`. This pass covers the four lines still open. The review's counts were re-derived first (P10), and every one of them was wrong, in both directions:
 
@@ -171,6 +171,20 @@ Student path: only ConfirmDialog (sign-out on Home, lazy-loaded), GlossaryDialog
 
 **A handler that consumes Escape calls `preventDefault()`. A handler that closes something on Escape ignores an event whose `defaultPrevented` is already true, and stops propagation once it acts.** Bugs 1, 2, 6, 7 and 8 are all breaches of this one rule, so the fix slice is per site and needs no new component.
 
+### As built — slice 4 (2026-12-01)
+
+The Escape rule, site by site; no new component, one helper.
+
+- **`lib/escape.ts` `escapeUsed(e)`.** The Fable review found that `defaultPrevented` alone is the wrong test inside an editor: ProseMirror calls `preventDefault` on EVERY Escape typed in its editable text, handled or not (prosemirror-view `captureKeyDown`, key code 27). The first version of this slice therefore made Escape typed in an editor do nothing to the dialog or menu around it. The `chromium` lane caught one case on its own (`strict-grid.e2e.ts`, "Escape closes the row grip menu"). `escapeUsed` treats an Escape as used when it was prevented and its target is NOT an editor's own editable text. A math field sits in a node view marked `contenteditable="false"`, so its `preventDefault` still counts. Every closer this slice touched uses it, except the drawer (below).
+- **Bug 2, reproduced first in a real browser** (`e2e/escape-layers.e2e.ts`, `chromium` lane, `/dev/config-drawer`): with the reference panel's image popover open, one Escape closed the popover AND the drawer. Fix on the drawer side only (`ActivityConfigDrawer.tsx`; the popovers' settled internals are untouched): an Escape whose target is not in the drawer's own DOM belongs to that layer (portaled popovers), so the drawer ignores it. The drawer keeps its plain `defaultPrevented` check, so Escape typed in the reference or guide editor still does not close it, as before. The same portal guard went into `DefinitionEditDialog`, whose image popover had the same double close (not covered by a test).
+- **Bug 1:** `DefinitionEditDialog` skips an Escape a math field used; Escape typed in the definition's text still cancels, as before.
+- **Bug 3:** a backdrop click no longer discards work. `DefinitionEditDialog` stops cancelling from the backdrop after the first edit; `ImportMarkdownDialog` stops once anything is pasted. Cancel and Escape still close both.
+- **Bug 6:** `ImportMarkdownDialog`'s Escape skips a used one, and stops and marks the one it acts on.
+- **Bug 7:** both halves of `useDialogFocus` skip a used Escape, and both `preventDefault` + `stopPropagation` the one they act on. A document listener registered before the fallback has already run; that narrow case (a dialog over an open panel, with focus fallen to the page) is left.
+- **Bug 8:** the four document-level Escape listeners (`AddToClass`, `GridRowMenuHost`, `ColumnWidthPicker`, `CellHeightControl`) skip a used Escape, and the Activities search box claims the Escape it uses to clear itself, so that Escape no longer closes an open "Add to a class" panel.
+- **Guards, each red on the old file or the defaultPrevented-only version:** `escape-layers.e2e.ts` (bug 2); `escape.test.ts` (the helper, including the ProseMirror and math-field shapes); `DefinitionEditDialog.test.tsx` (a used Escape; Escape typed in the text with key code 27 still cancels; the backdrop after an edit); three `ImportMarkdownDialog.test.tsx` rows; two `ConfirmDialog.test.tsx` rows; an `AddToClass.test.tsx` row; plus the existing `strict-grid.e2e.ts` row-menu case.
+- **Left, on purpose:** the drawer closes without claiming the Escape, so an open column-width or cell-height menu in its toolbar closes too (pre-existing, harmless since the drawer hides them); bugs 4 and 5 belong to slice 5's `<ModalDialog>`.
+
 ### Proposal: `<ModalDialog>` in `app/src/components/ModalDialog.tsx`
 
 ```tsx
@@ -270,7 +284,7 @@ undo.offer({ id, message: 'Deleted “Ratios 2”', restore: () => restoreActivi
 | **1** ✔ | (d) `normalizePersisted`, delete the 18 guards, version-pin test, header rewrite (built 2026-12-01; server copies kept, no deploy) | viewer unit, `student`, `sw` | measured at verify |
 | **2** ✔ | (b) `poll.ts` + `usePoll` + P5 (waiting-room fix) + P6 (built 2026-12-01) | `student` (facts-entry, photo-handoff) | 0 |
 | **3** ✔ | (b) P2, P3, P1, P4 (built 2026-12-01) | `student` (facts-teacher, mixed-teacher, photo-grading) | 0 |
-| **4** | (a) the Escape rule, per site: bugs 1, 2, 3, 6, 7, 8 (no new component) | `chromium`, `student` | 0 |
+| **4** ✔ | (a) the Escape rule, per site: bugs 1, 2, 3, 6, 7, 8 (no new component; built 2026-12-01) | `chromium`, `student` | 0 |
 | **5** | (a) `<ModalDialog>` + move the 9 teacher modals + `aria-modal` ratchet | `chromium`, `student`, `a11y` | 0 |
 | **6** | (c) `useUndoToast` + A–D | `chromium`, `student` | 0 |
 

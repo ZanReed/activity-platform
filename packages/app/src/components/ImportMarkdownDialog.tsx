@@ -12,6 +12,7 @@
 // =============================================================================
 
 import { useEffect, useMemo, useState } from 'react';
+import { escapeUsed } from '../lib/escape';
 import { FocusTrap } from 'focus-trap-react';
 import type { JSONContent } from '@tiptap/react';
 import {
@@ -140,10 +141,18 @@ export default function ImportMarkdownDialog({
                 className="fixed inset-0 z-50 flex items-center justify-center bg-primary/40 p-4"
                 onMouseDown={(e) => {
                     // Backdrop click closes; clicks inside the panel don't bubble.
-                    if (e.target === e.currentTarget) onClose();
+                    // Not once something is pasted: a misclick used to lose it
+                    // (review C10 slice 4). Cancel and Escape still close.
+                    if (e.target === e.currentTarget && text.trim() === '') onClose();
                 }}
                 onKeyDown={(e) => {
-                    if (e.key === 'Escape') onClose();
+                    // The one Escape rule (review C10 slice 4): skip an Escape
+                    // something inside already used; claim the one we act on,
+                    // so nothing outside closes too.
+                    if (e.key !== 'Escape' || escapeUsed(e)) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onClose();
                 }}
             >
                 <div

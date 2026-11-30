@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { escapeUsed } from '../../lib/escape';
 import { createPortal } from 'react-dom';
 import { useEditor, EditorContent, type JSONContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -65,6 +66,8 @@ export default function DefinitionEditDialog({
     const [draft, setDraft] = useState<JSONContent>(() =>
         definitionContentToTiptap(initialContent),
     );
+    // Any edit since opening: the backdrop no longer cancels (below).
+    const [changed, setChanged] = useState(false);
 
     const editor = useEditor({
         extensions: [
@@ -82,6 +85,7 @@ export default function DefinitionEditDialog({
         content: draft,
         onUpdate: ({ editor }) => {
             setDraft(editor.getJSON());
+            setChanged(true);
         },
         onTransaction: () => {
             forceTick((t) => t + 1);
@@ -100,7 +104,10 @@ export default function DefinitionEditDialog({
                 // Backdrop click cancels. Unlike the popover, the dialog does
                 // NOT commit on an ambient dismissal — a rich definition is too
                 // much work to lose to a misclick, and Save is right there.
-                if (e.target === e.currentTarget) onCancel();
+                // Once anything has changed, a backdrop click does nothing:
+                // Cancel and Escape still discard on purpose (review C10
+                // slice 4 — a misclick used to lose the draft).
+                if (e.target === e.currentTarget && !changed) onCancel();
             }}
         >
             <div
@@ -109,7 +116,18 @@ export default function DefinitionEditDialog({
                 aria-modal="true"
                 aria-label={`Edit the definition of ${term}`}
                 onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
+                    // The one Escape rule (review C10 slice 4): Escape inside a
+                    // math field only leaves the field, so it must not cancel
+                    // the draft (escapeUsed; plain text still cancels — see
+                    // lib/escape.ts on ProseMirror). contains(): the image
+                    // popover is portaled to <body> and closes from a document
+                    // listener after this handler, so its Escape is its own.
+                    if (
+                        e.key === 'Escape' &&
+                        !escapeUsed(e) &&
+                        e.currentTarget.contains(e.target as Node)
+                    ) {
+                        e.preventDefault();
                         e.stopPropagation();
                         onCancel();
                     }

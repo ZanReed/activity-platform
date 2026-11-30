@@ -347,10 +347,20 @@ export function ConfigDrawer({
             role="dialog"
             aria-label={active ? DRAWER_TITLES[active] : undefined}
             onKeyDown={(e) => {
-                // defaultPrevented: an Escape already consumed by something
-                // inside (a popover, the slash menu) must not also close the
-                // drawer.
-                if (e.key === 'Escape' && !e.defaultPrevented) onClose();
+                // defaultPrevented: an Escape already consumed inside must not
+                // also close the drawer. This includes EVERY Escape typed in
+                // the reference or guide editor (ProseMirror prevents them
+                // all; lib/escape.ts), so those leave the drawer open, as they
+                // always have.
+                // contains(): the reference editor's image and blank popovers
+                // are PORTALED to <body> and close from a document listener,
+                // which runs AFTER this React handler (React reaches it through
+                // the portal first), so their claim is not visible here yet.
+                // An Escape from a layer that is not in the drawer's own DOM
+                // belongs to that layer (review C10 slice 4; e2e/escape-layers).
+                if (e.key !== 'Escape' || e.defaultPrevented) return;
+                if (!e.currentTarget.contains(e.target as Node)) return;
+                onClose();
             }}
             className={
                 active

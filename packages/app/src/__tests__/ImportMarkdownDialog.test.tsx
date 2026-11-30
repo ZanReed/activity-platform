@@ -12,6 +12,7 @@
 
 import { StrictMode, useState } from 'react';
 import {
+    act,
     cleanup,
     fireEvent,
     render,
@@ -149,5 +150,40 @@ describe('copy AI prompt', () => {
         expect(writeText).toHaveBeenCalledWith(MARKDOWN_IMPORT_AI_PROMPT);
         // Label flips to confirm.
         await screen.findByRole('button', { name: 'Copied!' });
+    });
+});
+
+// Review C10 slice 4: the one Escape rule, and a backdrop misclick that used
+// to throw away pasted markdown.
+describe('Escape and the backdrop (review C10)', () => {
+    it('a backdrop click with something pasted keeps the dialog and the text', () => {
+        renderDialog();
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: '# Ratios' } });
+        fireEvent.mouseDown(screen.getByRole('dialog').parentElement!);
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.getByRole('textbox')).toHaveValue('# Ratios');
+    });
+
+    it('an Escape something inside already used does not close it', () => {
+        renderDialog();
+        const ev = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        ev.preventDefault();
+        act(() => {
+            screen.getByRole('textbox').dispatchEvent(ev);
+        });
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('the Escape that closes it does not reach the page behind', () => {
+        const behind = vi.fn();
+        document.addEventListener('keydown', behind);
+        try {
+            renderDialog();
+            fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+            expect(behind).not.toHaveBeenCalled();
+        } finally {
+            document.removeEventListener('keydown', behind);
+        }
     });
 });
