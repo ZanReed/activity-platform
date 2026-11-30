@@ -25,6 +25,8 @@ Author-only: pushes, deploys, migrations.
 
 **Redeployed 2026-11-30 on Supabase CLI 3.4** (`pnpm deploy:check`, `pnpm deploy:get-activity`, now `--use-api --yes`): both bundles byte-identical to `main` (the drift audit's comment-only source-map change), `verify_jwt` flags unchanged.
 
+**Review C10 RULED 2026-12-01 (yes to all 12; [c10-shared-ui-pieces.md](docs/design/c10-shared-ui-pieces.md)). Slice 1 BUILT, NOT PUSHED** (`6970406f`, saved viewer state normalised at hydrate; cold verify green, `student` + `sw` 168/168). Owed by the author: push, then `pnpm deploy:check` (the grading bundle's source map moved; its code did not) and the hash proof. Slices 2–6 not started.
+
 **D7 + E4 closed and LIVE 2026-11-30** (log → D7, E4): D7's four speed lines measured, none material, none built; E4's dead selectors and stale comments removed. Pushed (`ab3581e8`); check-activity and get-activity redeployed (a comment in their source maps), both bundles hash-identical to `main`, flags unchanged. Nothing owed.
 
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
