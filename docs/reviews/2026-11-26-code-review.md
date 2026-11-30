@@ -1089,6 +1089,83 @@ when the document does. Likely the fastest-growing table.
 **Fix:** store once keyed `(owner, item, fingerprint)`; items reference it.
 Keeps the snapshot guarantee. **M.** Size unmeasured.
 
+**Measured 2026-11-30 — NOT fixed; a design awaits the author's ruling.**
+
+*Re-derived.* Exactly two tables copy a document per serve. Writers (live
+bodies): `start_mixed_session` and `record_mixed_attempt`'s re-try insert
+(0091) into `mixed_session_items`; `start_dol_practice` (0077) into
+`dol_practice_items`. Each copies `practice_item.document` as it stands at
+serve time. No other practice table holds a document: `fact_attempts` and
+`class_probes.items` hold fact ids and short strings, and reviews and the
+skills diagnostic serve through `mixed_session_items`. The one reader of the
+column is check-activity's service role (`readSnapshots` /
+`readDolSnapshots` → `practice-handler.ts` `slotOf` / `servedDocument`). No
+RPC returns it and no teacher panel reads it; the prune and the purge delete
+the rows; twelve verify scripts name the column. The fingerprint
+(`fingerprintBankItem`, batch-import.mjs) hashes role, skill, chain,
+discriminates, status, document, seed spec, value table and tier. So it
+changes whenever the document does, and also on changes that leave the
+document alone. `sync_practice_items` (0070) **overwrites `practice_item` in
+place**, so a served row's copy is the only surviving copy of that revision.
+
+*The snapshot guarantee.* For as long as a served row exists, the student is
+shown and graded on the document as it was served. That covers resuming a
+session, replaying a tried slot (its verdicts and solutions), and grading a
+first try after a re-import or retirement mid-session. Teachers see counts
+and verdicts, never the document.
+
+*Measured.* Live has 0 served rows in both tables (0 mixed sessions, 0 DoL
+practices). Its 22 ratified templates average 1,624 B stored (1,228–2,464),
+and the whole database is 29.0 MB. Local, after `pnpm playtest:seed` (the
+same 22 templates), 6,000 serves were simulated the way `start_mixed_session`
+builds them, in a temp copy of the table (`LIKE … INCLUDING ALL`, rolled
+back): **2,170 B per row with the document and 344 B without it**, all
+indexes and TOAST included. That is 84% of each row, and the 6,000 rows held
+22 distinct documents (documents stored once: 36 KB).
+
+*Projected* (estimates; 7 rows a session = 6 items plus re-tries; 40 school
+weeks; 30 students a class):
+
+| load | rows / yr | as built | deduplicated |
+|---|---|---|---|
+| 1 class, a session every school day | 42,000 | 91 MB | 14 MB |
+| 1 class, 3 sessions a week | 25,200 | 55 MB | 9 MB |
+| 1 teacher (5 classes), daily | 210,000 | 456 MB | 72 MB |
+| 1 school (25 classes), daily | 1,050,000 | 2.3 GB | 0.36 GB |
+
+DoL practice adds 2,400 rows a class-year (4 items, assuming half of
+first tries fail a weekly DoL), about 5 MB, and it has **no removal job**: it
+is kept for the account's lifetime. The Free plan goes **read-only at a
+500 MB database size** (Supabase docs, "Database size"), and 29 MB is used.
+One teacher's full daily load reaches that within the first school year.
+Arming `prune_mixed_practice` only flattens the curve at about one school
+year plus 30 days (`keep_until`). It does not lower that first-year peak, and
+it is unarmed by ruling. On Pro's 8 GB disk the same teacher is years away.
+
+*Proposed fix* (dedup at import, not at serve):
+- A new `practice_item_revision (owner_id, item_id, fingerprint, document)`,
+  primary key on all three. Curriculum content, no student data.
+  `sync_practice_items` inserts the incoming revision (`on conflict do
+  nothing`) on every create or fingerprint change, so the old revision
+  survives the in-place overwrite.
+- Both item tables drop `document` and take a foreign key `(owner_id,
+  item_id, fingerprint) → practice_item_revision` **on delete restrict**. The
+  database then refuses to delete a revision any served row still needs.
+  Nothing deletes revisions: they are bank-sized (36 KB today), so they never
+  outlive a need that matters, and no retention row is required.
+- The three writers stop copying `p.document`. The two service-role reads
+  embed `practice_item_revision(document)` and the port maps it back to
+  `document`, so `practice-handler.ts` is unchanged. Then the grading bundle
+  and `pnpm deploy:check`.
+- Migration of existing rows: backfill revisions from the current
+  `practice_item` rows and from the distinct `(owner, item, fingerprint,
+  document)` in both item tables (0 rows live), then add the keys and drop
+  the columns.
+- A new verify script: revision present for every served row; restrict
+  fires; a re-import that changes the fingerprint keeps the old revision; a
+  mid-session re-import still grades against the served revision.
+- Expected saving: 1,826 B of 2,170 B per served row (−84%).
+
 ### D5 ✔ Each Edge Function request builds one to three supabase-js clients
 ✔ `createClient` per call in `get-activity/index.ts:58, 70, 81, 140` and
 `check-activity/index.ts:65, 75, 166`, with no `autoRefreshToken: false`. In
