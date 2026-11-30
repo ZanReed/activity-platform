@@ -200,11 +200,50 @@ describe('add a unit to a class from My activities (A1–A4)', () => {
         const box = await within(panel).findByRole('checkbox', { name: /7B/ });
         await waitFor(() => expect(box).toBeChecked());
         fireEvent.click(box);
-        await within(panel).findByText(/Removed 2 from 7B\./);
+        // The undo is a toast on the PAGE (review C10 slice 6), not in the panel.
+        const toasts = () => document.querySelector('[data-undo-toasts]') as HTMLElement;
+        // It names what was removed: on the page it sits beside other toasts.
+        await waitFor(() => expect(toasts()?.textContent).toContain('Removed 2 of “Integers” from 7B'));
         expect(new Set(sent(UNSHARE))).toEqual(new Set(['a1', 'a2']));
-        fireEvent.click(within(panel).getByRole('button', { name: 'Undo' }));
-        await within(panel).findByText('Restored to 7B ✓');
+        fireEvent.click(within(toasts()).getByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(document.querySelector('[data-undo-toast]')).toBeNull());
         expect(sent(SHARE)).toEqual(['a2', 'a1']);
+        await waitFor(() => expect(within(panel).getByRole('checkbox', { name: /7B/ })).toBeChecked());
+    });
+
+    // It used to live inside the panel, so closing the panel (Done, Escape)
+    // threw away an undo for a removal that had already happened.
+    it('closing the panel keeps the undo for a removal that already happened', async () => {
+        h.state.held = [
+            { class_id: 'c7b', activity_id: 'a1' },
+            { class_id: 'c7b', activity_id: 'a2' },
+        ];
+        const panel = await openUnitPanel();
+        const box = await within(panel).findByRole('checkbox', { name: /7B/ });
+        await waitFor(() => expect(box).toBeChecked());
+        fireEvent.click(box);
+        const toasts = () => document.querySelector('[data-undo-toasts]') as HTMLElement | null;
+        await waitFor(() => expect(toasts()?.textContent).toContain('Removed 2 of “Integers” from 7B'));
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        await waitFor(() => expect(screen.queryByRole('group', { name: 'Add Integers to a class' })).toBeNull());
+        fireEvent.click(within(toasts()!).getByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(sent(SHARE)).toEqual(['a2', 'a1']));
+    });
+
+    // Re-adding the class makes its undo pointless (Fable review): it goes.
+    it('ticking the class again clears its undo', async () => {
+        h.state.held = [
+            { class_id: 'c7b', activity_id: 'a1' },
+            { class_id: 'c7b', activity_id: 'a2' },
+        ];
+        const panel = await openUnitPanel();
+        const box = await within(panel).findByRole('checkbox', { name: /7B/ });
+        await waitFor(() => expect(box).toBeChecked());
+        fireEvent.click(box);
+        await waitFor(() => expect(document.querySelector('[data-undo-toast]')).not.toBeNull());
+        await waitFor(() => expect(within(panel).getByRole('checkbox', { name: /7B/ })).not.toBeChecked());
+        fireEvent.click(within(panel).getByRole('checkbox', { name: /7B/ }));
+        await waitFor(() => expect(document.querySelector('[data-undo-toast]')).toBeNull());
     });
 
     it('names a partial failure and does not stop the rest', async () => {

@@ -2,6 +2,8 @@ void import('../lib/clientErrors'); // the teacher-only error log, loaded beside
 import { dayMonthYear } from '../lib/dates';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { leaveOut } from '../lib/loadFailure';
+import { useUndo } from '../lib/useUndo';
+import UndoToasts from '../components/UndoToasts';
 import { isDueThisWeek } from '../lib/dueDates';
 import { Link } from 'react-router';
 import { PRESENT_FROM_CLASSES } from '../lib/presentFrom';
@@ -716,27 +718,25 @@ export default function Classes() {
     const [creating, setCreating] = useState(false);
     const [createError, setCreateError] = useState<string | null>(null);
 
-    // G-5: what was deleted (restorable), and the undo toast after a delete.
+    // G-5: what was deleted (restorable), and the undo toast after a delete
+    // (lib/useUndo + components/UndoToasts, review C10 slice 6: deletes stack
+    // now, where a second delete used to drop the first one's Undo).
     const [deleted, setDeleted] = useState<DeletedItem[]>([]);
-    const [undo, setUndo] = useState<{ id: string; name: string } | null>(null);
+    const undo = useUndo();
     const refreshDeleted = () => {
         // A failed read (or 0086 not applied yet) just hides the section.
         listDeletedClasses().then(setDeleted, () => setDeleted([]));
     };
     useEffect(refreshDeleted, []);
-    useEffect(() => {
-        if (!undo) return;
-        const t = setTimeout(() => setUndo(null), 7000);
-        return () => clearTimeout(t);
-    }, [undo]);
     const restore = async (id: string) => {
         await restoreClass(id);
         // A class deleted before this page loaded had no activity rows (the
         // policy hides a deleted class's), so re-read them with the class.
         reloadKey(CLASS_LIST_KEY);
-        await classActivities.reload();
+        await classActivities.reload(); // never rejects (it keeps the last rows)
         refreshCounts();
-        setUndo((u) => (u?.id === id ? null : u));
+        // From Recently deleted, a toast for the same class goes too.
+        undo.dismiss(id);
         refreshDeleted();
     };
 
@@ -928,7 +928,12 @@ export default function Classes() {
                 }
                 onDeleted={(id) => {
                     setClasses((prev) => prev.filter((x) => x.id !== id));
-                    setUndo({ id, name: c.name });
+                    undo.offer({
+                        id,
+                        label: `Deleted “${c.name}”`,
+                        failedLabel: `Couldn't restore “${c.name}”. It is in Recently deleted.`,
+                        restore: () => restore(id),
+                    });
                     refreshDeleted();
                 }}
                 onError={setActionError}
@@ -946,29 +951,7 @@ export default function Classes() {
         )}
         </div>
         </div>
-        {undo && (
-            <div
-            role="status"
-            className="fixed bottom-4 left-4 z-50 flex items-center gap-3 rounded-lg bg-primary px-4 py-2.5 text-sm text-white shadow-lg"
-            >
-            <span className="max-w-[16rem] truncate">
-            Deleted <span className="font-medium">{undo.name}</span>
-            </span>
-            <button
-            type="button"
-            onClick={() => {
-                const id = undo.id;
-                setUndo(null);
-                restore(id).catch((err: unknown) =>
-                    setActionError(`Couldn't restore the class: ${err instanceof Error ? err.message : String(err)}`),
-                );
-            }}
-            className="font-medium text-blue-300 underline-offset-2 hover:text-blue-200 hover:underline"
-            >
-            Undo
-            </button>
-            </div>
-        )}
+        <UndoToasts state={undo} />
         </main>
     );
 }

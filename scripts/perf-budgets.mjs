@@ -882,7 +882,12 @@ export const TEACHER_JOURNEYS = [
         // Also lib/classList.ts (the shared class list). Measured 17.1.
         // 17.5 → 17.8 (2026-11-28, author's ruling: "Raise the three caps"):
         // review C10's shared lib/dates.ts chunk. Measured 17.6.
-        maxGzKiB: 17.8,
+        // 17.8 → 18.8 (2026-12-01, author: "Raise to 18.8"): review C10 slice
+        // 6, the one undo window — lib/useUndo.ts (0.8 KiB gz) and
+        // components/UndoToasts.tsx, shared chunks with Activities (which fell
+        // 50.5 → 47.9 in the same slice). Measured 18.7. Offered instead:
+        // lazy-loading the class panel (a refactor outside the slice).
+        maxGzKiB: 18.8,
         forbid: ['prosemirror', 'mathlive'],
         why: 'A list of classes, no editor.',
     },

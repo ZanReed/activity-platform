@@ -34,7 +34,7 @@ import {
     unshareActivityFromClass,
     type TeacherClassActivity,
 } from '../lib/classActivities';
-import { UNDO_WINDOW_MS } from './ClassActivitiesPanel';
+import type { UndoState } from '../lib/useUndo';
 
 export interface ClassMembership {
     status: 'loading' | 'ready' | 'error';
@@ -121,12 +121,6 @@ export function skippedDraftsCopy(n: number): string {
     return `${n} draft${n === 1 ? '' : 's'} skipped (publish ${n === 1 ? 'it' : 'them'} first)`;
 }
 
-interface Undo {
-    classId: string;
-    className: string;
-    ids: string[];
-}
-
 /**
  * The panel. `targets` are in TEACHING order (the outline's order); the
  * caller passes one row for the single door, a unit's rows for the bulk door.
@@ -136,27 +130,29 @@ export function AddToClassPanel({
     membership,
     label,
     onClose,
+    undo,
 }: {
     targets: readonly AddTarget[];
     membership: ClassMembership;
     /** What the panel is about, for its accessible name ("Integers", a title). */
     label: string;
     onClose: () => void;
+    /** The HOST PAGE's undo window (review C10 slice 6): a committed
+     *  removal's undo lives there, so closing this panel no longer throws it
+     *  away; re-adding a class clears its now-pointless undo. */
+    undo: Pick<UndoState, 'offer' | 'dismiss'>;
 }) {
     const published = targets.filter((t) => t.status === 'published');
+    // One undo per (these targets, class): a later remove replaces it, and an
+    // add clears it.
+    const undoId = (classId: string) => `class-remove:${classId}:${targets.map((t) => t.id).join(',')}`;
     const drafts = targets.length - published.length;
     const ids = published.map((t) => t.id);
     const many = targets.length > 1;
 
     const [busy, setBusy] = useState<string | null>(null);
     const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
-    const [undo, setUndo] = useState<Undo | null>(null);
-    const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const panelRef = useRef<HTMLDivElement | null>(null);
-
-    useEffect(() => () => {
-        if (undoTimer.current) clearTimeout(undoTimer.current);
-    }, []);
 
     // Escape closes, like the editor's "Add to a class…" select.
     useEffect(() => {
@@ -183,7 +179,7 @@ export function AddToClassPanel({
         const missing = ids.filter((id) => !already.has(id));
         setBusy(cls.id);
         setMessage(null);
-        setUndo(null);
+        undo.dismiss(undoId(cls.id));
         try {
             const result = await addActivitiesToClass(cls.id, missing);
             await membership.reload();
@@ -212,7 +208,6 @@ export function AddToClassPanel({
         );
         setBusy(cls.id);
         setMessage(null);
-        setUndo(null);
         const removed: string[] = [];
         try {
             for (const id of present) {
@@ -234,27 +229,20 @@ export function AddToClassPanel({
                 // CONFIRMED remove (DR-5): the undo exists only once it happened.
                 // Undo re-adds in teaching order, so the restore reads right too.
                 const inOrder = ids.filter((id) => removed.includes(id));
-                setUndo({ classId: cls.id, className: cls.name, ids: inOrder });
-                if (undoTimer.current) clearTimeout(undoTimer.current);
-                undoTimer.current = setTimeout(() => setUndo(null), UNDO_WINDOW_MS);
+                // On the page, beside other toasts and after this panel has
+                // closed, the toast must say WHAT was removed.
+                const what = many ? `${inOrder.length} of “${label}”` : `“${label}”`;
+                undo.offer({
+                    id: undoId(cls.id),
+                    label: `Removed ${what} from ${cls.name}`,
+                    failedLabel: `Couldn't restore ${what} to ${cls.name}. Tick it to add again.`,
+                    restore: async () => {
+                        const result = await addActivitiesToClass(cls.id, inOrder);
+                        await membership.reload(); // never rejects (it keeps the last rows)
+                        if (result.failed.length > 0) throw new Error('restore failed');
+                    },
+                });
             }
-        } finally {
-            setBusy(null);
-        }
-    };
-
-    const runUndo = async (u: Undo) => {
-        if (undoTimer.current) clearTimeout(undoTimer.current);
-        setUndo(null);
-        setBusy(u.classId);
-        try {
-            const result = await addActivitiesToClass(u.classId, u.ids);
-            await membership.reload();
-            setMessage(
-                result.failed.length > 0
-                    ? { text: `Couldn't restore ${result.failed.length} to ${u.className}. Tick it to add again.`, error: true }
-                    : { text: `Restored to ${u.className} ✓`, error: false },
-            );
         } finally {
             setBusy(null);
         }
@@ -350,18 +338,6 @@ export function AddToClassPanel({
         {message && (
             <p className={`mt-2 text-sm ${message.error ? 'text-danger' : 'text-ink'}`}>
             {message.text}
-            </p>
-        )}
-        {undo && (
-            <p className="mt-2 text-sm text-ink">
-            Removed {undo.ids.length > 1 ? `${undo.ids.length} ` : ''}from {undo.className}.{' '}
-            <button
-            type="button"
-            onClick={() => void runUndo(undo)}
-            className="font-medium underline underline-offset-2"
-            >
-            Undo
-            </button>
             </p>
         )}
         </div>

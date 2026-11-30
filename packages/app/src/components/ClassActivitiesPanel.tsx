@@ -13,8 +13,8 @@
 //    page-level data, so the count and the picker can never drift from the
 //    server.
 //  * Remove is CONFIRMED, not optimistic (DR-5): the row becomes an undo-row
-//    only after the RPC succeeds; undo failure persists the undo-row with
-//    honest copy and a stopped timer.
+//    only after the RPC succeeds; an undo failure shows honest copy in the
+//    row, which then expires like any other (lib/useUndo, review C10 slice 6).
 //  * Dead rows (DR-7): a shared-then-unpublished/deleted activity renders
 //    muted with "No longer published — students don't see this" + Remove —
 //    self-healing, and it explains any count divergence from the student view.
@@ -27,6 +27,7 @@
 import { classLocalDate, daysUntil, dueWords, setClassActivityDue } from '../lib/dueDates';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { groupByUnit, sortForOutline } from '../lib/activityGrouping';
+import { useUndo } from '../lib/useUndo';
 import {
     addActivitiesToClass,
     formatListDate,
@@ -39,7 +40,6 @@ import {
     type TeacherClassActivity,
 } from '../lib/classActivities';
 
-export const UNDO_WINDOW_MS = 6000;
 
 // A picker value that names a whole unit rather than one activity. Activity
 // ids are UUIDs, so this prefix can never collide with one.
@@ -110,12 +110,6 @@ export function useTeacherClassActivities(): TeacherActivitiesData {
     return { status, rows, options, today, reload };
 }
 
-interface UndoEntry {
-    activityId: string;
-    title: string;
-    phase: 'counting' | 'failed';
-}
-
 export default function ClassActivitiesPanel({
     classId,
     data,
@@ -137,47 +131,13 @@ export default function ClassActivitiesPanel({
     const [addError, setAddError] = useState<string | null>(null);
     const [removeError, setRemoveError] = useState<string | null>(null);
     const [removingId, setRemovingId] = useState<string | null>(null);
-    const [undos, setUndos] = useState<UndoEntry[]>([]);
     const [announce, setAnnounce] = useState('');
     const selectRef = useRef<HTMLSelectElement | null>(null);
-    // The undo timers, keyed by activityId. Paused = timer cleared but the
-    // entry stays; resumed = a fresh full window (simpler than tracking
-    // remaining ms, and strictly more forgiving — never less).
-    const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-    const hovered = useRef(new Set<string>());
-
-    useEffect(() => {
-        const all = timers.current;
-        return () => {
-            for (const t of all.values()) clearTimeout(t);
-        };
-    }, []);
-
-    const expireUndo = useCallback((activityId: string, hadFocus: boolean) => {
-        timers.current.delete(activityId);
-        setUndos((prev) => prev.filter((u) => u.activityId !== activityId));
-        // DR-14: on expiry with focus inside the undo-row, hand focus to the
-        // Add select rather than dropping it on the floor.
-        if (hadFocus) selectRef.current?.focus();
-    }, []);
-
-    const armUndoTimer = useCallback(
-        (activityId: string) => {
-            const existing = timers.current.get(activityId);
-            if (existing) clearTimeout(existing);
-            timers.current.set(
-                activityId,
-                setTimeout(() => expireUndo(activityId, false), UNDO_WINDOW_MS),
-            );
-        },
-        [expireUndo],
-    );
-
-    const pauseUndoTimer = useCallback((activityId: string) => {
-        const t = timers.current.get(activityId);
-        if (t) clearTimeout(t);
-        timers.current.delete(activityId);
-    }, []);
+    // The undo window (lib/useUndo, review C10 slice 6): 7 s, paused while the
+    // row is hovered or holds focus, one undo at a time; when a focused row
+    // goes, focus goes to the Add select (DR-14 — that handoff never ran in
+    // the hand-rolled copy).
+    const undo = useUndo(selectRef);
 
     const handleAdd = async () => {
         if (!selected) return;
@@ -217,34 +177,23 @@ export default function ClassActivitiesPanel({
         try {
             await unshareActivityFromClass(classId, row.activityId);
             await data.reload();
-            // CONFIRMED remove (DR-5): the undo-row appears only now.
-            setUndos((prev) => [
-                ...prev.filter((u) => u.activityId !== row.activityId),
-                { activityId: row.activityId, title: row.title, phase: 'counting' },
-            ]);
-            armUndoTimer(row.activityId);
+            // CONFIRMED remove (DR-5): the undo-row appears only now. Said ONCE,
+            // from the live region already on the page (the row also used to
+            // be role=status and said it a second time).
             setAnnounce(`“${row.title}” removed. Undo available.`);
+            undo.offer({
+                id: row.activityId,
+                label: row.title,
+                failedLabel: UNDO_FAILED_COPY,
+                restore: async () => {
+                    await shareActivityToClass(classId, row.activityId);
+                    await data.reload();
+                },
+            });
         } catch {
             setRemoveError(REMOVE_FAILED_COPY);
         } finally {
             setRemovingId(null);
-        }
-    };
-
-    const handleUndo = async (undo: UndoEntry) => {
-        pauseUndoTimer(undo.activityId);
-        try {
-            await shareActivityToClass(classId, undo.activityId);
-            await data.reload();
-            setUndos((prev) => prev.filter((u) => u.activityId !== undo.activityId));
-        } catch {
-            // Honest undo failure (DR-5): the row persists, timer stays
-            // stopped — covers the unpublished-during-window race too.
-            setUndos((prev) =>
-                prev.map((u) =>
-                    u.activityId === undo.activityId ? { ...u, phase: 'failed' } : u,
-                ),
-            );
         }
     };
 
@@ -277,7 +226,7 @@ export default function ClassActivitiesPanel({
         {announce}
         </span>
         <h3 className="text-sm font-semibold text-ink">On students&apos; Home</h3>
-        {rows.length === 0 && undos.length === 0 ? (
+        {rows.length === 0 && undo.items.length === 0 ? (
             options.length === 0 && data.options.length === 0 ? null : (
                 <p className="mt-1 text-sm text-muted">{EMPTY_COPY}</p>
             )
@@ -320,47 +269,40 @@ export default function ClassActivitiesPanel({
             </ul>
         )}
         {removeError && <p className="mt-1 text-sm text-danger">{removeError}</p>}
-        {undos.map((undo) => (
+        {undo.items.map((u) => (
             <div
-            key={undo.activityId}
-            role="status"
+            key={u.id}
             data-undo-row
-            onMouseEnter={() => {
-                hovered.current.add(undo.activityId);
-                if (undo.phase === 'counting') pauseUndoTimer(undo.activityId);
-            }}
-            onMouseLeave={() => {
-                hovered.current.delete(undo.activityId);
-                if (undo.phase === 'counting') armUndoTimer(undo.activityId);
-            }}
-            onFocus={() => {
-                if (undo.phase === 'counting') pauseUndoTimer(undo.activityId);
-            }}
-            onBlur={(e) => {
-                // focus-within: only resume when focus truly left the row.
-                if (
-                    undo.phase === 'counting' &&
-                    !e.currentTarget.contains(e.relatedTarget as Node | null)
-                ) {
-                    armUndoTimer(undo.activityId);
-                }
-            }}
+            {...undo.rowProps(u.id)}
             className="ml-3 mt-1 flex min-h-[44px] items-center justify-between gap-3 border-l-2 border-line bg-surface py-1.5 pl-3 pr-2 text-sm text-muted"
             >
-            {undo.phase === 'counting' ? (
+            {u.phase === 'failed' ? (
                 <>
-                <span>&ldquo;{undo.title}&rdquo; removed.</span>
-                <span className="sr-only">Undo available.</span>
+                <span>{u.failedLabel}</span>
                 <button
                 type="button"
-                onClick={() => void handleUndo(undo)}
-                className="font-medium text-ink underline underline-offset-2"
+                aria-label="Dismiss"
+                onClick={() => undo.dismiss(u.id)}
+                className="text-muted hover:text-ink"
                 >
-                Undo
+                ✕
                 </button>
                 </>
             ) : (
-                <span>{UNDO_FAILED_COPY}</span>
+                <>
+                <span>&ldquo;{u.label}&rdquo; removed.</span>
+                {/* aria-disabled, not disabled, while it runs: a disabled
+                    button drops focus to the page. useUndo ignores the
+                    second press. */}
+                <button
+                type="button"
+                aria-disabled={u.phase === 'restoring'}
+                onClick={() => undo.undo(u.id)}
+                className="font-medium text-ink underline underline-offset-2"
+                >
+                {u.phase === 'restoring' ? 'Undoing…' : 'Undo'}
+                </button>
+                </>
             )}
             </div>
         ))}

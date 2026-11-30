@@ -99,7 +99,7 @@ describe('remove (DR-5: confirmed, never optimistic)', () => {
         expect(screen.queryByText(/removed\./)).toBeNull();
     });
 
-    it('SUCCESS: the undo-row appears (role=status) and announces undo availability', async () => {
+    it('SUCCESS: the undo-row appears and the page\'s live region announces it once', async () => {
         const d = data();
         render(<ClassActivitiesPanel classId={CLASS_ID} data={d} />);
         fireEvent.click(screen.getByRole('button', { name: /^Remove / }));
@@ -108,10 +108,12 @@ describe('remove (DR-5: confirmed, never optimistic)', () => {
         });
         expect(d.reload).toHaveBeenCalled();
         expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
-        expect(screen.getByText('Undo available.')).toBeTruthy(); // sr-only half
+        // One announcement, from the region already on the page (review C10).
+        const live = screen.getAllByRole('status').filter((el) => el.textContent?.includes('Undo available.'));
+        expect(live).toHaveLength(1);
     });
 
-    it('UNDO FAILURE (incl. the unpublished-during-window race): the undo-row persists with honest copy, timer stopped', async () => {
+    it('UNDO FAILURE (incl. the unpublished-during-window race): the undo-row says so honestly, with ✕', async () => {
         h.share.mockRejectedValue(new Error('Activity is not published'));
         render(<ClassActivitiesPanel classId={CLASS_ID} data={data()} />);
         fireEvent.click(screen.getByRole('button', { name: /^Remove / }));
@@ -120,8 +122,11 @@ describe('remove (DR-5: confirmed, never optimistic)', () => {
         await waitFor(() => {
             expect(screen.getByText(UNDO_FAILED_COPY)).toBeTruthy();
         });
-        // Never a silent restore failure: the row is still there, Undo gone.
+        // Never a silent restore failure: the row is still there, Undo gone,
+        // ✕ to dismiss it (it also expires — lib/useUndo).
         expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+        expect(screen.queryByText(UNDO_FAILED_COPY)).toBeNull();
     });
 });
 

@@ -380,7 +380,7 @@ describe('an existing class — changing the age confirmation (U-2)', () => {
         // loaded had none in the hook; Fable review).
         const toast = await screen.findByText(/^Deleted/);
         const activityReadsBefore = ca.list.mock.calls.length;
-        fireEvent.click(within(toast.closest('[role="status"]') as HTMLElement).getByRole('button', { name: 'Undo' }));
+        fireEvent.click(within(toast.closest('[data-undo-toast]') as HTMLElement).getByRole('button', { name: 'Undo' }));
         await waitFor(() => expect(h.rpc).toHaveBeenCalledWith('restore_class', { p_class_id: 'class-1' }));
         await waitFor(() =>
             expect(ca.list.mock.calls.length).toBeGreaterThan(activityReadsBefore),

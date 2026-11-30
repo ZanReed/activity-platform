@@ -20,6 +20,8 @@ import { slugify, slugWithSuffix } from '../lib/slug';
 import { copyOwnActivity } from '../lib/copyActivity';
 import { FILTER_KEYS, STATUS_OPTIONS, matchesQuery, parseStatus, topicGroups } from '../lib/listFilters';
 import { useUrlFilters, useUrlText } from '../lib/useUrlFilters';
+import { useUndo } from '../lib/useUndo';
+import UndoToasts from '../components/UndoToasts';
 import { ChosenTopics, TopicPicker } from '../components/TopicPicker';
 import {
     distinctCourses,
@@ -266,9 +268,9 @@ export default function Activities() {
     // the row soft-deletes immediately and drops out of the list, and a toast
     // offers a brief window to restore it (reversibility over confirmation).
     // deletingId guards the button while the soft-delete request is in flight;
-    // undoStack holds the still-undoable rows (one toast each); actionError
-    // surfaces a failed delete or undo. undoTimers keys each toast's
-    // auto-dismiss timeout by activity id so Undo can cancel it.
+    // the undo window is lib/useUndo (review C10 slice 6: one window, paused
+    // on hover/focus, one undo at a time), shown by components/UndoToasts;
+    // actionError surfaces a failed delete.
     // Tag filter (taxonomy R6 — the P1 caller for the tags column). Multi-select
     // and AND-combining: picking "factoring" then "word problems" narrows to
     // activities carrying BOTH, which is how a teacher actually hunts. Purely
@@ -302,29 +304,16 @@ export default function Activities() {
             setCopyingId(null);
         }
     };
-    const [undoStack, setUndoStack] = useState<ActivityRow[]>([]);
     const [actionError, setActionError] = useState<string | null>(null);
-    const undoTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(
-        new Map(),
-    );
-
-    // How long a deleted activity stays undoable in the UI. The row is already
-    // soft-deleted server-side; after this the toast just clears (the 30-day
-    // purge_soft_deleted cron eventually hard-deletes it).
-    const UNDO_MS = 7000;
+    // The row is already soft-deleted server-side; after the window the toast
+    // just clears (the 30-day purge_soft_deleted cron eventually hard-deletes
+    // it). The "Add to a class" panel offers its removals here too, so closing
+    // it keeps them. No focus handoff: the search box is far up a long list,
+    // and focusing it scrolled the page and caught the next keystrokes.
+    const undo = useUndo();
     // G-6: the activity waiting on the delete confirm, with the classes it's in
     // (null: membership not loaded, so the dialog speaks generally).
     const [confirmDelete, setConfirmDelete] = useState<{ activity: ActivityRow; classes: string[] | null } | null>(null);
-
-    // Clear any outstanding auto-dismiss timers on unmount so they can't fire
-    // setState after the component is gone.
-    useEffect(() => {
-        const timers = undoTimers.current;
-        return () => {
-            for (const t of timers.values()) clearTimeout(t);
-            timers.clear();
-        };
-    }, []);
 
     // `/` focuses search (D9), with the standard guard: ignored while an
     // input/textarea/contenteditable already has focus, so typing a slash into
@@ -361,7 +350,7 @@ export default function Activities() {
     }, [refreshDeleted]);
     const restoreFromDeleted = async (activityId: string) => {
         await restoreActivity(activityId);
-        dismissUndo(activityId);
+        undo.dismiss(activityId);
         reloadKey(ACTIVITY_LIST_KEY);
         refreshDeleted();
     };
@@ -435,9 +424,9 @@ export default function Activities() {
     // (cascading versions/submissions) later.
     //
     // The delete is optimistic: on success the row leaves the list and joins
-    // undoStack (a toast). The soft-delete has already committed server-side —
+    // the undo toasts. The soft-delete has already committed server-side —
     // the toast is the window to call restore_activity (0012), not a pending
-    // confirmation. Auto-dismiss after UNDO_MS.
+    // confirmation.
     const handleDelete = async (activity: ActivityRow) => {
         setDeletingId(activity.id);
         setActionError(null);
@@ -450,42 +439,25 @@ export default function Activities() {
             return;
         }
         setActivities((prev) => prev.filter((a) => a.id !== activity.id));
-        setUndoStack((prev) => [...prev, activity]);
+        undo.offer({
+            id: activity.id,
+            label: `Deleted “${activity.title}”`,
+            failedLabel: `Couldn't undo — “${activity.title}” is still deleted.`,
+            restore: () => restoreDeleted(activity),
+        });
         refreshDeleted();
-        const timer = setTimeout(() => dismissUndo(activity.id), UNDO_MS);
-        undoTimers.current.set(activity.id, timer);
     };
 
-    // Remove a toast without restoring — either its window elapsed, or the
-    // user restored it and we're clearing the entry. Never calls the server.
-    const dismissUndo = (id: string) => {
-        const timer = undoTimers.current.get(id);
-        if (timer) {
-            clearTimeout(timer);
-            undoTimers.current.delete(id);
-        }
-        setUndoStack((prev) => prev.filter((a) => a.id !== id));
-    };
-
-    // Undo a delete: cancel the auto-dismiss, clear the toast, and restore the
-    // row via the restore_activity RPC (0012). On success the row returns to
-    // the top of the list (restore bumps updated_at server-side; we mirror
-    // that so the client order matches a reload). On failure the row stays
-    // deleted — the soft-delete already stands — and we say so. If the 0012
-    // migration isn't deployed yet, this is the failure path (restore RPC
-    // 404s); the delete itself is unaffected.
-    const handleUndo = async (activity: ActivityRow) => {
-        dismissUndo(activity.id);
-        setActionError(null);
+    // Undo a delete: restore the row via the restore_activity RPC (0012). On
+    // success the row returns to the top of the list (restore bumps updated_at
+    // server-side; we mirror that so the client order matches a reload). On
+    // failure it rejects: the row stays deleted — the soft-delete already
+    // stands — and the toast says so.
+    const restoreDeleted = async (activity: ActivityRow) => {
         const { error } = await rpc('restore_activity', {
             p_activity_id: activity.id,
         });
-        if (error) {
-            setActionError(
-                `Couldn't undo — "${activity.title}" is still deleted.`,
-            );
-            return;
-        }
+        if (error) throw new Error(error.message);
         const restored: ActivityRow = {
             ...activity,
             updated_at: new Date().toISOString(),
@@ -514,7 +486,7 @@ export default function Activities() {
     // ⚠ SORTED HERE, not inherited from the query. This used to read
     // `activities.slice(0, RECENT_LIMIT)`, which depended on the list arriving
     // updated_at-ordered — a contract asserted only in a comment and
-    // re-established by hand in handleUndo. Lane B reorders rows for the
+    // re-established by hand in restoreDeleted. Lane B reorders rows for the
     // outline, so the strip now sorts for the property it actually needs and
     // the query is free to order by anything.
     const recent = [...activities]
@@ -891,6 +863,7 @@ export default function Activities() {
 
                     {classPanel === `unit:${group.key}` && (
                         <AddToClassPanel
+                            undo={undo}
                         targets={fullUnits.get(group.key) ?? group.rows}
                         membership={membership}
                         label={group.unit ?? 'No unit'}
@@ -1090,6 +1063,7 @@ export default function Activities() {
                         )}
                         {classPanel === a.id && (
                             <AddToClassPanel
+                            undo={undo}
                             targets={[a]}
                             membership={membership}
                             label={a.title}
@@ -1136,38 +1110,9 @@ export default function Activities() {
             </Suspense>
         )}
 
-        {/* Undo toasts — one per recently-deleted activity, bottom-left in the
-            thumb zone. The soft-delete has committed; Undo calls restore. */}
-        {undoStack.length > 0 && (
-            <div className="fixed bottom-4 left-4 z-50 flex flex-col gap-2">
-            {undoStack.map((a) => (
-                <div
-                key={a.id}
-                role="status"
-                className="flex items-center gap-3 rounded-lg bg-primary px-4 py-2.5 text-sm text-white shadow-lg"
-                >
-                <span className="max-w-[16rem] truncate">
-                Deleted <span className="font-medium">{a.title}</span>
-                </span>
-                <button
-                type="button"
-                onClick={() => handleUndo(a)}
-                className="font-medium text-blue-300 underline-offset-2 hover:text-blue-200 hover:underline"
-                >
-                Undo
-                </button>
-                <button
-                type="button"
-                onClick={() => dismissUndo(a.id)}
-                aria-label="Dismiss"
-                className="text-faint transition hover:text-white"
-                >
-                ✕
-                </button>
-                </div>
-            ))}
-            </div>
-        )}
+        {/* Undo toasts — one per committed delete or class removal, bottom-left
+            in the thumb zone (lib/useUndo + components/UndoToasts). */}
+        <UndoToasts state={undo} />
         </main>
     );
 }

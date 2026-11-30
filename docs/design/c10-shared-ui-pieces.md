@@ -1,6 +1,6 @@
 # Review C10 — dialogs, polls, undo toasts, saved viewer state (design pass)
 
-> **Doc status (checked 2026-12-01): PARTLY SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01). Slices 1–4 are pushed and live; slice 5 (`<ModalDialog>`) is built on `main`; slice 6 (undo toasts) is not built. This banner is rewritten as each slice lands.
+> **Doc status (checked 2026-12-01): SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01), and all six slices are built: saved viewer state, the shared poller and the teacher polls on it, the Escape rule, `<ModalDialog>`, and the undo window. Slices 1–5 are pushed; slice 6 is committed on `main`. Read the "As built" sections as the record: where the code and this doc differ, the code wins.
 
 Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C10. Two of C10's six lines are already closed: the `updated_at` stamp (0110) and `lib/dates.ts`. This pass covers the four lines still open. The review's counts were re-derived first (P10), and every one of them was wrong, in both directions:
 
@@ -276,6 +276,29 @@ undo.offer({ id, message: 'Deleted “Ratios 2”', restore: () => restoreActivi
 - **Focus** goes to `focusAfter` when a focused toast leaves, which makes DR-14 work.
 - **Hoisting:** AddToClass's toast moves to its host page, so closing the panel no longer drops it (bug 3).
 
+### As built — slice 6 (2026-12-01)
+
+Re-derived first (P10): the four copies were not four of the same toast. Activities and Classes float a toast; the class panel shows an inline row in its list (DR-5/DR-14); "Add to a class" showed a line inside its panel. So the shared piece is the BEHAVIOUR, in a hook, and the floating markup is one component. The panel keeps its own row.
+
+- **`lib/useUndo.ts` `useUndo(focusAfter?)`:**
+  - `UNDO_WINDOW_MS = 7000` (decision 9).
+  - Offers stack; the same id replaces, and a restore still running for the replaced offer can no longer touch the new one (`seq`).
+  - Hover and focus are tracked apart; either holds the window, and leaving re-arms a full one.
+  - One undo at a time per row.
+  - A failed undo shows the offer's `failedLabel`, keeps focus in the row (on its ✕), and still expires. It no longer waits on a blur some browsers never fire.
+  - When a row that holds focus goes, focus goes to `focusAfter` without scrolling, if one is given.
+  - Row ids are scoped per hook (`useId`), so two class cards never move each other's focus.
+- **`components/UndoToasts.tsx`:** the floating stack (bottom-left), ONE `aria-live="polite"` region that is always on the page (a `role="status"` row inserted with its text is not reliably read), Undo as `aria-disabled` "Undoing…" while it runs (a `disabled` button would drop focus to the page), and ✕ on every row.
+- **Activities:** deletes offer to the page's `useUndo()`, with no focus handoff (the search box is far up a long list; focusing it scrolled the page and caught keystrokes — Fable review). **"Add to a class"** no longer owns an undo: its removals go to the same page toasts through its `undo` prop, so closing the panel no longer throws away an undo for a removal that already happened. The toast names what was removed ("Removed 2 of “Integers” from 7B"), and ticking the class again clears it. The panel's "Restored to … ✓" line went with it; the toast leaving and the ticked box say it.
+- **Classes:** deletes stack (a second delete used to drop the first one's Undo).
+- **Class panel:** the inline row on the hook, announced once from the panel's existing live region (the row also used to be `role="status"` and said it a second time). The focus handoff to the Add select (DR-14) now runs; a double click sends one share; a failed row has ✕ and expires instead of staying for good. Its 6 s window became 7 s.
+- **Changed on purpose:** an undo failure is now said in its row for the window, not in a page-level error line that stayed (Activities, Classes); the Classes failure no longer quotes the server's message.
+- **Guards (each red with a mutation or the old file):**
+  - `__tests__/useUndo.test.tsx`: the 7 s window; hover and focus hold; one restore for a double press, with focus to `focusAfter`; a failed undo keeps focus in the row and expires; stacking with one live region; a replaced offer survives the old restore.
+  - Its name ratchet: the old copies' state and timer names may not return outside `lib/useUndo.ts`.
+  - `AddToClass.test.tsx`: the undo is on the page and names what was removed; closing the panel keeps it; re-ticking clears it.
+  - `ClassActivitiesPanel.test.tsx`: one announcement; a failed row's ✕.
+
 ### NOT unified, and why
 
 - **E (editor block delete):** a different mechanism. It is local history, closes on the next edit, keeps focus in the editor with `onMouseDown preventDefault`, and needs no RPC or failure path. Forcing it into the list toast would lose all three.
@@ -301,7 +324,7 @@ undo.offer({ id, message: 'Deleted “Ratios 2”', restore: () => restoreActivi
 | **3** ✔ | (b) P2, P3, P1, P4 (built 2026-12-01) | `student` (facts-teacher, mixed-teacher, photo-grading) | 0 |
 | **4** ✔ | (a) the Escape rule, per site: bugs 1, 2, 3, 6, 7, 8 (no new component; built 2026-12-01) | `chromium`, `student` | 0 |
 | **5** ✔ | (a) `<ModalDialog>` + move 7 teacher modals (2 re-derived out) + `aria-modal` ratchet (built 2026-12-01) | `chromium`, `student`, `a11y` | 0 |
-| **6** | (c) `useUndoToast` + A–D | `chromium`, `student` | 0 |
+| **6** ✔ | (c) `useUndo` + `UndoToasts` for A–D (built 2026-12-01; the class panel keeps its inline row) | `chromium`, `student` | 0 |
 
 Slices 1 and 2 are the two with student-visible effect. Slice 1 changes the shell; as built it needs no deploy (the server copies stay). No slice needs a migration or a touch-device check.
 
