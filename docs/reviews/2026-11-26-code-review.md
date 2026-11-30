@@ -1183,6 +1183,13 @@ building:
   counted in the run notes. A live item's revisions are kept (decision 3).
   The author confirmed the sweep on 2026-11-30 ("Keep the sweep").
 
+**LIVE 2026-11-30** (the author asked this session to run the steps). Pre-check
+0 conflicting; 0112 applied (live range 0001–0112, 22 revisions for 22
+items); check-activity deployed, its `grading-server.bundle.js` sha256
+`e1457a19…` equal to the repo's, the new select present in `index.ts`,
+`verify_jwt` flags unchanged; verify-0112 (posture), 0066, 0072, 0077 and
+0091 green on live (29 rows).
+
 Proof: verify-0112 (6 posture rows, 6 behavioural); a mutation to
 "last document wins" turned B2 red. verify-0066/0067/0068/0071/0072/0073/
 0074/0077/0081/0091/0102/0108 pass locally; their fixtures now record a
