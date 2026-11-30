@@ -10,7 +10,7 @@ all** — they are commands.
 **Budget: ~1,500 WORDS** (not lines — the old line rule was satisfiable by
 writing longer lines, and was 55% breached for weeks). `pnpm test` runs
 `scripts/tests/state-budget.test.mjs`, which enforces a ceiling rather than the
-target. ⚠ **This file is deliberately ~2.4x over the target right now**: the
+target. ⚠ **This file is deliberately well over the target right now**: the
 re-architecture's bug tail is still closing, and STATE is the holding pen for
 constraints that are still MOVING. The over-run gets resolved by PROMOTING the
 settled ones into CLAUDE.md/DECISIONS — not by deleting them, and not before
@@ -154,9 +154,9 @@ class 2026-08-24. What stays LIVE:
 - **The NAMED orphan classes are closed; three MINOR ones are still open** and
   were never closed by anything (TODOS → "S9 left FIVE MORE" → *Minor, same
   class*): `ShortAnswerBlock.placeholder` (Essay honours its own, ShortAnswer
-  does not), `RubricCriterion.description`, `inlineBlankSecrets`. Plus the
-  stale comment claims beside them — `blank.hint` "survives sanitization as a
-  pre-check affordance" is still fiction; nothing reads it.
+  does not), `RubricCriterion.description`, `inlineBlankSecrets`. (`blank.hint`
+  is NOT one: the server grader returns it after a wrong check, behind
+  `mistakeFeedback`; its schema comment was corrected 2026-11-30.)
 
 **⏭ THE NEXT REAL INFORMATION COMES FROM WRITING ACTIVITIES, not more code.**
 The catalogue is authored on the curriculum side; count what is imported live (`activities` with a `source_key`, split by `deleted_at`), never from here.
@@ -261,7 +261,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-11-29 — review follow-ups (lazy-chunk retry, print-settings save errors, `photos` gap) pushed at 846ad11c. NEXT: the iPad check.
+**Last updated:** 2026-11-30 — docs hygiene, pushed, CI green at 89e2f834: every `docs/design/` doc opens with a Doc status banner (`design-doc-status.test.mjs`), a full drift audit's mechanical fixes, the drift-audit skill's §3 rewritten for the banners, HANDOFF.md / `s5.5-contact-sheet.zip` / `tail/` retired. NEXT: the iPad check.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 
