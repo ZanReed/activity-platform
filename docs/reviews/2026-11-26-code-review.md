@@ -1245,18 +1245,73 @@ unindexed FK goes red there. Tested on the local stack inside a rolled-back
 transaction: 4/4 green with 0105, 3 of 4 red without it. The dead `assignments` table's
 two are exempted by name (retirement filed).
 
-### D7 Smaller
+### D7 ✔ Smaller
+*Closed 2026-11-30: all five lines. The four below the timeouts were measured
+first; none was material, so none was built. Method: throwaway probes (not
+committed) on the production build or the local playtest stack.*
+
 - Each graph drag event clones the store and recomputes an unmemoised print
   SVG (`InteractiveGraph.tsx:248`), and every board mounts at load with no
   intersection check. Fine at 2–3 graphs, not at 10 on a Chromebook. **M.**
+
+  > **✔ Measured 2026-11-30, not worth it.** Production build, real
+  > plot-point boards on the student route, a real mouse drag of 60 moves,
+  > Chrome CPU throttled 6× (a slow Chromebook). The store half was already
+  > fixed by the 2026-10 efficiency audit (only the one entry is cloned).
+  > Per drag event: 1.3–1.9 ms of script, the same with 1, 10 or 20 boards
+  > on the page, and almost all of it JSXGraph's own pointer and render
+  > code; the viewer's `onChange` → `setGraphWork` → re-render came to about
+  > 2 ms for all 60 events together (4×, sampled profile). Frames during the
+  > drag: 7–9 ms, one at 17 ms; none dropped. Mounting at load: each extra
+  > board costs about 9 ms of script and 45 ms of wall time until every
+  > board has drawn (20 boards: +170 ms script, +0.9 s wall, 6×). The first
+  > board is on screen well before the last. Lazy mounting would change
+  > focus order and restore for a cost this small, so it is not built.
 - `listClasses()` is fetched whole at 9 call sites to answer one-class
   questions, three times on the editor page alone;
   `listTeacherClassActivities()` joins every class and filters in the client.
   Add `getClass(id)` and `listClassActivities(classId)`. **S.**
+
+  > **✔ Measured 2026-11-30, not worth it; mostly fixed by C5.** Since C5
+  > slice 2, the class list is one shared copy (`lib/classList.ts`); the one
+  > direct `listClasses()` left is `PublishStatus`'s picker, which re-reads
+  > on open on purpose and writes the fresh copy back. Counted on the
+  > playtest stack, all 11 teacher screens, effects run once as in
+  > production (the dev server's StrictMode doubles every read, which is
+  > why a raw dev count shows ×2 everywhere): the editor page reads
+  > `classes` **once**, not three times; every screen reads it at most once
+  > and `class_activities` at most once, narrowed to the teacher's classes
+  > since efficiency audit #4. The pairs that remain are different queries
+  > (Classes: the list and the member counts; Plan: `class_plan` over two
+  > date ranges), except one: the facts page calls `mixed_class_summary`
+  > twice with the same argument (`MixedPanel` and `TodayPanel`), in
+  > parallel, ~2.5 ms on the server and 1.2 KB. Not worth a change to two
+  > panels and a teacher journey cap.
 - A check re-fetches and re-parses an immutable version every time; restore
   runs a whole-document substitution inside its per-section loop. Hoist the
   second now; the first waits on the isolate-reuse answer. **S.**
+
+  > **✔ Measured 2026-11-30, not worth it.** On the largest local version
+  > (57 KB, 3 sections, laptop): `JSON.parse` 0.16 ms, `upgradeActivityDocument`
+  > 0.71 ms, grading a section ≤ 0.1 ms; restore's per-section
+  > `seedContextFor` is ~0 ms with no seeded variables and 0.02 ms on a DoL
+  > document. A whole warm check on the local stack (real `check-activity`,
+  > playtest student, 6 checks of that activity) took 31–100 ms, the first
+  > 171 ms; the client already records a 3–4 s Edge cold start
+  > (`store.ts`). So the parse is about 1% of a warm local check and less of
+  > a live one; the re-fetch is one primary-key read. Caching across
+  > requests would need the isolate-reuse answer and an invalidation story
+  > for a cost this small. Not built.
 - `checkPhotos` is a fourth round trip `record_check` could return. **S.**
+
+  > **✔ Measured 2026-11-30, not worth it now.** A check makes three
+  > sequential database calls (`versionForCheck`, `readVersion`,
+  > `record_check`); one that names photos adds the fourth, a primary-key
+  > read of `section_checks`, 10–15 ms warm on the local stack. Only checks
+  > with photos pay it, photos are pilot-only and live has none. Folding it
+  > into `record_check` needs a migration (its result shape), a
+  > `dbShapes` restamp and a check-activity deploy. Not built; worth folding
+  > in the next time `record_check` is restated for another reason.
 - No fetch has a timeout (`photo-handoff/index.ts:30, 44`,
   `sweep-work-photos/index.ts:90, 105`, the grading worker). A hung Storage PUT
   holds a reserved photo slot. `AbortSignal.timeout`. **S.**
@@ -1501,9 +1556,11 @@ rows that live runs. Local: 7/7/5/6/5/8 pass. Live: every read-only row passes
 and the five local-only sections are skipped. The guard also covers
 `run_analytics_maintenance()`, so verify-0035's matrix joins the legacy list.
 
-### E4 Documents that no longer match the code
-- CLAUDE.md: the R2 backup is "untracked" (B1).
-- `README.md:161-175`: the block-type checklist (C2); `~148` lists two
+### E4 ✔ Documents that no longer match the code
+*Closed 2026-11-30, except the C2 checklist line, which stays with C2.*
+- CLAUDE.md: the R2 backup is "untracked" (B1). ✔ True since B1's fix
+  (`12733c5c`: untracked and ignored); no edit needed.
+- `README.md:161-175`: the block-type checklist (C2; left open with C2); `~148` lists two
   functions of four. ✔ The function list (`~148` and the Edge Functions
   paragraph) corrected 2026-11-30 (drift audit).
 - `packages/viewer/README.md:6-9, 177`: says the renderer exists and tells
@@ -1517,8 +1574,26 @@ and the five local-only sections are skipped. The guard also covers
   published HTML"), `serialize.ts:4-6` ("the editor never imports from
   @activity/schema"; 7 extensions do) — ✔ these three, `cors.ts:4-8` and
   `inline.ts`'s blank-feedback comment corrected 2026-11-30 (drift audit); `blockTypeGuards.test.ts:18` (cites a
-  test file that does not exist).
-- 14 dead selectors in `editor.css`, 1 in `viewer.css`.
+  test file that does not exist). ✔ 2026-11-30: it now names
+  `schema/tests/rows.test.ts`, where the column guard went when rows of
+  columns replaced `ColumnCellBlock`.
+- 14 dead selectors in `editor.css`, 1 in `viewer.css`. ✔ Removed
+  2026-11-30. Re-derived by a scan of every class in both files against all
+  `.ts`/`.tsx`/`.mjs`/`.css`/`.html` in `packages/` and `scripts/` (e2e and
+  print CSS included), then each hit checked by hand: modifiers built at
+  run time (`callout-block--${variant}`, the crop handles, the state pills,
+  the print-header fields, `mc-block__number--none/--custom` via the
+  gutter's `className` prop) and library classes (`tippy-*`, `katex-display`,
+  `selectedCell`) are live. Dead and removed — editor (14):
+  `blank-edit-popover__textarea`, `image-resize-handle--bottom`,
+  `image-edit-popover__input--narrow`, `image-edit-popover__unit`,
+  `self-explanation-block__footer`, `__footer-toggle`, `__footer-badge`,
+  `__starter-input`, `free-response-block__footer`, `__footer-toggle`,
+  `__footer-badge`, `__options`, `__option`, `__word-targets` (the inline
+  option footers that moved to the settings drawer 2026-07-15); viewer (2,
+  the review said 1): `viewer-problem__body`, `viewer-choice-figure__placeholder`.
+  The free-response section comment that described the old footer now
+  points at the drawer.
 - **`TODOS.md` is 49,000 words** with 29 headings already marked done. Every
   session that searches it pays for that, and so does every reviewer here. STATE
   got a word budget for the same reason. Moving closed sections to HISTORY and
