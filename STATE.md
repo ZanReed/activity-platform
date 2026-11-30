@@ -27,6 +27,8 @@ Author-only: pushes, deploys, migrations.
 
 **Review C10 CLOSED 2026-12-01** ([c10-shared-ui-pieces.md](docs/design/c10-shared-ui-pieces.md), all 12 decisions ruled yes): six slices pushed — saved viewer state normalised at hydrate; `@activity/viewer/poll` under all six data polls; the Escape rule (`lib/escape.ts`); `<ModalDialog>` for 7 teacher modals plus an `aria-modal` ratchet; `lib/useUndo.ts` for the undo toasts. check-activity hash-verified after slice 1. Classes journey cap 18.8 by ruling. Nothing owed.
 
+**Review C9 design pass 2026-12-01** ([doc](docs/design/c9-importer-fence-table.md)): output guard committed; eleven decisions await the author.
+
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
 
 **February:** [readiness](docs/february-readiness.md), [stress test](docs/walkthrough/). **2026-11-26: both functions deployed (a65b9ede), hash-verified.**
