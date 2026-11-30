@@ -216,7 +216,9 @@ describe('FactsEntry', () => {
     it('the waiting room asks both reads at once on each poll (audit #13)', async () => {
         // The poll is driven by calling its own callback — no fake clock, so the
         // row cannot flake on a loaded machine.
-        const intervals = vi.spyOn(window, 'setInterval');
+        // The shared loop (@activity/viewer/poll) schedules each tick with
+        // setTimeout(…, WAIT_POLL_MS).
+        const timers = vi.spyOn(window, 'setTimeout');
         try {
             api.fetchEntry.mockResolvedValue({ state: 'none_open' });
             page();
@@ -224,9 +226,9 @@ describe('FactsEntry', () => {
             // The first read was sequential: entry, then practice.
             expect(api.fetchEntry).toHaveBeenCalledTimes(1);
             expect(sprintApi.fetchSprintEntry).toHaveBeenCalledTimes(1);
-            // The interval starts in a passive effect, which can run after the
+            // The loop starts in a passive effect, which can run after the
             // heading is already on screen (red on CI, run 41511409451).
-            const findPoll = () => intervals.mock.calls.find(([, ms]) => ms === WAIT_POLL_MS)?.[0];
+            const findPoll = () => timers.mock.calls.find(([, ms]) => ms === WAIT_POLL_MS)?.[0];
             await waitFor(() => expect(typeof findPoll()).toBe('function'));
             const poll = findPoll();
             // The poll's entry read hangs; the practice read must not wait on it.
@@ -240,7 +242,7 @@ describe('FactsEntry', () => {
             await act(async () => answer({ state: 'none_open' }));
             expect(screen.getByRole('heading', { name: 'Nothing to do yet' })).toBeTruthy();
         } finally {
-            intervals.mockRestore();
+            timers.mockRestore();
         }
     });
 
@@ -586,17 +588,47 @@ describe('today (period assembly PA-5, PA-6, PA-7)', () => {
         await screen.findByRole('heading', { name: 'Today' });
     });
 
+    it('a failed re-check keeps the waiting room, and the next one lets the student in (review C10)', async () => {
+        const timeouts = vi.spyOn(window, 'setTimeout');
+        try {
+            api.fetchEntry.mockResolvedValue({ state: 'none_open' });
+            page();
+            await screen.findByRole('heading', { name: 'Nothing to do yet' });
+            // The loop's tick: the callback first scheduled at WAIT_POLL_MS.
+            const poll = () => timeouts.mock.calls.find(([, ms]) => ms === WAIT_POLL_MS)?.[0] as
+                | (() => void)
+                | undefined;
+            await waitFor(() => expect(typeof poll()).toBe('function'));
+            const tick = poll()!;
+            const lastDelay = () => timeouts.mock.calls.filter(([fn]) => fn === tick).at(-1)?.[1];
+            // One blip on school Wi-Fi.
+            api.fetchEntry.mockRejectedValueOnce(new Error('Failed to fetch'));
+            await act(async () => tick());
+            expect(screen.getByRole('heading', { name: 'Nothing to do yet' })).toBeTruthy();
+            expect(screen.queryByRole('heading', { name: 'That did not load' })).toBeNull();
+            expect(screen.getByRole('status').textContent).toContain('This page checks again by itself.');
+            // The loop is still running, and backed off: the next re-check is
+            // twice the usual wait away.
+            await waitFor(() => expect(lastDelay()).toBe(2 * WAIT_POLL_MS));
+            api.fetchEntry.mockResolvedValue(READY);
+            await act(async () => tick());
+            await screen.findByRole('heading', { name: 'Quick number facts' });
+        } finally {
+            timeouts.mockRestore();
+        }
+    });
+
     it('stops the waiting room\'s polling when there is a list to show', async () => {
         todayApi.fetchClassToday.mockResolvedValue({ on_date: '2026-11-04', activities: [A] });
-        const intervals = vi.spyOn(window, 'setInterval');
+        const timers = vi.spyOn(window, 'setTimeout');
         try {
             page();
             await screen.findByRole('heading', { name: 'Today' });
             // Passive effects have run once the list has settled.
             await act(async () => {});
-            expect(intervals.mock.calls.some(([, ms]) => ms === WAIT_POLL_MS)).toBe(false);
+            expect(timers.mock.calls.some(([, ms]) => ms === WAIT_POLL_MS)).toBe(false);
         } finally {
-            intervals.mockRestore();
+            timers.mockRestore();
         }
     });
 });

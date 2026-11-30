@@ -26,6 +26,7 @@ import { encode } from 'uqr';
 import type { ViewerStore } from '../store/store.js';
 import { PHOTO_HANDOFF_PATH, photoLink } from './photoLinkSeam.js';
 import { discardPhoto } from './photoUpload.js';
+import { usePoll } from '../poll/usePoll.js';
 
 export const POLL_MS = 3000;
 
@@ -221,33 +222,52 @@ export default function PhotoHandoffPanel({ store, blockId, maxPhotos, onClose }
   const full = showing !== null && arrived >= showing.slots;
   const expired = showing !== null && !full && (now >= showing.expiresAt || !serverLive);
 
-  // The poll and the countdown: every 3 s until every photo has arrived, or
-  // until GRACE_MS after the code stopped.
+  // The countdown, every second while a code shows.
   useEffect(() => {
-    if (!showing || !photoLink) return;
-    let alive = true;
+    if (!showing) return;
     const tick = setInterval(() => setNow(Date.now()), 1000);
-    let stoppedAt: number | null = null;
-    const timer = setInterval(() => {
-      void pollOnce(showing.id, store, blockId, maxPhotos, seen.current)
-        .then((r) => {
-          if (!alive || !r) return;
-          setArrived(r.arrived);
-          setServerLive(r.live);
-          const stopped = !r.live || Date.now() >= showing.expiresAt;
-          if (stopped && stoppedAt === null) stoppedAt = Date.now();
-          if (r.arrived >= showing.slots || (stoppedAt !== null && Date.now() - stoppedAt >= GRACE_MS)) {
-            clearInterval(timer);
-          }
-        })
-        .catch(() => undefined); // a missed poll is caught up by the next
-    }, POLL_MS);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-      clearInterval(tick);
-    };
-  }, [showing, store, blockId, maxPhotos]);
+    return () => clearInterval(tick);
+  }, [showing]);
+
+  // The poll (the shared loop, @activity/viewer/poll — review C10 slice 2):
+  // every 3 s until every photo has arrived, or until GRACE_MS after the code
+  // stopped. Both ends are checked on EVERY tick, so a Chromebook that went
+  // offline after the code expired still stops (it used to poll for as long
+  // as the panel stayed open). No reads in a hidden tab; one on return.
+  const arrivedRef = useRef(0);
+  const liveRef = useRef(true);
+  const stoppedAt = useRef<number | null>(null);
+  // A new code starts the counts again.
+  useEffect(() => {
+    arrivedRef.current = 0;
+    liveRef.current = true;
+    stoppedAt.current = null;
+  }, [showing]);
+  usePoll(
+    async (live) => {
+      if (!showing) return;
+      const r = await pollOnce(showing.id, store, blockId, maxPhotos, seen.current);
+      if (!r) throw new Error('photo_handoff_status failed'); // counts as a failure: back off
+      if (!live()) return;
+      arrivedRef.current = r.arrived;
+      liveRef.current = r.live;
+      setArrived(r.arrived);
+      setServerLive(r.live);
+    },
+    {
+      enabled: showing !== null && photoLink !== null,
+      everyMs: POLL_MS,
+      immediate: false,
+      until: () => {
+        if (!showing) return true;
+        if (arrivedRef.current >= showing.slots) return true;
+        const codeStopped = !liveRef.current || Date.now() >= showing.expiresAt;
+        if (codeStopped && stoppedAt.current === null) stoppedAt.current = Date.now();
+        return stoppedAt.current !== null && Date.now() - stoppedAt.current >= GRACE_MS;
+      },
+    },
+    [showing, store, blockId, maxPhotos],
+  );
 
   function close() {
     const id = liveId.current;

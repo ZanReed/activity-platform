@@ -59,6 +59,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { listMyActivityProgress, progressLabel } from '../lib/classActivities';
 import { fetchClassToday } from '../lib/classToday';
 import { VIEWER_STORAGE_PREFIX, type PracticeSession } from '@activity/viewer';
+import { usePoll } from '@activity/viewer/poll';
 import {
     AccountUnavailableCard,
     BTN_PRIMARY,
@@ -165,7 +166,12 @@ export default function FactsEntry() {
     // The FIRST read stays sequential, so a day with a check open costs one
     // request, not two. fact_sprint_entry without p_start has no side effects.
     const lastStateRef = useRef<string | null>(null);
-    const enter = useCallback(async () => {
+    // `recheck`: the waiting room's poll (review C10 slice 2). A failed
+    // re-check THROWS to the poll (which backs off and tries again) and leaves
+    // the waiting screen as it is: one blip on school Wi-Fi used to swap
+    // "This page checks again by itself" for "That did not load" and stop the
+    // checking. Its answer lands only while `live()` (a newer read wins).
+    const enter = useCallback(async (recheck?: { live: () => boolean }) => {
         if (activeRef.current) return null;
         const leadsToSprint = (state: string) =>
             state === 'none_open' || state === 'finished' || state === 'closed';
@@ -238,6 +244,7 @@ export default function FactsEntry() {
                     ? await bothReads()
                     : [undefined, undefined, []];
             }
+            if (recheck && !recheck.live()) return null;
             lastStateRef.current = entry.state;
             if (!activeRef.current) {
                 setToday(picks);
@@ -245,7 +252,8 @@ export default function FactsEntry() {
                 setView({ kind: 'entry', entry, ...(sprint ? { sprint } : {}), ...(mixed ? { mixed } : {}) });
             }
             return entry;
-        } catch {
+        } catch (error) {
+            if (recheck) throw error;
             if (!activeRef.current) setView({ kind: 'failed' });
             return null;
         }
@@ -264,19 +272,24 @@ export default function FactsEntry() {
     const waiting = view.kind === 'entry' && view.entry.state === 'none_open' && !view.sprint && !view.mixed && today.length === 0;
     const [waitExpired, setWaitExpired] = useState(false);
     useEffect(() => {
-        if (!waiting) return;
-        setWaitExpired(false);
-        const started = Date.now();
-        const timer = window.setInterval(() => {
-            if (Date.now() - started >= WAIT_LIMIT_MS) {
-                window.clearInterval(timer);
-                setWaitExpired(true);
-                return;
-            }
-            if (document.visibilityState === 'visible') void enter();
-        }, WAIT_POLL_MS);
-        return () => window.clearInterval(timer);
-    }, [waiting, enter]);
+        if (waiting) setWaitExpired(false);
+    }, [waiting]);
+    // The shared loop (@activity/viewer/poll): no reads in a hidden tab, one at
+    // once on return, backs off while failing, and gives up WAIT_LIMIT_MS after
+    // the room opened (wall clock), when the page says to press the button.
+    usePoll(
+        async (live) => {
+            await enter({ live });
+        },
+        {
+            enabled: waiting,
+            everyMs: WAIT_POLL_MS,
+            immediate: false,
+            stopAfterMs: WAIT_LIMIT_MS,
+            onStop: () => setWaitExpired(true),
+        },
+        [enter],
+    );
 
     // ---- joining ---------------------------------------------------------------
     const join = async () => {

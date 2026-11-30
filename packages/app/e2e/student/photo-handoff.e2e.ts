@@ -122,6 +122,43 @@ test('the Chromebook shows a QR, a phone photo arrives in the answer, and Done r
   expect(request.responses.photos).toEqual({ [block['id'] as string]: [{ id: ARRIVED }] });
 });
 
+// Review C10 slice 2: the status poll used to test its stop rule only on a
+// SUCCESSFUL answer, so a Chromebook that lost the network after the code ran
+// out polled every 3 s for as long as the panel stayed open. The shared loop
+// checks both ends on every tick.
+test('offline after the code runs out, the Chromebook stops asking once the grace period ends', async ({ page }) => {
+  const { block, document } = photoDocument();
+  await signInAs(page);
+  await stubActivityApi(page, {
+    document: document as never,
+    check: { verdicts: { [block['id'] as string]: 'recorded' } },
+  });
+  await page.route('**/rest/v1/rpc/photo_answers_on', (route) => route.fulfill({ json: true }));
+  await page.route('**/rest/v1/rpc/start_photo_handoff', async (route) => {
+    await route.fulfill({
+      json: { id: HANDOFF_ID, code: CODE, expires_at: new Date(Date.now() + 30_000).toISOString(), slots: 1 },
+    });
+  });
+  await page.route('**/rest/v1/rpc/end_photo_handoff', (route) => route.fulfill({ status: 204, body: '' }));
+  let asks = 0;
+  await page.route('**/rest/v1/rpc/photo_handoff_status', async (route) => {
+    asks += 1;
+    await route.fulfill({ status: 503, json: { message: 'offline' } });
+  });
+
+  await page.clock.install();
+  await page.goto(activityUrl());
+  await page.getByRole('button', { name: 'Use my phone' }).click();
+  await expect(page.getByRole('img', { name: 'QR code to open on your phone' })).toBeVisible();
+  // The code runs out at 30 s; the grace period is 60 s after that. Step the
+  // clock so each backed-off tick gets to run.
+  for (let i = 0; i < 20; i++) await page.clock.runFor(10_000);
+  expect(asks).toBeGreaterThan(0);
+  const settled = asks;
+  for (let i = 0; i < 30; i++) await page.clock.runFor(10_000);
+  expect(asks).toBe(settled);
+});
+
 test('the phone page, with no sign-in: the code leaves the address bar and the photo leaves without its EXIF', async ({ page }) => {
   const input = await jpegWithExif(page);
   expect(input.includes(Buffer.from('Exif\0\0', 'latin1'))).toBe(true);

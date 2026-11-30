@@ -19,7 +19,8 @@
     "./seed-values": "./src/sanitize/seedValues.ts",
     "./draft-preview": "./src/preview/draftPreview.ts",
     "./photo-handoff": "./src/blocks/photoHandoffPhone.ts",
-    "./chunk-retry": "./src/lazy/retryableChunk.ts"
+    "./chunk-retry": "./src/lazy/retryableChunk.ts",
+    "./poll": "./src/poll/index.ts"
   },
   "scripts": {
     "test": "vitest run",

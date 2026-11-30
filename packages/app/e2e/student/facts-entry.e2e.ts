@@ -39,6 +39,8 @@ const ready = {
 interface Backend {
   entry: unknown;
   entryCalls: number;
+  /** Fail this many entry reads with a 503 before answering again. */
+  failEntries: number;
   saves: { p_attempts: { n: number; typed: string; rt_ms: number; offset_ms: number; skipped: boolean; interrupted: boolean; modality: string | null }[]; p_baselines: { keyboard: number | null; keypad: number | null } | null; p_finished: boolean; p_probe_id: string }[];
   save: (route: Route, body: Backend['saves'][number]) => Promise<void>;
 }
@@ -47,6 +49,7 @@ async function backend(page: Page, entry: unknown): Promise<Backend> {
   const state: Backend = {
     entry,
     entryCalls: 0,
+    failEntries: 0,
     saves: [],
     save: async (route) => {
       const savedNs = new Set(state.saves.flatMap((s) => s.p_attempts.map((a) => a.n)));
@@ -55,6 +58,11 @@ async function backend(page: Page, entry: unknown): Promise<Backend> {
   };
   await page.route(`**/rest/v1/rpc/${FACT_PROBE_RPC.entry}`, async (route) => {
     state.entryCalls += 1;
+    if (state.failEntries > 0) {
+      state.failEntries -= 1;
+      await route.fulfill({ status: 503, json: { message: 'upstream unavailable' } });
+      return;
+    }
     await route.fulfill({ json: state.entry });
   });
   await page.route(`**/rest/v1/rpc/${FACT_PROBE_RPC.save}`, async (route) => {
@@ -112,6 +120,37 @@ test('the waiting room checks again by itself and shows the intro when a check o
   await expect(page.getByRole('heading', { name: 'Quick number facts' })).toBeVisible();
   expect(api.entryCalls).toBe(before + 1);
   await expect(page.locator('.fx-pad')).toHaveCount(0);
+});
+
+// Review C10 slice 2: one failed re-check used to swap the waiting room for
+// "That did not load" and stop the checking. Now the room stays, the loop backs
+// off (2 × WAIT_POLL_MS: no re-check at 10 s), and the next one lets the student in.
+test('a failed waiting-room re-check keeps the room and the next one lets the student in', async ({ page }) => {
+  await stubIdentityApi(page, { role: 'student' });
+  await signInAs(page);
+  const api = await backend(page, { state: 'none_open' });
+  await page.clock.install();
+  await page.goto(`/facts/${CODE}`);
+  await expect(page.getByText('This page checks again by itself.')).toBeVisible();
+  const before = api.entryCalls;
+  api.failEntries = 1;
+  await page.clock.fastForward(11_000);
+  await expect.poll(() => api.entryCalls).toBe(before + 1);
+  await expect(page.getByRole('heading', { name: 'Nothing to do yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'That did not load' })).toHaveCount(0);
+  await expect(page.getByText('This page checks again by itself.')).toBeVisible();
+  api.entry = ready;
+  // Backed off: no re-check at the usual 10 s … (a re-check would fire after
+  // fastForward returns, so give it real time to arrive before saying none did;
+  // without the wait this row passed with the backoff removed.)
+  await page.clock.fastForward(11_000);
+  await page.waitForTimeout(1500);
+  expect(api.entryCalls).toBe(before + 1);
+  await expect(page.getByRole('heading', { name: 'Nothing to do yet' })).toBeVisible();
+  // … the next one comes at 20 s, and lets the student in.
+  await page.clock.fastForward(10_000);
+  await expect(page.getByRole('heading', { name: 'Quick number facts' })).toBeVisible();
+  expect(api.entryCalls).toBe(before + 2);
 });
 
 test('a full run saves after every item, sends the baselines first and a finishing call last', async ({ page }) => {

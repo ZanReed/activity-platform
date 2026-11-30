@@ -1,6 +1,6 @@
 # Review C10 — dialogs, polls, undo toasts, saved viewer state (design pass)
 
-> **Doc status (checked 2026-12-01): PARTLY SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01). Slice 1 (saved viewer state) is BUILT and committed on `main`, not yet pushed; slices 2–6 are not built. This banner is rewritten as each slice lands.
+> **Doc status (checked 2026-12-01): PARTLY SHIPPED.** The author said yes to all twelve decisions in §6 (2026-12-01). Slice 1 (saved viewer state) is pushed; slice 2 (the shared poller, the facts waiting room and the photo panel) is built on `main`; slices 3–6 are not built. This banner is rewritten as each slice lands.
 
 Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C10. Two of C10's six lines are already closed: the `updated_at` stamp (0110) and `lib/dates.ts`. This pass covers the four lines still open. The review's counts were re-derived first (P10), and every one of them was wrong, in both directions:
 
@@ -105,6 +105,16 @@ The rules are fixed, not options. That is the point of having one piece:
 - **`online`:** read at once.
 - **Failure:** the loop never stops and never touches first-load state. The interval doubles after each failed read, up to 4× `everyMs`, and resets on success (decision 4). Error display stays with each caller: P1 and P6 stay silent, P2 and P3 show `stale`, P4 shows its line, and P5 keeps the waiting screen (bug 1 is fixed in its caller; see the slice).
 - **`usePoll(read, opts, deps)`** is a ~15-line wrapper: start on mount, stop on unmount or when deps change.
+
+### As built — slice 2 (2026-12-01)
+
+- **`packages/viewer/src/poll/`:** `poll.ts` (`startPoll`, `POLL_BACKOFF_MAX = 4`, `POLL_HANG_READS = 4`), `usePoll.ts`, and `index.ts` behind the new subpath `@activity/viewer/poll`. It is a `setTimeout` chain, not an interval: the next read is scheduled when a read settles, so two reads never overlap. A watchdog ticks every `everyMs` while a read is out: it checks `until`/`stopAfterMs`, and it retires a read older than 4 × `everyMs` and asks again. The Fable review found that without it, a request held open by stalled Wi-Fi froze the waiting room and its 10-minute give-up, which the old interval did not. The last wait is cut to end at `stopAfterMs`, and the start counts as a read, so `immediate: false` holds against an early tab return. `startPoll` takes `immediate`, `stopAfterMs`, `until` and `onStop` (the `onStop` callback is new; P5 needs it to show "Press the button"). `usePoll` reads `read`, `until` and `onStop` through refs, so a re-render never restarts the loop.
+- **P5 (`FactsEntry.tsx`):** `enter(recheck?)`. A failed re-check throws to the loop, which backs off, and leaves the waiting screen as it is. A re-check's answer lands only while `live()`. The 10-minute give-up is `stopAfterMs` + `onStop` (wall clock, as before).
+- **P6 (`PhotoHandoffPanel.tsx`):** `until` holds both ends (every slot arrived; GRACE_MS after the code stopped, by the server's word or the clock) and runs on every tick. A failed status read counts as a failure. The countdown has its own effect. `close()`'s two last listens are unchanged.
+- **Left open, on purpose:**
+  - A waiting room whose re-checks ALL fail (for example a sign-in expired in another tab) now says "This page checks again by itself" for up to 10 minutes, where it used to show "That did not load" at the first failure. This follows decision 5. A line after N straight failures would be a new UX ruling; it is not built.
+  - P6's `setArrived` still takes no max. With reads in order, the count can no longer go down out of order.
+- **Guards (each mutation-tested red):** `viewer/tests/poll.test.ts` (14 rows: overlap, the hang watchdog, `now()`, backoff and reset, hidden and return, `immediate: false`, the `stopAfterMs` clamp, `until`, `stop`, `online`); a FactsEntry RTL row (a failed re-check keeps the room, and the next tick is 2 × `WAIT_POLL_MS` away); `e2e/student/facts-entry.e2e.ts` (a 503 re-check keeps the room, there is no re-check at 10 s, and the one at 20 s lets the student in; it went red with the backoff removed); `e2e/student/photo-handoff.e2e.ts` (offline after the code runs out: the asks stop once the grace period ends).
 
 ### Why not `useLoad`
 
@@ -249,7 +259,7 @@ undo.offer({ id, message: 'Deleted “Ratios 2”', restore: () => restoreActivi
 | Slice | Content | Lanes | Shell |
 |---|---|---|---|
 | **1** ✔ | (d) `normalizePersisted`, delete the 18 guards, version-pin test, header rewrite (built 2026-12-01; server copies kept, no deploy) | viewer unit, `student`, `sw` | measured at verify |
-| **2** | (b) `poll.ts` + `usePoll` + P5 (waiting-room fix) + P6 | `student` (facts-entry, photo-handoff) | 0 |
+| **2** ✔ | (b) `poll.ts` + `usePoll` + P5 (waiting-room fix) + P6 (built 2026-12-01) | `student` (facts-entry, photo-handoff) | 0 |
 | **3** | (b) P2, P3, P1, P4 | `student` (facts-teacher, mixed-teacher, photo-grading) | 0 |
 | **4** | (a) the Escape rule, per site: bugs 1, 2, 3, 6, 7, 8 (no new component) | `chromium`, `student` | 0 |
 | **5** | (a) `<ModalDialog>` + move the 9 teacher modals + `aria-modal` ratchet | `chromium`, `student`, `a11y` | 0 |
