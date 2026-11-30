@@ -25,7 +25,7 @@ Author-only: pushes, deploys, migrations.
 
 **Redeployed 2026-11-30 on Supabase CLI 3.4** (`pnpm deploy:check`, `pnpm deploy:get-activity`, now `--use-api --yes`): both bundles byte-identical to `main` (the drift audit's comment-only source-map change), `verify_jwt` flags unchanged.
 
-**Review C10 RULED 2026-12-01 (yes to all 12; [c10-shared-ui-pieces.md](docs/design/c10-shared-ui-pieces.md)).** Slices 1–4 PUSHED (saved viewer state; one poller; the teacher polls on it; the Escape rule, `e8569d45` — `lib/escape.ts` `escapeUsed()`, because ProseMirror prevents every Escape typed in an editor). Cold verify green; check-activity hash-verified after slice 1. Nothing owed. Slices 5–6 (`<ModalDialog>`, undo toasts) next.
+**Review C10 RULED 2026-12-01 (yes to all 12; [c10-shared-ui-pieces.md](docs/design/c10-shared-ui-pieces.md)).** Slices 1–5 PUSHED (saved viewer state; one poller; the teacher polls on it; the Escape rule, `lib/escape.ts`; `<ModalDialog>` for 7 teacher modals plus an `aria-modal` ratchet, `b93940d4`). Cold verify green; check-activity hash-verified after slice 1. Nothing owed. Slice 6 (undo toasts) next.
 
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
 
@@ -263,7 +263,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-12-01 — review C10 ruled; slice 1 built, not pushed. Earlier: D7 + E4 closed and redeployed (HISTORY). NEXT: C10 slice 5 (`<ModalDialog>`).
+**Last updated:** 2026-12-01 — review C10 ruled; slice 1 built, not pushed. Earlier: D7 + E4 closed and redeployed (HISTORY). NEXT: C10 slice 6 (undo toasts).
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 
