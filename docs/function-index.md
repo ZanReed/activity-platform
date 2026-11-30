@@ -1,7 +1,7 @@
 # Function index — GENERATED, do not edit
 
-Every function the migrations leave live in `public`, through **0111**:
-231 overloads of 230 names; 42 return row sets,
+Every function the migrations leave live in `public`, through **0112**:
+232 overloads of 231 names; 42 return row sets,
 35 are `security invoker`, 126 names are called from the code, and
 26 names have been defined three or more times. Written by `pnpm db:index`; CI fails
 when it is stale (`scripts/tests/function-index.test.mjs`). The parser and its limits:
@@ -164,6 +164,7 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `photo_handoff_status(p_handoff_id uuid)` | jsonb | definer | [0095_photo_handoff.sql:287](../supabase/migrations/0095_photo_handoff.sql#L287) | 1 | 0095 | viewer, scripts |
 | `photo_ids_of(p_responses jsonb, p_block_id uuid)` | jsonb | invoker | [0096_photo_grading.sql:59](../supabase/migrations/0096_photo_grading.sql#L59) | 1 | — | — |
 | `photos_allowed_for(p_activity_id uuid)` | boolean | definer | [0099_photo_pilot.sql:62](../supabase/migrations/0099_photo_pilot.sql#L62) | 1 | 0097, 0099, 0108 | — |
+| `practice_item_record_revision()` | trigger | definer | [0112_practice_item_revision.sql:78](../supabase/migrations/0112_practice_item_revision.sql#L78) | 1 | 0112 | — |
 | `prune_client_errors(p_dry_run? boolean)` | jsonb | definer | [0107_client_errors.sql:152](../supabase/migrations/0107_client_errors.sql#L152) | 1 | 0107 | — |
 | `prune_fact_practice(p_dry_run? boolean)` | jsonb | definer | [0050_fact_sprint.sql:1110](../supabase/migrations/0050_fact_sprint.sql#L1110) | 2 | 0048, 0050 | — |
 | `prune_help_requests(p_dry_run? boolean)` | jsonb | definer | [0090_help_requests.sql:431](../supabase/migrations/0090_help_requests.sql#L431) | 1 | 0090 | — |
@@ -172,13 +173,13 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `prune_section_checks(p_dry_run? boolean)` | jsonb | definer | [0035_check_prune_disarmed.sql:121](../supabase/migrations/0035_check_prune_disarmed.sql#L121) | 1 | 0035, 0036 | — |
 | `prune_video_pause_tries(p_dry_run? boolean)` | jsonb | definer | [0080_prune_video_pause_tries.sql:13](../supabase/migrations/0080_prune_video_pause_tries.sql#L13) | 1 | 0080 | — |
 | `publish_activity(p_activity_id uuid)` | uuid | definer | [0037_activity_taxonomy.sql:97](../supabase/migrations/0037_activity_taxonomy.sql#L97) | 2 | 0037, 0054, 0055, 0056, 0057, 0088 | app, scripts |
-| `purge_soft_deleted()` | void | definer | [0066_mixed_practice.sql:1215](../supabase/migrations/0066_mixed_practice.sql#L1215) | 11 | 0022, 0023, 0024, 0025, 0029, 0033, 0034, 0036, 0042, 0045, 0050, 0066, 0086, cron-jobs | — |
+| `purge_soft_deleted()` | void | definer | [0112_practice_item_revision.sql:559](../supabase/migrations/0112_practice_item_revision.sql#L559) | 12 | 0022, 0023, 0024, 0025, 0029, 0033, 0034, 0036, 0042, 0045, 0050, 0066, 0086, 0112, cron-jobs | — |
 | `rebuild_check_rollup(p_from? date)` | jsonb | definer | [0036_check_rollup.sql:328](../supabase/migrations/0036_check_rollup.sql#L328) | 1 | 0036 | — |
 | `recompute_check_rollup_days(p_versions uuid[], p_floor date, p_bound timestamp with time zone)` | bigint | definer | [0063_zone_name_lookup.sql:136](../supabase/migrations/0063_zone_name_lookup.sql#L136) | 2 | 0063 | — |
 | `reconfirm_class_age(p_class_id uuid, p_includes_under_13 boolean, p_assertion_text_version text)` | jsonb | definer | [0053_class_age_statement.sql:138](../supabase/migrations/0053_class_age_statement.sql#L138) | 1 | 0053 | app |
 | `record_check(p_student_id uuid, p_activity_id uuid, p_activity_version_id uuid, p_section_id text, p_responses jsonb, p_verdicts jsonb, p_idempotency_key? text, p_rate_limit? integer, p_rate_window_seconds? integer, p_locked? boolean, p_section_total? integer, p_max_attempts? integer, p_expected_attempt? integer, p_rubric_primary? boolean, p_dol_primary_correct? boolean)` | jsonb | definer | [0070_dol_retake.sql:179](../supabase/migrations/0070_dol_retake.sql#L179) | 4 | 0020, 0035, 0040, 0059, 0070, 0094, 0096, 0097, 0099 | edge, scripts |
 | `record_dol_practice_attempt(p_student_id uuid, p_session_id uuid, p_seq integer, p_correct boolean, p_skipped boolean, p_responses jsonb, p_verdicts jsonb)` | jsonb | definer | [0072_dol_targeted_practice.sql:273](../supabase/migrations/0072_dol_targeted_practice.sql#L273) | 1 | 0072 | edge |
-| `record_mixed_attempt(p_student_id uuid, p_session_id uuid, p_seq integer, p_correct boolean, p_skipped boolean, p_responses jsonb, p_verdicts jsonb)` | jsonb | definer | [0091_review_period.sql:882](../supabase/migrations/0091_review_period.sql#L882) | 4 | 0066, 0067, 0081, 0091 | edge |
+| `record_mixed_attempt(p_student_id uuid, p_session_id uuid, p_seq integer, p_correct boolean, p_skipped boolean, p_responses jsonb, p_verdicts jsonb)` | jsonb | definer | [0112_practice_item_revision.sql:297](../supabase/migrations/0112_practice_item_revision.sql#L297) | 5 | 0066, 0067, 0081, 0091, 0112 | edge |
 | `record_video_pause_try(p_student_id uuid, p_activity_id uuid, p_version_id uuid, p_section_id text, p_block_id uuid, p_correct boolean, p_max_tries? integer)` | jsonb | definer | [0079_video_pause_tries.sql:43](../supabase/migrations/0079_video_pause_tries.sql#L43) | 1 | 0079 | edge |
 | `redeem_join_code(p_join_code text)` | jsonb | definer | [0033_pending_admission.sql:187](../supabase/migrations/0033_pending_admission.sql#L187) | 1 | 0033 | app |
 | `regenerate_join_code(p_class_id uuid)` | jsonb | definer | [0027_admission_gate_hardening.sql:331](../supabase/migrations/0027_admission_gate_hardening.sql#L331) | 1 | 0027 | app |
@@ -218,15 +219,15 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `share_activity_to_class(p_class_id uuid, p_activity_id uuid)` | void | definer | [0030_class_activities.sql:90](../supabase/migrations/0030_class_activities.sql#L90) | 1 | 0030, 0087 | app, scripts |
 | `soft_delete_activity(p_activity_id uuid)` | void | definer | [0008_soft_delete_activity.sql:18](../supabase/migrations/0008_soft_delete_activity.sql#L18) | 1 | 0086 | app |
 | `soft_delete_class(p_class_id uuid)` | void | definer | [0014_classes.sql:296](../supabase/migrations/0014_classes.sql#L296) | 1 | 0013-0014, 0086 | app |
-| `start_dol_practice(p_activity_id uuid, p_version_id uuid)` | jsonb | definer | [0077_dol_practice_repeat.sql:35](../supabase/migrations/0077_dol_practice_repeat.sql#L35) | 3 | 0072, 0073, 0077 | edge |
-| `start_mixed_session(p_class_id uuid, p_start? boolean)` | jsonb | definer | [0091_review_period.sql:728](../supabase/migrations/0091_review_period.sql#L728) | 3 | 0066, 0081, 0091 | app, edge |
+| `start_dol_practice(p_activity_id uuid, p_version_id uuid)` | jsonb | definer | [0112_practice_item_revision.sql:429](../supabase/migrations/0112_practice_item_revision.sql#L429) | 4 | 0072, 0073, 0077, 0112 | edge |
+| `start_mixed_session(p_class_id uuid, p_start? boolean)` | jsonb | definer | [0112_practice_item_revision.sql:145](../supabase/migrations/0112_practice_item_revision.sql#L145) | 4 | 0066, 0081, 0091, 0112 | app, edge |
 | `start_photo_handoff(p_activity_id uuid, p_version_id uuid, p_block_id uuid, p_slots integer)` | jsonb | definer | [0095_photo_handoff.sql:230](../supabase/migrations/0095_photo_handoff.sql#L230) | 1 | 0095, 0099 | viewer, scripts |
 | `submit_grade_suggestion(p_suggestion_id uuid, p_machine_confidence text, p_model_id text, p_prompt_rev integer, p_schema_rev integer, p_criteria? jsonb, p_general_feedback_draft? text, p_misconceptions? jsonb, p_tokens_in? integer, p_tokens_out? integer)` | jsonb | definer | [0042_grade_suggestions.sql:959](../supabase/migrations/0042_grade_suggestions.sql#L959) | 1 | 0042 | worker |
 | `sweep_work_photos_due(p_dry_run? boolean)` | jsonb | definer | [0093_student_work_photos.sql:336](../supabase/migrations/0093_student_work_photos.sql#L336) | 1 | 0093 | edge |
 | `sync_chain_hooks(p_owner uuid, p_hooks jsonb, p_apply? boolean)` | jsonb | definer | [0057_chain_hooks.sql:78](../supabase/migrations/0057_chain_hooks.sql#L78) | 1 | 0057 | scripts |
 | `sync_fact_scope(p_mirror jsonb, p_apply? boolean)` | jsonb | definer | [0049_fact_scope_sprint_keys.sql:88](../supabase/migrations/0049_fact_scope_sprint_keys.sql#L88) | 3 | 0044, 0047, 0049 | scripts |
 | `sync_glossary_entries(p_owner uuid, p_entries jsonb, p_apply? boolean)` | jsonb | definer | [0043_glossary_entry.sql:154](../supabase/migrations/0043_glossary_entry.sql#L154) | 1 | 0043 | scripts |
-| `sync_mixed_settings(p_mirror jsonb, p_apply? boolean)` | jsonb | definer | [0066_mixed_practice.sql:204](../supabase/migrations/0066_mixed_practice.sql#L204) | 1 | 0066, 0067, 0068, 0071, 0073, 0081, 0083, 0091, 0092, 0102, 0108 | scripts |
+| `sync_mixed_settings(p_mirror jsonb, p_apply? boolean)` | jsonb | definer | [0066_mixed_practice.sql:204](../supabase/migrations/0066_mixed_practice.sql#L204) | 1 | 0066, 0067, 0068, 0071, 0073, 0081, 0083, 0091, 0092, 0102, 0108, 0112 | scripts |
 | `sync_practice_items(p_owner uuid, p_items jsonb, p_apply? boolean, p_allow_unretire? boolean)` | jsonb | definer | [0070_dol_retake.sql:573](../supabase/migrations/0070_dol_retake.sql#L573) | 2 | 0058 | scripts |
 | `unit_tracker_rows(p_class_id uuid)` | table(unit, owner_id, skill_id, ord, label, wording, letters, has_harder, passable, dol_activity_id) | definer | [0074_unit_tracker.sql:76](../supabase/migrations/0074_unit_tracker.sql#L76) | 1 | 0074 | — |
 | `unshare_activity_from_class(p_class_id uuid, p_activity_id uuid)` | void | definer | [0030_class_activities.sql:137](../supabase/migrations/0030_class_activities.sql#L137) | 1 | 0030, 0082, 0087 | app |

@@ -73,9 +73,12 @@ begin
             now() + make_interval(days => r.d), now() + make_interval(days => r.d),
             case when r.ok then 1 else 0 end, 1)
     returning id into v_sess;
+    insert into practice_item_revision (owner_id, item_id, fingerprint, document)
+    values (v_t, 'vfy0071#one', repeat('0', 64), '{}')
+    on conflict do nothing;
     insert into mixed_session_items (session_id, seq, student_id, kind, bank_key, owner_id,
-                                     item_id, fingerprint, row_index, document, row_values)
-    values (v_sess, 1, r.student, 'skill', r.bank_key, v_t, 'vfy0071#one', repeat('0', 64), 0, '{}', '{}');
+                                     item_id, fingerprint, row_index, row_values)
+    values (v_sess, 1, r.student, 'skill', r.bank_key, v_t, 'vfy0071#one', repeat('0', 64), 0, '{}');
     insert into mixed_attempts (session_id, seq, student_id, class_id, practice_day, kind, bank_key,
                                 correct, skipped, misconception_ids, saved_at)
     values (v_sess, 1, r.student, v_k, v_today + r.d, 'skill', r.bank_key, r.ok, false, r.mis,

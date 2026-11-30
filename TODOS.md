@@ -113,6 +113,14 @@ one SQL helper returning the family list, at the next migration that restates ei
   stamps record the shapes the app already relied on, not a key-by-key re-read of each body. Left:
   77 `data as X` casts (as files are touched), and the table writes that cast an ActivityDocument to Json.
 
+- **`pnpm db:types` on Supabase CLI 3 writes a different file** (found 2026-11-30, building 0112). The
+  author's CLI moved 2.109 → 3.4 on 2026-11-30; its generator quotes every key and types a no-argument
+  function's `Args` as `Record<PropertyKey, never>` instead of `never`, so a fresh run turns six
+  no-argument `rpc()` calls red (TS2554) and `rpc-arguments.test.mjs` reads every function as "quoted".
+  0112's change was applied to the 2.109 file by hand in its format (the header says so). Trigger: the
+  next migration that needs `pnpm db:types` — adopt CLI 3's output then (fix `lib/db.ts`'s argument
+  typing for `Record<PropertyKey, never>` and the test's parser), in its own commit before that migration.
+
 
 ## Walkthrough checks owed (2026-11-21 → 24 session)
 
@@ -629,6 +637,10 @@ A1–A6 are BUILT (see the doc's "As built"). Three items wait on a trigger:
 - **Charts — per-series colour.** Dropped from the schema (no authoring surface). Trigger: an activity whose text refers to a series by colour.
 - **Shell — live sign-out.** The auth-js stubs are proven by the lanes; one live Google sign-in and sign-out on the deployed app is the remaining check.
 
+
+## `mixed_attempts` grows per served question and is unsized (filed 2026-11-30, review D4)
+
+D4 measured the served-question rows (344 B each once the copy is gone) but not the answer rows: one `mixed_attempts` row per answered question, with `responses` and `verdicts` jsonb, kept as long as the session (the prune is unarmed). Trigger: the database passes 250 MB, or `mixed_attempts` passes 100,000 rows. Check with `select count(*), pg_size_pretty(pg_total_relation_size('mixed_attempts')), pg_size_pretty(pg_database_size(current_database())) from mixed_attempts;`. Then measure bytes per row and project it as D4 did.
 
 ## Mixed practice: three items filed by its eng review (2026-10-19; [mixed-practice.md](docs/design/mixed-practice.md))
 

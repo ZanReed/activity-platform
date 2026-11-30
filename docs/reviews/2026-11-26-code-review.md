@@ -1089,7 +1089,7 @@ when the document does. Likely the fastest-growing table.
 **Fix:** store once keyed `(owner, item, fingerprint)`; items reference it.
 Keeps the snapshot guarantee. **M.** Size unmeasured.
 
-**Measured 2026-11-30 — NOT fixed; a design awaits the author's ruling.**
+**Measured 2026-11-30; the design below was RULED the same day.** The author's four answers: (1) build before February; (2) store at import, a version each time a question changes; (3) never delete old versions (curriculum content, no retention row); (4) no link to the bank owner's account, so served rows and their versions survive the owner's deletion. Recorded in DECISIONS.md → "A served practice question is stored once per version".
 
 *Re-derived.* Exactly two tables copy a document per serve. Writers (live
 bodies): `start_mixed_session` and `record_mixed_attempt`'s re-try insert
@@ -1165,6 +1165,33 @@ it is unarmed by ruling. On Pro's 8 GB disk the same teacher is years away.
   fires; a re-import that changes the fingerprint keeps the old revision; a
   mid-session re-import still grades against the served revision.
 - Expected saving: 1,826 B of 2,170 B per served row (−84%).
+
+**Built 2026-11-30** (migration 0112; needs the author's apply and then
+`pnpm deploy:check`, back to back). As ruled, with three changes found while
+building:
+- The revisions are filled by a **trigger on `practice_item`**, not by
+  restating `sync_practice_items`. Verify fixtures that insert bank rows
+  directly are covered too. The first document per fingerprint wins: each
+  import re-mints ids under an unchanged fingerprint, and a served row must
+  keep the ids it was answered against.
+- The backfill **refuses** if two served rows share a fingerprint but carry
+  different documents (a re-import fell between their serves). Live had 0
+  served rows on 2026-11-30, so it cannot fire today. The pre-check is
+  under "Pending author actions" in STATE.
+- `purge_soft_deleted` v8 removes a revision only after its item is gone
+  (the owner's account was purged) and no served row needs it. That is
+  counted in the run notes. A live item's revisions are kept (decision 3).
+
+Proof: verify-0112 (6 posture rows, 6 behavioural); a mutation to
+"last document wins" turned B2 red. verify-0066/0067/0068/0071/0072/0073/
+0074/0077/0081/0091/0102/0108 pass locally; their fixtures now record a
+revision first. The spread embed `...practice_item_revision(document)` was
+read through the local PostgREST (v14.5) with the service key: `document`
+came back at the top level, so `practice-handler.ts` is unchanged.
+`database.types.ts` carries 0112 applied by hand in the CLI-2.109 format,
+because CLI 3.4's generator output is a separate adoption (TODOS → Database
+snapshot and types). The FK columns have no index, by choice: see 0112's
+header.
 
 ### D5 ✔ Each Edge Function request builds one to three supabase-js clients
 ✔ `createClient` per call in `get-activity/index.ts:58, 70, 81, 140` and

@@ -72,9 +72,11 @@ export type VersionContent = Assert<Fits<{ content: unknown }, Tables['activity_
 export type CacheRead = Assert<Fits<{ content: unknown }, Tables['activity_version_reads']['Row'], true>>;
 export type CacheWrite = Assert<InsertFits<Parameters<GetActivityDb['upsertCache']>[0], Tables['activity_version_reads']['Insert']>>;
 export type CheckPhotos = Assert<Fits<{ responses: unknown }, Tables['section_checks']['Row'], true>>;
-export type MixedSnapshots = Assert<Fits<PracticeSnapshotRow, Tables['mixed_session_items']['Row'], true>>;
+// 0112 (review D4): the document comes from the revision the item row names.
+export type MixedSnapshots = Assert<Fits<Omit<PracticeSnapshotRow, 'document'>, Tables['mixed_session_items']['Row'], true>>;
+export type SnapshotDocument = Assert<Fits<Pick<PracticeSnapshotRow, 'document'>, Tables['practice_item_revision']['Row'], true>>;
 export type MixedAttempts = Assert<Fits<PracticeAttemptRow, Tables['mixed_attempts']['Row'], true>>;
-export type DolSnapshots = Assert<Fits<Omit<PracticeSnapshotRow, 'position' | 'retry_of'>, Tables['dol_practice_items']['Row'], true>>;
+export type DolSnapshots = Assert<Fits<Omit<PracticeSnapshotRow, 'position' | 'retry_of' | 'document'>, Tables['dol_practice_items']['Row'], true>>;
 export type DolAttempts = Assert<Fits<PracticeAttemptRow, Tables['dol_practice_attempts']['Row'], true>>;
 
 // ---- not a server port: the clip block's client read (blocks/videoSource.ts) --------

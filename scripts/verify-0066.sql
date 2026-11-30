@@ -379,8 +379,11 @@ begin
   end if;
   if exists (select 1 from mixed_session_items si
               join practice_item p on p.owner_id = si.owner_id and p.item_id = si.item_id
+              -- 0112: the served document is the revision the row names.
+              left join practice_item_revision rv on rv.owner_id = si.owner_id
+                    and rv.item_id = si.item_id and rv.fingerprint = si.fingerprint
              where si.session_id = v_sess
-               and (si.document is distinct from p.document or si.fingerprint <> p.fingerprint
+               and (rv.document is distinct from p.document or si.fingerprint <> p.fingerprint
                     or si.row_index <> mixed_row_index(v_sess, si.item_id, 3)
                     or si.row_values is distinct from jsonb_build_object('x', si.row_index + 1)))
      or (select planned from mixed_sessions where id = v_sess) <> 3
@@ -512,9 +515,12 @@ begin
     values (v_k, v_s3, v_today - 40 + v_i * 5, 1, v_rev, false, 5, current_date + 100,
             now() - interval '40 days', now() - interval '40 days')
     returning id into v_id;
+    insert into practice_item_revision (owner_id, item_id, fingerprint, document)
+    values (v_o, 'vfy0066-x#one', repeat('0', 64), '{}')
+    on conflict do nothing;
     insert into mixed_session_items (session_id, seq, student_id, kind, bank_key, owner_id,
-                                     item_id, fingerprint, row_index, document, row_values)
-    select v_id, s, v_s3, 'skill', k, v_o, 'vfy0066-x#one', repeat('0', 64), 0, '{}', '{}'
+                                     item_id, fingerprint, row_index, row_values)
+    select v_id, s, v_s3, 'skill', k, v_o, 'vfy0066-x#one', repeat('0', 64), 0, '{}'
       from (values (1, 'skill.vfy0066.a'), (2, 'skill.vfy0066.a'), (3, 'skill.vfy0066.b'),
                    (4, 'skill.vfy0066.c')) v(s, k);
     insert into mixed_attempts (session_id, seq, student_id, class_id, practice_day, kind,

@@ -149,12 +149,13 @@ describe('rpc', () => {
 describe('tables', () => {
   it('select builds select, eq / neq filters and order, without whitespace in the column list', async () => {
     const { fn, calls } = fakeFetch(json([{ seq: 1 }]));
-    const r = await client(fn).select('mixed_session_items', 'seq, document, row_values',
+    // 0112: the practice reads spread-embed the revision's document.
+    const r = await client(fn).select('mixed_session_items', 'seq, row_values, ...practice_item_revision(document)',
       [['session_id', 'eq', 'S'], ['seq', 'eq', 3]], { order: 'seq' });
     expect(r.data).toEqual([{ seq: 1 }]);
     const u = new URL(calls[0]!.url);
     expect(u.pathname).toBe('/rest/v1/mixed_session_items');
-    expect(u.searchParams.get('select')).toBe('seq,document,row_values');
+    expect(u.searchParams.get('select')).toBe('seq,row_values,...practice_item_revision(document)');
     expect(u.searchParams.get('session_id')).toBe('eq.S');
     expect(u.searchParams.get('seq')).toBe('eq.3');
     expect(u.searchParams.get('order')).toBe('seq');

@@ -122,6 +122,6 @@ export interface JsonShapes {
   set_class_today: ClassToday;
   /** @shape-as-of 0066 */
   set_mixed_practice: { on: boolean; on_at: string | null };
-  /** @shape-as-of 0091 */
+  /** @shape-as-of 0112 — restated in 0112 (no document copy); keys re-read 2026-11-30 */
   start_mixed_session: RawPreview;
 }

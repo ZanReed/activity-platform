@@ -119,10 +119,13 @@ begin
                       where class_id = p_k and student_id = p_s and practice_day = p_day), 0) + 1,
            p_rev, false, 1, current_date + 100, now() - interval '1 hour', now() - interval '1 hour'
     returning id into v;
+    insert into practice_item_revision (owner_id, item_id, fingerprint, document)
+    values (p_o, 'vfy0091-' || right(p_key, 1) || '#one', repeat('0', 64), '{}')
+    on conflict do nothing;
     insert into mixed_session_items (session_id, seq, student_id, kind, bank_key, owner_id,
-                                     item_id, fingerprint, row_index, document, row_values, early)
+                                     item_id, fingerprint, row_index, row_values, early)
     values (v, 1, p_s, 'skill', p_key, p_o, 'vfy0091-' || right(p_key, 1) || '#one',
-            repeat('0', 64), 0, '{}', '{}', p_early);
+            repeat('0', 64), 0, '{}', p_early);
     insert into mixed_attempts (session_id, seq, student_id, class_id, practice_day, kind,
                                 bank_key, correct, skipped, early)
     values (v, 1, p_s, p_k, p_day, 'skill', p_key, p_ok, false, p_early);

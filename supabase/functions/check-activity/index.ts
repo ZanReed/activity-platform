@@ -195,7 +195,9 @@ const practice: PracticeDb & DolPracticeDb = {
   async readSnapshots(sessionId, seq) {
     return (await admin.select(
       'mixed_session_items',
-      'seq, document, row_values, position, retry_of',
+      // 0112 (review D4): the document is stored once per revision; the
+      // spread embed hands it back under the same key the port reads.
+      'seq, row_values, position, retry_of, ...practice_item_revision(document)',
       [['session_id', 'eq', sessionId], ...(seq !== undefined ? [['seq', 'eq', seq] as const] : [])],
       { order: 'seq' },
     )) as Awaited<ReturnType<PracticeDb['readSnapshots']>>;
@@ -240,7 +242,7 @@ const practice: PracticeDb & DolPracticeDb = {
   async readDolSnapshots(sessionId, seq) {
     return (await admin.select(
       'dol_practice_items',
-      'seq, document, row_values',
+      'seq, row_values, ...practice_item_revision(document)',
       [['session_id', 'eq', sessionId], ...(seq !== undefined ? [['seq', 'eq', seq] as const] : [])],
       { order: 'seq' },
     )) as Awaited<ReturnType<DolPracticeDb['readDolSnapshots']>>;

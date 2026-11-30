@@ -68,10 +68,13 @@ begin
   insert into mixed_sessions (id, class_id, student_id, practice_day, ordinal, revision,
                               graded, planned, keep_until)
   values (v_sess, v_k, v_s, current_date, 1, v_rev, false, 4, current_date + 130);
+  insert into practice_item_revision (owner_id, item_id, fingerprint, document)
+  select v_t, 'vfy0067#t' || i, repeat('1', 64), '{}'::jsonb from generate_series(1, 4) i
+  on conflict do nothing;
   insert into mixed_session_items (session_id, seq, student_id, kind, bank_key, owner_id,
-                                   item_id, fingerprint, row_index, document, row_values)
+                                   item_id, fingerprint, row_index, row_values)
   select v_sess, i, v_s, 'skill', 'skill.vfy0067.' || i, v_t, 'vfy0067#t' || i,
-         repeat('1', 64), 0, '{}'::jsonb, '{}'::jsonb
+         repeat('1', 64), 0, '{}'::jsonb
     from generate_series(1, 4) i;
 
   -- B1 a wrong try: distinct, sorted, across items; junk dropped ------------

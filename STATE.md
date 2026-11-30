@@ -25,7 +25,7 @@ Author-only: pushes, deploys, migrations.
 
 **Redeployed 2026-11-30 on Supabase CLI 3.4** (`pnpm deploy:check`, `pnpm deploy:get-activity`, now `--use-api --yes`): both bundles byte-identical to `main` (the drift audit's comment-only source-map change), `verify_jwt` flags unchanged.
 
-**0100, 0101, 0103 LIVE 2026-11-20**, verified live (0103 cleared 7 stale `audit_log.ip_hash` values).
+**D4 — 0112 BUILT 2026-11-30, NOT applied** (log → D4): each served practice question stored once (`practice_item_revision`). In order, back to back, outside school hours (practice checks fail between the two): (1) re-run the pre-check in the log and expect 0; (2) `supabase db push --remote`; (3) `pnpm deploy:check` (no `--no-verify-jwt`), with the hash proof; (4) verify-0112, 0066, 0072, 0077, 0091 live; (5) push.
 
 **February:** [readiness](docs/february-readiness.md), [stress test](docs/walkthrough/). **2026-11-26: both functions deployed (a65b9ede), hash-verified.**
 
@@ -261,7 +261,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-11-30 — docs hygiene, pushed, CI green at 89e2f834: every `docs/design/` doc opens with a Doc status banner (`design-doc-status.test.mjs`), a full drift audit's mechanical fixes, the drift-audit skill's §3 rewritten for the banners, HANDOFF.md / `s5.5-contact-sheet.zip` / `tail/` retired. NEXT: the iPad check.
+**Last updated:** 2026-11-30 — review D4 built (0112, not applied; Pending author actions → D4). Earlier the same day: docs hygiene, pushed, CI green at 89e2f834. NEXT: the D4 apply + deploy, then the iPad check.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 

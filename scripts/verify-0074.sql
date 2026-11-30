@@ -144,9 +144,13 @@ begin
   for i in 1..5 loop
     insert into mixed_sessions (class_id, student_id, practice_day, ordinal, revision, graded, planned, keep_until)
     values (v_k, v_s, current_date - i, 1, repeat('7', 64), false, 2, current_date + 100) returning id into v_sess;
-    insert into mixed_session_items (session_id, seq, student_id, kind, bank_key, owner_id, item_id, fingerprint, row_index, document, row_values)
-    values (v_sess, 1, v_s, 'skill', 's.vfy74.stuck', v_t, 'vfy74#t5', repeat('0', 64), 0, '{}', '{}'),
-           (v_sess, 2, v_s, 'skill', 's.vfy74.pass',  v_t, 'vfy74#t1', repeat('0', 64), 0, '{}', '{}');
+    insert into practice_item_revision (owner_id, item_id, fingerprint, document)
+    values (v_t, 'vfy74#t5', repeat('0', 64), '{}'),
+           (v_t, 'vfy74#t1', repeat('0', 64), '{}')
+    on conflict do nothing;
+    insert into mixed_session_items (session_id, seq, student_id, kind, bank_key, owner_id, item_id, fingerprint, row_index, row_values)
+    values (v_sess, 1, v_s, 'skill', 's.vfy74.stuck', v_t, 'vfy74#t5', repeat('0', 64), 0, '{}'),
+           (v_sess, 2, v_s, 'skill', 's.vfy74.pass',  v_t, 'vfy74#t1', repeat('0', 64), 0, '{}');
     insert into mixed_attempts (session_id, seq, student_id, class_id, practice_day, kind, bank_key, correct, skipped, saved_at)
     values (v_sess, 1, v_s, v_k, current_date - i, 'skill', 's.vfy74.stuck', i > 3, false, now() - make_interval(days => i)),
            (v_sess, 2, v_s, v_k, current_date - i, 'skill', 's.vfy74.pass', false, false, now() - make_interval(days => i));

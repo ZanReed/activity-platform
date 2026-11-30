@@ -153,9 +153,12 @@ begin
             case when r.d = 0 then null else now() + make_interval(days => r.d) end,
             case when r.ok then 1 else 0 end, 1)
     returning id into v_sess;
+    insert into practice_item_revision (owner_id, item_id, fingerprint, document)
+    values (v_t, 'vfy0068#one', repeat('0', 64), '{}')
+    on conflict do nothing;
     insert into mixed_session_items (session_id, seq, student_id, kind, bank_key, owner_id,
-                                     item_id, fingerprint, row_index, document, row_values)
-    values (v_sess, 1, r.student, 'skill', r.bank_key, v_t, 'vfy0068#one', repeat('0', 64), 0, '{}', '{}');
+                                     item_id, fingerprint, row_index, row_values)
+    values (v_sess, 1, r.student, 'skill', r.bank_key, v_t, 'vfy0068#one', repeat('0', 64), 0, '{}');
     insert into mixed_attempts (session_id, seq, student_id, class_id, practice_day, kind, bank_key,
                                 correct, skipped, misconception_ids, saved_at)
     values (v_sess, 1, r.student, v_k, v_today + r.d, 'skill', r.bank_key, r.ok, false, r.mis,
@@ -169,10 +172,13 @@ begin
     values (v_k, v_india, v_today + r.d, 1, v_mrev, false, 1, current_date + 100,
             now() + make_interval(days => r.d), now() + make_interval(days => r.d), 0, 1)
     returning id into v_sess;
+    insert into practice_item_revision (owner_id, item_id, fingerprint, document)
+    values (v_t, 'chain.vfy0068.discrimination#d1', repeat('0', 64), '{}')
+    on conflict do nothing;
     insert into mixed_session_items (session_id, seq, student_id, kind, bank_key, owner_id,
-                                     item_id, fingerprint, row_index, document, row_values)
+                                     item_id, fingerprint, row_index, row_values)
     values (v_sess, 1, v_india, 'discrimination', 'chain.vfy0068.discrimination', v_t,
-            'chain.vfy0068.discrimination#d1', repeat('0', 64), 0, '{}', '{}');
+            'chain.vfy0068.discrimination#d1', repeat('0', 64), 0, '{}');
     insert into mixed_attempts (session_id, seq, student_id, class_id, practice_day, kind, bank_key,
                                 correct, skipped, misconception_ids, saved_at)
     values (v_sess, 1, v_india, v_k, v_today + r.d, 'discrimination', 'chain.vfy0068.discrimination',
@@ -183,9 +189,12 @@ begin
   insert into mixed_sessions (class_id, student_id, practice_day, ordinal, revision, graded,
                               planned, keep_until)
   values (v_k, v_beta, v_today, 1, v_mrev, false, 1, current_date + 100) returning id into v_sess;
+  insert into practice_item_revision (owner_id, item_id, fingerprint, document)
+  values (v_t, 'vfy0068#one', repeat('0', 64), '{}')
+  on conflict do nothing;
   insert into mixed_session_items (session_id, seq, student_id, kind, bank_key, owner_id,
-                                   item_id, fingerprint, row_index, document, row_values)
-  values (v_sess, 1, v_beta, 'skill', 'skill.vfy0068.a', v_t, 'vfy0068#one', repeat('0', 64), 0, '{}', '{}');
+                                   item_id, fingerprint, row_index, row_values)
+  values (v_sess, 1, v_beta, 'skill', 'skill.vfy0068.a', v_t, 'vfy0068#one', repeat('0', 64), 0, '{}');
 
   -- B1 W-10: only the class's teacher --------------------------------------
   perform set_config('request.jwt.claims', json_build_object('sub', v_alpha)::text, true);

@@ -16,7 +16,7 @@ Building.
 - **Bank items** (`practice_item`, 0058) carry their `mis.*` bindings only inside `document` jsonb: `blank.mistakeFeedback[].misconceptionId` and mc `choices[].misconceptionId`. There is no column, so "items that bind mis.X" today means a jsonb walk over every item. `tier` exists since 0070.
 - **The mixed runner** is class-scoped end to end. These tables all carry a `class_id NOT NULL`:
   - `mixed_sessions` (keep_until, practice_day in the class zone, the settings revision, graded);
-  - `mixed_session_items` (the frozen snapshot: document + row);
+  - `mixed_session_items` (the frozen snapshot: the item's revision key + row; the document itself is stored once in `practice_item_revision` since 0112, review D4);
   - `mixed_attempts` (first try only, `misconception_ids` since 0067).
 
   The student route is `/practice/:code`; check-activity has `practice-start` and practice-check modes (practice-handler.ts).
