@@ -87,7 +87,7 @@ const fence = (tag: string, body: string): string =>
 // =============================================================================
 // registry ↔ dispatch (review C9) — the importer's FENCE_PARSERS table is keyed
 // by the registry's FenceTag type, so a parser without a row, or a row without
-// a parser, does not compile. That replaced a scan of this file's source for
+// a parser, does not compile. That replaced a scan of the parser's source for
 // `node.token.info === '<tag>'`. What the compiler cannot see is checked here:
 // every registered tag reaches a parser at run time, and any other tag gets
 // the "isn't imported yet" warning.

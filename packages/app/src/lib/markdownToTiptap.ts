@@ -532,6 +532,7 @@ export function getGlossaryFileParser(): Promise<GlossaryFileParser> {
                         definitionTerms: new Map(),
                         inline: inlineParser(md),
                         parseBlock: (text) => md.parse(text, {}) as unknown as MdToken[],
+                        mapBlocks,
                     };
                     const { blocks } = parseContentLines(
                         protectEscapedBrackets(joinWrappedProse(bodySource)),
@@ -948,6 +949,10 @@ interface Ctx {
     // markdown-it's BLOCK parse, for the one fence whose body is ordinary
     // markdown rather than a line grammar (```teacher-guide).
     parseBlock: (text: string) => MdToken[];
+    // The block mapper itself, for that same fence: the guide's markdown maps
+    // through the importer's own mapBlocks. Passed in, like parseBlock, so the
+    // fence parsers never import the module that dispatches to them.
+    mapBlocks: (nodes: TokNode[], ctx: Ctx) => JSONContent[];
     // Vocabulary definitions collected from ```definitions fences, keyed by the
     // lower-cased term. Filled in a PRE-PASS over the token list so a [[term]]
     // reference in the body resolves regardless of whether the fence sits above
@@ -1107,6 +1112,7 @@ function tokensToBlocks(
         definitionTerms: new Map(),
         inline,
         parseBlock,
+        mapBlocks,
     };
     // Pre-pass: collect every ```definitions fence before mapping any body
     // block, so [[term]] resolves in either direction. Scanning markdown-it's
@@ -1184,9 +1190,6 @@ function tokensToBlocks(
     return result;
 }
 
-// A single token node can expand to zero, one, or several blocks (a blockquote
-// unwraps to its inner blocks; a blank-bearing list flattens to one fillInBlank
-// per item), so every block mapper returns an array and we flatten.
 // =============================================================================
 // FENCE_PARSERS — the one fence dispatch (review C9)
 // -----------------------------------------------------------------------------
@@ -1345,11 +1348,22 @@ const FENCE_PARSERS = {
     },
 } satisfies Record<FenceTag, FenceParser>;
 
+// If the registry's rows lost `as const`, FenceTag would widen to `string` and
+// the `satisfies` above would accept any table at all. This line then fails to
+// compile.
+const FENCE_TAG_IS_A_LITERAL_UNION: string extends FenceTag ? never : true = true;
+void FENCE_TAG_IS_A_LITERAL_UNION;
+
 /** The table row for a fence's info string, if the tag is registered. */
 function fenceParser(info: string): FenceParser | undefined {
-    return Object.hasOwn(FENCE_PARSERS, info) ? FENCE_PARSERS[info as FenceTag] : undefined;
+    // An own property only, so `constructor` / `__proto__` stay unregistered.
+    // (hasOwnProperty.call, not Object.hasOwn: that needs Safari 15.4+.)
+    return Object.prototype.hasOwnProperty.call(FENCE_PARSERS, info) ? FENCE_PARSERS[info as FenceTag] : undefined;
 }
 
+// A single token node can expand to zero, one, or several blocks (a blockquote
+// unwraps to its inner blocks; a blank-bearing list flattens to one fillInBlank
+// per item), so every block mapper returns an array and we flatten.
 function mapBlocks(nodes: TokNode[], ctx: Ctx): JSONContent[] {
     const out: JSONContent[] = [];
     for (const node of nodes) {
@@ -3865,7 +3879,7 @@ function parseTeacherGuideFence(src: string, ctx: Ctx): void {
         figureProblems: [],
         proseOnly: true,
     };
-    const mapped = mapBlocks(nest(ctx.parseBlock(remapped)), child);
+    const mapped = ctx.mapBlocks(nest(ctx.parseBlock(remapped)), child);
     for (const w of child.warnings) ctx.warnings.add(`Teacher guide: ${w}`);
     const kept: JSONContent[] = [];
     const dropped = new Set<string>();

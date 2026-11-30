@@ -32,7 +32,7 @@ import { FENCE_GRAMMAR, type FenceGrammar } from './mdImport/fenceGrammar';
 
 // A fenced block DSL — ```<tag> … ```.
 export interface FenceSpec {
-    // The fence info string the parser dispatches on (markdownToTiptap.ts mapBlock).
+    // The fence info string the parser dispatches on (the importer's FENCE_PARSERS table).
     tag: string;
     // True for a fence the batch importer takes and a teacher's paste refuses.
     // It is taught in the catalogue prompt, not the teacher's.
