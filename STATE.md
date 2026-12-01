@@ -29,7 +29,7 @@ Author-only: pushes, deploys, migrations.
 
 **Review C9 CLOSED 2026-12-01, pushed, CI green** ([doc](docs/design/c9-importer-fence-table.md) → As built); nothing to deploy.
 
-**Review C2 + D8 CLOSED 2026-12-01, unpushed, nothing to deploy.** C2 ([doc](docs/design/c2-editor-block-registry.md) → As built): registry declined; two guards, `editor/blockNodes.ts`. D8 (log): `pnpm print:linux`, CI's print lane in Docker; no review item left open.
+**Review C2 + D8 CLOSED 2026-12-01, pushed, CI green.** C2 ([doc](docs/design/c2-editor-block-registry.md) → As built): registry declined; two guards, `editor/blockNodes.ts`. D8 (log): `pnpm print:linux`, CI's print lane in Docker; no review item left open.
 
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
 
