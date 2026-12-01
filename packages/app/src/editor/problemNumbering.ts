@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { isPageNumberedType, stepLetter } from '@activity/schema';
+import { BLOCK_NODE } from './blockNodes';
 
 // ============================================================================
 // problemNumbering — the editor-side mirror of the renderer's isNumberedBlock.
@@ -32,27 +33,19 @@ import { isPageNumberedType, stepLetter } from '@activity/schema';
 // claim — guard it or don't make it); the answer-key slice made it real, having
 // walked straight into the gap it warns about.
 //
-export const PM_NAME_TO_SCHEMA_TYPE: Readonly<Record<string, string>> = {
-    fillInBlank: 'fill_in_blank',
-    multipleChoice: 'multiple_choice',
-    matching: 'matching',
-    correspondence: 'correspondence',
-    ordering: 'ordering',
-    numberLine: 'number_line',
-    fadedWorkedExample: 'faded_worked_example',
-    interactiveGraph: 'interactive_graph',
-    dataPlot: 'data_plot',
-    mathBlock: 'math_block',
-    // Numbered since ruling E7 (answer-key slice): a graded question a teacher
-    // marks on paper wears a number, and it consumes a sequence slot here for
-    // the same reason it does on the page.
-    shortAnswer: 'short_answer',
-    essay: 'essay',
-    photoResponse: 'photo_response',
-    // Numbered only when some cell holds a blank — a blankless table is a
-    // stimulus (a chart to READ), not a question. See tableNodeHasBlank.
-    table: 'table',
-};
+// Derived (review C2) from blockNodes.ts's complete map, keeping the types the
+// schema numbers in at least one form. The probe is the gradable extreme, as in
+// problemNumbering.test.ts; that is every type's widest form today (checked
+// over six argument combinations, 2026-12-01). A type numbered ONLY in some
+// other form would drop out of this map and the test together, so such a type
+// needs its own probe here. Membership matters beyond numbering:
+// locateProblem.ts reads "has an entry" as "carries a problem number", and the
+// test pins the map to exactly the numbered types.
+export const PM_NAME_TO_SCHEMA_TYPE: Readonly<Record<string, string>> = Object.fromEntries(
+    Object.entries(BLOCK_NODE)
+        .filter(([type]) => isPageNumberedType(type, 'plot_point', true))
+        .map(([type, node]) => [node, type]),
+);
 
 /**
  * Does this table node carry a blank in any cell?

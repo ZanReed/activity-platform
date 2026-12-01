@@ -69,6 +69,7 @@ import { sanitizeActivityDocument } from '@activity/viewer';
 import { toBare } from '../lib/serializeTestBridge';
 import { buildEditorExtensions } from '../editor/editorExtensions';
 import { blockControlsRegistry } from '../editor/blockControls';
+import { BLOCK_NODE } from '../editor/blockNodes';
 
 // Discriminator literals of a Zod discriminated union, read at runtime.
 const unionTypes = (union: { def: { options: readonly unknown[] } }): string[] =>
@@ -486,5 +487,23 @@ describe('containers keep every child their editor node accepts (C2)', () => {
             | (Block & { content?: Block[] })
             | null;
         expect((back?.content ?? []).map((b) => b.type)).toEqual([child!.type]);
+    });
+});
+
+describe('the block → node map agrees with the editor (C2)', () => {
+    // blockNodes.ts is compile-keyed by the schema union; these rows bind its
+    // VALUES to the real editor: each is a node the schema has, the node the
+    // serializer actually emits for that type, and the column's first
+    // alternative (what a new column is filled with) is still a paragraph.
+    const pmSchema = getSchema(buildEditorExtensions());
+
+    it.each(Object.entries(BLOCK_NODE))('%s is the %s node the serializer emits', (type, node) => {
+        expect(pmSchema.nodes[node], `no editor node '${node}'`).toBeDefined();
+        const emitted = toBare(activityToTiptap(docWith(representativeBlock(type)))).content?.[0]?.type;
+        expect(emitted).toBe(node);
+    });
+
+    it('a new column is filled with a paragraph (the map keeps paragraph first)', () => {
+        expect(pmSchema.nodes.column!.createAndFill()?.firstChild?.type.name).toBe('paragraph');
     });
 });

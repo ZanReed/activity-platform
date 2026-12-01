@@ -14,10 +14,8 @@
 // =============================================================================
 
 import { describe, expect, it } from 'vitest';
-import { getSchema } from '@tiptap/core';
 import { Block, isPageNumberedType } from '@activity/schema';
 import { PM_NAME_TO_SCHEMA_TYPE } from '../editor/problemNumbering';
-import { buildEditorExtensions } from '../editor/editorExtensions';
 
 const schemaTypes = Block.def.options.map((option) => option.shape.type.def.values[0] as string);
 
@@ -27,47 +25,21 @@ const numberedTypes = schemaTypes.filter((type) =>
     isPageNumberedType(type, 'plot_point', true),
 );
 
-// A numbered type the editor cannot yet REPRESENT is unreachable for the same
-// reason — but during a multi-slice build that is a TEMPORARY state, and a
-// hand-listed exemption that outlived it would be exactly the silent
-// mis-numbering this file exists to prevent. So the exemption is DERIVED from
-// the editor's own ProseMirror schema instead of listed: the moment a slice
-// adds the node, the exemption evaporates on its own and the guard below starts
-// demanding the bridge entry. The roster test underneath keeps the temporary
-// state visible rather than quiet.
-const editorSchema = getSchema(buildEditorExtensions());
-const pmNameFor = (schemaType: string) =>
-    schemaType.replace(/_([a-z])/g, (_full, c: string) => c.toUpperCase());
-const hasEditorNode = (schemaType: string) =>
-    editorSchema.nodes[pmNameFor(schemaType)] !== undefined;
+// Since review C2 the bridge is DERIVED (editor/blockNodes.ts, filtered by
+// the same schema rule), and a schema type cannot exist without its editor
+// node: blockNodes.ts is keyed by the union and feeds the column's content
+// expression, so a type whose node is not registered fails the typecheck or
+// throws when the editor's schema is built. The old derived exemption for
+// "numbered but not yet in the editor" (table was in it through its Slice 1)
+// described a state that can no longer happen, and went with it.
 
 describe('the editor numbering bridge ↔ the schema numbering rule', () => {
-    it('every numbered schema type has a bridge entry', () => {
-        const mapped = new Set(Object.values(PM_NAME_TO_SCHEMA_TYPE));
-        for (const type of numberedTypes) {
-            if (!hasEditorNode(type)) continue;
-            expect(
-                mapped.has(type),
-                `${type} is page-numbered but problemNumbering.ts cannot see it — ` +
-                    'the editor would skip it and mis-number every question after it',
-            ).toBe(true);
-        }
-    });
-
-    it('only the types we KNOW have no editor form are exempt', () => {
-        // The exemption above is derived, which makes it self-healing but also
-        // silent. This is the loud half: it names exactly which numbered types
-        // the editor cannot represent today, so a surprise exemption (someone
-        // renamed a node) fails here, and a temporary one (a block mid-build)
-        // has to be acknowledged when it ends.
-        //
-        //   (problem was here permanently until it left the schema 2026-11-27;
-        //    table was here through Slice 1 and lifted itself when the editor
-        //    slice added the node — which is what the derivation above is for.)
-        const exempt = numberedTypes
-            .filter((type) => !hasEditorNode(type))
-            .sort();
-        expect(exempt).toEqual([]);
+    it('holds exactly the numbered types, no fewer and no more', () => {
+        // No fewer: a missing entry shifts every number after that block.
+        // No more: locateProblem.ts reads "has an entry" as "carries a problem
+        // number", so an extra entry would label an empty blank in a worked
+        // example's paragraph with a Qn of its own (Fable review, C2 slice 3).
+        expect(Object.values(PM_NAME_TO_SCHEMA_TYPE).sort()).toEqual([...numberedTypes].sort());
     });
 
     it('the bridge names no type the schema does not have', () => {

@@ -9,6 +9,7 @@ import {
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { settleMetaKey } from './SettleMotion';
+import { COLUMN_CONTENT } from '../blockNodes';
 import { activeBlockAt, stackSplitAt, topLevelRowAt } from '../strictGrid';
 import { openRowMenu } from '../components/gridRowMenu';
 
@@ -913,9 +914,9 @@ export const Column = Node.create({
     name: 'column',
     // No `group` — a column is only ever valid inside a `columns` node, never
     // at doc top level. The enumerated content expression (not `block+`)
-    // forbids a `columns` node nested inside a cell.
-    content:
-        '(paragraph | heading | mathBlock | bulletList | orderedList | fillInBlank | image | interactiveGraph | numberLine | dataPlot | multipleChoice | matching | correspondence | ordering | learningObjectives | workedExample | fadedWorkedExample | selfExplanation | shortAnswer | essay | photoResponse | callout | graphFigure | chart | table | video)+',
+    // forbids a `columns` node nested inside a cell. Derived from blockNodes.ts
+    // (review C2): every block node, `paragraph` first.
+    content: COLUMN_CONTENT,
     isolating: true,
     selectable: false,
 
