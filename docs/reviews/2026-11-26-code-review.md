@@ -1388,6 +1388,24 @@ Playwright Linux container locally, so `pnpm verify` can name it as covered.
 1.2 MB, 77 and 67 commits) are already tracked at TODOS efficiency item 8;
 they are also the second-largest contributor to repo size after B1.
 
+**CLOSED 2026-12-01, as built (unpushed).** Re-derived first: CI's `print-gates`
+runs `PRINT_BASELINES=1 playwright test print-` on `ubuntu-latest`; locally the
+26 baselines skip (S5-7), so the problem was real. `pnpm print:linux`
+(`scripts/print-linux.mjs`) runs that command with `CI=1` in
+`mcr.microsoft.com/playwright:v<installed @playwright/test>-noble`, against a
+tar copy of the working tree (tracked + untracked, never ignored files, so no
+`.env.local`, `node_modules` or `dist`); the container installs and builds its
+own, and only `test-results/` comes back. It refuses clearly when Docker is
+absent or not running, and when the image's Node major disagrees with `.nvmrc`.
+`scripts/tests/print-linux.test.mjs` pins the derived versions (mutation-tested:
+a retyped tag goes red). `pnpm verify`'s footer and README → Commands name it.
+**Measured on the author's Mac (native arm64):** 105 passed in 1m43s, all 26
+baselines within tolerance; a 24px print-padding change turned 23 red. But
+regenerating on arm64 rewrote one CI image (`chart-print`), so
+`--update-snapshots` refuses unless the run is x86-64 (`--amd64`, emulated and
+slow — not timed); CI's manual dispatch stays the generator. Not changed: CI's
+job, the print CSS, what the lane asserts.
+
 ---
 
 ## E. Platform and housekeeping updates we missed

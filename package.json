@@ -25,6 +25,7 @@
     "db:types:live-diff": "node scripts/db-types-live-diff.mjs",
     "report:stale": "node --env-file-if-exists=.env.supabase scripts/stale-publications.mjs",
     "verify": "node scripts/verify-local.mjs",
+    "print:linux": "node scripts/print-linux.mjs",
     "audit:prod": "node scripts/audit-prod.mjs",
     "verify:auth": "node scripts/verify-runner.mjs",
     "playtest": "node scripts/playtest.mjs",
