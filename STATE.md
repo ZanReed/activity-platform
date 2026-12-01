@@ -25,9 +25,11 @@ Author-only: pushes, deploys, migrations.
 
 **Redeployed 2026-11-30 on Supabase CLI 3.4** (`pnpm deploy:check`, `pnpm deploy:get-activity`, now `--use-api --yes`): both bundles byte-identical to `main` (the drift audit's comment-only source-map change), `verify_jwt` flags unchanged.
 
-**Review C10 CLOSED 2026-12-01** ([c10-shared-ui-pieces.md](docs/design/c10-shared-ui-pieces.md), all 12 decisions ruled yes): six slices pushed — saved viewer state normalised at hydrate; `@activity/viewer/poll` under all six data polls; the Escape rule (`lib/escape.ts`); `<ModalDialog>` for 7 teacher modals plus an `aria-modal` ratchet; `lib/useUndo.ts` for the undo toasts. check-activity hash-verified after slice 1. Classes journey cap 18.8 by ruling. Nothing owed.
+**Review C10 CLOSED 2026-12-01**, pushed ([doc](docs/design/c10-shared-ui-pieces.md); HISTORY → "Archived from STATE 2026-12-01 — review C10"). Classes cap 18.8 by ruling.
 
 **Review C9 CLOSED 2026-12-01, pushed, CI green** ([doc](docs/design/c9-importer-fence-table.md) → As built); nothing to deploy.
+
+**Review C2 CLOSED 2026-12-01, unpushed** ([doc](docs/design/c2-editor-block-registry.md) → As built): registry declined (DECISIONS); menu and CSS guards plus `editor/blockNodes.ts`. Nothing to deploy. Review left: D8.
 
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
 
@@ -265,7 +267,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-12-01 — review C9 closed (pushed); C10 closed (six slices pushed). Earlier: D7 + E4 closed and redeployed (HISTORY). NEXT: review C10 is closed; the review's ranking is the author's.
+**Last updated:** 2026-12-01 — review C2 closed (unpushed); C9 closed (pushed); C10 closed (six slices pushed). Earlier: D7 + E4 closed and redeployed (HISTORY). NEXT: review C10 is closed; the review's ranking is the author's.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 

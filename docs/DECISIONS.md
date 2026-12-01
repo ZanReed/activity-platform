@@ -1296,6 +1296,12 @@ The first recorded EXCEPTION to server-authoritative grading, and a narrow one.
   and retention-policy.md says so.
 
 
+## Editor block touch points: guards, not a registry (2026-12-01, review C2; [design](design/c2-editor-block-registry.md))
+
+The review proposed an `editorBlockRegistry: Record<BlockType, …>` holding each block's node, extension, menu items, thumbnail, command bar, serializer cases and numbering. **Declined (author ruling 2026-12-01).** Re-derived against the code, 15 of the editor's 17 touch points already failed a test or the compiler when a new block skipped them, because the guards read the live ProseMirror schema (what the `column` node accepts). Folding them into one table would have been a large diff over the editor's busiest files for two rows of new safety. The keys also do not line up one to one: one type has two menu items, thumbnails key by menu title, and the panel and guide lists are deliberately smaller. And anything importing a registry for one fact would pull its icons, closures and drawer renderers.
+
+**What was built instead:** a guard for each of the two gaps, both bound to output. `blockMenuCoverage.test.ts` runs every menu command. `e2e/block-styles.e2e.ts` checks the rendered blocks against the live CSSOM. The honest kernel of the registry also went in: `editor/blockNodes.ts`, the type → node spelling, keyed by the schema union, from which the column content and the numbering bridge derive. **Re-open only if** a missed touch point ships that none of these guards catches. Then add a guard for it first, and weigh the registry again only if the guards themselves start drifting.
+
 ## CLAUDE.md rules — the reasoning (moved 2026-11-29)
 
 CLAUDE.md keeps each rule as one or two lines and cites these subsections as **[D: name]**. Each holds the ORIGINAL CLAUDE.md passage word for word — rule, reasoning and all — so the current one-liner can always be checked against what it replaced. Where the two disagree, CLAUDE.md is the rule; raise the gap with the author rather than reading this text as a second rule.

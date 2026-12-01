@@ -1,6 +1,6 @@
 # Review C2 — the editor's block touch list (design pass)
 
-> **Doc status (checked 2026-12-01): RULED, NOT BUILT.** The author said yes to all eight decisions in §6 (2026-12-01). Slices in §5 are being built in order. The touch list in §1 was re-derived against `main` at `d116e6f5`; where this doc and the code differ, the code wins.
+> **Doc status (checked 2026-12-01): SHIPPED.** The author said yes to all eight decisions in §6 (2026-12-01). Slices 1–4 are built and committed on `main` (local; the author pushes; nothing to deploy). Read §7 "As built" as the record: §1–§5 describe the code before the build, and where they differ from the code, the code wins.
 
 Source: [code review 2026-11-26](../reviews/2026-11-26-code-review.md) → C2 and its appendix. What is open: the `editorBlockRegistry` (the review's **M** fix), a guard for the editor CSS, and the README checklist line E4 left with C2.
 
@@ -96,3 +96,18 @@ Each slice: subagent review, mutation test once, cold `pnpm verify` + editor lan
 6. **Fold `figureSlashItem.test.ts`'s "exists and is pickable" case into the menu guard** and keep its other two cases. *Recommend: yes.*
 7. **No shared keys with C9's `FENCE_PARSERS`** (§4). *Recommend: yes.*
 8. **README's checklist rewritten to the §1 table** (each step with its guard), which closes E4's leftover line. *Recommend: yes.*
+
+## 7. As built (2026-12-01)
+
+Every slice was reviewed by a Fable subagent and every guard was mutation-tested once. The reviews changed each slice:
+
+1. **Menu guard: `1e43ce1d`.** It lives in its own file, `packages/app/src/__tests__/blockMenuCoverage.test.ts`, because `blockTypeGuards.test.ts` is not a jsdom file. Each item runs from a block holding text ("Hello", as a paragraph and as a heading), not an empty document, so the transforms show. **Review:** counting every descendant let side effects stand in for missing items. The faded example's own step faked "Fill in the blank", and trailing and filler paragraphs faked "Paragraph". The guard now counts only blocks placed directly in a column, ignores empty paragraphs, and pins both items by name. **Mutations, each red:** Video inserting a chart; Fill in the blank inserting a short answer; Paragraph doing nothing; Graph figure made non-pickable. `figureSlashItem.test.ts` keeps "exists" and its two flag cases.
+2. **CSS guard: `6da6c217`.** `packages/app/e2e/block-styles.e2e.ts`, editor lane. **Review changed the rule:**
+   - The column's `:last-child` rule credited whichever block was last. The roster now sits between two sentinel paragraphs that form the baseline.
+   - KaTeX's sheet and the viewer's print list counted as styling. Only editor.css counts now, read through Vite's `data-vite-dev-id`, with an `@media` that does not match the screen skipped.
+   - The wait could pass on the lazy "Loading…" fallbacks. It now waits until none is left.
+   - Selectors are judged one comma part at a time, so an element-only part such as `table` or `button` never counts.
+
+   **Mutations, each red:** video's rules (the last block); the number-line prompt; `.mc-block` (four blocks); `.math-block`. **Known limit (review F3), left as designed:** a block styled only by a component it shares with at most a quarter of the blocks passes on it. Renaming `.chart-view` leaves chart green on `.graph-figure-view`. Number line and data plot have exactly one selector of their own (the prompt); the rest of their styling is inline.
+3. **Node map: `5ac6e1d1`.** `packages/app/src/editor/blockNodes.ts`, with the column content and `PM_NAME_TO_SCHEMA_TYPE` derived from it. Both were checked identical to the hand versions: the content string and its order, and the 14 numbered pairs. **Review:** over-inclusion in the numbering map was unguarded, and `locateProblem.ts` reads membership as "carries a problem number". `problemNumbering.test.ts` now pins exact equality. Its old exemption for "numbered but not yet in the editor" went, because the map makes that state impossible: a schema type and its editor node now land in the same commit, or the editor's schema throws. **Mutations, each red:** a dropped key (tsc); `video: 'chart'`; heading before paragraph; the filter removed. **Bytes, measured gz against a rebuild without the slice:** the map lands in the editor's MathBlock chunk (+43 B). Every other chunk moved by a few bytes either way, minifier churn (shell entry +24 B, within its ±256 B spend row; the map's literals are not in it). Slices 1, 2 and 4 are test- and doc-only: 0 B.
+4. **README, DECISIONS, review log, STATE.** Done in the closing commit.

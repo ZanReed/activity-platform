@@ -151,6 +151,10 @@ refuses the second check from a document-derived flag the browser cannot omit.
 
 
 
+## Archived from STATE 2026-12-01 — review C10
+
+**Review C10 CLOSED 2026-12-01** ([c10-shared-ui-pieces.md](docs/design/c10-shared-ui-pieces.md), all 12 decisions ruled yes): six slices pushed — saved viewer state normalised at hydrate; `@activity/viewer/poll` under all six data polls; the Escape rule (`lib/escape.ts`); `<ModalDialog>` for 7 teacher modals plus an `aria-modal` ratchet; `lib/useUndo.ts` for the undo toasts. check-activity hash-verified after slice 1. Classes journey cap 18.8 by ruling. Nothing owed.
+
 ## Archived from STATE 2026-12-01 — review D7 + E4 closed
 
 **D7 + E4 closed and LIVE 2026-11-30** (log → D7, E4): D7's four speed lines measured, none material, none built; E4's dead selectors and stale comments removed. Pushed (`ab3581e8`); check-activity and get-activity redeployed (a comment in their source maps), both bundles hash-identical to `main`, flags unchanged. Nothing owed.

@@ -648,7 +648,7 @@ ports' row types are checked against the schema at compile time. The Edge
 Functions followed the same day: CI runs `deno check` on all four with a
 check-only config, and their clients are typed by the schema.
 
-### C2 Adding one block type touches about 34 places, and the app half is unguarded
+### C2 ✔ Adding one block type touches about 34 places, and the app half is unguarded
 The viewer keys everything off one registry and fails to compile when a type is
 missing. The app has about 14 separate hand-kept rosters under two spellings of
 each name, six of which can drift silently:
@@ -697,8 +697,19 @@ where the editor has a bar (as the image); the reference panel and definition
 dialog have none, so there the card keeps its buttons (`useHasCommandBar`). A
 bar request is addressed by editor and id (a copy pasted into the panel keeps
 its id) and consumed by the card that handles it. Guarded by
-`cardRequests.test.tsx`, `cardButtons.test.tsx` and `block-command-bar.e2e.ts`. Not done: the
-`editorBlockRegistry` (the **M** durable fix) and the editor CSS (no unit guard).
+`cardRequests.test.tsx`, `cardButtons.test.tsx` and `block-command-bar.e2e.ts`.
+
+**Closed 2026-12-01** ([design](../design/c2-editor-block-registry.md), all eight
+decisions ruled yes). Re-derived, 15 of the editor's 17 touch points were
+already guarded, so the full `editorBlockRegistry` was **declined** (DECISIONS.md
+→ "Editor block touch points: guards, not a registry"). Built instead: a menu
+guard that runs every slash command and requires each insertable node to be
+inserted by one (`blockMenuCoverage.test.ts`, `1e43ce1d`); an editor-lane CSS
+guard that matches each rendered block against editor.css and requires a
+selector of its own (`e2e/block-styles.e2e.ts`, `6da6c217`); and the type →
+node map `editor/blockNodes.ts`, compile-keyed by the union, from which the
+column content and the numbering bridge derive (`5ac6e1d1`). README's
+checklist was rewritten to match, which closes E4's leftover line.
 
 ### C3 No test round-trips a document through the editor's schema
 Every editor open is document → editor → ProseMirror schema → document, and
@@ -1561,10 +1572,10 @@ and the five local-only sections are skipped. The guard also covers
 `run_analytics_maintenance()`, so verify-0035's matrix joins the legacy list.
 
 ### E4 ✔ Documents that no longer match the code
-*Closed 2026-11-30, except the C2 checklist line, which stays with C2.*
+*Closed 2026-11-30; the C2 checklist line closed with C2 on 2026-12-01.*
 - CLAUDE.md: the R2 backup is "untracked" (B1). ✔ True since B1's fix
   (`12733c5c`: untracked and ignored); no edit needed.
-- `README.md:161-175`: the block-type checklist (C2; left open with C2); `~148` lists two
+- `README.md:161-175`: the block-type checklist (C2). ✔ Rewritten 2026-12-01 with C2. `~148` lists two
   functions of four. ✔ The function list (`~148` and the Edge Functions
   paragraph) corrected 2026-11-30 (drift audit).
 - `packages/viewer/README.md:6-9, 177`: says the renderer exists and tells
@@ -1669,16 +1680,16 @@ author's.
 | Factory | `schema/src/factories.ts` | hand | indirect (`blockTypeGuards.test.ts`) |
 | Numbered / gradeable / hand-graded sets | `schema/src/block-predicates.ts:41,72,159` | hand | viewer `registry.test.ts`; SQL twin tests |
 | Tiptap extension + list | `editor/extensions/<X>.ts`, `editorExtensions.ts` | hand | `blockTypeGuards.test.ts` |
-| Column content expression | `editor/extensions/Columns.ts:917` | hand | `blockTypeGuards.test.ts:234` |
+| Column content expression | `editor/extensions/Columns.ts` | derived from `editor/blockNodes.ts` (2026-12-01) | `blockTypeGuards.test.ts`; `BLOCK_NODE` is compile-keyed |
 | Panel / guide / worked-example lists | `ReferencePanelEditor.tsx`, `WorkedExample.ts:29`, `markdownToTiptap.ts:3905` | hand | partly |
 | Node view | `editor/nodeViews/<X>View.tsx` | hand | n/a |
 | Serialize, document → editor | `lib/serialize.ts:1709` | hand | compile-time `never` |
-| Serialize, editor → document | `lib/serialize.ts:437` | hand | **none** |
-| Slash / Insert entry | `editor/slashMenuItems.ts` | hand | `guiSurfaces.test.ts`, partly |
+| Serialize, editor → document | `lib/serialize.ts:437` | hand | `blockTypeGuards.test.ts` (2026-11-26) |
+| Slash / Insert entry | `editor/slashMenuItems.ts` | hand | `blockMenuCoverage.test.ts` (2026-12-01) |
 | Thumbnail | `editor/blockThumbnails.tsx` | hand | parity test |
 | Command-bar controls | `editor/blockControls.ts` | hand | keys only |
-| Editor numbering bridge | `editor/problemNumbering.ts:38` | hand | bound to schema set |
-| Editor block CSS | `editor/editor.css` | hand | **none** |
+| Editor numbering bridge | `editor/problemNumbering.ts` | derived from `blockNodes.ts` (2026-12-01) | exact equality with the schema set |
+| Editor block CSS | `editor/editor.css` | hand | `e2e/block-styles.e2e.ts` (editor lane, 2026-12-01) |
 | Importer fence parser + dispatch | `lib/mdImport/fenceTable.ts` (`FENCE_PARSERS`), `lib/mdImport/fenceGrammar.ts`, `lib/mdImport/fences/*` | hand | `FenceTag`-keyed table (type check) + converter checks (C9) |
 | Fence registry | `lib/importFormatRegistry.ts` | hand | same test |
 | Teacher prompt + format doc | `lib/markdownImportPrompt.ts`, `docs/markdown-import-format.md` | hand prose | presence + embed tests |
