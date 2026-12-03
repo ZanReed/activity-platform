@@ -29,7 +29,7 @@ Author-only: pushes, deploys, migrations.
 
 **Review C9 CLOSED 2026-12-01, pushed, CI green** ([doc](docs/design/c9-importer-fence-table.md) → As built); nothing to deploy.
 
-**Review of fixes BUILT 2026-12-04, NOT pushed** ([report](docs/reviews/2026-12-01-review-of-fixes.md): nine fixes, CI's check job green cold). Owed: push; `pnpm verify:auth --target live --only verify-cron-jobs`; bundles changed source-map only.
+**Review of fixes BUILT 2026-12-04, NOT pushed** ([report](docs/reviews/2026-12-01-review-of-fixes.md): nine fixes, CI's check job green cold). Owed: push. verify-cron-jobs green live 2026-12-04 (6/6); bundles changed source-map only.
 
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
 

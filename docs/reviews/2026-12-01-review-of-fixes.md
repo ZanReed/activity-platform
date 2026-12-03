@@ -93,7 +93,7 @@ Confidence labels:
 
 ### F4 — No check stops `prune_section_checks` from being scheduled under an allowed job name
 
-> ✔ Fixed `1046cf3e` (2026-12-04): new `@live-only` row `no_unarmed_prune_is_scheduled` reads commands; true/false proven in a rolled-back local transaction. **Not yet run live — author action.**
+> ✔ Fixed `1046cf3e` (2026-12-04): new `@live-only` row `no_unarmed_prune_is_scheduled` reads commands; true/false proven in a rolled-back local transaction. Run live by the author 2026-12-04: 6/6 pass, including this row.
 - **Severity:** pre-existing gap, widened in meaning by fa58290f's roster. **Confidence:** confirmed by reading.
 - **Where:** [verify-cron-jobs.sql:51](../../scripts/verify-cron-jobs.sql) `cron_roster_is_known`.
 - **What happens:** `cron_roster_is_known` checks job **names** only.
@@ -296,7 +296,7 @@ Author ruling 2026-12-04 (relayed): "Yes, all nine". Status per item below.
    again.
 3. **F3:** ✔ fixed `0ac115aa` — model drops in `constraintNames()` (live = last mention is an add),
    and update `migrations-lib.test.mjs`'s pinned expectation.
-4. **F4:** ✔ fixed `1046cf3e` (live run owed) — add a command-based row to `verify-cron-jobs.sql`: no cron job's
+4. **F4:** ✔ fixed `1046cf3e` (green live 2026-12-04) — add a command-based row to `verify-cron-jobs.sql`: no cron job's
    command names any of the four prunes. This closes the gap for
    `prune_section_checks`.
 5. **F8:** ✔ fixed — decide `print:linux`'s "x86 only" refusal from Docker's
