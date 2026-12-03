@@ -3007,3 +3007,127 @@ makes `--target live` SKIP the whole section. It is for sections that build fixt
 or run the purge; a unit test fails if a new section runs `purge_soft_deleted()`
 or `run_analytics_maintenance()` without it. Seven older sections are named
 exceptions until B5 moves them: verify-0029/0033/0035/0036/0045/0050/0066.
+
+### Due dates (author, 2026-11-13)
+
+*Closed 2026-12-04 (TODOS tidy-up): the design pass ran and was built the same day, 0087 (docs/design/due-dates.md, SHIPPED). Nothing in it was left open.*
+
+Wanted by the author even though the HoD asked to hold the wider planning work.
+**TRIGGER: group A is built (author: "group A first"). Then its own design pass,
+before any code.** Things the pass must settle:
+- **Where the date lives.** 0001's unused `assignments` table already carries
+  `due_at`, but classes now hold activities through the class-activity rows
+  (the "Added 13 Nov" list), not through `assignments`. One date per class
+  per activity is the likely home. Reviving `assignments` instead is a
+  decision, not a default.
+- **What a student sees.** "Due Fri" on the Home row, a due-soon order, and
+  overdue wording that doesn't shame.
+- **What a teacher sees.** Progress columns flag late, and a "due this week"
+  view.
+- **Whether a due date ever locks anything.** Recommended: no, only a label.
+- **How it fits the period planner** ("BUILD ORDER" → the period planner design pass: future-dated
+  Today rows)
+  without two scheduling models.
+- **Time zones.** A due date is a date in the class's timezone (the per-teacher
+  timezone ruling).
+
+### The sprint's bar is 9 of 10 (author ruling SB-1/SB-2, 2026-10-06)
+
+*Closed 2026-12-04 (TODOS tidy-up): built — 0049 stores the sprint keys (one nullable jsonb, fact_scope_revision.sprint, rather than a sprint_max_misses column), sync_fact_scope compares them, lib/factScope.ts accepts sprint_max_misses, and 0050/0065 read it.*
+
+The check stays at 80%; the sprint uses 85% on its window of 10, both bars
+(practice-blocks.md → "The sprint's bar"). **Trigger: the slice 2 design
+pass.** The key is AGREED (C-63 / B-80): `fact_probe.sprint_max_misses`,
+integer, value 1. **Before their registry PR can merge, this side teaches it:**
+`lib/factScope.ts` accepts the key, and a migration adds a nullable
+`fact_scope_revision.sprint_max_misses`, stored and compared by
+`sync_fact_scope` (0047's pattern, its `schema` number bumped so an old
+function cannot drop it silently). Then send the go-ahead letter. They hold
+the PR until then; their decision-log amendment may land sooner.
+
+### Teacher grading bound to `section_checks` (the S4 deferral's owner)
+
+*Closed 2026-12-04 (TODOS tidy-up): every piece discharged by 0034 (docs/design/teacher-grading.md, SHIPPED): (1) check_grades keyed on a check row, (2) attempt-numbered per (student, version) with the queue showing the latest, (3) get_my_released_feedback, (4) the Responses tab (T4); the republish readback question is the G6 version-tag notice.*
+
+**What:** Make student free-text captured by the viewer's check flow gradable by a teacher, and
+readable back by the student. Four pieces: (1) how `grades` keys onto checks — a nullable
+`check_id` with an exactly-one-of constraint against the existing `submission_id`, or a
+checks-native grading table; (2) the **attempts-vs-latest-response decision**; (3)
+`get_my_released_feedback(activity_id)`; (4) the dashboard UI binding.
+
+**Why:** S4 records every check into `section_checks` (responses + verdicts + feedback shown),
+so free-text answers are CAPTURED — but nothing can grade them and
+`CheckService.fetchReleasedFeedback` honestly returns `graded:false` until this lands. The
+student-facing "Recorded ✓ — your teacher will review" copy stays true only because this slice
+is scheduled. It must land before any real classroom use of the viewer.
+
+**⚠️ Why it was deliberately CUT from S4** (eng review 2026-08-01, cross-model tension T2): a
+`unique(check_id, block_id)` written during S4 would have frozen the attempts-vs-latest question
+BEFORE the UX that answers it. Under a formative check loop a student produces MANY
+`section_checks` rows per section, each re-snapshotting their free text. Does the teacher grade
+an attempt, or the latest response per block? That is a grading-UX question, and deciding it
+with the UI in front of you is the whole point of the deferral. Freezing the FK first buys a
+second migration.
+
+**Second open question the deferral inherits:** released feedback is keyed by BLOCK id, but a
+republish mints all-new block ids (the same premise that made S4 grade the served version).
+Feedback graded against version N is unrenderable by a client viewing version N+1. The
+version-pinning insight was applied to grading and not yet to readback.
+
+**Depends on:** S4 shipping `section_checks` (migration 0020) — DONE 2026-08-01, so this is unblocked.
+
+**⏸ Deliberately parked (author, 2026-08-01): NOT pressing, because there are no
+teachers using the system yet.** That is the whole reason it can wait — the
+captured free text is accumulating safely in `section_checks.responses` and
+nothing is being lost. What changes the urgency is the first real teacher: at
+that moment "Recorded ✓ — your teacher will review" becomes a promise the
+product cannot keep, and this slice is what keeps it.
+
+**⚠ S9 amendment (2026-08-12, eng review OV-5/OV-6):** the S9 cutover plan
+([s9-cutover.md](docs/design/s9-cutover.md) D-6) RETIRES the Phase 2.6 surface this
+entry would have re-pointed: the Submissions dashboard route is deleted, `grades`
+rows are wiped with the anonymous-wire test data, and `get-feedback` is deleted —
+**and was discovered to have NEVER worked** (every success return passed its
+arguments to `jsonResponse` swapped, so the body served was the literal `200`;
+released feedback never reached a published page). Consequence for pickup: this
+slice rebuilds against `section_checks` with NO working reference implementation —
+do not port `get-feedback`'s "behavior"; there is none. The Phase 2.6 rubric UI
+components remain in git history for salvage.
+
+**Where to start:** `supabase/migrations/0010_grades.sql` (the `submission_id`-keyed table +
+`can_grade_submission` helper + the dual-path RLS precedent already written for the assignment
+world), and the Phase 2.6 teacher grading UI (side-by-side + Needs-grading filter) that will be
+re-pointed.
+
+**Context:** surfaced by /plan-eng-review 2026-08-01 (S4 review, outside-voice findings 5+6 →
+ruled tension T2, TODO ask 1). Full rulings: the S4 section of
+`~/.gstack/projects/ZanReed-activity-platform/user-main-design-20260728-components-as-data.md`.
+
+### Shipped lines from "BUILD ORDER — ruled by the author 2026-10-02", "Curriculum overhaul feature wishes, D64–D68" and "Mixed practice: three items filed by its eng review"
+
+*Moved 2026-12-04 (TODOS tidy-up), word for word; each design doc's banner says SHIPPED. Both headings and every open line stay in TODOS.*
+
+**D67 tracker (item 3):**
+
+3. **D67 student unit tracker.** Rows keyed by skill and grouped by `activities.unit`. DESIGN PASS WRITTEN 2026-11-01 ([student-unit-tracker.md](docs/design/student-unit-tracker.md), UT-1…UT-12, ALL RULED 2026-11-01, C-172 agreed; BUILD NEXT). Re-derived: the label mirror already exists (`skill_label`, 0068) and D66 selection is live (0070); new work is the private wording table, one derived read, and the page. Tier letters derive from the stored D66 tags. Statuses: taught (0066 pool), passed (D65), struggling (0066, mixed tries only). TRIGGER: D65 live — FIRED 2026-10-30; NEXT design pass. On-screen words RULED: Not started · Learning · Keep practising · Passed (UT-4).
+
+**Period planner:**
+
+   **NEXT, author 2026-11-09, from the walkthrough: one design pass for the teacher's period planner, ahead of form grading.** What "Use today" gives a teacher is thin. Wanted: a summary or presenting view of the period, time estimates per activity and in total, somewhere to see the hook while presenting, and planning days ahead (the table already allows future dates). Per-activity time becomes an attribute the curriculum side supplies when activities are built (a letter in the pass). Rulings before code. ✅ **BUILT 2026-11-14 (steps 1–6; see the doc's As built).** **RULED 2026-11-13 (author: "Yes to all"): [period-planner.md](docs/design/period-planner.md), PP-1 to PP-12. Build next, in its seven steps (0088 first, applied live before any UI push); the `minutes:` letter goes after step 1, before step 2 is pushed. The teacher timezone control (filed below) is pulled into it as PP-11.**
+
+**Form grading (D60), from the 2026-11-05 NEXT paragraph:**
+
+**(1) RULED 2026-11-14 (author: "Yes to all FG items"): [form-grading.md](docs/design/form-grading.md), FG-1 to FG-14. Build next, in its six steps; both deploys (`deploy:check`, `deploy:get-activity`) land and are hash-verified before any `form` content is pushed. B-251 sent; C-192 answered; the author ruled its amendments A1–A5 2026-11-14 (doc → "Amendments from C-192"); B-252 sent. Their §7 rewrite letter is owed as C-193; the build does not wait on it.**
+
+**Review period, from the same paragraph:**
+
+**Review period RULED 2026-11-17 (author: "Yes to all", RV-0..RV-14): [review-period.md](docs/design/review-period.md). Build next: RV-0 importer acceptance first (also clears curriculum #98/#99), then §5's slices; the mirror migration is applied live before any UI push.**
+
+**Gradebook export (in "Mixed practice: three items filed by its eng review"):**
+
+- **Gradebook export (ER-8). TRIGGER FIRED; RULED 2026-11-20**
+  ([gradebook-export.md](docs/design/gradebook-export.md), GB-1..GB-13). The
+  old line here, "no grades export exists", was wrong from 2026-11-13: E-1's
+  class progress CSV existed, without hand grades, DoL or practice scores. The
+  ruled design extends that file with all three.
+

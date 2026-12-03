@@ -11,7 +11,11 @@ marked; graphs are not restored or frozen faithfully; a server throw arrives
 with no CORS headers; the grading queue is cut at 1,000 rows). Section B is
 security and hygiene (the R2 backup is tracked in the public repo; dependency
 advisories; database error text reaches students). C–E are structural debt,
-efficiency and missed platform updates. Its section G is a suggested order
+efficiency and missed platform updates. **Status (checked 2026-12-04 against
+the log):** all of A is fixed (A1–A5 ✔; A0 fixed, as its own text says; A6
+fixed, `container/answered.ts` calls `graphWorkTouched`; A7 closed
+2026-11-29), and all of B is ✔. C–E: each item's status is in the log
+(✔ marks and dated build notes). Its section G is a suggested order
 only: ranking is the author's.
 
 ## A shell file that fails to load leaves a blank page (filed 2026-11-30, review E1)
@@ -478,27 +482,6 @@ It needs its own design pass and the GUI rule.
    collected from students themselves (not only teacher-side).
 
 
-## Due dates (author, 2026-11-13)
-
-Wanted by the author even though the HoD asked to hold the wider planning work.
-**TRIGGER: group A is built (author: "group A first"). Then its own design pass,
-before any code.** Things the pass must settle:
-- **Where the date lives.** 0001's unused `assignments` table already carries
-  `due_at`, but classes now hold activities through the class-activity rows
-  (the "Added 13 Nov" list), not through `assignments`. One date per class
-  per activity is the likely home. Reviving `assignments` instead is a
-  decision, not a default.
-- **What a student sees.** "Due Fri" on the Home row, a due-soon order, and
-  overdue wording that doesn't shame.
-- **What a teacher sees.** Progress columns flag late, and a "due this week"
-  view.
-- **Whether a due date ever locks anything.** Recommended: no, only a label.
-- **How it fits the period planner** ("BUILD ORDER" → the period planner design pass: future-dated
-  Today rows)
-  without two scheduling models.
-- **Time zones.** A due date is a date in the class's timezone (the per-teacher
-  timezone ruling).
-
 ## Lifting the teacher-paste block on ```video (amendment V-6, 2026-11-12)
 
 A teacher's markdown paste still drops a ```video fence with a warning
@@ -651,11 +634,6 @@ D4 measured the served-question rows (344 B each once the copy is gone) but not 
 
 ## Mixed practice: three items filed by its eng review (2026-10-19; [mixed-practice.md](docs/design/mixed-practice.md))
 
-- **Gradebook export (ER-8). TRIGGER FIRED; RULED 2026-11-20**
-  ([gradebook-export.md](docs/design/gradebook-export.md), GB-1..GB-13). The
-  old line here, "no grades export exists", was wrong from 2026-11-13: E-1's
-  class progress CSV existed, without hand grades, DoL or practice scores. The
-  ruled design extends that file with all three.
 - **"Mark as taught" for paper-only lessons (ER-10, reversed by C-145).**
   Taught = EACH STUDENT'S own first check, so a lesson run on paper never
   enters anyone's pool. A mark applies to the students present, never the roll.
@@ -705,7 +683,7 @@ D4 measured the served-question rows (344 B each once the copy is gone) but not 
 Zan rates platform features above activity authoring right now (C-149 item 4). Each wish below gets its own design pass before code. One build arc and one design arc run at a time. B-198 suggested this order, and the author ruled it as written (2026-10-21). Each item still gets its own design pass and his rulings before code.
 
 1. **D68 "who needs me" live teacher view.** ✅ BUILT + 0068 LIVE 2026-10-24 (slice 4; label import + /design-review owed, STATE). DESIGN RULED 2026-10-23 ([mixed-practice-teacher-panel.md](docs/design/mixed-practice-teacher-panel.md), W-1…W-11). Built in slice 4, which waits on slice 2 (serving + grading, BUILT 2026-10-23, live steps in STATE; it writes `mixed_attempts.misconception_ids`, which NOTHING READS until slice 4's `mixed_who_first`: P1 caller owed there) and slice 3 (student screens). Fold into mixed-practice slice T4 (the teacher UI). New work: group 2 over `mixed_attempts.misconception_ids` (0067), 5 s polling (realtime is stubbed). Ordering rule (2) applies to mixed practice only, because sprint answers carry no `mis.*`. TRIGGER: the T4 design pass.
-   - **Shrink `mixed_item_for_check`'s non-replay return (Fable P3, slice 2, 2026-10-23).** It returns `owner_id`, `item_id`, `fingerprint`, `row_index` to any signed-in caller over PostgREST; none is answer-bearing (practice_item is owner-only, the row's values are never returned) and the handler reads only `replay`/`student_id`. ⚠ TRIGGER FIRED and MISSED: 0068 (slice 4, applied live 2026-10-24) touched mixed practice's RPCs and did not fold this in. Carry it into the NEXT mixed-practice migration (0069 or later); re-run verify-0066 after.
+   - ~~**Shrink `mixed_item_for_check`'s non-replay return (Fable P3, slice 2, 2026-10-23).** It returns `owner_id`, `item_id`, `fingerprint`, `row_index` to any signed-in caller over PostgREST; none is answer-bearing (practice_item is owner-only, the row's values are never returned) and the handler reads only `replay`/`student_id`. ⚠ TRIGGER FIRED and MISSED: 0068 (slice 4, applied live 2026-10-24) touched mixed practice's RPCs and did not fold this in. Carry it into the NEXT mixed-practice migration (0069 or later); re-run verify-0066 after.~~ DONE: 0069 (`0069_mixed_item_for_check_shrink.sql`).
 2. **D65 DoL retake + the per-(student, skill) "DoL passed" signal.** It also unlocks D66 tier SELECTION (the tier is parsed since 0590aa27, not stored) and the tracker's "passed" state. New work:
    - an authored DoL section marker (capability entry, then their pin bump);
    - a one-retake check mode next to free and locked;
@@ -718,7 +696,7 @@ Zan rates platform features above activity authoring right now (C-149 item 4). E
    - **`dol_practice_items` graph key (C-167/C-168) — BUILT 2026-10-30 (0073 + importer), NOT LIVE.** Their PR #81 (revision `481cd3bf…`, graph v0.19.3) plans clean through `planPracticeRegistry`; the seven mixed values equal live's `75b67ae9`. Their #81 MERGED 2026-10-30 at 3514210 (graph v0.19.3). 0073 LIVE 2026-10-30 (verify 384/0); imported with 481cd3bf (`dol_practice_items` 4) and read back live; receipt B-220. DONE.
    - **Repeat the one misconception-binding template first AND last (C-167 wish, filed 2026-10-30).** When exactly one ratified template binds the first try's misconception and its value table has ≥2 rows, serve it at slot 1 and again at the last slot, with a different row. Today's row draw (`mixed_row_index(session, item_id, n)`) is per item, so the repeat needs a seq-aware draw; slots are keyed by (session, seq), so a repeated item_id is already allowed. Their judgement, not research; nothing reads practice results yet. TRIGGER: the first ratified bank where exactly one template binds a DoL-bound misconception and has more than one row. ⚠ FIRED 2026-11-02 (C-173: t7, 24 rows, binds 801/03's DoL misconception). **LIVE 2026-11-02 (0077, live verify 391/0).** The dose stays the same; a bank of one such template gives 2 items.
    - **Seeded answers + `!mistake` bindings in `gap_equation` (C-163 wish).** Today a `\gap{…}` takes a literal answer only, graded by value equivalence. TRIGGER: 904 activity 01 (algebra.terms.multiply) drafted. It sits beside D60's held "equivalent and in a stated form" letter.
-3. **D67 student unit tracker.** Rows keyed by skill and grouped by `activities.unit`. DESIGN PASS WRITTEN 2026-11-01 ([student-unit-tracker.md](docs/design/student-unit-tracker.md), UT-1…UT-12, ALL RULED 2026-11-01, C-172 agreed; BUILD NEXT). Re-derived: the label mirror already exists (`skill_label`, 0068) and D66 selection is live (0070); new work is the private wording table, one derived read, and the page. Tier letters derive from the stored D66 tags. Statuses: taught (0066 pool), passed (D65), struggling (0066, mixed tries only). TRIGGER: D65 live — FIRED 2026-10-30; NEXT design pass. On-screen words RULED: Not started · Learning · Keep practising · Passed (UT-4).
+3. **D67 student unit tracker.** ✅ SHIPPED, live 2026-11-02 (0074; [student-unit-tracker.md](docs/design/student-unit-tracker.md)). Its design/build line moved to HISTORY 2026-12-04; the open items stay below.
    - **Tracker: retake line can't see a rubric primary (0074).** `my_unit_tracker` says "Try the check again" once the day has moved on, even if a teacher-marked primary's grade isn't released; the activity's frozen copy still tells the truth. TRIGGER: the first DoL with a rubric primary is drafted.
    - **Tracker: filed, not built (UT-10, each with its trigger).** Per-student teacher grid (TRIGGER: the teacher asks for statuses by student). Printed overview (TRIGGER: the school wants the paper version). Unauthored skills as rows, needs their skill → chain field (TRIGGER: the school wants the full grid before the chain is authored). Rows grouped by the school's own units (TRIGGER: the school asks for it). Skills admitted only by a consolidation, with their own review statuses that don't count toward the next line (TRIGGER: 904 drafted).
 4. **D64 pause-point video player.** No embed block exists. **DESIGN RULED 2026-11-02: [video-pause-points.md](docs/design/video-pause-points.md) (VP-1…VP-13), which replaces the old step-letter lean. Build is three slices (VP-12): **slices 1–3 LIVE 2026-11-03**; the VP-8 checklist below gates students.** ⚠ Since 2026-10-31 (C-171) the PLAYER is built FOURTH, after D67; its design pass still runs before any code, and pilot clips are recorded. Students see video only once the school clears hosting: embedding YouTube for students, some under 13, is still a data-map, compliance and counsel question, so it gates student exposure, not the build. Pilot: 1–2 live activities (701 or Y7 geometry).
@@ -785,9 +763,9 @@ the queue. An entry's own Priority line below does not outrank it.**
 
    **Period assembly: RULED by the author 2026-11-04: [period-assembly.md](docs/design/period-assembly.md) (PA-1…PA-12, plus exhausted sessions). Slices are listed there.**
 
-   **NEXT, author 2026-11-09, from the walkthrough: one design pass for the teacher's period planner, ahead of form grading.** What "Use today" gives a teacher is thin. Wanted: a summary or presenting view of the period, time estimates per activity and in total, somewhere to see the hook while presenting, and planning days ahead (the table already allows future dates). Per-activity time becomes an attribute the curriculum side supplies when activities are built (a letter in the pass). Rulings before code. ✅ **BUILT 2026-11-14 (steps 1–6; see the doc's As built).** **RULED 2026-11-13 (author: "Yes to all"): [period-planner.md](docs/design/period-planner.md), PP-1 to PP-12. Build next, in its seven steps (0088 first, applied live before any UI push); the `minutes:` letter goes after step 1, before step 2 is pushed. The teacher timezone control (filed below) is pulled into it as PP-11.**
+   ✅ **Period planner SHIPPED** 2026-11-14 ([period-planner.md](docs/design/period-planner.md)); its queue entry moved to HISTORY 2026-12-04.
 
-   **NEXT, ruled by the author 2026-11-05, ahead of a capped draft (his call): (1) form grading, "equivalent AND in a stated form" (D60); **(1) RULED 2026-11-14 (author: "Yes to all FG items"): [form-grading.md](docs/design/form-grading.md), FG-1 to FG-14. Build next, in its six steps; both deploys (`deploy:check`, `deploy:get-activity`) land and are hash-verified before any `form` content is pushed. B-251 sent; C-192 answered; the author ruled its amendments A1–A5 2026-11-14 (doc → "Amendments from C-192"); B-252 sent. Their §7 rewrite letter is owed as C-193; the build does not wait on it.** then (2) the skills diagnostic with seeding, then the re-teach suggestion.** **(2) RULED 2026-11-17 together with the re-teach suggestion (author: "Yes to all", R-2): [skills-diagnostic.md](docs/design/skills-diagnostic.md) §0. Unbuilt; trigger = their first prerequisite bank PR (entry "Skills diagnostic").** One design arc at a time, each in its own pass with his rulings before code. Both wait on the curriculum side's letters (asked in B-242). The diagnostic needn't wait for the HoD meeting: the current chains and order already draw on last year's HoD meetings and notes (author). The review period keeps its place, after their keys. **Review period RULED 2026-11-17 (author: "Yes to all", RV-0..RV-14): [review-period.md](docs/design/review-period.md). Build next: RV-0 importer acceptance first (also clears curriculum #98/#99), then §5's slices; the mirror migration is applied live before any UI push.**
+   **NEXT, ruled by the author 2026-11-05, ahead of a capped draft (his call): (1) form grading, "equivalent AND in a stated form" (D60); ✅ **(1) SHIPPED 2026-11-14** ([form-grading.md](docs/design/form-grading.md); its ruling note moved to HISTORY 2026-12-04) then (2) the skills diagnostic with seeding, then the re-teach suggestion.** **(2) RULED 2026-11-17 together with the re-teach suggestion (author: "Yes to all", R-2): [skills-diagnostic.md](docs/design/skills-diagnostic.md) §0. Unbuilt; trigger = their first prerequisite bank PR (entry "Skills diagnostic").** One design arc at a time, each in its own pass with his rulings before code. Both wait on the curriculum side's letters (asked in B-242). The diagnostic needn't wait for the HoD meeting: the current chains and order already draw on last year's HoD meetings and notes (author). The review period keeps its place, after their keys. ✅ **Review period SHIPPED** 2026-11-17/18, RV-0 first ([review-period.md](docs/design/review-period.md); its ruling note moved to HISTORY 2026-12-04).
 
    **Number facts "Back to today" while the last answers are saving. FILED 2026-11-04.** The button is live while the done screen says "Saving". Tapped then, the re-read can say "Keep going" for a session just finished. "Go to your classes" has the same race. **Trigger:** a student or teacher reports it, or the done screen is next changed.
 
@@ -996,18 +974,6 @@ must say so (it shows no date for classes today) before arming. In order; the cr
   original wording; they recorded the cap reading as in force, C-71).
   **Trigger: the author asks for it.**
 
-
-## The sprint's bar is 9 of 10 (author ruling SB-1/SB-2, 2026-10-06)
-
-The check stays at 80%; the sprint uses 85% on its window of 10, both bars
-(practice-blocks.md → "The sprint's bar"). **Trigger: the slice 2 design
-pass.** The key is AGREED (C-63 / B-80): `fact_probe.sprint_max_misses`,
-integer, value 1. **Before their registry PR can merge, this side teaches it:**
-`lib/factScope.ts` accepts the key, and a migration adds a nullable
-`fact_scope_revision.sprint_max_misses`, stored and compared by
-`sync_fact_scope` (0047's pattern, its `schema` number bumped so an old
-function cannot drop it silently). Then send the go-ahead letter. They hold
-the PR until then; their decision-log amendment may land sooner.
 
 ## Number-facts: a per-student summary and calibration data after the prune (RP-4, 2026-10-06)
 
@@ -1257,7 +1223,7 @@ entry below rides this arc (N2).
 **Left behind, each with its trigger:**
 - **Letters on the image points after the check** (Q10's "letters appear post-check"). Needs labels in the answer key and through the check response: a second schema change. TRIGGER: an authored transformations activity where the unlabelled reveal confuses which vertex went where.
 
-- **Dev-only console error, pre-existing:** inserting any graded graph in the dev editor logs "JSXGraph: HTML container element 'gk-answer-N' not found" (a StrictMode double-mount: the first author board's host is removed before its async mount runs). Seen with and without a stimulus; production builds do not double-mount. Not fixed here.
+- ~~**Dev-only console error, pre-existing:** inserting any graded graph in the dev editor logs "JSXGraph: HTML container element 'gk-answer-N' not found" (a StrictMode double-mount: the first author board's host is removed before its async mount runs). Seen with and without a stimulus; production builds do not double-mount. Not fixed here.~~ FIXED 2026-11-20, guarded by `packages/graph-kit/tests/mount-after-unmount.test.ts`.
 
 
 ## A DISPLAY-ONLY number line (curriculum C-134 item 3, 2026-10-12)
@@ -2075,7 +2041,7 @@ does not have; (b) an inline suffix in the blank spec — wrong scope, since wor
 property and a paragraph can hold several blanks; (c) leave fill_in_blank to the activity-level ⚙
 default and document the asymmetry. **Decide before building.**
 
-The ```columns `ruled` option is independent and has no fork — it can ship on its own.
+~~The ```columns `ruled` option is independent and has no fork — it can ship on its own.~~ SHIPPED: `options: ruled|unruled` (fenceGrammar.ts, fences/columns.ts, importer tests; markdown-import-format.md).
 
 **⚠ AND A NAMING TRAP WORTH READING BEFORE PROMISING THIS TO ANYONE: `gridLines` is not ruled
 writing lines.** It draws a BOX with dividers between cells — "boxed regions to write in or cut out
@@ -2113,7 +2079,7 @@ comparing two declarations outlives the implementation.
    already EXISTS as a bare `{id, rule}` with no `expect` — it is a rule with no test, which is how
    this stayed invisible.
 4. **Print baselines will move** — a Linux regeneration author station (the V7 precedent).
-5. THEN the import syntax (a `work:` key on the problem fences, a `ruled` option on ```columns).
+5. THEN the import syntax (a `work:` key on the problem fences, ~~a `ruled` option on ```columns~~ (shipped)).
 
 **Do not ship the import syntax first.** A fence key feeding a field nothing renders is exactly the
 trap this entry documents.
@@ -2403,62 +2369,6 @@ absence of an UPDATE policy is what makes objects overwrite-proof today (DECISIO
 posture first and adding a progress bar second.
 
 **Context:** surfaced by /plan-eng-review 2026-07-31 (outside-voice finding 7, TODO ask 2).
-
-## Teacher grading bound to `section_checks` (the S4 deferral's owner)
-
-**What:** Make student free-text captured by the viewer's check flow gradable by a teacher, and
-readable back by the student. Four pieces: (1) how `grades` keys onto checks — a nullable
-`check_id` with an exactly-one-of constraint against the existing `submission_id`, or a
-checks-native grading table; (2) the **attempts-vs-latest-response decision**; (3)
-`get_my_released_feedback(activity_id)`; (4) the dashboard UI binding.
-
-**Why:** S4 records every check into `section_checks` (responses + verdicts + feedback shown),
-so free-text answers are CAPTURED — but nothing can grade them and
-`CheckService.fetchReleasedFeedback` honestly returns `graded:false` until this lands. The
-student-facing "Recorded ✓ — your teacher will review" copy stays true only because this slice
-is scheduled. It must land before any real classroom use of the viewer.
-
-**⚠️ Why it was deliberately CUT from S4** (eng review 2026-08-01, cross-model tension T2): a
-`unique(check_id, block_id)` written during S4 would have frozen the attempts-vs-latest question
-BEFORE the UX that answers it. Under a formative check loop a student produces MANY
-`section_checks` rows per section, each re-snapshotting their free text. Does the teacher grade
-an attempt, or the latest response per block? That is a grading-UX question, and deciding it
-with the UI in front of you is the whole point of the deferral. Freezing the FK first buys a
-second migration.
-
-**Second open question the deferral inherits:** released feedback is keyed by BLOCK id, but a
-republish mints all-new block ids (the same premise that made S4 grade the served version).
-Feedback graded against version N is unrenderable by a client viewing version N+1. The
-version-pinning insight was applied to grading and not yet to readback.
-
-**Depends on:** S4 shipping `section_checks` (migration 0020) — DONE 2026-08-01, so this is unblocked.
-
-**⏸ Deliberately parked (author, 2026-08-01): NOT pressing, because there are no
-teachers using the system yet.** That is the whole reason it can wait — the
-captured free text is accumulating safely in `section_checks.responses` and
-nothing is being lost. What changes the urgency is the first real teacher: at
-that moment "Recorded ✓ — your teacher will review" becomes a promise the
-product cannot keep, and this slice is what keeps it.
-
-**⚠ S9 amendment (2026-08-12, eng review OV-5/OV-6):** the S9 cutover plan
-([s9-cutover.md](docs/design/s9-cutover.md) D-6) RETIRES the Phase 2.6 surface this
-entry would have re-pointed: the Submissions dashboard route is deleted, `grades`
-rows are wiped with the anonymous-wire test data, and `get-feedback` is deleted —
-**and was discovered to have NEVER worked** (every success return passed its
-arguments to `jsonResponse` swapped, so the body served was the literal `200`;
-released feedback never reached a published page). Consequence for pickup: this
-slice rebuilds against `section_checks` with NO working reference implementation —
-do not port `get-feedback`'s "behavior"; there is none. The Phase 2.6 rubric UI
-components remain in git history for salvage.
-
-**Where to start:** `supabase/migrations/0010_grades.sql` (the `submission_id`-keyed table +
-`can_grade_submission` helper + the dual-path RLS precedent already written for the assignment
-world), and the Phase 2.6 teacher grading UI (side-by-side + Needs-grading filter) that will be
-re-pointed.
-
-**Context:** surfaced by /plan-eng-review 2026-08-01 (S4 review, outside-voice findings 5+6 →
-ruled tension T2, TODO ask 1). Full rulings: the S4 section of
-`~/.gstack/projects/ZanReed-activity-platform/user-main-design-20260728-components-as-data.md`.
 
 ## The check-rollup ARMING arc — ✅ ROLLUP BUILT (0036); only the ARMING FLIP remains
 
@@ -3200,7 +3110,7 @@ corpus reaching a size that tests it — i.e. dogfooding, not a slice.
 
 ## Refresh capability-inventory.md against the post-registry importer (ride Drop 2)
 
-**What:** Update [docs/capability-inventory.md](docs/capability-inventory.md): §1's fence count (says 13, is 16 — `callout`/`reference`/`definitions` landed), §2.11 (`callout` is no longer editor-only), §4.B's importable-gaps list, and — once the taxonomy arc's Drop 2 lands — the new `meta` fence (which §3 currently declares impossible: "no activity-level settings are expressible in pasted markdown").
+**What:** Update [docs/capability-inventory.md](docs/capability-inventory.md): ~~§1's fence count (says 13, is 16 — `callout`/`reference`/`definitions` landed)~~ (done: §1 now describes the fence table, review C9), §2.11 (`callout` is no longer editor-only), §4.B's importable-gaps list, and — once the taxonomy arc's Drop 2 lands — the new `meta` fence (which §3 currently declares impossible: "no activity-level settings are expressible in pasted markdown").
 
 **Why:** The doc presents itself as code-derived truth with file:line citations; the 2026-08-18 taxonomy eng review had to re-verify its claims against code because several had silently gone stale. Stale citations are worse than no doc (the repo's own stale-diagram principle; P11 for coverage claims).
 
