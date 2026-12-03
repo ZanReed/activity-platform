@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-11-30-draft-80`. Mirrors migrations 0001–**0112**, verified
+> Version `2026-12-04-draft-81`. Mirrors migrations 0001–**0113**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -12,6 +12,8 @@
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
 >
+> **`draft-81` (2026-12-04) — 0113 adds NO personal data.** It makes `activities.visibility` (the Activity Bank listing flag, about the activity, never a person) refused to client roles except through `set_activity_listing`. No table, column, grant or retention change. The range moves to 0113 on that basis.
+
 > **`draft-80` (2026-11-30) — 0112 adds NO personal-data column; it MOVES one copy out of two student-keyed tables.** A served practice question used to be copied whole into `mixed_session_items.document` and `dol_practice_items.document` on every serve (code review D4). Now each version of a bank question is stored once, in `practice_item_revision` (curriculum content, answer-key class, keyed by the bank owner's id as `practice_item` is), and each served row names the version it was served. Neither column held anything of the student's. What a student is shown and graded on is unchanged: the version as served, for as long as the served row exists. A version stays while any served row names it (the database refuses to delete it); a version of an item that no longer exists, because its owner's account was purged, leaves with `purge_soft_deleted` once no served row needs it. The range moves to 0112.
 >
 > **`draft-79` (2026-11-28) — 0111 adds NO personal-data column or table.** It scopes the last eleven policies (on `activities`, `activity_versions`, `assignments`, `assignment_students`, `class_activities` and `users`) to signed-in users, as 0109 did for four other tables; who can read what is unchanged (anon never could). The range moves to 0111.

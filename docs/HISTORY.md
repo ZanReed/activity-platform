@@ -3131,3 +3131,14 @@ ruled tension T2, TODO ask 1). Full rulings: the S4 section of
   class progress CSV existed, without hand grades, DoL or practice scores. The
   ruled design extends that file with all three.
 
+## Archived from STATE 2026-12-04 — closed items under "Pending author actions"
+
+Moved word for word to make room under STATE's word ceiling; each was closed with nothing owed.
+
+**Redeployed 2026-11-30 on Supabase CLI 3.4** (`pnpm deploy:check`, `pnpm deploy:get-activity`, now `--use-api --yes`): both bundles byte-identical to `main` (the drift audit's comment-only source-map change), `verify_jwt` flags unchanged.
+
+**Review C10 CLOSED 2026-12-01**, pushed ([doc](docs/design/c10-shared-ui-pieces.md); HISTORY → "Archived from STATE 2026-12-01 — review C10"). Classes cap 18.8 by ruling.
+
+**Review C9 CLOSED 2026-12-01, pushed, CI green** ([doc](docs/design/c9-importer-fence-table.md) → As built); nothing to deploy.
+
+**Review of fixes LIVE 2026-12-04, pushed** ([report](docs/reviews/2026-12-01-review-of-fixes.md): nine fixes; F9 and six nits stay as findings there). verify-cron-jobs green live (6/6); both functions redeployed, hash-verified, flags unchanged. Nothing owed.

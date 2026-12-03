@@ -20,16 +20,10 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
+**TODOS batch 3 (2026-12-04), committed, NOT LIVE — apply in order:** (1) **0113** (the Bank listing flag refused to client roles; TODOS → Activity Bank follow-ons): `supabase db push --remote`, then `pnpm verify:auth --target live --only verify-0113` (posture rows; §B is local-only) and re-run verify-0054, -0055, -0057, -0066, then `pnpm db:types:live-diff`. No app or function change rides on it. Batch 2 and the TODOS tidy-up are app/doc only: push, nothing to deploy.
+
 **[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch, B2/E2 and the A7/C7/C6 follow-ups is pushed and LIVE (log → each finding). Owed: one real `client_errors` row read back (TODOS → Shared data loading); the 3-step iPad check (log → A7); a ruling on TODOS → "Review C4 built" item 1; `pnpm audit:prod` in the Monday routine (log → B2).
 **E1 version bumps LIVE 2026-11-29**: pushed, CI green at 1a24e977; check-activity and get-activity deployed, bundles hash-verified, flags unchanged (log → E1): TypeScript 6.0.3, eslint 10, Node 24 via `.nvmrc`, esbuild 0.28.2, katex 0.19.1, jsxgraph 1.14.3, two shell splits (−2,697 B; shell 161,036 B against the fixed 159.9 ceiling) and a budget row that index.html modulepreloads the whole shell. **zod 4 as `zod/mini` LIVE 2026-11-30** (author ruling; schemas import `* as z` from `packages/schema/src/zod.ts` only, README → add-a-block-type; clears zod's advisory, `audit:prod` empty). **Vite stays on 6 (author ruling 2026-11-30, D4's "one fetch" stands)**; the blank page when a shell file fails is filed in TODOS with the trigger "before Vite 8 is revisited" (Vite 8 = `e3b21e31`, reverted). jsxgraph's ledger row has 0.5 KiB left. Cloudflare Pages `NODE_VERSION` set to 24 by the author 2026-11-30 (matches `.nvmrc` and CI).
-
-**Redeployed 2026-11-30 on Supabase CLI 3.4** (`pnpm deploy:check`, `pnpm deploy:get-activity`, now `--use-api --yes`): both bundles byte-identical to `main` (the drift audit's comment-only source-map change), `verify_jwt` flags unchanged.
-
-**Review C10 CLOSED 2026-12-01**, pushed ([doc](docs/design/c10-shared-ui-pieces.md); HISTORY → "Archived from STATE 2026-12-01 — review C10"). Classes cap 18.8 by ruling.
-
-**Review C9 CLOSED 2026-12-01, pushed, CI green** ([doc](docs/design/c9-importer-fence-table.md) → As built); nothing to deploy.
-
-**Review of fixes LIVE 2026-12-04, pushed** ([report](docs/reviews/2026-12-01-review-of-fixes.md): nine fixes; F9 and six nits stay as findings there). verify-cron-jobs green live (6/6); both functions redeployed, hash-verified, flags unchanged. Nothing owed.
 
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
 
@@ -59,9 +53,7 @@ Author-only: pushes, deploys, migrations.
 
 **D43 practice banks LIVE** (0058; chain 1 ratified, 21 items; record: [practice-banks.md](docs/design/practice-banks.md) → As built). `--allow-unretire` ruled.
 
-
 **OWED: Gate 4 and the `display_name` one-row fix** (the D24 counsel read was answered 2026-10-06, below). *(Named, not counted — a hand-maintained tally in a section that gets replaced is a number with an expiry date.)*
-
 
 **PRACTICE BLOCKS (D43) — slice 1, per-family grouping and two-part checks are LIVE (2026-10-05)** and author-confirmed: migrations 0044 to 0047, registry revision `d0144e8d…`. Device checks T11/D6 WAIT for school devices (author has none; TODOS). Owed by the author: counsel's ANSWER to Q11 (sent, the author confirmed 2026-10-06; Q11(b) is step 1 of the prune's arming); the year-level placement by 1 November 2026. [practice-blocks.md](docs/design/practice-blocks.md) has every ruling and "as built" section.
 
@@ -192,7 +184,6 @@ pinned counts or sizes and all three rotted; the removals are recorded in
 HISTORY, not re-argued here.)*
 
 **Editor open remainders** (focus mode, the touch/a11y pass, smart-defaults, the keyboard-reorder settle, and two papercuts) **moved to [TODOS.md](TODOS.md) on 2026-08-22** — they lived only in this section, which is replaced every session.
-
 
 ## The shell budget — a FIXED ceiling and a spend meter (2026-11-13)
 
