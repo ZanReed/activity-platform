@@ -123,10 +123,15 @@ test("every column an Edge Function selects exists in the generated table", () =
   const fnDir = resolve(REPO, 'supabase/functions');
   const problems = [];
   let seen = 0;
+  let calls = 0;
   for (const fn of readdirSync(fnDir).filter((d) => !d.startsWith('_'))) {
     const p = join(fnDir, fn, 'index.ts');
     let src;
     try { src = readFileSync(p, 'utf8'); } catch { continue; }
+    // Comments out first: a comment between the two arguments hid
+    // readSnapshots from this scan for a week (review of fixes F2, 2026-12-04).
+    src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    calls += (src.match(/\.select\s*(?:<[^>]*>)?\s*\(/g) ?? []).length;
     // The REST client's form (review D5): `.select<Row>('table', 'a, b', …)`.
     for (const m of src.matchAll(/\.select(?:<[^>]*>)?\(\s*'([a-z_0-9]+)',\s*'([^']*)'/g)) {
       seen++;
@@ -137,6 +142,12 @@ test("every column an Edge Function selects exists in the generated table", () =
       }
     }
   }
-  assert.ok(seen >= 6, `only ${seen} table reads found in supabase/functions — the scan is broken (8 on 2026-11-26)`);
+  // Every .select( call is one this scan read (a call it cannot read is a
+  // column list it does not check), and the count is pinned: a new or
+  // removed read changes READS on purpose (P9: the old `>= 6` floor absorbed
+  // the read it lost).
+  const READS = 8; // check-activity 6, get-activity 2 (2026-12-04)
+  assert.equal(seen, calls, `${calls - seen} .select( call(s) in supabase/functions are not in the scanned form`);
+  assert.equal(seen, READS, `${seen} table reads found in supabase/functions, expected ${READS} — update READS if a read was added or removed`);
   assert.deepEqual(problems, [], `\n${problems.join('\n')}\n`);
 });
