@@ -66,7 +66,10 @@ async function signedInTeacher(): Promise<boolean> {
     if (roleFor?.user === user) return roleFor.teacher;
     if (roleFailedAt?.user === user && Date.now() - roleFailedAt.at < ROLE_RETRY_MS) return false;
     if (roleRead?.user === user) return roleRead.read;
-    const read = (async () => {
+    // The entry exists before its read runs, so the read's `finally` can tell
+    // whether it is still the one in flight.
+    const entry: { user: string; read: Promise<boolean> } = { user, read: Promise.resolve(false) };
+    entry.read = (async () => {
         // Yield first, so even a synchronous throw settles after `roleRead`
         // is set and the `finally` below can clear it.
         await null;
@@ -80,11 +83,11 @@ async function signedInTeacher(): Promise<boolean> {
             roleFailedAt = { user, at: Date.now() };
             return false;
         } finally {
-            if (roleRead?.read === read) roleRead = null;
+            if (roleRead === entry) roleRead = null;
         }
     })();
-    roleRead = { user, read };
-    return read;
+    roleRead = entry;
+    return entry.read;
 }
 
 /** Per page load: at most MAX_SENDS reports, and the same failure at most
