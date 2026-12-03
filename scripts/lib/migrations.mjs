@@ -227,12 +227,18 @@ export function functionBody(def, root = REPO) {
 
 // ---- constraints and tables -------------------------------------------------------------
 
-/** Every `constraint <name>` a migration writes (comments excluded; a
- *  `drop constraint if exists x` names x, not `if`). */
+/** Every named constraint the migrations leave in place (comments excluded):
+ *  `constraint <name>` adds it, `drop constraint [if exists] <name>` removes
+ *  it, in migration order — a constraint dropped and never re-added is not
+ *  live (review of fixes F3, 2026-12-04: drops used to count as adds). */
 export function constraintNames(root = REPO) {
   const out = new Set();
   for (const { sql } of readMigrations(root)) {
-    for (const m of sql.matchAll(/\bconstraint\s+(?:if\s+exists\s+)?([a-z_][a-z0-9_]*)/gi)) out.add(m[1].toLowerCase());
+    for (const m of sql.matchAll(/\b(drop\s+)?constraint\s+(?:if\s+exists\s+)?([a-z_][a-z0-9_]*)/gi)) {
+      const name = m[2].toLowerCase();
+      if (m[1]) out.delete(name);
+      else out.add(name);
+    }
   }
   return out;
 }

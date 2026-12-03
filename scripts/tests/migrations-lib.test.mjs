@@ -126,9 +126,26 @@ test('comments and literals hide nothing and invent nothing; line numbers surviv
     const { live } = functions(root);
     assert.equal(live.has('ghost'), false);
     assert.equal(live.get('real')[0].line, 6);
-    assert.deepEqual([...constraintNames(root)], ['old_key']);
+    // A drop removes; it never names a live constraint (review of fixes F3).
+    assert.deepEqual([...constraintNames(root)], []);
   });
   assert.equal(stripSql("a 'x\ny' b /* c\nd */ e").split('\n').length, 3);
+});
+
+test('a constraint is live only if its last mention adds it (review of fixes F3)', () => {
+  withFixture({
+    '0001_a.sql': [
+      'create table t (id int, constraint kept_fk check (true), constraint gone_fk check (true));',
+      'alter table t add constraint readded_fk check (true);',
+    ].join('\n'),
+    '0002_b.sql': [
+      'alter table t drop constraint gone_fk;',
+      'alter table t drop constraint if exists readded_fk;',
+    ].join('\n'),
+    '0003_c.sql': 'alter table t add constraint readded_fk check (true);',
+  }, (root) => {
+    assert.deepEqual([...constraintNames(root)].sort(), ['kept_fk', 'readded_fk']);
+  });
 });
 
 test('a non-public schema is not public', () => {
