@@ -20,6 +20,23 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Blank-page fallback (review E1): if a shell file fails to load, #root
+         stays empty and nothing in the app can say so. A failed <script> (the
+         entry or any module it imports) or 15 s with #root still empty shows a
+         plain notice with a Refresh button inside #root; React's first render
+         replaces it. NEVER an automatic reload (no reload under a working
+         user). Guarded by e2e/perf/blank-page-fallback.e2e.ts. -->
+    <script>
+      (function () {
+        var r = document.getElementById('root');
+        function f() {
+          if (r.firstChild) return;
+          r.innerHTML = '<div data-boot-failed style="font:16px system-ui;padding:1rem"><p>This page didn\u2019t load. Check your connection, then refresh.</p><button onclick="location.reload()">Refresh</button></div>';
+        }
+        addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') f(); }, true);
+        setTimeout(f, 15000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
