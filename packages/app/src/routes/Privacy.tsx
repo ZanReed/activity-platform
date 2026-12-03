@@ -3,7 +3,8 @@
 //
 // SOURCE OF TRUTH: docs/compliance/privacy-policy.md — this page is its
 // rendered form. Update BOTH together and bump POLICY_VERSION; the guard test
-// (privacy.version.test.ts) fails if the version strings drift apart.
+// (privacy.version.test.ts) pins a hash of this page's text, the doc and the
+// class age statements per version, so a wording change without a bump fails.
 // Placeholder ⟨…⟩ values in the doc render here as "(to be finalized)" —
 // they must be resolved before any real student signs in.
 

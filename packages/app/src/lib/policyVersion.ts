@@ -3,7 +3,10 @@
 // on the class row as assertion_text_version, ruling 3.1C), and the drift
 // guard test that pins it to docs/compliance/privacy-policy.md.
 //
-// Bump when the policy text changes materially, together with the doc.
+// Bump when the policy text changes materially, together with the doc, and add
+// the new version's wording hash to privacy.version.test.ts (its header says
+// how): any change to the doc, the /privacy page text or the class age
+// statements without a new pin fails that test.
 // draft-2 (2026-08-07) is the FIRST real bump, and it exists because the
 // wording changed in substance: the class-creation assertion dropped its
 // under-13 school-authorization clause (the platform declines under-13

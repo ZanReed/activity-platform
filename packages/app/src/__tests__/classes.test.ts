@@ -25,7 +25,6 @@ import {
     regenerateJoinCode,
     normalizeExpectedDomain,
 } from '../lib/classes';
-import { POLICY_VERSION } from '../lib/policyVersion';
 
 describe('normalizeExpectedDomain', () => {
     it('trims and lowercases', () => {
@@ -148,11 +147,5 @@ describe('regenerateJoinCode', () => {
             p_class_id: 'class-1',
         });
         expect(code).toBe('R8KD4N');
-    });
-});
-
-describe('assertion/policy version linkage', () => {
-    it('rides the privacy policy version (3.1C paper-trail contract)', () => {
-        expect(ASSERTION_TEXT_VERSION).toBe(POLICY_VERSION);
     });
 });
