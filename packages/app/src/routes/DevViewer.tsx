@@ -56,6 +56,20 @@ const VERSION_ID = 'bbbbbbbb-0000-4000-8000-000000000001';
 // requirement honest without pretending a student is signed in.
 const DEV_USER_ID = 'dddddddd-0000-4000-8000-00000000dev0';
 
+// `?crop=x,y,w,h` (source fractions) crops the image fixture, for the crop
+// guard (e2e/viewer-image-crop.e2e.ts). A harness switch, not a fixture
+// variant: a new variant would move the print baselines. The fixture's SVG is
+// 160×120, so srcAspect is 4/3.
+const DEV_CROP = (() => {
+  const raw = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('crop');
+  const n = raw?.split(',').map(Number);
+  return n && n.length === 4 && n.every(Number.isFinite) ? { x: n[0]!, y: n[1]!, w: n[2]!, h: n[3]! } : null;
+})();
+function withDevCrop<T>(block: T): T {
+  const b = block as { type?: string };
+  return DEV_CROP && b.type === 'image' ? ({ ...block, crop: DEV_CROP, srcAspect: 160 / 120 } as T) : block;
+}
+
 export default function DevViewer() {
   // Deep-linkable so the print gate can drive ONE fixture at a time:
   // /dev/viewer?type=multiple_choice&variant=1&font=lexend. Read once as the
@@ -110,7 +124,7 @@ export default function DevViewer() {
               {
                 ...template.sections[0]!,
                 title: `${type} — fixture`,
-                rows: sanitizedVariantFixtures(type).map((block, i) => ({
+                rows: sanitizedVariantFixtures(type).map(withDevCrop).map((block, i) => ({
                   id: `row-${i}`,
                   gridLines: 'inherit',
                   columns: [{ id: `col-${i}`, blocks: [block] }],
