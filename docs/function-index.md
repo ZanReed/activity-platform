@@ -1,6 +1,6 @@
 # Function index — GENERATED, do not edit
 
-Every function the migrations leave live in `public`, through **0113**:
+Every function the migrations leave live in `public`, through **0114**:
 232 overloads of 231 names; 42 return row sets,
 35 are `security invoker`, 126 names are called from the code, and
 27 names have been defined three or more times. Written by `pnpm db:index`; CI fails
@@ -23,7 +23,7 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `analytics_rolled_boundary()` | timestamp with time zone | invoker | [0036_check_rollup.sql:206](../supabase/migrations/0036_check_rollup.sql#L206) | 1 | 0036, 0109 | — |
 | `ask_teacher(p_version_id uuid, p_section_id text)` | jsonb | definer | [0090_help_requests.sql:229](../supabase/migrations/0090_help_requests.sql#L229) | 1 | 0090 | app |
 | `bank_version_is_assessment(p_version_id uuid)` | boolean | definer | [0054_activity_bank.sql:94](../supabase/migrations/0054_activity_bank.sql#L94) | 1 | 0054 | — |
-| `can_access_assignment(p_assignment_id uuid)` | boolean | invoker | [0009_security_housekeeping.sql:187](../supabase/migrations/0009_security_housekeeping.sql#L187) | 2 | 0109, 0111 | — |
+| `can_access_assignment(p_assignment_id uuid)` | boolean | invoker | [0009_security_housekeeping.sql:187](../supabase/migrations/0009_security_housekeeping.sql#L187) | 2 | 0111 | — |
 | `can_edit_activity(p_activity_id uuid)` | boolean | invoker | [0009_security_housekeeping.sql:172](../supabase/migrations/0009_security_housekeeping.sql#L172) | 2 | 0034, 0037, 0042, 0054, 0093, 0111, image-storage | — |
 | `can_read_activity(p_activity_id uuid)` | boolean | invoker | [0009_security_housekeeping.sql:157](../supabase/migrations/0009_security_housekeeping.sql#L157) | 2 | 0020, 0030, 0034, 0036, 0042, 0043, 0054, 0061, 0093, 0109, 0111 | — |
 | `claim_grade_suggestions(p_limit? integer, p_lease_minutes? integer, p_prompt_rev? integer, p_schema_rev? integer, p_model_id? text, p_study? boolean, p_study_check_ids? uuid[], p_teacher_id? uuid)` | jsonb | definer | [0042_grade_suggestions.sql:552](../supabase/migrations/0042_grade_suggestions.sql#L552) | 1 | 0042, 0096 | worker |
@@ -173,7 +173,7 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `prune_section_checks(p_dry_run? boolean)` | jsonb | definer | [0035_check_prune_disarmed.sql:121](../supabase/migrations/0035_check_prune_disarmed.sql#L121) | 1 | 0035, 0036, cron-jobs | — |
 | `prune_video_pause_tries(p_dry_run? boolean)` | jsonb | definer | [0080_prune_video_pause_tries.sql:13](../supabase/migrations/0080_prune_video_pause_tries.sql#L13) | 1 | 0080, cron-jobs | — |
 | `publish_activity(p_activity_id uuid)` | uuid | definer | [0037_activity_taxonomy.sql:97](../supabase/migrations/0037_activity_taxonomy.sql#L97) | 2 | 0037, 0054, 0055, 0056, 0057, 0088, 0113 | app, scripts |
-| `purge_soft_deleted()` | void | definer | [0112_practice_item_revision.sql:559](../supabase/migrations/0112_practice_item_revision.sql#L559) | 12 | 0022, 0023, 0024, 0025, 0029, 0033, 0034, 0036, 0042, 0045, 0050, 0066, 0086, 0112, cron-jobs | — |
+| `purge_soft_deleted()` | void | definer | [0114_drop_submissions.sql:52](../supabase/migrations/0114_drop_submissions.sql#L52) | 13 | 0022, 0023, 0024, 0025, 0029, 0033, 0034, 0036, 0042, 0045, 0050, 0066, 0086, 0112, 0114, cron-jobs | — |
 | `rebuild_check_rollup(p_from? date)` | jsonb | definer | [0036_check_rollup.sql:328](../supabase/migrations/0036_check_rollup.sql#L328) | 1 | 0036 | — |
 | `recompute_check_rollup_days(p_versions uuid[], p_floor date, p_bound timestamp with time zone)` | bigint | definer | [0063_zone_name_lookup.sql:136](../supabase/migrations/0063_zone_name_lookup.sql#L136) | 2 | 0063 | — |
 | `reconfirm_class_age(p_class_id uuid, p_includes_under_13 boolean, p_assertion_text_version text)` | jsonb | definer | [0053_class_age_statement.sql:138](../supabase/migrations/0053_class_age_statement.sql#L138) | 1 | 0053 | app |

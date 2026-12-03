@@ -9,7 +9,9 @@
 -- WHY EACH SECTION EXISTS:
 --   §A — the D-6 wipe left both tables EMPTY. Asserted live rather than
 --        trusted from the apply-time NOTICE, because the local rehearsal
---        wipes 0 rows and proves only mechanics (OV-DX-5).
+--        wipes 0 rows and proves only mechanics (OV-DX-5). Both tables have
+--        since been dropped (grades 0034, submissions 0114), so §A and part
+--        of §B now assert that, row for row (P5 flips, not deletions).
 --   §B — the account-backed identity branch is gone AND the survivors are
 --        intact: a demolition that also took the frozen-row CHECK or the
 --        teacher-read policies would be a different (wrong) migration.
@@ -21,9 +23,12 @@
 
 -- @section A-wipe
 -- @expect-rows
-select 'submissions_empty',
-       (select count(*) from submissions) = 0,
-       'D-6 wipe: anonymous-wire test rows deleted';
+-- P5 FLIP (0114, not a deletion): this row asserted `count(*) from submissions
+-- = 0` while 0029 kept the emptied table. 0114 dropped it (the same discharge
+-- as `grades` below), so the claim that replaces it is that it is gone.
+select 'submissions_table_retired',
+       to_regclass('public.submissions') is null,
+       'D-6 wiped it; 0114 dropped it once nothing read it (verify-0114)';
 -- P5 FLIP (0034, not a deletion): this row asserted `count(*) from grades = 0`
 -- while 0029 kept the emptied table "for the parked teacher-grading slice to
 -- re-decide". That slice decided — check_grades — so 0034 dropped the table and
@@ -33,9 +38,10 @@ select 'submissions_empty',
 select 'grades_table_retired',
        to_regclass('public.grades') is null,
        '0034 dropped it once check_grades superseded it (the 0029 placeholder is discharged)';
+-- P5 FLIP (0114): the ip_hash rows lived in submissions, which is now gone.
 select 'no_ip_hash_rows_remain',
-       not exists (select 1 from submissions where ip_hash is not null),
-       'the disclosed ip_hash-scrub gap is closed by data removal';
+       to_regclass('public.submissions') is null,
+       'the disclosed ip_hash-scrub gap is closed by data removal (the table itself, 0114)';
 
 -- @section B-identity-branch-demolished
 -- @expect-rows
@@ -43,14 +49,12 @@ select 'student_id_column_gone',
        not exists (select 1 from information_schema.columns
                     where table_schema = 'public' and table_name = 'submissions'
                       and column_name = 'student_id'), '';
+-- P5 FLIP (0114): the CHECK was kept as a tripwire on the frozen table; it
+-- went with the table, so the claim is now that it is gone.
 select 'identity_check_back_to_two_branches',
-       (select pg_get_constraintdef(oid) from pg_constraint
-         where conname = 'submissions_identity_present')
-       like all (array['%opaque_token%', '%display_name%'])
-       and (select pg_get_constraintdef(oid) from pg_constraint
-             where conname = 'submissions_identity_present')
-           not like '%student_id%',
-       'CHECK survives as tripwire, minus the account branch';
+       not exists (select 1 from pg_constraint
+                    where conname = 'submissions_identity_present'),
+       'the tripwire CHECK went with the table (0114)';
 select 'both_partial_indexes_gone',
        not exists (select 1 from pg_indexes
                     where indexname in ('submissions_student_idx',
@@ -58,15 +62,18 @@ select 'both_partial_indexes_gone',
 select 'student_fk_gone',
        not exists (select 1 from pg_constraint
                     where conname = 'submissions_student_id_fkey'), '';
--- Anti-vacuity: the demolition took ONLY its targets. The frozen table keeps
--- RLS forced and both teacher-read policies.
+-- P5 FLIP (0114): these were 0029's anti-vacuity rows (the demolition took
+-- ONLY its targets; the frozen table kept forced RLS and both teacher-read
+-- policies). 0114 retired the table on purpose, so they now assert the
+-- table and its policies are gone rather than silently disappearing.
 select 'submissions_rls_still_forced',
-       (select relrowsecurity and relforcerowsecurity
-          from pg_class where relname = 'submissions'), '';
+       not exists (select 1 from pg_class
+                    where relnamespace = 'public'::regnamespace and relname = 'submissions'),
+       'no table left to hold rows, so no RLS to force (0114)';
 select 'teacher_read_policies_survive',
        (select count(*) from pg_policies
-         where schemaname = 'public' and tablename = 'submissions') = 2,
-       'submissions_select_teacher + submissions_select_activity_owner';
+         where schemaname = 'public' and tablename = 'submissions') = 0,
+       'submissions_select_teacher + submissions_select_activity_owner went with the table (0114)';
 
 -- @section C-ingest-rpc-gone
 -- @expect-rows

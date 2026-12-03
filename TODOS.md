@@ -2875,18 +2875,18 @@ Google-Classroom arc re-derives assignment shapes.
 packages/app or packages/viewer references it), carries Google-Classroom text-id
 columns from a never-built integration sketch, and after S9 Drop 3 its last SQL
 consumer (the ingest RPC's token→assignment lookup) dies too. Dead schema misleads
-every future reader — but dropping it touches `submissions` FKs, which the parked
-teacher-grading slice hasn't ruled on, so S9 deliberately leaves it dormant
+every future reader — but dropping it ~~touches `submissions` FKs, which the parked
+teacher-grading slice hasn't ruled on~~ (no longer: 0114 dropped `submissions` and its FKs, 2026-12-04), so S9 deliberately leaves it dormant
 (s9-cutover.md D-2: "leave assignments dormant").
 
-**Pros:** removes a whole dead subsystem from the schema. **Cons:** FK surgery on
-`submissions`; pointless to do before the Classroom arc decides what replaces it.
+**Pros:** removes a whole dead subsystem from the schema. **Cons:** ~~FK surgery on
+`submissions`~~ (gone, 0114); pointless to do before the Classroom arc decides what replaces it.
 
 **Depends on:** S9 Drop 3 landed; owned by the Phase 3 Classroom-integration arc.
 
 **Where to start:** `supabase/migrations/0001_initial_schema.sql:150-169` (the
 table), `0009:255` (index), `0002:169-176`/`0013:166-172` (policies);
-`submissions.assignment_id` FK.
+~~`submissions.assignment_id` FK~~ (dropped with the table, 0114).
 
 **Context:** S9 eng review 2026-08-12 (recon + D-2 ruling; TODO ask 2).
 
@@ -3073,30 +3073,6 @@ re-checking is the natural reaction to reading feedback.
 
 **Context:** docs/design/teacher-grading.md (Why-now + G5); outside-voice finding #14, ruled
 2026-08-15 (TODO, not slice scope).
-
-## Retire the `submissions` table (the last 0029 survivor)
-
-**What:** A housekeeping migration dropping `submissions` (and its 0005/0007 attempt machinery),
-removing purge_soft_deleted's step 2, and running the P5 citation audit over everything that
-names the table.
-
-**Why:** 0029 kept `submissions` + `grades` empty "for the parked teacher-grading slice to
-re-decide." That slice re-decided 2026-08-15: grading is checks-native, `grades` +
-`can_grade_submission` die in 0034 — which leaves `submissions` with NO future consumer: an
-empty table with live RLS whose only remaining reader is the purge function.
-
-**Why NOT bundled into 0034 (author-ruled 2026-08-15):** dropping it means rewriting
-`purge_soft_deleted` a third time — blast radius on the nightly cron — and it sits nowhere on
-the grading slice's path. The purge function deserves its own careful commit.
-
-**Trigger:** 0034 applied live + one green nightly purge run after it (proving nothing re-keyed
-onto submissions).
-
-**Where to start:** 0029's header (what deliberately survived and why), 0022+0029 for the purge
-function's history, `scripts/verify-*` for every row that asserts the table exists. Remember the
-0009 discipline: the FK-covering indexes die with it.
-
-**Context:** teacher-grading eng review 2026-08-15 (G1 scoping + TODO ruling); 0029's D-6 note.
 
 ## ✅ Activities list surface — search/sort/grouping — SHIPPED (closed 2026-08-31)
 

@@ -3142,3 +3142,29 @@ Moved word for word to make room under STATE's word ceiling; each was closed wit
 **Review C9 CLOSED 2026-12-01, pushed, CI green** ([doc](docs/design/c9-importer-fence-table.md) → As built); nothing to deploy.
 
 **Review of fixes LIVE 2026-12-04, pushed** ([report](docs/reviews/2026-12-01-review-of-fixes.md): nine fixes; F9 and six nits stay as findings there). verify-cron-jobs green live (6/6); both functions redeployed, hash-verified, flags unchanged. Nothing owed.
+
+### Retire the `submissions` table (the last 0029 survivor)
+
+*Closed 2026-12-04 (TODOS batch 3, B2): migration 0114 (NOT LIVE until the author applies it). Trigger confirmed read-only on live first: 0034 applied, the purge cron (jobid 1) succeeded on all 109 runs since 2026-08-17, submissions = 0 rows. 0114 restates purge_soft_deleted from 0112 without step 2, drops the dead view activity_aggregate_stats (its only source was submissions) and the table with its policies, indexes, FKs and CHECK. P5: verify-0029/-0013-0014/-0109 rows flipped to assert it is gone, verify-0105's floor 87 → 84, three seeds, the migrations README, data-map draft-82, retention-policy draft-39, the drift-audit skill and the TODOS assignments entry updated.*
+
+**What:** A housekeeping migration dropping `submissions` (and its 0005/0007 attempt machinery),
+removing purge_soft_deleted's step 2, and running the P5 citation audit over everything that
+names the table.
+
+**Why:** 0029 kept `submissions` + `grades` empty "for the parked teacher-grading slice to
+re-decide." That slice re-decided 2026-08-15: grading is checks-native, `grades` +
+`can_grade_submission` die in 0034 — which leaves `submissions` with NO future consumer: an
+empty table with live RLS whose only remaining reader is the purge function.
+
+**Why NOT bundled into 0034 (author-ruled 2026-08-15):** dropping it means rewriting
+`purge_soft_deleted` a third time — blast radius on the nightly cron — and it sits nowhere on
+the grading slice's path. The purge function deserves its own careful commit.
+
+**Trigger:** 0034 applied live + one green nightly purge run after it (proving nothing re-keyed
+onto submissions).
+
+**Where to start:** 0029's header (what deliberately survived and why), 0022+0029 for the purge
+function's history, `scripts/verify-*` for every row that asserts the table exists. Remember the
+0009 discipline: the FK-covering indexes die with it.
+
+**Context:** teacher-grading eng review 2026-08-15 (G1 scoping + TODO ruling); 0029's D-6 note.

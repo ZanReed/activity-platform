@@ -19,15 +19,18 @@ select 'no_public_function_has_a_mutable_search_path',
                      and p.prokind in ('f', 'p')
                      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')),
        'every function in public (outside extensions) pins its search_path — the advisor''s lint, as a row';
+-- 0114 dropped `submissions` and its two policies, so these rows count the
+-- EIGHT on the three tables left (a changed count, not a dropped row; the
+-- table being gone is verify-0114's submissions_dropped).
 select 'four_tables_policies_scoped_to_authenticated',
        (select count(*) from pg_policies
          where schemaname = 'public'
-           and tablename in ('class_members', 'classes', 'section_checks', 'submissions')) = 10
+           and tablename in ('class_members', 'classes', 'section_checks', 'submissions')) = 8
        and not exists (select 1 from pg_policies
                         where schemaname = 'public'
                           and tablename in ('class_members', 'classes', 'section_checks', 'submissions')
                           and roles <> '{authenticated}'),
-       'all ten policies on class_members, classes, section_checks, submissions are to authenticated';
+       'all eight policies on class_members, classes, section_checks are to authenticated (submissions'' two went with it, 0114)';
 select 'predicates_unchanged',
        (select bool_and(qual = expected)
           from (values
@@ -38,13 +41,11 @@ select 'predicates_unchanged',
             ('classes_select_own',                '((teacher_id = ( SELECT auth.uid() AS uid)) AND (deleted_at IS NULL))'),
             ('classes_update_own',                '((teacher_id = ( SELECT auth.uid() AS uid)) AND (deleted_at IS NULL))'),
             ('section_checks_select_student',     '(student_id = ( SELECT auth.uid() AS uid))'),
-            ('section_checks_select_teacher',     'can_read_activity(activity_id)'),
-            ('submissions_select_activity_owner', '((assignment_id IS NULL) AND can_read_activity(activity_id))'),
-            ('submissions_select_teacher',        '((assignment_id IS NOT NULL) AND can_access_assignment(assignment_id))')
+            ('section_checks_select_teacher',     'can_read_activity(activity_id)')
           ) e(policyname, expected)
           join pg_policies p on p.schemaname = 'public' and p.policyname = e.policyname)
        and (select count(*) from pg_policies where schemaname = 'public'
-              and policyname like any (array['class_members_%', 'classes_%', 'section_checks_%', 'submissions_%'])) = 10,
+              and policyname like any (array['class_members_%', 'classes_%', 'section_checks_%', 'submissions_%'])) = 8,
        'ALTER POLICY ... TO changed the roles only: every USING expression is what it was';
 
 -- @section B-behavioral

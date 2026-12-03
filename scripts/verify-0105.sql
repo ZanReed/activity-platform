@@ -32,10 +32,12 @@ where c.contype = 'f'
                           or pg_get_expr(i.indpred, i.indrelid) = '(' || quote_ident(a.attname) || ' IS NOT NULL)'));
 -- P3: a rule that examines nothing passes vacuously. Before 0105 the row above
 -- was red on live with 19 names in it (read 2026-11-26); this row makes sure
--- it is still looking at the same population.
+-- it is still looking at the same population. The floor is 84 since 0114:
+-- the 87 read on 2026-11-26 less submissions' three, dropped with the table
+-- (live read 88 on 2026-12-04, three of them on submissions).
 select 'rule_is_not_vacuous',
-       count(*) >= 87,
-       'the rule examined ' || count(*) || ' single-column foreign keys (87 on live 2026-11-26, 19 of them unindexed and 2 partial-only before 0105)'
+       count(*) >= 84,
+       'the rule examined ' || count(*) || ' single-column foreign keys (87 on live 2026-11-26, 19 of them unindexed and 2 partial-only before 0105; 0114 dropped submissions'' three)'
 from pg_constraint c
 where c.contype = 'f'
   and c.connamespace = 'public'::regnamespace

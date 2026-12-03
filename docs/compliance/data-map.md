@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-04-draft-81`. Mirrors migrations 0001–**0113**, verified
+> Version `2026-12-04-draft-82`. Mirrors migrations 0001–**0114**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -12,6 +12,8 @@
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
 >
+> **`draft-82` (2026-12-04) — 0114 REMOVES a table of student-derived rows: `submissions`.** It held the anonymous published-page wire's answers (typed names, answers, scores, `ip_hash`/`user_agent`), was wiped by 0029 and has held no row and had no writer since. 0114 drops it, its policies, indexes and the view `activity_aggregate_stats` over it; `purge_soft_deleted` loses its step 2. Its rows below collapse into one tombstone, as `grades` did. The range moves to 0114.
+
 > **`draft-81` (2026-12-04) — 0113 adds NO personal data.** It makes `activities.visibility` (the Activity Bank listing flag, about the activity, never a person) refused to client roles except through `set_activity_listing`. No table, column, grant or retention change. The range moves to 0113 on that basis.
 
 > **`draft-80` (2026-11-30) — 0112 adds NO personal-data column; it MOVES one copy out of two student-keyed tables.** A served practice question used to be copied whole into `mixed_session_items.document` and `dol_practice_items.document` on every serve (code review D4). Now each version of a bank question is stored once, in `practice_item_revision` (curriculum content, answer-key class, keyed by the bank owner's id as `practice_item` is), and each served row names the version it was served. Neither column held anything of the student's. What a student is shown and graded on is unchanged: the version as served, for as long as the served row exists. A version stays while any served row names it (the database refuses to delete it); a version of an item that no longer exists, because its owner's account was purged, leaves with `purge_soft_deleted` once no served row needs it. The range moves to 0112.
@@ -480,14 +482,9 @@
 | `section_checks.student_id` | account-backed identity | student | `record_check` RPC (0020, service-role only) | attributing work | **400 days** via the account-dormancy path, or **30 days** if the teacher deletes the activity — both in [retention-policy.md](retention-policy.md) |
 | `section_checks.responses` / `verdicts` | classwork **and the feedback the student was shown**. Since 0094 `responses.photos` names the **ids** of photos a check handed in (the photo itself is `work_photos` + the `student-work` bucket, kept on its own shorter clock; a removed one stays named as `{id, removed: true}`) | student | student work + server grading | the product; lets a teacher see what a student was actually told | same as above |
 | `section_checks.attempt_number` / `idempotency_key` / `section_id` | check bookkeeping | student | RPC | replay safety, attempt ordering | same |
-| `submissions.student_id` | account-backed identity | student | ~~grading RPC (S4)~~ **never written — S4 landed checks in `section_checks` instead; branch demolished at S9 (C5)** | attributing work | submissions window |
 | `activity_version_census.*` / `activity_version_items.*` (0026) | per-version block/item counts — **no student identifier by construction** (absence asserted against `information_schema`) | — | derived by `get-activity`'s cache-fill from stored version snapshots | teacher analytics | follows the version |
 | `analytics_job_runs.*` (0026; widened 0035–0036) | nightly maintenance ledger — row counts, the rollup **watermark** (`rolled_through`), a `job_name` discriminator, a reconciliation pair, and the count of unrolled rows a purge destroyed. **No personal data, no foreign keys** (it outlives every table it reports on) | — | `run_analytics_maintenance` + `purge_soft_deleted` | job observability; a job that silently stopped is visible on a screen someone opens | operational |
-| `submissions.display_name` | **typed name (legacy path)** | student | student-typed on legacy pages | attributing work | submissions window; path demolished at S9 |
-| `submissions.opaque_token` | pseudonymous roster token (Phase-3 design, unused) | student | — | — | — |
-| `submissions.responses` / `score` / `attempt_number` | classwork | student | student work | the product | submissions window |
-| `submissions.ip_hash` | salted SHA-256 of IP | student | ~~ingest edge~~ (writer demolished) | abuse detection ONLY | **CLOSED at S9 Drop 3** — all rows wiped by 0029, ingest path dropped; zero rows remain, nothing can write new ones |
-| `submissions.user_agent` | browser string | student | same | abuse detection ONLY | closed with ip_hash (same wipe) |
+| ~~`submissions.*`~~ | ⚰ **TOMBSTONE — the table was DROPPED by 0114 (2026-12-04)**. It held the anonymous published-page wire's answers: a typed `display_name` or a pseudonymous `opaque_token`, `responses` / `score` / `attempt_number`, and `ip_hash` / `user_agent` (abuse detection only). Every row was wiped by 0029 (2026-08-14) and nothing could write one after; its `student_id` branch was never written and went at 0029. Student work lives in `section_checks` above. Kept as a row because earlier drafts, the purge function's history and `retention-policy.md` cite it | — | — | — | — |
 | ~~`grades.*`~~ | ⚰ **TOMBSTONE — the table was DROPPED by 0034 (2026-08-16)**, having never held a row. Teacher feedback lives in `check_grades` above, keyed to a specific check rather than to the never-written `submissions`. Kept as a row because earlier drafts, the purge function's history, and `retention-policy.md` all cited it | — | — | — | — |
 | `audit_log.actor_id` + `action` (+`ip_hash`, **always NULL since 0103**: no writer) | who did what when | both | triggers/RPCs | security review | **2 years** — and the row outlives the account: on purge `actor_id` goes NULL and `metadata.actor_purged` is stamped (0024), so the event survives its window without naming a person |
 | **`assignment_students.display_name`** | ⚠ **a STUDENT NAME column, in a table no earlier draft of this document mentioned** — found 2026-08-17 by sweeping `information_schema` for person-referencing columns instead of reading migration diffs. Part of the **dormant 0001-era assignment machinery** (Phase-3 Classroom integration, designed and never wired). **0 rows, and no code path writes it** | student | — (no writer) | none today | **retire with the table** — TODOS carries "Drop the dormant `assignments` table"; until then it is an empty column with no writer, which is a latent surface rather than held data |
@@ -533,8 +530,8 @@ nightly 03:00 UTC ──► purge_soft_deleted ──► deletes eligible checks
 legacy published page ──► ingest-submission ──► submissions(display_name, ip_hash)
                                       [function deleted, ingest_submission RPC
                                        dropped, all rows wiped (0029). `submissions`
-                                       survives EMPTY with no writer; `grades` was
-                                       DROPPED outright at 0034]
+                                       stayed EMPTY with no writer until 0114
+                                       DROPPED it; `grades` was DROPPED at 0034]
 
 ⚠ OUTBOUND, NO SIGN-IN REQUIRED:
 anyone with an activity link ──► get-activity?meta=1 ──► get_activity_public_meta
@@ -592,7 +589,7 @@ rather than silently adopting the SSO profile name.
   not collected from students.
 - **No behavioral telemetry** (P3A): no client-side event tracking; analytics
   are aggregates computed server-side from `section_checks` and `audit_log`
-  (never from `submissions`, which has been empty and writer-less since 0029).
+  (never from `submissions`, empty and writer-less since 0029 and dropped by 0114).
 - **The analytics aggregates name no student, by design and by assertion.**
   `activity_version_census`, `activity_version_items`, `analytics_job_runs`
   (0026) and the two 0036 rollup tables carry counts only; `verify-0026.sql`

@@ -33,13 +33,11 @@ select 'student_domain_zero_policies',
 -- the identity CHECK is back to TWO branches and both partial indexes are
 -- gone (verify-0029 §B owns the full demolition proof; these rows assert this
 -- script's own expectations moved WITH the schema — OV-DX-1).
+-- P5 FLIP (0114): the CHECK this row read went with the submissions table.
 select 'identity_check_two_branches',
-       (select pg_get_constraintdef(oid) from pg_constraint
-        where conname = 'submissions_identity_present')
-       like all (array['%opaque_token%', '%display_name%'])
-       and (select pg_get_constraintdef(oid) from pg_constraint
-             where conname = 'submissions_identity_present')
-           not like '%student_id%', 'post-0029 shape';
+       not exists (select 1 from pg_constraint
+                    where conname = 'submissions_identity_present'),
+       'post-0114: the table and its CHECK are gone (verify-0114)';
 select 'five_identity_indexes',
        (select count(*) from pg_indexes
         where schemaname = 'public'
@@ -110,7 +108,8 @@ select 'join_code_shape',
 -- @section C2-constraint-refusals
 -- @expect-error EXPECTED ROLLBACK
 -- The two ERROR-expectation checks that used to be commented-out manual steps,
--- now self-proving: uppercase domains and identity-free submissions both die.
+-- now self-proving: uppercase domains and identity-free submissions both die
+-- (the second, since 0114, because the submissions table no longer exists).
 do $vfy$
 declare
   v_upper_blocked boolean := false;
@@ -122,11 +121,12 @@ begin
     v_upper_blocked := true;
   end;
   begin
-    -- CHECKs fire before FK triggers, so a random uuid suffices (the row must
-    -- die on submissions_identity_present, never reach the FK).
-    insert into submissions (activity_id, responses)
-    values (gen_random_uuid(), '{"schemaVersion":1,"blanks":{}}'::jsonb);
-  exception when check_violation then
+    -- P5 FLIP (0114): this used to die on submissions_identity_present. The
+    -- table is gone, so an identity-free submission now cannot be stored at
+    -- all: the insert must fail on the missing relation, nothing else.
+    execute 'insert into submissions (activity_id, responses) values ($1, $2)'
+      using gen_random_uuid(), '{"schemaVersion":1,"blanks":{}}'::jsonb;
+  exception when undefined_table then
     v_identity_blocked := true;
   end;
   if not (v_upper_blocked and v_identity_blocked) then

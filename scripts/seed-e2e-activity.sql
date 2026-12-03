@@ -11,13 +11,12 @@
 -- (Re-publish from the editor with mode switched to 'locked' for the locked
 -- pass — no second seed needed.)
 --
--- Re-runnable: the teardown removes the prior copy and any submissions first.
+-- Re-runnable: the teardown removes the prior copy first (the submissions
+-- table it also cleared was dropped by 0114).
 -- Teardown only:
---   delete from public.submissions where activity_id = 'e0000000-0000-4000-8000-000000000001';
 --   delete from public.activities  where id          = 'e0000000-0000-4000-8000-000000000001';
 -- =============================================================================
 begin;
-delete from public.submissions where activity_id = 'e0000000-0000-4000-8000-000000000001';
 delete from public.activities  where id          = 'e0000000-0000-4000-8000-000000000001';
 insert into public.activities
   (id, owner_id, title, slug, status, visibility, draft_content)

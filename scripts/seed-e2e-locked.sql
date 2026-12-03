@@ -2,10 +2,8 @@
 -- Same shape/owner as seed-e2e-activity.sql but submissionMode=locked,
 -- submissionMode=locked. Open in the editor, Publish, then as a student check a
 -- section and confirm its inputs freeze. Re-runnable; teardown at top.
---   delete from public.submissions where activity_id = 'f0000000-0000-4000-8000-000000000001';
 --   delete from public.activities  where id          = 'f0000000-0000-4000-8000-000000000001';
 begin;
-delete from public.submissions where activity_id = 'f0000000-0000-4000-8000-000000000001';
 delete from public.activities  where id          = 'f0000000-0000-4000-8000-000000000001';
 insert into public.activities
   (id, owner_id, title, slug, status, visibility, draft_content)
