@@ -101,9 +101,10 @@ export function retireShapes(node: unknown): unknown {
  * result to branch on, not an exception (review of fixes F1, 2026-12-04: the
  * editor parsed stored rows unfolded, so a stored `problem` would not open).
  *
- * Publish paths do NOT use this: they validate the exact payload the publish
- * RPC snapshots, so a draft still holding a retired shape is refused there
- * until the editor has saved it folded.
+ * The publish checks use it too (author ruling 2026-12-04, option a): a
+ * draft still holding a retired shape publishes, and the version it makes
+ * may store that shape. That is safe because every reader of a version folds
+ * (this function, or upgradeActivityDocument on the read path).
  */
 export function parseStoredDocument(raw: unknown): ReturnType<typeof ActivityDocument.safeParse> {
   return ActivityDocument.safeParse(retireShapes(raw));

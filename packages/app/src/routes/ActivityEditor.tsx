@@ -421,7 +421,8 @@ export default function ActivityEditor() {
                 }
                 doc = parsed.data;
                 // Seed the persisted-draft mirror: this payload IS the
-                // server's draft_content right now.
+                // server's draft_content right now, with retired shapes
+                // folded (publish folds the same way; F1 option a).
                 lastPersistedDraft.current = parsed.data;
             } else if (row.current_version_id) {
                 const { data: versionData, error: vErr } = await supabase

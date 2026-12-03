@@ -12,8 +12,11 @@
 //   1. onBeforePublish flushes the autosave and must ABORT the publish when
 //      the flush cannot persist — a publish must never snapshot a draft the
 //      editor failed to save.
-//   2. ActivityDocument.safeParse runs on the exact payload that flush
-//      persisted, before the RPC is called.
+//   2. parseStoredDocument runs on the exact payload that flush persisted,
+//      before the RPC is called. It folds retired shapes first (a stored
+//      `problem` reads as a paragraph): the RPC may snapshot the retired
+//      shape, and every reader of a version folds it the same way (author
+//      ruling 2026-12-04, review of fixes F1 option a).
 // Both failures leave the activity unpublished and surface an error line.
 //
 // Constraint (S7 amendment): this path must NOT write census rows — the
@@ -22,7 +25,7 @@
 // =============================================================================
 
 import { useCallback, useState } from 'react';
-import { ActivityDocument } from '@activity/schema';
+import { parseStoredDocument } from '@activity/schema';
 import { supabase } from './supabase';
 import { rpc } from './db';
 import { PUBLISH_ACTIVITY_RPC } from './edgeFunctions';
@@ -117,7 +120,7 @@ export function usePublish(
         // that guard broke — refuse rather than snapshot a doc students can't
         // load.
         if (draft !== null && draft !== undefined) {
-            const parsed = ActivityDocument.safeParse(draft);
+            const parsed = parseStoredDocument(draft);
             if (!parsed.success) {
                 setState({ kind: 'error', message: INVALID_DOC_MESSAGE });
                 return;

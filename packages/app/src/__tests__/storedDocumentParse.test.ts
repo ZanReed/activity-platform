@@ -23,8 +23,6 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** file (relative to src/) → how many bare parses it holds, and why. */
 const ALLOWED: Record<string, { count: number; why: string }> = {
-    'lib/usePublish.ts': { count: 1, why: 'the publish gate validates the exact payload the RPC snapshots' },
-    'lib/bulkRepublish.ts': { count: 1, why: 'the same publish gate, for Republish changed' },
     'lib/saveFailure.ts': { count: 1, why: 're-parses a document already refused, to name the place' },
     'lib/bankImport.ts': { count: 1, why: 'a document just built from markdown, never stored' },
     'routes/ActivityEditor.tsx': { count: 1, why: 'Preview: the live editor document, already serialized' },
@@ -63,5 +61,8 @@ describe('stored documents are parsed through the retired-shape fold (F1)', () =
         expect(uses('routes/ActivityEditor.tsx')).toBe(2); // the draft and the published version
         expect(uses('routes/ActivityPrint.tsx')).toBe(1); // the print-settings merge
         expect(uses('components/BankItemPreview.tsx')).toBe(1); // a bank item
+        // The publish checks fold too (author ruling 2026-12-04, option a).
+        expect(uses('lib/usePublish.ts')).toBe(1);
+        expect(uses('lib/bulkRepublish.ts')).toBe(1);
     });
 });

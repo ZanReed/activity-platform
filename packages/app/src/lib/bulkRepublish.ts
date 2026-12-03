@@ -19,7 +19,7 @@
 //        by name and the run keeps going.
 // =============================================================================
 
-import { ActivityDocument } from '@activity/schema';
+import { parseStoredDocument } from '@activity/schema';
 import { PUBLISH_ACTIVITY_RPC } from './edgeFunctions';
 import { findPublishProblems, publishProblemsSentence } from './prePublishCheck';
 import { supabase } from './supabase';
@@ -95,7 +95,8 @@ export async function republishMany(
     const results: RepublishResult[] = [];
     for (const id of ids) {
         const draft = draftById.get(id);
-        const parsed = draft !== null && draft !== undefined ? ActivityDocument.safeParse(draft) : null;
+        // Folded, as the editor's Publish does (F1 option a, 2026-12-04).
+        const parsed = draft !== null && draft !== undefined ? parseStoredDocument(draft) : null;
         // G-2: what a draft may hold but a published version may not — the same
         // check usePublish runs, so "Republish changed" can't skip it.
         const problems = parsed?.success ? findPublishProblems(parsed.data) : [];

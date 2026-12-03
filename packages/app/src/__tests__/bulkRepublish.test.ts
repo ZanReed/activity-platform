@@ -131,6 +131,21 @@ describe('republishMany', () => {
         expect(h.rpc.mock.calls[0]?.[1]).toEqual({ p_activity_id: 'b' });
     });
 
+    it('publishes a draft still holding a retired problem block, as the editor does (F1, option a)', async () => {
+        const stored = JSON.parse(JSON.stringify(valid)) as {
+            sections: { rows: { columns: { blocks: unknown[] }[] }[] }[];
+        };
+        stored.sections[0]!.rows[0]!.columns[0]!.blocks.push({
+            id: '0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e',
+            type: 'problem',
+            content: [{ type: 'text', text: 'Find the slope.', marks: [] }],
+        });
+        h.drafts.current = { data: [{ id: 'a', draft_content: stored }], error: null };
+        const out = await republishMany(['a']);
+        expect(out[0]).toMatchObject({ id: 'a', ok: true });
+        expect(h.rpc).toHaveBeenCalledTimes(1);
+    });
+
     it('signed out: publishes nothing and says so for every id', async () => {
         h.session.current = null;
         const out = await republishMany(['a', 'b']);
