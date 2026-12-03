@@ -12,6 +12,7 @@ import { cleanup, render } from '@testing-library/react';
 const db = vi.hoisted(() => ({ rpc: vi.fn(async () => ({ data: { logged: true }, error: null })) }));
 vi.mock('../lib/db', () => db);
 const who = vi.hoisted(() => ({ id: null as string | null, role: 'teacher', readFails: false }));
+const roleReads = vi.hoisted(() => ({ count: 0 }));
 vi.mock('../lib/currentUser', () => ({ signedInUserId: async () => who.id }));
 vi.mock('../lib/supabase', () => ({
     supabase: {
@@ -19,7 +20,7 @@ vi.mock('../lib/supabase', () => ({
             select: () => ({
                 eq: () => ({
                     maybeSingle: async () =>
-                        who.readFails
+                        (roleReads.count++, who.readFails)
                             ? { data: null, error: { message: 'offline' } }
                             : { data: { role: who.role }, error: null },
                 }),
@@ -31,6 +32,7 @@ vi.mock('../lib/supabase', () => ({
 import {
     MAX_SENDS,
     RENDER_THREW_EVENT,
+    ROLE_RETRY_MS,
     reportClientError,
     resetClientErrorThrottle,
     routePattern,
@@ -105,14 +107,32 @@ describe('reportClientError', () => {
         expect(db.rpc).toHaveBeenCalledTimes(MAX_SENDS);
     });
 
-    it('4d. a failed role read sends nothing, and is asked again next time', async () => {
+    it('4d. a failed role read sends nothing, and is asked again after ROLE_RETRY_MS', async () => {
         signIn('teacher');
         who.readFails = true;
         await reportClientError({ kind: 'unhandled', error: 'first' });
         expect(db.rpc).not.toHaveBeenCalled();
         who.readFails = false;
-        await reportClientError({ kind: 'unhandled', error: 'second' });
+        const now = Date.now();
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(now + ROLE_RETRY_MS + 1);
+        try {
+            await reportClientError({ kind: 'unhandled', error: 'second' });
+        } finally {
+            clock.mockRestore();
+        }
         expect(db.rpc).toHaveBeenCalledTimes(1);
+    });
+
+    it('4f. while role reads fail, a throwing loop costs one role read, not one per throw (review of fixes F5)', async () => {
+        signIn('teacher');
+        who.readFails = true;
+        roleReads.count = 0;
+        // Errors arriving together share one read; errors after it inside the
+        // retry window read nothing.
+        await Promise.all(Array.from({ length: 20 }, (_, i) => reportClientError({ kind: 'unhandled', error: `a${i}` })));
+        for (let i = 0; i < 50; i++) await reportClientError({ kind: 'unhandled', error: `b${i}` });
+        expect(roleReads.count).toBe(1);
+        expect(db.rpc).not.toHaveBeenCalled();
     });
 
     it('4e. browser noise is not a broken screen', async () => {

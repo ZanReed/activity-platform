@@ -47,23 +47,44 @@ function messageOf(e: unknown): string {
 
 let roleFor: { user: string; teacher: boolean } | null = null;
 
+/** After a role read FAILS, the next one waits this long (review of fixes F5,
+ *  2026-12-04). The role read comes before the send throttle, so without this
+ *  a page throwing in a loop while `users` reads fail sent one read per throw,
+ *  uncapped. Short, so a blip at the first error still does not silence a
+ *  teacher's page until reload. */
+export const ROLE_RETRY_MS = 10_000;
+let roleFailedAt: { user: string; at: number } | null = null;
+/** One read in flight per user: errors arriving together share it. */
+let roleRead: { user: string; read: Promise<boolean> } | null = null;
+
 /** The server's rule (current_user_is_teacher, 0013): teacher or admin. A
  *  role read that FAILS is not remembered — it says "don't send" this time
- *  and asks again next time, so a network blip at the first error does not
- *  silence a teacher's page until reload. */
+ *  and asks again after ROLE_RETRY_MS. */
 async function signedInTeacher(): Promise<boolean> {
     const user = await signedInUserId();
     if (!user) return false;
     if (roleFor?.user === user) return roleFor.teacher;
-    try {
-        const { data, error } = await supabase.from('users').select('role').eq('id', user).maybeSingle();
-        if (error) return false;
-        const role = data?.role;
-        roleFor = { user, teacher: role === 'teacher' || role === 'admin' };
-        return roleFor.teacher;
-    } catch {
-        return false;
-    }
+    if (roleFailedAt?.user === user && Date.now() - roleFailedAt.at < ROLE_RETRY_MS) return false;
+    if (roleRead?.user === user) return roleRead.read;
+    const read = (async () => {
+        // Yield first, so even a synchronous throw settles after `roleRead`
+        // is set and the `finally` below can clear it.
+        await null;
+        try {
+            const { data, error } = await supabase.from('users').select('role').eq('id', user).maybeSingle();
+            if (error) throw error;
+            const role = data?.role;
+            roleFor = { user, teacher: role === 'teacher' || role === 'admin' };
+            return roleFor.teacher;
+        } catch {
+            roleFailedAt = { user, at: Date.now() };
+            return false;
+        } finally {
+            if (roleRead?.read === read) roleRead = null;
+        }
+    })();
+    roleRead = { user, read };
+    return read;
 }
 
 /** Per page load: at most MAX_SENDS reports, and the same failure at most
@@ -89,6 +110,8 @@ export function resetClientErrorThrottle(): void {
     sends = 0;
     lastSent.clear();
     roleFor = null;
+    roleFailedAt = null;
+    roleRead = null;
 }
 
 /** Browser noise that is not a broken screen: the benign ResizeObserver
