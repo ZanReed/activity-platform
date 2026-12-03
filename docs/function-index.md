@@ -166,12 +166,12 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `photos_allowed_for(p_activity_id uuid)` | boolean | definer | [0099_photo_pilot.sql:62](../supabase/migrations/0099_photo_pilot.sql#L62) | 1 | 0097, 0099, 0108 | — |
 | `practice_item_record_revision()` | trigger | definer | [0112_practice_item_revision.sql:78](../supabase/migrations/0112_practice_item_revision.sql#L78) | 1 | 0112 | — |
 | `prune_client_errors(p_dry_run? boolean)` | jsonb | definer | [0107_client_errors.sql:152](../supabase/migrations/0107_client_errors.sql#L152) | 1 | 0107 | — |
-| `prune_fact_practice(p_dry_run? boolean)` | jsonb | definer | [0050_fact_sprint.sql:1110](../supabase/migrations/0050_fact_sprint.sql#L1110) | 2 | 0048, 0050 | — |
+| `prune_fact_practice(p_dry_run? boolean)` | jsonb | definer | [0050_fact_sprint.sql:1110](../supabase/migrations/0050_fact_sprint.sql#L1110) | 2 | 0048, 0050, cron-jobs | — |
 | `prune_help_requests(p_dry_run? boolean)` | jsonb | definer | [0090_help_requests.sql:431](../supabase/migrations/0090_help_requests.sql#L431) | 1 | 0090 | — |
-| `prune_mixed_practice(p_dry_run? boolean)` | jsonb | definer | [0066_mixed_practice.sql:1155](../supabase/migrations/0066_mixed_practice.sql#L1155) | 1 | 0066 | — |
+| `prune_mixed_practice(p_dry_run? boolean)` | jsonb | definer | [0066_mixed_practice.sql:1155](../supabase/migrations/0066_mixed_practice.sql#L1155) | 1 | 0066, cron-jobs | — |
 | `prune_photo_handoffs(p_dry_run? boolean)` | jsonb | definer | [0095_photo_handoff.sql:491](../supabase/migrations/0095_photo_handoff.sql#L491) | 1 | 0095 | — |
-| `prune_section_checks(p_dry_run? boolean)` | jsonb | definer | [0035_check_prune_disarmed.sql:121](../supabase/migrations/0035_check_prune_disarmed.sql#L121) | 1 | 0035, 0036 | — |
-| `prune_video_pause_tries(p_dry_run? boolean)` | jsonb | definer | [0080_prune_video_pause_tries.sql:13](../supabase/migrations/0080_prune_video_pause_tries.sql#L13) | 1 | 0080 | — |
+| `prune_section_checks(p_dry_run? boolean)` | jsonb | definer | [0035_check_prune_disarmed.sql:121](../supabase/migrations/0035_check_prune_disarmed.sql#L121) | 1 | 0035, 0036, cron-jobs | — |
+| `prune_video_pause_tries(p_dry_run? boolean)` | jsonb | definer | [0080_prune_video_pause_tries.sql:13](../supabase/migrations/0080_prune_video_pause_tries.sql#L13) | 1 | 0080, cron-jobs | — |
 | `publish_activity(p_activity_id uuid)` | uuid | definer | [0037_activity_taxonomy.sql:97](../supabase/migrations/0037_activity_taxonomy.sql#L97) | 2 | 0037, 0054, 0055, 0056, 0057, 0088 | app, scripts |
 | `purge_soft_deleted()` | void | definer | [0112_practice_item_revision.sql:559](../supabase/migrations/0112_practice_item_revision.sql#L559) | 12 | 0022, 0023, 0024, 0025, 0029, 0033, 0034, 0036, 0042, 0045, 0050, 0066, 0086, 0112, cron-jobs | — |
 | `rebuild_check_rollup(p_from? date)` | jsonb | definer | [0036_check_rollup.sql:328](../supabase/migrations/0036_check_rollup.sql#L328) | 1 | 0036 | — |
