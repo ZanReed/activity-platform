@@ -249,11 +249,15 @@ function routePreload(): Plugin {
 // Preload lists leave out the shell (review E1, 2026-11-29).
 //
 // Every chunk with a dynamic import carries a list of the files to preload
-// with it (__vite__mapDeps). Vite 8 splits the shell into the entry plus the
-// shared chunks index.html modulepreloads, and lists ALL of them in every
-// such chunk — bytes for files the page loaded before any lazy code could
-// run (the preload helper skips them at runtime anyway: each already has its
-// <link rel="modulepreload"> in index.html). This plugin records the shell's
+// with it (__vite__mapDeps). Written for Vite 8 (e3b21e31), which splits the
+// shell into the entry plus shared chunks index.html modulepreloads and lists
+// ALL of them in every such chunk — bytes for files the page loaded before any
+// lazy code could run (the preload helper skips them at runtime anyway: each
+// already has its <link rel="modulepreload"> in index.html). Vite 8 was
+// reverted (217a7216; Vite stays on 6 by the author's ruling of 2026-11-30):
+// under Vite 6 the shell is the entry chunk alone, so this plugin removes
+// little or nothing today. It is kept, guarded, for the day Vite 8 is
+// revisited (review of fixes N3, 2026-12-04). This plugin records the shell's
 // files as the bundle is generated, before Vite writes the lists, and
 // resolveDependencies below drops them from the LAZY chunks' lists only.
 // ⚠ Vite calls resolveDependencies for index.html too (hostType 'html'), to

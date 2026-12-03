@@ -8,11 +8,14 @@
 // four deploy graphs held only local files (the two committed bundles, their
 // entrypoints, _shared/, photo-handoff's helpers). A lockfile over a graph with
 // no remote modules pins nothing. Worse, it would be read as a pin that is not
-// there: Supabase CLI 2.109.0's default deploy (API mode, which every
-// `pnpm deploy:*` script uses) uploads the walked local imports, the function's
-// deno.json and its static files, and NO deno.lock (read from the CLI source at
-// v2.109.0, apps/cli/src/shared/functions/deploy.ts → writeSourceDeployForm).
-// So the honest pin is "nothing remote", checked here.
+// there: Supabase CLI 2.109.0's default deploy (API mode) uploads the walked
+// local imports, the function's deno.json and its static files, and NO
+// deno.lock (read from the CLI source at v2.109.0,
+// apps/cli/src/shared/functions/deploy.ts → writeSourceDeployForm). The repo
+// has since moved to CLI 3.4 (8c46edb6), whose `pnpm deploy:*` scripts pass
+// `--use-api`; that 3.x's API deploy still sends no deno.lock was NOT re-read
+// from its source (review of fixes N3, 2026-12-04). Either way the honest pin
+// is "nothing remote", checked here.
 //
 // What it walks. `deno info --json` on each supabase/functions/*/index.ts,
 // twice:

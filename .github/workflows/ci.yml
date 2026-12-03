@@ -113,8 +113,8 @@ jobs:
         run: deno check --config scripts/deno-check/deno.json supabase/functions/*/index.ts
 
       # Review E2: every module each function deploys is a local file, so the
-      # functions need no deno.lock (and CLI 2.109's default deploy uploads
-      # none, so one would not be honoured). This fails on any https:, npm: or
+      # functions need no deno.lock (and CLI 2.109's API deploy uploads none,
+      # so one would not be honoured; not re-read for CLI 3.4's `--use-api`). This fails on any https:, npm: or
       # jsr: module, or unresolved import, in a deploy graph. Header of the
       # script has the evidence and what to do instead of adding a lock.
       - name: Edge Functions have no remote imports
