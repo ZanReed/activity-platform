@@ -11,7 +11,7 @@
 // =============================================================================
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 const h = vi.hoisted(() => {
@@ -176,6 +176,35 @@ describe('Classes create flow — the age statement (U-1)', () => {
             const fresh = screen.getAllByRole('radio') as HTMLInputElement[];
             expect(fresh.some((r) => r.checked)).toBe(false);
         });
+    });
+
+    it('a re-read that lands before the create reply does not show the class twice (review of fixes F6)', async () => {
+        renderClasses();
+        fireEvent.click(await screen.findByRole('button', { name: 'New class' }));
+        fireEvent.change(screen.getByLabelText('Class name'), { target: { value: 'Algebra I — Period 2' } });
+        fireEvent.click(screen.getByLabelText(AGE_STATEMENTS.thirteenPlus));
+
+        // create_class commits on the server, but its reply is slow.
+        let reply!: () => void;
+        h.rpc.mockImplementation(() => new Promise((r) => (reply = () => r(createdRpcResult()))));
+        fireEvent.click(screen.getByRole('button', { name: 'Create class' }));
+        await waitFor(() => expect(h.rpc).toHaveBeenCalledWith('create_class', expect.anything()));
+
+        // A tab-return re-read starts after the commit and lands first.
+        const { data: created } = await createdRpcResult();
+        h.listResult.current = { data: [created], error: null };
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10 * 60_000);
+        try {
+            act(() => {
+                window.dispatchEvent(new Event('focus'));
+            });
+            await screen.findByText('ABC234');
+            await act(async () => reply());
+        } finally {
+            clock.mockRestore();
+        }
+        await waitFor(() => expect(screen.getAllByText('ABC234')).toHaveLength(1));
+        expect(screen.getAllByText('Algebra I — Period 2')).toHaveLength(1);
     });
 
     it('an under-13 create sends THAT choice, and the card says which statement the class carries', async () => {

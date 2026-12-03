@@ -463,7 +463,8 @@ export default function Activities() {
             updated_at: new Date().toISOString(),
         };
         setActivities((prev) =>
-            [restored, ...prev].sort((a, b) =>
+            // By id: a re-read that landed first may already hold it (F6).
+            [restored, ...prev.filter((a) => a.id !== restored.id)].sort((a, b) =>
                 b.updated_at.localeCompare(a.updated_at),
             ),
         );

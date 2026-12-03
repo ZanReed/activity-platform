@@ -225,6 +225,38 @@ describe('Activities delete-with-undo', () => {
         expect(screen.queryByRole('status')).toBeNull();
     });
 
+    it('a re-read that lands before the restore reply does not show the row twice (review of fixes F6)', async () => {
+        renderList();
+        await screen.findByRole('link', { name: 'Warm Up' });
+        fireEvent.click(screen.getByRole('button', { name: 'Delete Warm Up' }));
+        await screen.findByRole('button', { name: 'Undo' });
+        await waitFor(() => expect(screen.queryByRole('link', { name: 'Warm Up' })).toBeNull());
+
+        // The restore commits on the server, but its reply is slow.
+        let reply!: (v: { error: null }) => void;
+        h.rpc.mockImplementation(((fn: string) =>
+            fn === 'restore_activity'
+                ? new Promise((r) => (reply = r))
+                : Promise.resolve({ data: [], error: null })) as never);
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        await waitFor(() => expect(h.rpc).toHaveBeenCalledWith('restore_activity', { p_activity_id: 'a1' }));
+
+        // Meanwhile the teacher comes back to the tab: a re-read starts AFTER
+        // the commit and lands first, already holding the row.
+        const later = Date.now() + 10 * 60_000;
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
+        try {
+            act(() => {
+                window.dispatchEvent(new Event('focus'));
+            });
+            await screen.findByRole('link', { name: 'Warm Up' });
+            await act(async () => reply({ error: null }));
+        } finally {
+            clock.mockRestore();
+        }
+        expect(screen.getAllByRole('link', { name: 'Warm Up' })).toHaveLength(1);
+    });
+
     it('a failed restore keeps the row deleted and surfaces an error', async () => {
         renderList();
         await screen.findByRole('link', { name: 'Warm Up' });

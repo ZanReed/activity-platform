@@ -775,7 +775,9 @@ export default function Classes() {
                 expectedDomain: domain,
                 includesUnder13: ageChoice,
             });
-            setClasses((prev) => [info, ...prev]);
+            // By id: a tab-return re-read that started after the RPC committed
+            // can land first and already hold the class (review of fixes F6).
+            setClasses((prev) => [info, ...prev.filter((c) => c.id !== info.id)]);
             setCount(info.id, 0);
             setShowCreate(false);
             setName('');
