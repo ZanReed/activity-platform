@@ -10,7 +10,6 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./runtime-contract": "./src/runtime-contract.ts",
     "./drawable-palette": "./src/drawable-palette.ts",
     "./math-equivalent": "./src/math-equivalent.ts",
     "./formula": "./src/formula.ts",

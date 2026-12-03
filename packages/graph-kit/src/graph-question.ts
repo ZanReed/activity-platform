@@ -203,7 +203,7 @@ export interface Recipe {
 /**
  * The handle-layout + scoring decision for one question. Pure and exported so
  * the graded/ungraded fork is unit-testable: the widget mount itself needs
- * JSXGraph and stays browser-verified (see tests/runtime.test.ts header), but
+ * JSXGraph and stays browser-verified (the viewer's student e2e lane), but
  * THIS is where "how many handles, and is anything scored" is decided.
  */
 export function questionRecipe(

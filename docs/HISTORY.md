@@ -2932,3 +2932,36 @@ not by an audit, which is worth noting given the audit ran the day before.
 **Context:** `scripts/batch-import.mjs` parseArgs + `usage()`; the W-11 flag↔usage parity test will cover the alias.
 
 **Effort:** S / S · **Priority:** P3 · **Depends on:** nothing.
+
+## Moved out of TODOS.md 2026-12-04
+
+Closed TODOS sections, copied word for word (same convention as "Moved out of TODOS.md 2026-11-30": each `###` heading is the original `##` heading; an italic line under it says how it closed).
+
+### graph-kit's legacy runtime should be deleted WHOLE, not gutted (2026-08-25)
+
+*Closed 2026-12-04 (TODOS batch 2): deleted as a unit — runtime.ts, runtime-contract.ts (every type in it turned out page-only), tests/runtime.test.ts and tests/number-line-runtime.test.ts, the barrel's re-exports, the ./runtime-contract export and its deno-check import-map entry. Both server bundles rebuilt byte-identical.*
+
+`packages/graph-kit/src/runtime.ts` is the published-page data-attribute
+runtime. **Re-verified unreachable 2026-08-25**: `attachGraphRuntime` and
+`renderGraphChrome` have no callers outside graph-kit, and `runtime.ts` is not
+in the package's `exports` map (only `runtime-contract` is, and only for
+types). The viewer mounts widgets through `kitSurfaces.ts` instead.
+
+The misconception arc deleted the widget's `annotateMistake`, which removed the
+only in-repo WRITERS of `GraphBlockState.mistakeIndex` / `.mistakeText`. Their
+READERS survive in `runtime.ts`'s feedback-render branch (authored-template
+cloning + generic fallback, 4 tests in `runtime.test.ts`), plus
+`chrome.mistakeTemplates` and `chrome.mistakes`/`builtinFeedback` which are now
+parsed from data attributes and forwarded nowhere.
+
+**Deliberately NOT gutted further.** That branch is coherent, well-tested code;
+removing just its inputs would leave a more confusing module, not a cleaner
+one, and the tests being deleted are good ones. The honest move is deleting the
+legacy runtime AS A UNIT — `runtime.ts`, its contract's page-only fields, and
+its tests — the same way `packages/renderer` went at S9 Drop 4. Until then, the
+no-writer fields are dead fields in a dead module, which is consistent, rather
+than a live declaration with no implementation.
+
+**Depends on:** nothing. Do it whenever the legacy-runtime teardown is worth a
+slice; check the `exports` map and `kitSurfaces.ts` again first, since that is
+what makes the deletion safe.

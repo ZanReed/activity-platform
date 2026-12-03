@@ -1645,33 +1645,6 @@ the repo's standing expectation is that the corpus finds what the fixtures
 cannot.
 
 
-## graph-kit's legacy runtime should be deleted WHOLE, not gutted (2026-08-25)
-
-`packages/graph-kit/src/runtime.ts` is the published-page data-attribute
-runtime. **Re-verified unreachable 2026-08-25**: `attachGraphRuntime` and
-`renderGraphChrome` have no callers outside graph-kit, and `runtime.ts` is not
-in the package's `exports` map (only `runtime-contract` is, and only for
-types). The viewer mounts widgets through `kitSurfaces.ts` instead.
-
-The misconception arc deleted the widget's `annotateMistake`, which removed the
-only in-repo WRITERS of `GraphBlockState.mistakeIndex` / `.mistakeText`. Their
-READERS survive in `runtime.ts`'s feedback-render branch (authored-template
-cloning + generic fallback, 4 tests in `runtime.test.ts`), plus
-`chrome.mistakeTemplates` and `chrome.mistakes`/`builtinFeedback` which are now
-parsed from data attributes and forwarded nowhere.
-
-**Deliberately NOT gutted further.** That branch is coherent, well-tested code;
-removing just its inputs would leave a more confusing module, not a cleaner
-one, and the tests being deleted are good ones. The honest move is deleting the
-legacy runtime AS A UNIT — `runtime.ts`, its contract's page-only fields, and
-its tests — the same way `packages/renderer` went at S9 Drop 4. Until then, the
-no-writer fields are dead fields in a dead module, which is consistent, rather
-than a live declaration with no implementation.
-
-**Depends on:** nothing. Do it whenever the legacy-runtime teardown is worth a
-slice; check the `exports` map and `kitSurfaces.ts` again first, since that is
-what makes the deletion safe.
-
 ## `{{…}}` inside `$…$` — ✅ DETECTOR SHIPPED 2026-08-26; the REPAIR is still open
 
 ⚠ **Read this header before the entry below it, which was written before the

@@ -321,8 +321,9 @@ export default function DevGraphQuestion() {
     // A display scenario always carries drawables and returned above.
     const interactionType = scenario.interactionType;
     if (interactionType === 'display') return;
-    // Route a multi-object key to the matching SYSTEM widget, exactly as the
-    // runtime does (packages/graph-kit/src/runtime.ts routes by array length).
+    // Route a multi-object key to the matching SYSTEM widget by array length
+    // (the viewer decides the same way from the part count: kitSurfaces.ts
+    // isSystem).
     const ineqs = (scenario.answerKey as { inequalities?: unknown } | null)?.inequalities;
     const fnModels = (scenario.answerKey as { models?: unknown } | null)?.models;
     const mountFn =

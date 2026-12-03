@@ -264,57 +264,6 @@ export {
 } from './drawable-palette.js';
 export type { DrawableColorKey } from './drawable-palette.js';
 
-// The published-page graph plumbing (2026-07-10 bundle-budget move): the page's
-// inline runtime bridge dynamic-imports this entry and calls attachGraphRuntime
-// once, handing over the graph blocks + live state. The contract types are the
-// compile-enforced seam BOTH sides import (the bridge type-only) — see
-// runtime-contract.ts.
-export { attachGraphRuntime, buildGraphChrome, renderGraphChrome } from './runtime.js';
-export type { GraphChromeRef } from './runtime.js';
-export type {
-  GraphBlockState,
-  GraphConfidence,
-  GraphDomainAnswer,
-  GraphRuntimeBlockRef,
-  GraphRuntimeContext,
-  GraphRuntimeDisplayRef,
-  GraphRuntimeExt,
-  GraphRuntimeStateView,
-  GraphSectionStateView,
-} from './runtime-contract.js';
-
-// The number-line plumbing (1-D sibling, same lazy kit): the bridge's
-// numberLineExt seam dynamic-imports this entry and calls attachNumberLineRuntime.
-export {
-  attachNumberLineRuntime,
-  buildNumberLineChrome,
-  renderNumberLineChrome,
-} from './runtime.js';
-export type { NumberLineChromeRef } from './runtime.js';
-export type {
-  NumberLineBlockState,
-  NumberLineInterval,
-  NumberLineRuntimeBlockRef,
-  NumberLineRuntimeContext,
-  NumberLineRuntimeExt,
-  NumberLineRuntimeStateView,
-} from './runtime-contract.js';
-
-// The data-plot plumbing (statistics sibling, same lazy kit): the bridge's
-// dataPlotExt seam dynamic-imports this entry and calls attachDataPlotRuntime.
-export {
-  attachDataPlotRuntime,
-  buildDataPlotChrome,
-  renderDataPlotChrome,
-} from './runtime.js';
-export type {
-  DataPlotBlockState,
-  DataPlotRuntimeBlockRef,
-  DataPlotRuntimeContext,
-  DataPlotRuntimeExt,
-  DataPlotRuntimeStateView,
-} from './runtime-contract.js';
-
 // NOTE: board.ts (JSXGraph) is deliberately NOT re-exported here — that would
 // static-import it into the entry and defeat the lazy-split. Consumers that need
 // the board (the calculator's graphing mode, the future graded block) dynamic-

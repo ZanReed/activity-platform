@@ -36,9 +36,9 @@ import type {
   EndpointStyle,
 } from '@activity/schema';
 import { attr, escape } from './html.js';
-// Import from the DOM-free subpath, not the barrel: the renderer's tsconfig has
-// no DOM lib, and graph-kit's index re-exports runtime.ts (which references
-// HTMLElement). drawable-palette.ts is pure data + a resolver.
+// Import from the DOM-free subpath, not the barrel: the barrel pulls in DOM
+// modules, and every consumer imports graph-kit by subpath (CLAUDE.md).
+// drawable-palette.ts is pure data + a resolver.
 import { resolveDrawableColor } from '../drawable-palette.js';
 import {
   angleMark,

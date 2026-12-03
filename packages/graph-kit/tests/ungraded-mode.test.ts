@@ -9,7 +9,7 @@
 //
 // `questionRecipe` is where the fork lives — how many handles, and is anything
 // scored. Pure, so it unit-tests here; the widget mount itself needs JSXGraph
-// and stays browser-verified (tests/runtime.test.ts header).
+// and stays browser-verified (the viewer's student e2e lane).
 //
 // The property that matters most is at the bottom: GRADED BEHAVIOR IS
 // UNCHANGED. Published pages and the editor preview keep passing a key, and a

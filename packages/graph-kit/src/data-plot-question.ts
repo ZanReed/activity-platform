@@ -92,7 +92,7 @@ export interface DataPlotResponseData {
   cursor?: string;
 }
 
-// The persisted state the runtime restores from (a slice of DataPlotBlockState).
+// The persisted state a mount restores from (the viewer passes the student's saved answer).
 export interface DataPlotRestore {
   studentValues?: number[];
   studentBins?: number[];
