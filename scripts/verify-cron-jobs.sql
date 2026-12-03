@@ -58,3 +58,18 @@ select 'cron_roster_is_known',
                                       'prune-help-requests', 'prune-photo-handoffs', 'prune-client-errors',
                                       'sweep-work-photo-rows', 'sweep-work-photos')),
                 'every cron job is one this repo names');
+-- @live-only (cron.job is pg_cron's; the local stack has no pg_cron)
+-- The roster above reads NAMES; this row reads COMMANDS (review of fixes F4,
+-- 2026-12-04). Under an allowed name — e.g. a `sweep-work-photos` job, which
+-- verify-0093 counts only when its command mentions the sweep — any of the
+-- four functions that delete student work could run and every other row
+-- would stay green. prune_section_checks (0035) had no unscheduled row at
+-- all. Arming one of the four edits this row in the same step, with the
+-- author's yes (CLAUDE.md → Things NOT to do). A wrapper function that calls
+-- a prune is not caught here; none exists.
+select 'no_unarmed_prune_is_scheduled',
+       not exists (select 1 from cron.job
+                    where command ~* '(prune_section_checks|prune_fact_practice|prune_mixed_practice|prune_video_pause_tries)'),
+       coalesce('scheduled prune(s): ' || (select string_agg(coalesce(jobname, '<unnamed #' || jobid || '>') || ' → ' || command, '; ' order by jobid) from cron.job
+                where command ~* '(prune_section_checks|prune_fact_practice|prune_mixed_practice|prune_video_pause_tries)'),
+                'no cron job runs any of the four unarmed prunes, under any name');

@@ -203,6 +203,7 @@ test('the cron rows in the real set are the live-only ones, and only they', () =
     'verify-0107.sql:prune_is_scheduled_nightly',
     'verify-cron-jobs.sql:analytics_is_scheduled_nightly',
     'verify-cron-jobs.sql:cron_roster_is_known',
+    'verify-cron-jobs.sql:no_unarmed_prune_is_scheduled',
     'verify-cron-jobs.sql:purge_is_scheduled_nightly',
   ]);
 });
