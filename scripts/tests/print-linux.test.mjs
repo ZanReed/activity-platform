@@ -19,8 +19,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import {
     REPO_ROOT,
+    RESULTS_DIR,
+    dockerArch,
+    runArch,
     filesToCopy,
     imageFor,
     installedPlaywrightVersion,
@@ -88,4 +92,24 @@ test('env files never enter the container, deleted files are skipped', () => {
         ['gone.ts'],
     );
     assert.deepEqual(out, ['a.ts', '.env.example']);
+});
+
+test("the baseline refusal reads DOCKER's architecture, not Node's (review of fixes F8)", () => {
+    // Docker Desktop on Apple silicon says aarch64 whatever arch Node runs as.
+    assert.equal(runArch({ amd64: false, daemon: 'aarch64\n' }), 'arm64');
+    assert.equal(runArch({ amd64: false, daemon: 'x86_64\n' }), 'amd64');
+    assert.equal(runArch({ amd64: true, daemon: 'aarch64' }), 'amd64');
+    assert.equal(dockerArch(''), 'unknown');
+    // …and main() decides from the daemon's answer, with process.arch nowhere.
+    assert.match(SCRIPT, /\['info', '--format', '\{\{\.Architecture\}\}'\]/);
+    assert.match(SCRIPT, /const arch = runArch\(\{ amd64: args\.amd64, daemon: info\.stdout \}\);/);
+    assert.doesNotMatch(SCRIPT, /process\.arch/);
+});
+
+test('results land in a folder of their own, gitignored, never the shared test-results/ (review of fixes F7)', () => {
+    assert.notEqual(RESULTS_DIR, 'test-results');
+    assert.match(SCRIPT, /const resultsHost = join\(REPO_ROOT, APP, RESULTS_DIR\);/);
+    assert.doesNotMatch(SCRIPT, /join\(REPO_ROOT, APP, 'test-results'\)/);
+    const ignored = execFileSync('git', ['check-ignore', `packages/app/${RESULTS_DIR}/x.png`], { cwd: REPO_ROOT, encoding: 'utf8' });
+    assert.match(ignored, new RegExp(RESULTS_DIR));
 });

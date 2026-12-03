@@ -35,6 +35,8 @@ Confidence labels:
 ## Findings, most severe first
 
 ### F1 — The editor cannot open a stored document that still holds a `problem` block
+
+> ✔ Fixed `faf7623f` + `10a860fc` (2026-12-04): `parseStoredDocument` (@activity/schema) folds retired shapes before the parse; the editor's draft and version loads, the Bank preview, the print merge and — by the author's ruling (option a) — both publish checks use it. A published version may therefore store a retired shape; every reader folds. A roster guard pins the remaining bare parses.
 - **Severity:** added (405871dc, review C3). **Confidence:** confirmed by reading.
 - **Where:** [ActivityEditor.tsx:409](../../packages/app/src/routes/ActivityEditor.tsx) (draft) and `:441` (published version).
 - **What happens:** C3 removed `ProblemBlock` from the schema union. Its fold,
@@ -58,6 +60,8 @@ Confidence labels:
   document" helper) before those parses.
 
 ### F2 — The Edge Function column guard no longer sees `mixed_session_items`, and its floor hides that
+
+> ✔ Fixed `00231613` (2026-12-04): comments stripped, every `.select(` must be scanned, count pinned at 8; a typo'd `mixed_session_items` column is red (was green).
 - **Severity:** added (7d71a273, review D4). **Confidence:** confirmed.
 - **Where:** [db-types.test.mjs:131](../../scripts/tests/db-types.test.mjs), floor at `:140`.
 - **What happens:** the scan's regex needs `',\s*'` between `.select(`'s two
@@ -72,6 +76,8 @@ Confidence labels:
 - **Fix shape:** strip comments before matching, and pin the count exactly.
 
 ### F3 — `postgrest-hints` treats a dropped constraint as live
+
+> ✔ Fixed `0ac115aa` (2026-12-04): adds and drops applied in migration order; a dropped `activities_current_version_fk` is no longer live (old parser said live).
 - **Severity:** added, partly pre-existing (1b86866a, review C1 slice 2). **Confidence:** confirmed.
 - **Where:** [migrations.mjs:232-238](../../scripts/lib/migrations.mjs) `constraintNames()`.
   [migrations-lib.test.mjs](../../scripts/tests/migrations-lib.test.mjs) pins
@@ -86,6 +92,8 @@ Confidence labels:
 - **Fix shape:** a name is live only if its last mention is an add.
 
 ### F4 — No check stops `prune_section_checks` from being scheduled under an allowed job name
+
+> ✔ Fixed `1046cf3e` (2026-12-04): new `@live-only` row `no_unarmed_prune_is_scheduled` reads commands; true/false proven in a rolled-back local transaction. **Not yet run live — author action.**
 - **Severity:** pre-existing gap, widened in meaning by fa58290f's roster. **Confidence:** confirmed by reading.
 - **Where:** [verify-cron-jobs.sql:51](../../scripts/verify-cron-jobs.sql) `cron_roster_is_known`.
 - **What happens:** `cron_roster_is_known` checks job **names** only.
@@ -105,6 +113,8 @@ Confidence labels:
   any of the four prunes.
 
 ### F5 — The client error log reads the user's role before its throttle
+
+> ✔ Fixed `1481bd4d` + `905830cf` (2026-12-04; the second fixes a TS2454 the first shipped, caught by the print lane's `tsc -b`): one role read in flight per user; after a failure the next waits `ROLE_RETRY_MS` (10 s). Test 4f: 70 throws, one role read.
 - **Severity:** nit (5f4af14f, review C5 slice 4). **Confidence:** confirmed by reading; the impact is reasoned.
 - **Where:** [clientErrors.ts:109-110](../../packages/app/src/lib/clientErrors.ts) and `signedInTeacher()` at `:54-67`.
 - **What happens:** `reportClientError` awaits `signedInTeacher()` before
@@ -118,6 +128,8 @@ Confidence labels:
   read in flight per user.
 
 ### F6 — A tab-return refresh landing mid-create can show a row twice
+
+> ✔ Fixed `82dd0a83` (2026-12-04): both prepends drop the id first; each has a test reproducing the race (red without the fix: row shown twice).
 - **Severity:** nit (f4fc54a8, review C5 slice 2). **Confidence:** plausible (narrow window).
 - **Where:** [Classes.tsx:778](../../packages/app/src/routes/Classes.tsx) `[info, ...prev]` and [Activities.tsx:466](../../packages/app/src/routes/Activities.tsx) `[restored, ...prev]`.
 - **What happens:** `updateLoaded` drops only a read still in flight. Its
@@ -130,6 +142,8 @@ Confidence labels:
 - **Fix shape:** dedupe by id in the two prepends.
 
 ### F7 — `print:linux` wipes the shared checkout's `packages/app/test-results/` on start
+
+> ✔ Fixed (2026-12-04, the F7/F8 commit): results land in `packages/app/test-results-print-linux/` (gitignored). Full lane run 105/105 with `test-results/` untouched (mtime unchanged).
 - **Severity:** nit (b786bd3e, review D8). **Confidence:** confirmed.
 - **Where:** [print-linux.mjs:204-206](../../scripts/print-linux.mjs).
 - **Scenario:** a parallel session running a local Playwright lane, or about
@@ -137,6 +151,8 @@ Confidence labels:
   nothing committed is lost.
 
 ### F8 — `print:linux`'s "x86 only for baselines" guard trusts Node's arch, not Docker's
+
+> ✔ Fixed (2026-12-04, the F7/F8 commit): the arch comes from `docker info --format '{{.Architecture}}'`; on the author's Mac the update refusal now says native arm64 and touches nothing.
 - **Severity:** nit (b786bd3e). **Confidence:** plausible (logic confirmed, not run).
 - **Where:** [print-linux.mjs:176-178](../../scripts/print-linux.mjs).
 - **What happens:** under an x64 Node running in Rosetta on Apple silicon,
@@ -270,23 +286,25 @@ No tests were run against a database, and nothing live was read.
 
 ## Proposed fixes — yes or no for each
 
-1. **F1:** apply the `problem` fold (`retireShapes`) on the editor's draft and
+Author ruling 2026-12-04 (relayed): "Yes, all nine". Status per item below.
+
+1. **F1:** ✔ fixed `faf7623f`, `10a860fc` (option a: publish checks fold too) — apply the `problem` fold (`retireShapes`) on the editor's draft and
    version loads, plus `BankItemPreview` and `bulkRepublish`, so a stored
    problem opens as a paragraph as `upgrade.ts` promises.
-2. **F2:** make the Edge Function column scan in `db-types.test.mjs` strip
+2. **F2:** ✔ fixed `00231613` — make the Edge Function column scan in `db-types.test.mjs` strip
    comments and pin the read count exactly (8), so `readSnapshots` is seen
    again.
-3. **F3:** model drops in `constraintNames()` (live = last mention is an add),
+3. **F3:** ✔ fixed `0ac115aa` — model drops in `constraintNames()` (live = last mention is an add),
    and update `migrations-lib.test.mjs`'s pinned expectation.
-4. **F4:** add a command-based row to `verify-cron-jobs.sql`: no cron job's
+4. **F4:** ✔ fixed `1046cf3e` (live run owed) — add a command-based row to `verify-cron-jobs.sql`: no cron job's
    command names any of the four prunes. This closes the gap for
    `prune_section_checks`.
-5. **F8:** decide `print:linux`'s "x86 only" refusal from Docker's
+5. **F8:** ✔ fixed — decide `print:linux`'s "x86 only" refusal from Docker's
    architecture, not Node's.
-6. **F5:** cap the client error log's role read (a pre-admit check, or one
+6. **F5:** ✔ fixed `1481bd4d`, `905830cf` — cap the client error log's role read (a pre-admit check, or one
    read in flight).
-7. **F6:** dedupe by id in the Classes create and Activities restore prepends.
-8. **F7:** have `print:linux` write results to its own folder instead of
+7. **F6:** ✔ fixed `82dd0a83` — dedupe by id in the Classes create and Activities restore prepends.
+8. **F7:** ✔ fixed — have `print:linux` write results to its own folder instead of
    wiping `packages/app/test-results/`.
-9. **N3:** refresh the two stale comments (Vite 8 in `vite.config.ts`; CLI
+9. **N3:** ✔ fixed `d7f0f0ec` — refresh the two stale comments (Vite 8 in `vite.config.ts`; CLI
    2.109 in `edge-remote-imports.mjs`/`ci.yml`).

@@ -26,8 +26,9 @@
 // the same env CI does, and the stub lanes' Supabase origin is whatever
 // e2e/helpers/e2eOrigins.ts pins — nothing in the container listens there.
 //
-// WHAT COMES BACK: only packages/app/test-results/ (failure traces + diffs,
-// gitignored), and with --update-snapshots the print-baselines *-linux.png
+// WHAT COMES BACK: only packages/app/test-results-print-linux/ (failure traces
+// + diffs, gitignored; its own folder, so a parallel session's test-results/
+// is never wiped), and with --update-snapshots the print-baselines *-linux.png
 // files. Both are chowned to your uid/gid inside the container before the copy,
 // so a Linux host gets no root-owned files. The container is --rm; the pnpm
 // store lives in a named volume (activity-print-linux-pnpm-store-<arch>) so
@@ -40,7 +41,8 @@
 // source) and the run refuses on a mismatch. scripts/tests/print-linux.test.mjs
 // pins each derivation and that main() is the one using them.
 //
-// ARCHITECTURE: native by default (arm64 on Apple silicon). CI is x86-64.
+// ARCHITECTURE: native by default (arm64 on Apple silicon), read from the
+// Docker daemon, not from Node (an x64 Node under Rosetta says x64). CI is x86-64.
 // Measured 2026-12-01 on the author's Mac: native arm64, the whole lane, 105
 // passed in 1m43s, all 26 baselines within their 1% tolerance — and a 24px
 // print-padding change turned 23 of them red, so the comparison is live. But
@@ -58,6 +60,8 @@ import { fileURLToPath } from 'node:url';
 
 export const REPO_ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 const APP = 'packages/app';
+/** Where this lane's traces and diffs land on the host (gitignored). */
+export const RESULTS_DIR = 'test-results-print-linux';
 const SNAPSHOT_DIR = `${APP}/e2e/print-baselines.e2e.ts-snapshots`;
 
 // ---- derived versions ------------------------------------------------------
@@ -111,6 +115,22 @@ function gitList(args) {
 }
 
 // ---- args -------------------------------------------------------------------
+
+/** Docker's architecture name → the one this script (and its volume names)
+ *  use. The DAEMON's, not Node's: an x64 Node under Rosetta on Apple silicon
+ *  says x64 while Docker runs arm64 images (review of fixes F8, 2026-12-04). */
+export function dockerArch(name) {
+    const a = String(name ?? '').trim().toLowerCase();
+    if (a === 'x86_64' || a === 'amd64') return 'amd64';
+    if (a === 'aarch64' || a === 'arm64') return 'arm64';
+    return a || 'unknown';
+}
+
+/** What the run renders on: `--amd64` forces the emulated x86-64 image,
+ *  otherwise the daemon's native architecture. Update needs amd64. */
+export function runArch({ amd64, daemon }) {
+    return amd64 ? 'amd64' : dockerArch(daemon);
+}
 
 export function parseArgs(argv) {
     const out = { amd64: false, playwright: [] };
@@ -174,16 +194,8 @@ function main() {
     const args = parseArgs(process.argv.slice(2));
 
     const platform = args.amd64 ? 'linux/amd64' : null;
-    const arch = args.amd64 || process.arch === 'x64' ? 'amd64' : process.arch;
-    if (args.update && arch !== 'amd64') {
-        fail(
-            `--update-snapshots on native ${arch} would commit images CI (x86-64) does not render — ` +
-                'arm64 rewrote chart-print-chromium-linux.png on 2026-12-01. Add --amd64 (emulated, slow), ' +
-                "or use CI's manual print-baselines dispatch.",
-        );
-    }
 
-    const info = spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], {
+    const info = spawnSync('docker', ['info', '--format', '{{.Architecture}}'], {
         encoding: 'utf8',
         timeout: 20_000,
     });
@@ -193,6 +205,16 @@ function main() {
     if (info.status !== 0) {
         fail('Docker is installed but the daemon is not answering — start Docker Desktop and re-run.');
     }
+    // Decided from the DAEMON (review of fixes F8): an x64 Node under Rosetta
+    // used to pass this check while Docker ran the arm64 image.
+    const arch = runArch({ amd64: args.amd64, daemon: info.stdout });
+    if (args.update && arch !== 'amd64') {
+        fail(
+            `--update-snapshots on native ${arch} would commit images CI (x86-64) does not render — ` +
+                'arm64 rewrote chart-print-chromium-linux.png on 2026-12-01. Add --amd64 (emulated, slow), ' +
+                "or use CI's manual print-baselines dispatch.",
+        );
+    }
 
     // Every derivation before anything on disk is touched.
     const image = imageFor(installedPlaywrightVersion());
@@ -201,7 +223,10 @@ function main() {
     const name = `activity-print-linux-${process.pid}`;
     const playwrightArgs = [...args.playwright, ...(args.reporter ? ['--reporter=list'] : [])];
 
-    const resultsHost = join(REPO_ROOT, APP, 'test-results');
+    // Its OWN folder, never test-results/: this checkout is shared, and
+    // wiping that would take another session's Playwright traces with it
+    // (review of fixes F7, 2026-12-04).
+    const resultsHost = join(REPO_ROOT, APP, RESULTS_DIR);
     rmSync(resultsHost, { recursive: true, force: true });
     mkdirSync(resultsHost, { recursive: true });
 
@@ -272,7 +297,7 @@ function main() {
                     : 'print:linux: passed.',
             );
         } else {
-            console.error(`print:linux: FAILED (exit ${code}). Traces and image diffs: ${APP}/test-results/`);
+            console.error(`print:linux: FAILED (exit ${code}). Traces and image diffs: ${APP}/${RESULTS_DIR}/`);
             console.error('  open one with: pnpm --filter @activity/app exec playwright show-trace <path>/trace.zip');
         }
         process.exit(code ?? 1);
