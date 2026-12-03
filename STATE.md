@@ -29,7 +29,7 @@ Author-only: pushes, deploys, migrations.
 
 **Review C9 CLOSED 2026-12-01, pushed, CI green** ([doc](docs/design/c9-importer-fence-table.md) → As built); nothing to deploy.
 
-**Review of fixes BUILT 2026-12-04, NOT pushed** ([report](docs/reviews/2026-12-01-review-of-fixes.md): nine fixes, CI's check job green cold). Pushed; verify-cron-jobs green live (6/6); both functions redeployed, hash-verified, flags unchanged. Nothing owed.
+**Review of fixes LIVE 2026-12-04, pushed** ([report](docs/reviews/2026-12-01-review-of-fixes.md): nine fixes; F9 and six nits stay as findings there). verify-cron-jobs green live (6/6); both functions redeployed, hash-verified, flags unchanged. Nothing owed.
 
 **D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
 
@@ -267,7 +267,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-12-01 — review C2 closed (unpushed); C9 closed (pushed); C10 closed (six slices pushed). Earlier: D7 + E4 closed and redeployed (HISTORY). NEXT: review C10 is closed; the review's ranking is the author's.
+**Last updated:** 2026-12-04 — the 2026-11-26 review is closed (C2, C9, C10, D8 pushed) and so is the review of its fixes. NEXT: the author's call; the owed items are under "Pending author actions".
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 
