@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Editor } from '@tiptap/core';
 import type { SeedVar } from '@activity/schema';
-import { seedReferenceFindings, seedVarProblems, withoutOwnSeedDolSections } from '../lib/seedRules';
+import { modeOfSampleWarning, seedReferenceFindings, seedVarProblems, withoutOwnSeedDolSections } from '../lib/seedRules';
 import { readRows, rowFromVar } from '../lib/seedPanelWords';
 import { buildEditorExtensions } from '../editor/editorExtensions';
 import SeedVarsPanel from '../components/SeedVarsPanel';
@@ -146,6 +146,43 @@ describe('SeedVarsPanel', () => {
         expect(findings).toMatch(/\{q\} is in the activity, but there's no variable called “q”/);
         expect(findings).toMatch(/“a” isn't used anywhere yet/);
         editor.destroy();
+    });
+
+    it('warns on mode() of a sample, as the importer does, and not on median()', () => {
+        const S: SeedVar[] = [{ name: 's', spec: { kind: 'sample', n: 6, min: 10, max: 30 } }];
+        const withBlank = (answer: string) =>
+            new Editor({
+                extensions: buildEditorExtensions(),
+                content: {
+                    type: 'doc',
+                    content: [
+                        {
+                            type: 'row',
+                            content: [
+                                {
+                                    type: 'column',
+                                    content: [
+                                        {
+                                            type: 'paragraph',
+                                            content: [{ type: 'text', text: 'Data {s}: ' }, { type: 'blank', attrs: { answer } }],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            });
+        const findingsFor = (answer: string): string => {
+            const editor = withBlank(answer);
+            const { unmount } = render(<SeedVarsPanel seedVars={S} onChange={() => {}} editor={editor} />);
+            const text = document.querySelector('[data-seed-findings]')?.textContent ?? '';
+            unmount();
+            editor.destroy();
+            return text;
+        };
+        expect(findingsFor('mode(s)')).toContain(modeOfSampleWarning('s'));
+        expect(findingsFor('median(s)')).not.toMatch(/has no real answer/);
     });
 });
 

@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Editor as TiptapEditor } from '@tiptap/core';
 import type { SeedVar } from '@activity/schema';
 import { deriveSeedValues, seedText, type SeedValues } from '@activity/viewer/seed-values';
-import { seedReferenceFindings, withoutOwnSeedDolSections } from '../lib/seedRules';
+import {
+    modeOfSampleNames,
+    modeOfSampleWarning,
+    seedReferenceFindings,
+    withoutOwnSeedDolSections,
+} from '../lib/seedRules';
 import {
     findingsText,
     readRows,
@@ -22,7 +27,8 @@ import {
 // writes `undefined`, never `[]` (R11: no default, or every save churns).
 //
 // Under the rows, the importer's reference checks run live over the editor's
-// document: a {name} with no variable, a variable nothing uses, {a} in maths.
+// document: a {name} with no variable, a variable nothing uses, {a} in maths,
+// and mode() of a sample (one shared rule and wording, seedRules.ts).
 // Renaming or removing a variable rewrites nothing (S-5): these checks point at
 // what's left behind.
 //
@@ -46,6 +52,7 @@ const KINDS: { value: SeedKind; label: string }[] = [
 function useBodyFindings(
     editor: TiptapEditor | null | undefined,
     names: readonly string[],
+    sampleNames: readonly string[],
     visible: boolean,
 ): string[] {
     const [tick, setTick] = useState(0);
@@ -64,14 +71,19 @@ function useBodyFindings(
             editor.off('update', bump);
         };
     }, [editor, visible]);
-    const key = names.join('\u0000');
+    const key = names.join('\u0000') + '\u0001' + sampleNames.join('\u0000');
     return useMemo(() => {
         if (!editor || !visible) return [];
         try {
             const body = withoutOwnSeedDolSections(editor.getJSON().content ?? []);
             // Unused is always checked here: a variable added before the text that
             // uses it is honestly unused until then.
-            return findingsText(seedReferenceFindings(body, names, true), names.length);
+            return [
+                ...findingsText(seedReferenceFindings(body, names, true), names.length),
+                // A sample draws DISTINCT values, so mode() of one has no real
+                // answer (2026-11-20) — the importer warns the same way.
+                ...modeOfSampleNames(body, sampleNames).map(modeOfSampleWarning),
+            ];
         } catch {
             return [];
         }
@@ -139,7 +151,12 @@ export default function SeedVarsPanel({
         if (now) commit(next);
     };
 
-    const findings = useBodyFindings(editor, stored.map((v) => v.name), visible);
+    const findings = useBodyFindings(
+        editor,
+        stored.map((v) => v.name),
+        stored.filter((v) => v.spec.kind === 'sample').map((v) => v.name),
+        visible,
+    );
     const values = useMemo(
         () => (stored.length > 0 ? deriveSeedValues(stored, `editor-sample:${sample}`) : null),
         // eslint-disable-next-line react-hooks/exhaustive-deps

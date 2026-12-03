@@ -99,8 +99,9 @@ checkpoint" is also what a teacher means when they type `{checkpoint}`: "stop
 here and check".
 
 Mechanics: the client fires one `checkSection` per covered section
-(P2A's one-atomic-RPC-per-section stands; a group is N of them, sequenced,
-with one combined status line). `section_checks` is unchanged. Whether the
+(P2A's one-atomic-RPC-per-section stands; a group is N of them, fired in
+parallel — `Promise.all` in the viewer store's `checkGroup` (corrected
+2026-12-04; this line said "sequenced") — with one combined status line). `section_checks` is unchanged. Whether the
 server should instead accept a span is an eng-review question, not a
 blocker.
 

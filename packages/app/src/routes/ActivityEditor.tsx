@@ -575,6 +575,24 @@ export default function ActivityEditor() {
         [id],
     );
 
+    // ConfigDrawer is memo'd; these keep its props stable across body
+    // keystrokes (an inline object or arrow would re-render it every time).
+    const closeConfig = useCallback(() => setConfigOpen(null), []);
+    const taxonomy = useMemo(
+        () => ({
+            tags,
+            onTagsChange: setTags,
+            pedagogicalRole,
+            onPedagogicalRoleChange: setPedagogicalRole,
+            tagVocabulary,
+        }),
+        [tags, pedagogicalRole, tagVocabulary],
+    );
+    const activityTime = useMemo(
+        () => ({ minutes, onCommit: saveMinutes, fromFile }),
+        [minutes, saveMinutes, fromFile],
+    );
+
     const handleImportMarkdown = useCallback(
         (
             importedBlocks: JSONContent[],
@@ -1415,7 +1433,7 @@ export default function ActivityEditor() {
             */}
             <ConfigDrawer
             active={configOpen}
-            onClose={() => setConfigOpen(null)}
+            onClose={closeConfig}
             meta={meta}
             onMetaChange={setMeta}
             panelEditorKey={panelImport ? `${id}:import-${panelImport.version}` : id}
@@ -1430,14 +1448,8 @@ export default function ActivityEditor() {
             onGuideEditorUpdate={handleGuideUpdate}
             activityId={id}
             bodyEditor={editorInstance}
-            taxonomy={{
-                tags,
-                onTagsChange: setTags,
-                pedagogicalRole,
-                onPedagogicalRoleChange: setPedagogicalRole,
-                tagVocabulary,
-            }}
-            activityTime={{ minutes, onCommit: saveMinutes, fromFile }}
+            taxonomy={taxonomy}
+            activityTime={activityTime}
             />
 
             {importOpen && ImportDialog && (

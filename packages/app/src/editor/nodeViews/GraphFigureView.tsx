@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { renderGraphSvg } from '@activity/graph-kit/static-svg';
+import { SVG_PREVIEW_THEME } from './svgPreviewTheme';
 import type { AxisConfig, Drawable } from '@activity/schema';
 import DrawableListEditor, {
     ALL_DRAWABLE_KINDS,
@@ -109,6 +110,7 @@ export default function GraphFigureView({
             )}
             <div
                 className="graph-figure-view__preview"
+                style={SVG_PREVIEW_THEME}
                 aria-hidden="true"
                 dangerouslySetInnerHTML={{ __html: previewSvg }}
             />

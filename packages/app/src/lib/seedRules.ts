@@ -200,7 +200,8 @@ function answerStrings(holder: Record<string, unknown>): string[] {
  * a math prompt (a `\gap{…}`; a `prompts` array on a math node). Only an
  * activity-level ```seed fence can declare a sample: the DoL and practice-bank
  * fences use the bank grammar, which refuses `sample` outright (BE-5), so the
- * importer's activity path is the one caller.
+ * callers are the importer's activity path and the settings drawer's
+ * SeedVarsPanel (live over the editor's document).
  */
 export function modeOfSampleNames(body: unknown, sampleNames: readonly string[]): string[] {
     if (sampleNames.length === 0) return [];

@@ -7,6 +7,7 @@ import {
     type ChartAttrs,
 } from '../../lib/chartFence';
 import ChartForm from './ChartForm';
+import { SVG_PREVIEW_THEME } from './svgPreviewTheme';
 import { useCardRequests, useHasCommandBar } from '../components/cardRequests';
 
 // ============================================================================
@@ -28,12 +29,10 @@ import { useCardRequests, useHasCommandBar } from '../components/cardRequests';
 // ============================================================================
 
 // The engine's chrome reads --gk-svg-*, which the VIEWER defines per theme and
-// the editor does not. Pointing them at the editor's existing board tokens
-// here gives the preview the editor's dark mode without a new stylesheet rule.
+// the editor does not; SVG_PREVIEW_THEME points them at the editor's board
+// tokens (shared with the graph-figure and choice-figure previews).
 const PREVIEW_THEME = {
-    '--gk-svg-grid': 'var(--ed-border)',
-    '--gk-svg-axis': 'var(--gk-board-axis)',
-    '--gk-svg-ink': 'var(--gk-board-ink)',
+    ...SVG_PREVIEW_THEME,
     color: 'var(--gk-board-label)',
 } as CSSProperties;
 

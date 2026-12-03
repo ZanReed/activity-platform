@@ -2642,6 +2642,26 @@ contrast(axis)` plus a `> 1.1` floor so "quieter" cannot become invisible.
 Mutation-proven: revert the dark grid to the paper value → the row fails
 naming the rule. Print lane re-run: 69 passed, paper unchanged.
 
+*The rest (the editor half), moved 2026-12-04 when it closed: the editor's
+static-SVG previews (GraphFigureView, MultipleChoiceView's preview and
+thumbnail, ChartViewBody) set the four `--gk-svg-*` roles inline from
+`packages/app/src/editor/nodeViews/svgPreviewTheme.ts`; tokens.css is not
+imported. Light values equal the engine's fallbacks; browser-checked in dark
+and light on /playground.*
+
+**⚠ STILL OPEN — THE EDITOR, and it is bigger than it looks.** `tokens.css` is
+imported by **StudentViewer, ActivityPrint and DevViewer only** (measured
+2026-08-24). The editor's `GraphFigureView` preview and `MultipleChoiceView`
+thumbnails never load the token layer at all, so they keep the paper palette in
+dark mode — a teacher authoring in dark sees chrome the student does not get.
+
+**Where to start:** decide whether the editor should import
+`@activity/viewer/tokens.css` (simple, but pulls the whole viewer token layer
+into the editor bundle — check the shell budget) or declare just the three
+`--gk-svg-*` roles in the app's own CSS (cheaper, but forks the vocabulary and
+the token guard will not see the copy). **Depends on:** nothing. Not urgent —
+both student-facing surfaces are correct.
+
 ### ✅ CLOSED 2026-10-04 (Y7 T13) — Reject a degenerate axis window at the authoring surfaces (eng review 2026-08-23, ruling 6A follow-on)
 
 **Closed by the Y7 geometry slice's T1**, quoted from `packages/schema/src/graph-primitives.ts`:

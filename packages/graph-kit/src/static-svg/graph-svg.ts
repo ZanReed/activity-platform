@@ -78,9 +78,9 @@ type CurveDomain = NonNullable<Extract<Drawable, { kind: 'curve' }>['domain']>;
 // defines these in tokens.css (light = these same values, dark = quieter grid,
 // print = forced back to paper).
 //
-// ⚠ The EDITOR does not load tokens.css at all (measured 2026-08-24 — only
-// StudentViewer / ActivityPrint / DevViewer import it), so its previews keep
-// the paper palette in dark mode. That is a separate slice; see TODOS.
+// The EDITOR does not load tokens.css (only StudentViewer / ActivityPrint /
+// DevViewer import it); its previews set the four roles inline from
+// packages/app/src/editor/nodeViews/svgPreviewTheme.ts (2026-12-04).
 const SIZE = 400;
 const GRID_COLOR = 'var(--gk-svg-grid, #cbd5e1)';
 const AXIS_COLOR = 'var(--gk-svg-axis, #64748b)';

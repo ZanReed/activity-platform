@@ -19,7 +19,7 @@
 // view, Submissions, Import) render in the same visual language.
 // =============================================================================
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { leaveOut } from '../lib/loadFailure';
 import { Link } from 'react-router';
 import { Settings, BookOpen, Calculator as CalculatorIcon, NotebookPen } from 'lucide-react';
@@ -279,7 +279,13 @@ export function ConfigButtons({
 // ConfigDrawer — the right-side panel hosting every section body.
 // =============================================================================
 
-export function ConfigDrawer({
+// memo: the editor route re-renders on every body keystroke (setTiptapJson),
+// and this drawer — closed or not — holds two hidden Tiptap editors (efficiency
+// audit, "Below the line"). ActivityEditor passes it only stable props
+// (useCallback / useMemo); an inline object or arrow there defeats this. The
+// seeded-variable panel follows the body through the editor's own 'update'
+// event, not through a re-render from here.
+export const ConfigDrawer = memo(function ConfigDrawer({
     active,
     onClose,
     meta,
@@ -428,7 +434,7 @@ export function ConfigDrawer({
             </div>
         </aside>
     );
-}
+});
 
 /**
  * "This unit's hooks →" (0057, CH-7.3; design 2.1A; eng re-run RT5). Shown only

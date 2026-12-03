@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // registers the jest-dom matchers on vitest's expect and augments its types.
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 
 const STUDENT_ID = 'dddddddd-0000-4000-8000-000000000001';
 const OTHER_STUDENT_ID = 'dddddddd-0000-4000-8000-000000000002';
@@ -455,6 +455,40 @@ describe('boot paths (S6 V6)', () => {
                 `activity-viewer:buffer:${STUDENT_ID}:${ACTIVITY}:v1`,
             ),
         ).not.toBeNull();
+    });
+
+    it('the stranded notice belongs to ONE load: moving to another activity clears it', async () => {
+        // The route stays mounted across /a/:id changes (same element), so a
+        // notice set by one load must be cleared when the load effect re-runs.
+        const OTHER = 'aaaaaaaa-0000-4000-8000-000000000002';
+        h.session.current = { access_token: 'tok', user: { id: STUDENT_ID } };
+        seedUnsentWork('v1'); // work, but no cached v1 document to render
+        h.load.current = servedActivity('v2');
+
+        function GoToOther() {
+            const navigate = useNavigate();
+            return <button onClick={() => navigate(`/a/${OTHER}`)}>go-other</button>;
+        }
+        const { container } = render(
+            <MemoryRouter initialEntries={[`/a/${ACTIVITY}`]}>
+                <GoToOther />
+                <Routes>
+                    <Route path="/a/:activityId" element={<StudentViewer />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+        await waitFor(() =>
+            expect(container.querySelector('[data-banner="work-stranded"]')).not.toBeNull(),
+        );
+
+        // A different activity with nothing stranded on this device.
+        h.load.current = { ...servedActivity('w1'), activityId: OTHER };
+        fireEvent.click(screen.getByText('go-other'));
+
+        await screen.findAllByRole('textbox');
+        await waitFor(() =>
+            expect(container.querySelector('[data-banner="work-stranded"]')).toBeNull(),
+        );
     });
 
     it('a normal load shows no banner at all', async () => {

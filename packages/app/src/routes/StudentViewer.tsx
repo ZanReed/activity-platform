@@ -247,6 +247,9 @@ export default function StudentViewer() {
     let cancelled = false;
     setState({ phase: 'loading' });
     setSlow(false);
+    // A notice from the last load (another activity, or before a retry) is
+    // not this load's: only the branch below that finds stranded work sets it.
+    setStrandedNotice(false);
     const slowTimer = setTimeout(() => {
       if (!cancelled) setSlow(true);
     }, SLOW_LOAD_MS);

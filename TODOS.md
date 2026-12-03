@@ -175,8 +175,8 @@ item was not real: Chromium evaluates `(max-width: 41rem)` against the whole
 sheet (816px Letter), so that rule never fired on paper before the flex
 change either (measured). **Left, filed with no trigger yet:** stacking
 figure rows on a wide-margin page would need a container query; a `\gap{}`
-answer naming a seed variable gets no warning; the settings drawer does not
-run the `mode(<sample>)` check; a stored title loses `\$`.
+answer naming a seed variable gets no warning; ~~the settings drawer does not
+run the `mode(<sample>)` check~~ (FIXED 2026-12-04: SeedVarsPanel warns live); a stored title loses `\$`.
 
 **The prompt wording — FIXED 2026-11-20 (author: "fix the prompt-wording
 findings too"):** the prompt is now MARKDOWN_IMPORT_SHARED (embedded verbatim
@@ -599,10 +599,10 @@ Report: `docs/reviews/2026-10-efficiency-audit.md` on [PR #3](https://github.com
 3. **#9 Reopening an activity re-downloads a document the device holds** — BUILT 2026-10-18 (decisions 1–8): resolve + content carry `serve_rev` (server/serveRev.ts: API + schema + SERVE_TRANSFORM_REV + SANITIZER_REV); a reopen reuses the per-student device copy only on an exact (version, serve_rev) match; the content URL carries `&serve_rev=`, closing the appendix's HTTP-cache key gap. Live once `get-activity` is redeployed. Shell +0.2 KiB → 156.6; the author accepted it and retired the 156.5 stop line (limit = the 158 cap). Was OPEN, needs a design pass. Skip `fetchContent` when the resolved version matches the saved copy (`readClient.ts:192-212`, `saveCachedDocument`). Open questions: a saved copy outlives a `SANITIZER_REV` bump (so does today's year-long browser cache — the appendix's content-cache-key item, same question); seeded activities are `no-store` on purpose for shared devices.
 4. **#14 Serial round trips in the Edge Functions, no region pin** — region pin BUILT 2026-10-18 (decisions 1–8); the restore `Promise.all` DROPPED. Measured from Auckland: unpinned functions run in Sydney (`ap-southeast-2`) against the Ohio DB (`us-east-2`), ~200 ms per serial DB call; pinned, the browser crosses once and DB calls are local — break-even at one call, ~400 ms saved per check (3 calls). With the pin the `Promise.all` would save ~2 ms, not worth a speculative read in the authorization-ordered handler. Built: `FUNCTION_REGION` + `edgeFunctionUrl()` (`lib/edgeFunctions.ts`, `?forceFunctionRegion=us-east-2`, no CORS change) at all four call sites; `readClient` accepts a base URL with a query; guards `edgeFunctionUrls.test.ts` (sweep + builder) and the restore e2e row, both mutation-tested. Fable review: no P0/P1; applied M1 (the sweep also refuses `supabase.functions`), L2 (whitespace-tolerant sweep) and L5 (the pin can't be overridden). **Not run:** the integration lane, because local `supabase functions serve` hung at setup on 2026-10-19. The hosted handlers already answer pinned requests (a live 404 from get-activity with the pin), so run the lane once the local edge runtime starts. App-only, so no deploy. **LOG-VERIFIED 2026-11-12:** the live site's student calls on 2026-11-09 (a signed-in student account, iPhones in Auckland and Wellington) were 10 of 10 pinned (`?forceFunctionRegion=us-east-2`), every one answered `x-sb-edge-region: us-east-2` from `us-east-2.edge-runtime.supabase.com`, all 200. Nothing unpinned in that window. Record: DECISIONS.md → "Edge Functions pinned to the database region".
 5. **Challenge: merge resolve + content into one conditional GET** — OPEN, reverses DECISIONS "Read API S2". One fewer invocation + preflight per first open; most of the reopen win is available from item 3 without it.
-6. **Challenge: batch a grouped check into one request** — OPEN, reverses flow-modes 3A/8A. Mostly invocation cost under scale, not felt by a student. Doc drift either way: flow-modes R1 says "sequenced", `store.ts:527-537` runs in parallel.
+6. **Challenge: batch a grouped check into one request** — OPEN, reverses flow-modes 3A/8A. Mostly invocation cost under scale, not felt by a student. ~~Doc drift either way: flow-modes R1 says "sequenced", `store.ts:527-537` runs in parallel.~~ FIXED 2026-12-04 (the doc now says parallel, `Promise.all` in `checkGroup`).
 7. **#11 (second half) nightly recompute re-aggregates 30 days of every active version** — OPEN. Narrowing it must re-check verify-0036 §G / OV-6 (the width also covers the late-commit window). Own careful arc.
-8. **Below the line** — OPEN, small: inline source maps are 77% of both server bundles (dropping them means re-baselining the bundle caps in `perf-budgets.mjs`); `ActivityEditor` re-renders the whole route per keystroke (~0.5–1 ms prod; `taxonomy={{…}}` defeats `memo`); `list_bank` detoasts each version 3× (0056).
-9. **Appendix items** — OPEN: ~~any signed-in user can force the ~820 ms timezone fallback with a junk `PATCH /rest/v1/users`~~ CLOSED by 0100 (no client UPDATE on `users`); DECISIONS contradicts itself on isolate reuse (a module-scope `BOOT_ID` log would settle it, and it sizes items 4 and 6); the check-latency ruling's numbers predate the 2.95 MB grading bundle; `strandedNotice` (`StudentViewer.tsx:288`) is never reset.
+8. **Below the line** — OPEN, small: inline source maps are 77% of both server bundles (dropping them means re-baselining the bundle caps in `perf-budgets.mjs`); ~~`ActivityEditor` re-renders the whole route per keystroke (~0.5–1 ms prod; `taxonomy={{…}}` defeats `memo`)~~ FIXED 2026-12-04 (`ConfigDrawer` is `memo`'d; its `onClose`, `taxonomy` and `activityTime` props are stable); `list_bank` detoasts each version 3× (0056).
+9. **Appendix items** — OPEN: ~~any signed-in user can force the ~820 ms timezone fallback with a junk `PATCH /rest/v1/users`~~ CLOSED by 0100 (no client UPDATE on `users`); DECISIONS contradicts itself on isolate reuse (a module-scope `BOOT_ID` log would settle it, and it sizes items 4 and 6); the check-latency ruling's numbers predate the 2.95 MB grading bundle; ~~`strandedNotice` (`StudentViewer.tsx:288`) is never reset~~ FIXED 2026-12-04 (cleared when the load effect re-runs; `StudentViewer.test.tsx` pins it).
 10. **Skipped at review:** the teacher version cache (`lib/versionContent.ts`) has no size cap — tab-lifetime by design; revisit only if a teacher session is seen holding many MB.
 
 ## verify-0036 §C (row E, "ledger row wrong … reconciliation pair") is red on the LOCAL stack (2026-10-18)
@@ -620,7 +620,6 @@ Restore + progress (S1–S3/S5) shipped with F1, F4 and F6 fixed (0060). Three f
 ## Unit matching is case-blind: `mm` ≡ `Mm`, `mg` ≡ `Mg`, `mL` ≡ `ML` (superscript arc, SU-5, 2026-10-16)
 
 **What:** `normalizeUnit` (packages/viewer/src/server/grading/units.ts) lowercases both sides, so a unit that differs from another only by case cannot be told apart: millimetre/megametre, milligram/megagram, millilitre/megalitre. **Why it is fine today:** no catalogue file or live activity distinguishes units by case (read 2026-10-16); students type casually and Chromebooks auto-capitalize. **Trigger:** the first authored unit (or `unit-wrong` mistake) that differs from another accepted or mistake unit ONLY by case, e.g. a water-supply activity in megalitres (ML). **Then:** rule between a case-sensitive list of known SI prefixes and an author opt-in; either is a grading-bundle change and a `check-activity` redeploy. **Context:** docs/design/superscript-units.md → SU-5.
-
 
 
 ## Adding activities to a class: the two deferred items (assign-to-class.md, ruled 2026-10-14)
@@ -1818,24 +1817,6 @@ call for the row — focus stability across a 76-stop walk is not an a11y proper
 — but it means nothing in the suite would notice this regressing.
 
 **Depends on:** nothing.
-
-## ~~The static-SVG engine's palette is light-only~~ ✅ VIEWER FIXED 2026-08-24 — the EDITOR half remains
-
-*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
-
-**⚠ STILL OPEN — THE EDITOR, and it is bigger than it looks.** `tokens.css` is
-imported by **StudentViewer, ActivityPrint and DevViewer only** (measured
-2026-08-24). The editor's `GraphFigureView` preview and `MultipleChoiceView`
-thumbnails never load the token layer at all, so they keep the paper palette in
-dark mode — a teacher authoring in dark sees chrome the student does not get.
-
-**Where to start:** decide whether the editor should import
-`@activity/viewer/tokens.css` (simple, but pulls the whole viewer token layer
-into the editor bundle — check the shell budget) or declare just the three
-`--gk-svg-*` roles in the app's own CSS (cheaper, but forks the vocabulary and
-the token guard will not see the copy). **Depends on:** nothing. Not urgent —
-both student-facing surfaces are correct.
-
 
 ## The matching interaction the registry already claims — drag / select-then-place (2026-08-22)
 

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { RowMoveButtons, moveAt } from './RowMoveButtons';
 import { renderGraphSvg } from '@activity/graph-kit/static-svg';
+import { SVG_PREVIEW_THEME } from './svgPreviewTheme';
 import type { AxisConfig, Drawable } from '@activity/schema';
 import InlineRichTextEditor from '../components/InlineRichTextEditor';
 import { QuestionSettingsSummary } from '../components/QuestionSettings';
@@ -270,6 +271,7 @@ export function ChoiceFigureEditor({
                     {previewSvg !== '' && (
                         <div
                             className="mc-block__figure-preview"
+                            style={SVG_PREVIEW_THEME}
                             aria-hidden="true"
                             dangerouslySetInnerHTML={{ __html: previewSvg }}
                         />
@@ -373,6 +375,7 @@ export function ChoiceFigureThumbnail({
             {graph && svg ? (
                 <span
                     className="mc-block__figure-thumb-graph"
+                    style={SVG_PREVIEW_THEME}
                     aria-hidden="true"
                     dangerouslySetInnerHTML={{ __html: svg }}
                 />

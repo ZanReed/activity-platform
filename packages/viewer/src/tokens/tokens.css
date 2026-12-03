@@ -88,8 +88,8 @@
    * `var(--gk-svg-*, <paper hex>)`. These LIGHT values are byte-identical to
    * the engine's own fallbacks, so defining them changes nothing in light
    * mode or on paper — they exist so DARK has somewhere to differ. Only the
-   * viewer loads this file; the editor's previews still get the fallbacks
-   * (measured 2026-08-24 — see TODOS). */
+   * viewer loads this file; the editor's previews set the same roles inline
+   * (app editor/nodeViews/svgPreviewTheme.ts). */
   --gk-svg-grid: #cbd5e1;
   --gk-svg-axis: #64748b;
   --gk-svg-label: #475569;
