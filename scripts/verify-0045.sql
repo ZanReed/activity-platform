@@ -811,6 +811,7 @@ end
 $vfy$;
 
 -- @section D-purge
+-- @local-only
 -- @expect-error EXPECTED ROLLBACK
 do $vfy$
 declare

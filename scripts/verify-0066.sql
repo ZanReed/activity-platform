@@ -97,6 +97,7 @@ select 'no_mixed_on_without_a_year_end',
        'a class cannot have mixed practice on without a school-year end';
 
 -- @section B-engine
+-- @local-only
 -- @expect-error EXPECTED ROLLBACK
 do $vfy$
 declare

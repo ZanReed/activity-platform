@@ -997,17 +997,6 @@ must say so (it shows no date for classes today) before arming. In order; the cr
   **Trigger: the author asks for it.**
 
 
-## ✅ The verify runner drops a row that ERRORS or returns NULL — FIXED 2026-10-06
-
-*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
-
-**`-- @local-only` (2026-11-26, review B5/E3):** placed right after `@section`, it
-makes `--target live` SKIP the whole section. It is for sections that build fixtures
-or run the purge; a unit test fails if a new section runs `purge_soft_deleted()`
-or `run_analytics_maintenance()` without it. Seven older sections are named
-exceptions until B5 moves them: verify-0029/0033/0035/0036/0045/0050/0066.
-
-
 ## The sprint's bar is 9 of 10 (author ruling SB-1/SB-2, 2026-10-06)
 
 The check stays at 80%; the sprint uses 85% on its window of 10, both bars

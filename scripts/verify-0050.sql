@@ -78,6 +78,7 @@ select 'no_sprint_on_without_a_year_end',
        'a class cannot have practice on without a school-year end';
 
 -- @section B-engine
+-- @local-only
 -- @expect-error EXPECTED ROLLBACK
 do $vfy$
 declare

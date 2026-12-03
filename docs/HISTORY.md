@@ -2995,3 +2995,15 @@ hash on a deliberate wording change (the friction is the feature).
 `packages/app/src/lib/policyVersion.ts`; `docs/compliance/*.md`.
 
 **Context:** eng review 2026-08-06 (D23), from s1-retro audit findings 9/12.
+
+### ✅ The verify runner drops a row that ERRORS or returns NULL — FIXED 2026-10-06
+
+*Rest closed 2026-12-04 (TODOS batch 2, review B5): the seven legacy purge/sweep sections are marked -- @local-only (none held catalog, grant or cron rows, so none needed splitting); verify-runner.test.mjs has no exception list left. The mechanism is documented in scripts/verify-runner.mjs's header.*
+
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
+
+**`-- @local-only` (2026-11-26, review B5/E3):** placed right after `@section`, it
+makes `--target live` SKIP the whole section. It is for sections that build fixtures
+or run the purge; a unit test fails if a new section runs `purge_soft_deleted()`
+or `run_analytics_maintenance()` without it. Seven older sections are named
+exceptions until B5 moves them: verify-0029/0033/0035/0036/0045/0050/0066.

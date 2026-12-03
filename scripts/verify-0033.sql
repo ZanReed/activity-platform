@@ -96,6 +96,7 @@ select 'join_code_unique_enforced',
        'collisions are refused by the index, not by luck';
 
 -- @section C-behavior-matrix
+-- @local-only
 -- @expect-error EXPECTED ROLLBACK
 do $vfy$
 declare

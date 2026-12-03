@@ -98,6 +98,7 @@ select 'purge_still_guards_section_checks',
        'anti-vacuity: the surviving blockers were not swept along';
 
 -- @section D2-purge-liveness
+-- @local-only
 -- @expect-log purge_soft_deleted: section_checks
 -- P3: the recreated function must RUN, not merely read back — inside a
 -- rolled-back transaction so no durable row is touched on any path (P7).

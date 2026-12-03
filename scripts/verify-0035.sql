@@ -81,6 +81,7 @@ select 'prune_horizon_named',
        'clause 4 is a named constant with a floor bond (≥ 7 days — split-day re-roll constraint)';
 
 -- @section C-behavioral-matrix
+-- @local-only
 -- @expect-error EXPECTED ROLLBACK
 do $vfy$
 declare

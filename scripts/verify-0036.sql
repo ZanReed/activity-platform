@@ -166,6 +166,7 @@ select 'day_dst_spring_forward_contiguous',
        'OV-9b: the 23-hour spring-forward day (02:00 CST→03:00 CDT) neither gaps nor doubles';
 
 -- @section C-behavioral-matrix
+-- @local-only
 -- @expect-error EXPECTED ROLLBACK
 do $vfy$
 declare
