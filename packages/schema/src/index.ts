@@ -182,6 +182,7 @@ export {
   UpgradeError,
   upgradeActivityDocument,
   retireShapes,
+  parseStoredDocument,
 } from './upgrade.js';
 export type { UpgradeResult } from './upgrade.js';
 

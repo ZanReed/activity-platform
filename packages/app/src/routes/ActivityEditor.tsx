@@ -37,6 +37,7 @@ import type { Editor as TiptapEditor, JSONContent } from '@tiptap/react';
 import {
     ActivityDocument,
     createEmptyDocument,
+    parseStoredDocument,
     type ActivityMeta,
     type ReferencePanel,
     type CalculatorTool,
@@ -406,7 +407,8 @@ export default function ActivityEditor() {
             // impossible via the normal flow.
             let doc: ActivityDocument;
             if (row.draft_content !== null) {
-                const parsed = ActivityDocument.safeParse(row.draft_content);
+                // Stored rows fold retired shapes first (review of fixes F1).
+                const parsed = parseStoredDocument(row.draft_content);
                 if (!parsed.success) {
                     if (recoveredByReload()) return;
                     setLoadState({
@@ -438,7 +440,7 @@ export default function ActivityEditor() {
                     return;
                 }
                 const versionRow = versionData as ActivityVersionLoadRow;
-                const parsed = ActivityDocument.safeParse(versionRow.content);
+                const parsed = parseStoredDocument(versionRow.content);
                 if (!parsed.success) {
                     if (recoveredByReload()) return;
                     setLoadState({

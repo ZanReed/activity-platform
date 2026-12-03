@@ -44,8 +44,9 @@ import { trackRowWrite } from '../lib/pendingRowWrites';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  ActivityDocument,
+  parseStoredDocument,
   upgradeActivityDocument,
+  type ActivityDocument,
   type PrintConfig,
 } from '@activity/schema';
 import {
@@ -145,7 +146,9 @@ async function mergePrintOnce(id: string, print: PrintConfig): Promise<boolean> 
     // its block-name table were +2.3 KiB gz on the print journey (perf budget).
     const draft = (typeof base === 'object' && base !== null ? base : {}) as { meta?: object };
     const merged = { ...draft, meta: { ...draft.meta, print } };
-    const parsed = ActivityDocument.safeParse(merged);
+    // The draft base is a stored row: retired shapes fold before the parse,
+    // so the write-back holds them folded, as an editor save would (F1).
+    const parsed = parseStoredDocument(merged);
     if (!parsed.success) {
         console.error('[activity] print settings: document failed validation; not saved', parsed.error.issues);
         const { describePrintSaveFailure } = await import('../lib/saveFailure');

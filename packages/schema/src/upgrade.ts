@@ -94,6 +94,21 @@ export function retireShapes(node: unknown): unknown {
   return out ?? obj;
 }
 
+/**
+ * Parse a STORED document (a draft, a published version, a bank item) the way
+ * the app's screens need it: the retired shapes folded first, then the
+ * schema's own safeParse. Not upgradeActivityDocument — these callers want a
+ * result to branch on, not an exception (review of fixes F1, 2026-12-04: the
+ * editor parsed stored rows unfolded, so a stored `problem` would not open).
+ *
+ * Publish paths do NOT use this: they validate the exact payload the publish
+ * RPC snapshots, so a draft still holding a retired shape is refused there
+ * until the editor has saved it folded.
+ */
+export function parseStoredDocument(raw: unknown): ReturnType<typeof ActivityDocument.safeParse> {
+  return ActivityDocument.safeParse(retireShapes(raw));
+}
+
 export interface UpgradeResult {
   /** The document, parsed and validated at the CURRENT schema. */
   doc: ActivityDocument;

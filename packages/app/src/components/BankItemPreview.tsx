@@ -22,7 +22,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { leaveOut } from '../lib/loadFailure';
-import { ActivityDocument } from '@activity/schema';
+import { parseStoredDocument, type ActivityDocument } from '@activity/schema';
 import { BankValueTable, bankRowValues } from '@activity/schema/bank-seed';
 import {
     AnswerKeyProvider,
@@ -111,7 +111,7 @@ export default function BankItemPreview({ itemId }: { itemId: string }) {
                     setState({ phase: 'error', message: error?.message ?? 'This item is no longer in your bank.' });
                     return;
                 }
-                const doc = ActivityDocument.safeParse((data as { document: unknown }).document);
+                const doc = parseStoredDocument((data as { document: unknown }).document);
                 const table = BankValueTable.safeParse((data as { value_table: unknown }).value_table);
                 if (!doc.success || !table.success) {
                     setState({ phase: 'error', message: 'This item could not be read. Re-run the import.' });

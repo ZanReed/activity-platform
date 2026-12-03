@@ -597,6 +597,35 @@ describe('saving a print setting (ruling D20A)', () => {
         expect(written.meta.title).toBe('Edited in another tab');
     });
 
+    it('saves over a draft still holding a retired problem block, writing it folded (review of fixes F1)', async () => {
+        renderRoute();
+        await waitFor(() => expect(document.querySelector('.viewer')).not.toBeNull());
+
+        // The draft as stored: a `problem` block the schema no longer accepts.
+        const stored = JSON.parse(JSON.stringify(authored())) as {
+            sections: { rows: { columns: { blocks: unknown[] }[] }[] }[];
+        };
+        const problemId = '0e0e0e0e-0e0e-4e0e-8e0e-0e0e0e0e0e0e';
+        stored.sections[0]!.rows[0]!.columns[0]!.blocks.unshift({
+            id: problemId,
+            type: 'problem',
+            number: 1,
+            content: [{ type: 'text', text: 'Find the slope.', marks: [] }],
+            solution: [],
+        });
+        h.row.current = { ...h.row.current!, draft_content: stored };
+
+        fireEvent.change(screen.getByLabelText(/body text/i), { target: { value: '13' } });
+        await waitFor(() => expect(h.updates.length).toBeGreaterThan(0), { timeout: 4000 });
+
+        const written = h.updates.at(-1)!.draft_content as typeof stored;
+        expect(written.sections[0]!.rows[0]!.columns[0]!.blocks[0]).toEqual({
+            id: problemId,
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Find the slope.', marks: [] }],
+        });
+    });
+
     it('never overwrites an editor save that lands between its read and its write (C10)', async () => {
         renderRoute();
         await waitFor(() =>

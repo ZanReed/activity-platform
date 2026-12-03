@@ -22,6 +22,7 @@ import {
   ActivityDocument,
   UpgradeError,
   createEmptyDocument,
+  parseStoredDocument,
   retireShapes,
   upgradeActivityDocument,
 } from '../src/index.js';
@@ -124,6 +125,18 @@ describe('retired shapes still open', () => {
       type: 'paragraph',
       content: [{ type: 'text', text: 'Find the slope.', marks: [] }],
     });
+  });
+
+  it('parseStoredDocument folds before parsing, so a stored problem opens (review of fixes F1)', () => {
+    const parsed = parseStoredDocument(storedWith([problem]));
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.sections[0]!.rows[0]!.columns[0]!.blocks[0]).toEqual({
+      id: PROBLEM_ID,
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'Find the slope.', marks: [] }],
+    });
+    // Still a parse, not a pass: garbage stays a failure to branch on.
+    expect(parseStoredDocument({ schemaVersion: 2, nope: true }).success).toBe(false);
   });
 
   it('leaves a document with no problem untouched (copy-on-write)', () => {
