@@ -98,6 +98,9 @@ export interface RubricCriterionSpec {
   id: string;
   label: string;
   maxPoints: number;
+  /** What full credit looks like, as the author wrote it (RubricEditor). Shown
+   *  under the label on the grading panel. */
+  description?: string;
   /** The level the line evidences (D65 `dol_rubric_levels:`), when tagged. */
   level?: string;
 }

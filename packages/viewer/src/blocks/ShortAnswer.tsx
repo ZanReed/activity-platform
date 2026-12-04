@@ -85,6 +85,7 @@ export default function ShortAnswer({
         className="viewer-short-answer__input"
         value={value}
         readOnly={mode === 'print'}
+        {...(block.placeholder ? { placeholder: block.placeholder } : {})}
         onChange={(event) => store.setFreeText(block.id, event.target.value)}
       />
 

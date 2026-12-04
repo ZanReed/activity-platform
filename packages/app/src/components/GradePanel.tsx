@@ -398,6 +398,7 @@ export default function GradePanel({
                     type="number"
                     min={0}
                     max={criterion.maxPoints}
+                    {...(criterion.description ? { 'aria-describedby': `desc-${criterion.id}` } : {})}
                     value={entry?.earned ?? ''}
                     onChange={(e) => {
                       touch(`pts:${criterion.id}`);
@@ -418,6 +419,11 @@ export default function GradePanel({
                   />
                   <span className="text-muted">/ {criterion.maxPoints}</span>
                 </div>
+                {criterion.description ? (
+                  <p id={`desc-${criterion.id}`} className="mt-0.5 text-xs text-muted" data-criterion-description>
+                    {criterion.description}
+                  </p>
+                ) : null}
                 {(entry?.feedback !== undefined || prefill) && (
                   <div className="mt-1 flex items-center gap-2 pl-4">
                     <label className="sr-only" htmlFor={`fb-${criterion.id}`}>

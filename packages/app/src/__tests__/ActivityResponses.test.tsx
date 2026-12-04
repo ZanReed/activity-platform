@@ -780,3 +780,33 @@ describe('narrowing the list: one student, only my classes, J / K', () => {
     expect(header()).toContain('maya@school.example');
   });
 });
+
+// RubricCriterion.description reaches the teacher grading it (orphan field
+// wired 2026-12-05): quiet text under the label, and the points field is
+// described by it, so a screen reader hears what full credit looks like.
+describe('rubric descriptions on the grading panel', () => {
+  async function openPanel(spec: Array<Record<string, unknown>>) {
+    h.rubrics.mockResolvedValue(new Map([['v1:blk-1', spec]]));
+    setup([row()]);
+    const rowButton = await waitFor(() => {
+      const el = document.querySelector('[data-chip]')?.closest('button');
+      if (!el) throw new Error('no queue row');
+      return el as HTMLElement;
+    });
+    fireEvent.click(rowButton);
+    return waitFor(() => screen.getByLabelText('Uses the data'));
+  }
+
+  it('shows each criterion’s description under its label, describing its points field', async () => {
+    const points = await openPanel([
+      { id: 'c-1', label: 'Uses the data', maxPoints: 2, description: 'Quotes both numbers from the table.' },
+      { id: 'c-2', label: 'Concludes', maxPoints: 1 },
+    ]);
+    const desc = screen.getByText('Quotes both numbers from the table.');
+    expect(desc.hasAttribute('data-criterion-description')).toBe(true);
+    expect(points.getAttribute('aria-describedby')).toBe(desc.id);
+    // A criterion with no description gets neither text nor a dangling reference.
+    expect(document.querySelectorAll('[data-criterion-description]')).toHaveLength(1);
+    expect(screen.getByLabelText('Concludes').hasAttribute('aria-describedby')).toBe(false);
+  });
+});

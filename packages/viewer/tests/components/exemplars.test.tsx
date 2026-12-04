@@ -31,7 +31,8 @@ import Paragraph from '../../src/blocks/Paragraph.js';
 import MultipleChoice from '../../src/blocks/MultipleChoice.js';
 import ShortAnswer from '../../src/blocks/ShortAnswer.js';
 import Essay from '../../src/blocks/Essay.js';
-import { sanitizedBlockFixture } from '../../src/fixtures/index.js';
+import { authoredBlockFixture, sanitizedBlockFixture } from '../../src/fixtures/index.js';
+import { sanitizeBlock } from '../../src/sanitize/sanitize.js';
 import { TEST_USER_ID } from '../helpers/ids.js';
 
 const ACTIVITY = 'aaaaaaaa-0000-4000-8000-000000000001';
@@ -247,6 +248,19 @@ describe('ShortAnswer — the RECORDED template', () => {
     expect(
       screen.getByRole('textbox', { name: /y-intercept mean/ }),
     ).toBeInTheDocument();
+  });
+
+  // The author's placeholder reaches the rendered field (orphan field wired
+  // 2026-12-05; Essay and SelfExplanation already honoured theirs).
+  it("shows the author's placeholder in the field", () => {
+    // Through the REAL sanitizer, so this also proves the field is served.
+    const served = sanitizeBlock({ ...authoredBlockFixture('short_answer'), placeholder: 'e.g. Triangle ABC' } as never);
+    harness(() => <ShortAnswer block={served as never} mode="screen" />);
+    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'e.g. Triangle ABC');
+  });
+  it('renders no placeholder attribute when the author wrote none', () => {
+    harness(() => <ShortAnswer block={{ ...saBlock, placeholder: undefined } as never} mode="screen" />);
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('placeholder');
   });
 
   it('records typing into the freeText response map', () => {
