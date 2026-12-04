@@ -152,7 +152,7 @@ reached PAPER, so weight print-affecting fields first.
 
 **2026-08-22 — the sweep run over EVERY field, not only the new ones, found FIVE
 more classes (choice `image`/`graph`, `ListItem.children`, the graph feedback
-knobs, `ActivityDocument.calculator`, `isCheckpoint` + the flow modes — TODOS.md
+knobs, `ActivityDocument.calculator`, `isCheckpoint` + the flow modes — docs/HISTORY.md
 "S9 left FIVE MORE ORPHAN CLASSES").** One cause: the implementation died with
 the renderer/runtime, the declarations did not. So after any DELETION, the
 claims-grep (P5) must also walk (a) `packages/schema/src` comments in the

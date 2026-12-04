@@ -1098,7 +1098,7 @@ calculator normalizer.
    aggregable; unstored ones are gone. Cost: format doc + importer + schema +
    both server bundles + `SANITIZER_REV` bump + migration-before-deploy +
    `check-activity` redeploy. **Intersects the graph-feedback-knobs orphan
-   ruling** (item 3 of "S9 left FIVE MORE ORPHAN CLASSES", below) —
+   ruling** (item 3 of "S9 left FIVE MORE ORPHAN CLASSES", now in docs/HISTORY.md) —
    graph `mistake:` is one of the binding sites, so rule them together.
    Fallback until shipped: feedback text only; the sensor data does not exist.
 
@@ -1939,53 +1939,6 @@ a "disarmed" mechanism stops being disarmed.
 bottom of this file). **Depends on:** a ruling on whether an unlock deletes
 the attempt or records a new one — the analytics rollup reads these rows, and
 "deleted" and "superseded" are different facts to it.
-
-## S9 left FIVE MORE ORPHAN CLASSES — **ALL FIVE FIXED** (drift audit §9)
-
-*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
-
-**Minor, same class** (author ruled each 2026-12-05): ~~`ShortAnswerBlock.placeholder`~~
-(WIRED 2026-12-05: the field shows it, through the real sanitizer; the editor
-already had the control); `RubricCriterion.description` — ~~the teacher grading
-surface~~ (WIRED 2026-12-05: under each label, describing its points field);
-**still open: the student's `ReleasedFeedbackCard.tsx`.** The student read never
-opens the document, and a stored grade's criteria carry only `criterionId`,
-`earned`, `maxPoints` (copied from the version's rubric by
-`validate_check_grade_criteria`) and `feedbackText` — not even the label. So the
-description can only reach the card through the database: copy it (and the
-label) into each criterion at grade time in `validate_check_grade_criteria`
-(new grades only), or have `get_my_released_feedback` read them from the graded
-version's rubric (every grade, old ones too). Either way it arrives only with
-released feedback, as today. **Trigger: the author's pick of the two (a
-migration).** ~~`inlineBlankSecrets` registry key~~ (DELETED 2026-12-05 from its
-3 entries — not 4 — and the type; the two tests that read it now read in-band
-answers from each type's authored fixture, and registry.test.ts proves from
-sanitized output that every carrier's answers are stripped).
-
-~~**Comment claims with no code beside them**~~ (CORRECTED 2026-12-05):
-`registry.ts` + `FillInBlank.tsx` now say `hint` is not stripped but is read
-only from the check's feedback after a wrong answer; `document.ts` already marks
-the old answerFeedback note dead; `graph-kit/src/index.ts`, schema `inline.ts`
-and `DataPlotView.tsx` no longer cite published pages, the runtime sidecar or
-`RUNTIME.md`.
-
-**The guard this entry asked for now exists, PARTLY** —
-`scripts/tests/flow-field-readers.test.mjs`, written with item 5. It covers the
-FLOW fields, not every schema field, and the scoping is deliberate: a
-whole-schema version goes red on `skills` (legitimately editor-and-catalog-only)
-on day one, and the only way to keep it green is a skip list — which the
-data-map precedent forbids, because the list becomes the thing people edit
-instead of the code. ⚠ **So item 3 and the "Minor, same class" fields below are
-still guarded by NOTHING but this list.** Extending the guard to them means
-naming their scope the same way, one ruling at a time.
-
-**Depends on:** ~~author rulings per item (wire / delete)~~ **RULED 2026-08-24**
-(DECISIONS.md → "The last orphan classes"): item 3 splits —
-`mistakeFeedback` + `builtinFeedback` are WIRE, implemented inside the
-misconception arc (wishlist #1, one design pass covers both);
-`partialCredit` is DELETE. The "Minor, same class" fields and the comment
-claims still want their own small rulings.
-
 
 ## Editor open remainders (moved out of STATE 2026-08-22)
 

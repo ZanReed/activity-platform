@@ -2937,6 +2937,49 @@ not by an audit, which is worth noting given the audit ran the day before.
 
 Closed TODOS sections, copied word for word (same convention as "Moved out of TODOS.md 2026-11-30": each `###` heading is the original `##` heading; an italic line under it says how it closed).
 
+### S9 left FIVE MORE ORPHAN CLASSES — **ALL FIVE FIXED** (drift audit §9)
+
+*Closed 2026-12-05 (author rulings that day): every "Minor, same class" field and every comment claim is done — see the struck lines below; the last, rubric descriptions on the student's card, by migration 0115. (The earlier closed part is under "Moved out of TODOS.md 2026-11-30", same heading.)*
+
+*Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
+
+**Minor, same class** (author ruled each 2026-12-05): ~~`ShortAnswerBlock.placeholder`~~
+(WIRED 2026-12-05: the field shows it, through the real sanitizer; the editor
+already had the control); `RubricCriterion.description` — ~~the teacher grading
+surface~~ (WIRED 2026-12-05: under each label, describing its points field);
+~~the student's `ReleasedFeedbackCard.tsx`~~ (WIRED 2026-12-05 by
+migration 0115, author ruling "read from the rubric": `get_my_released_feedback`
+returns each criterion's label and description from the GRADED version's
+rubric, so old grades get them too; the card shows them beside the score).
+ ~~`inlineBlankSecrets` registry key~~ (DELETED 2026-12-05 from its
+3 entries — not 4 — and the type; the two tests that read it now read in-band
+answers from each type's authored fixture, and registry.test.ts proves from
+sanitized output that every carrier's answers are stripped).
+
+~~**Comment claims with no code beside them**~~ (CORRECTED 2026-12-05):
+`registry.ts` + `FillInBlank.tsx` now say `hint` is not stripped but is read
+only from the check's feedback after a wrong answer; `document.ts` already marks
+the old answerFeedback note dead; `graph-kit/src/index.ts`, schema `inline.ts`
+and `DataPlotView.tsx` no longer cite published pages, the runtime sidecar or
+`RUNTIME.md`.
+
+**The guard this entry asked for now exists, PARTLY** —
+`scripts/tests/flow-field-readers.test.mjs`, written with item 5. It covers the
+FLOW fields, not every schema field, and the scoping is deliberate: a
+whole-schema version goes red on `skills` (legitimately editor-and-catalog-only)
+on day one, and the only way to keep it green is a skip list — which the
+data-map precedent forbids, because the list becomes the thing people edit
+instead of the code. ⚠ **So item 3 and the "Minor, same class" fields below are
+still guarded by NOTHING but this list.** Extending the guard to them means
+naming their scope the same way, one ruling at a time.
+
+**Depends on:** ~~author rulings per item (wire / delete)~~ **RULED 2026-08-24**
+(DECISIONS.md → "The last orphan classes"): item 3 splits —
+`mistakeFeedback` + `builtinFeedback` are WIRE, implemented inside the
+misconception arc (wishlist #1, one design pass covers both);
+`partialCredit` is DELETE. The "Minor, same class" fields and the comment
+claims still want their own small rulings.
+
 ### The `number` override is an ORPHAN FIELD — wire it or delete it (eng review D9, 2026-08-20)
 
 *Closed 2026-12-05 (author ruling: DELETE): the field left all NINE block schemas (the entry counted eight; `table.ts` had it too) with its comments and the numbering.ts note. A live read-only check that day found no `number` key on any object in `activities.draft_content`, `activity_versions.content`, `activity_version_reads.content`, `practice_item.document` or `practice_item_revision.document` (the same path found 963 `answer` keys, so it was not vacuous). upgrade.test.ts pins that a stored block still carrying the key parses with it dropped; mutation-tested. Both server bundles regenerated. SANITIZER_REV: no hand bump (no stored or cached document carried the key).*
