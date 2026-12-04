@@ -2738,6 +2738,24 @@
   color: var(--vw-color-ink-muted);
 }
 
+/* The rubric line's own words (0115): its label in ink, its description the
+   quietest text on the card. Existing tokens only. */
+.viewer-released-feedback__criterion-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.viewer-released-feedback__criterion-label {
+  color: var(--vw-color-ink);
+}
+
+.viewer-released-feedback__criterion-description {
+  color: var(--vw-color-ink-muted);
+  font-size: var(--type-meta);
+}
+
 .viewer-released-feedback__note {
   color: var(--vw-color-ink-muted);
   font-size: var(--type-meta);

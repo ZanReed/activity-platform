@@ -107,6 +107,7 @@ export const AUTH_VERIFY_SET = [
   'verify-0112.sql',
   'verify-0113.sql',
   'verify-0114.sql',
+  'verify-0115.sql',
   'verify-cron-jobs.sql',
   'verify-0071.sql',
   'verify-0072.sql',

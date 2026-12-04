@@ -76,10 +76,16 @@ select 'queue_not_anon_reachable',
        not has_function_privilege('anon', 'list_grading_queue(uuid)', 'execute')
        and has_function_privilege('authenticated', 'list_grading_queue(uuid)', 'execute'),
        '0009 stanza';
-select 'readback_never_reads_document',
-       (select strpos(prosrc, 'activity_versions') = 0
+-- FLIPPED 2026-12-05 (P5; was 'readback_never_reads_document'): 0115 narrows
+-- G5 by author ruling — the read now opens the GRADED version, but only to
+-- take two text fields of one rubric line. The row pins that narrower rule;
+-- verify-0115 proves no other document content reaches the result.
+select 'readback_reads_document_only_for_rubric_text',
+       (select strpos(prosrc, 'activity_versions') > 0
+               and (length(prosrc) - length(replace(prosrc, 'av.content', ''))) / length('av.content') = 1
+               and prosrc like '%rc->>''label'' as label, rc->>''description'' as description%'
           from pg_proc where proname = 'get_my_released_feedback'),
-       'G5 leak guard: the student-callable read must never touch the raw document (0020 header)';
+       'G5 leak guard, narrowed by 0115: one walk of the graded version, two text fields out (0020/0034 headers)';
 select 'upsert_gates_on_edit_not_read',
        (select strpos(prosrc, 'can_edit_activity') > 0 and strpos(prosrc, 'can_read_activity') = 0
           from pg_proc where proname = 'upsert_check_grade'),

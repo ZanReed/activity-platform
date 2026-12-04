@@ -22,6 +22,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import {
   ViewerProvider,
+  createHttpCheckService,
   createMockCheckService,
   createViewerStore,
   setMathRenderer,
@@ -539,3 +540,64 @@ describe('ShortAnswer — released teacher feedback', () => {
     expect(document.querySelector('[data-released-feedback]')).toBeNull();
   });
 });
+
+// =============================================================================
+// The rubric's own words on the student's card (0115, author ruling
+// 2026-12-05). Bound to RENDERED output through the REAL path: a row shaped as
+// get_my_released_feedback returns it goes through the http service's mapper
+// into the store, and the short answer renders the card.
+// =============================================================================
+describe('ShortAnswer — released feedback names each criterion', () => {
+  async function renderFromRow(criteria: unknown) {
+    const store = createViewerStore({
+      userId: TEST_USER_ID,
+      activityId: ACTIVITY,
+      versionId: VERSION,
+      checkService: createHttpCheckService({
+        checkUrl: 'http://127.0.0.1:54399/unused',
+        getAccessToken: () => 'token',
+        releasedFeedback: async () => [{
+          block_id: saBlock.id,
+          criteria,
+          general_feedback: null,
+          graded_at: '2026-12-05T00:00:00Z',
+          attempt_number: 1,
+          activity_version_id: VERSION,
+          has_grader: true,
+          stale: false,
+        }],
+      }),
+    });
+    render(
+      <ViewerProvider store={store} defaultSectionId={SECTION}>
+        <ShortAnswer block={saBlock as never} mode="screen" />
+      </ViewerProvider>,
+    );
+    await store.loadReleasedFeedback();
+    return waitFor(() => {
+      const card = document.querySelector('[data-released-feedback]');
+      if (!card) throw new Error('no card');
+      return card as HTMLElement;
+    });
+  }
+
+  it('shows the label, then its description, beside the score', async () => {
+    const card = await renderFromRow([
+      { criterionId: 'c1', earned: 2, maxPoints: 2, feedback: 'Both numbers.', label: 'Uses the data', description: 'Quotes both numbers from the table.' },
+    ]);
+    const item = card.querySelector('.viewer-released-feedback__criterion')!;
+    expect(item.querySelector('.viewer-released-feedback__criterion-label')?.textContent).toBe('Uses the data');
+    expect(item.querySelector('.viewer-released-feedback__criterion-description')?.textContent).toBe(
+      'Quotes both numbers from the table.',
+    );
+    expect(item.textContent).toBe('2/2Uses the dataQuotes both numbers from the table.Both numbers.');
+  });
+
+  it('a grade whose rubric line is gone shows the score alone, never a blank label', async () => {
+    const card = await renderFromRow([{ criterionId: 'c1', earned: 1, maxPoints: 2, feedback: null }]);
+    expect(card.querySelector('.viewer-released-feedback__criterion-label')).toBeNull();
+    expect(card.querySelector('.viewer-released-feedback__criterion-description')).toBeNull();
+    expect(card.querySelector('.viewer-released-feedback__criterion')?.textContent).toBe('1/2');
+  });
+});
+

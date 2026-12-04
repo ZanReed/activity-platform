@@ -164,6 +164,9 @@ function toBlockFeedback(row: ReleasedFeedbackRow) {
         earned,
         maxPoints,
         feedbackText: typeof item.feedback === 'string' ? item.feedback : undefined,
+        // 0115: the graded rubric's own words; plain text, absent when unknown.
+        ...(typeof item.label === 'string' && item.label !== '' ? { label: item.label } : {}),
+        ...(typeof item.description === 'string' && item.description !== '' ? { description: item.description } : {}),
       }];
     }),
     attemptNumber: row.attempt_number,

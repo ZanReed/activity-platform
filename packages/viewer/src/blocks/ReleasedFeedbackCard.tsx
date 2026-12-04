@@ -71,11 +71,24 @@ export function ReleasedFeedbackCard({
               <span className="viewer-released-feedback__score">
                 {criterion.earned}/{criterion.maxPoints}
               </span>
-              {criterion.feedbackText ? (
-                <span className="viewer-released-feedback__criterion-text">
-                  {criterion.feedbackText}
-                </span>
-              ) : null}
+              {/* What the score is for, in the rubric's own words (0115): the
+                  graded version's label, then its quieter description. Both
+                  are absent when that rubric no longer has the line. */}
+              <span className="viewer-released-feedback__criterion-body">
+                {criterion.label ? (
+                  <span className="viewer-released-feedback__criterion-label">{criterion.label}</span>
+                ) : null}
+                {criterion.description ? (
+                  <span className="viewer-released-feedback__criterion-description">
+                    {criterion.description}
+                  </span>
+                ) : null}
+                {criterion.feedbackText ? (
+                  <span className="viewer-released-feedback__criterion-text">
+                    {criterion.feedbackText}
+                  </span>
+                ) : null}
+              </span>
             </li>
           ))}
         </ul>

@@ -1,9 +1,9 @@
 # Function index — GENERATED, do not edit
 
-Every function the migrations leave live in `public`, through **0114**:
+Every function the migrations leave live in `public`, through **0115**:
 232 overloads of 231 names; 42 return row sets,
 35 are `security invoker`, 126 names are called from the code, and
-27 names have been defined three or more times. Written by `pnpm db:index`; CI fails
+28 names have been defined three or more times. Written by `pnpm db:index`; CI fails
 when it is stale (`scripts/tests/function-index.test.mjs`). The parser and its limits:
 [scripts/lib/migrations.mjs](../scripts/lib/migrations.mjs). Design: review C1,
 [database-snapshot-and-types.md](design/database-snapshot-and-types.md).
@@ -91,7 +91,7 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `get_bank_teacher_guide(p_activity_id uuid)` | jsonb | definer | [0054_activity_bank.sql:213](../supabase/migrations/0054_activity_bank.sql#L213) | 1 | 0054 | app |
 | `get_class_public_meta(p_join_code text)` | table(name) | definer | [0030_class_activities.sql:216](../supabase/migrations/0030_class_activities.sql#L216) | 1 | 0017, 0028, 0030 | edge |
 | `get_grading_assist_status()` | jsonb | definer | [0042_grade_suggestions.sql:1381](../supabase/migrations/0042_grade_suggestions.sql#L1381) | 1 | 0042 | app |
-| `get_my_released_feedback(p_activity_id uuid)` | table(block_id, criteria, general_feedback, graded_at, attempt_number, activity_version_id, has_grader, stale) | definer | [0096_photo_grading.sql:646](../supabase/migrations/0096_photo_grading.sql#L646) | 2 | 0034, 0096 | app |
+| `get_my_released_feedback(p_activity_id uuid)` | table(block_id, criteria, general_feedback, graded_at, attempt_number, activity_version_id, has_grader, stale) | definer | [0115_released_feedback_rubric_text.sql:54](../supabase/migrations/0115_released_feedback_rubric_text.sql#L54) | 3 | 0034, 0096, 0115 | app |
 | `get_published_activity(p_activity_id uuid)` | table(version_id, version_num, title) | definer | [0017_read_api.sql:74](../supabase/migrations/0017_read_api.sql#L74) | 1 | 0017 | edge |
 | `glossary_for_activity(p_activity_id uuid)` | jsonb | definer | [0054_activity_bank.sql:326](../supabase/migrations/0054_activity_bank.sql#L326) | 2 | 0043, 0054 | app |
 | `grade_suggestions(p_activity_id uuid)` | jsonb | invoker | [0104_grading_queue_json.sql:69](../supabase/migrations/0104_grading_queue_json.sql#L69) | 1 | 0104 | app |
@@ -184,7 +184,7 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `redeem_join_code(p_join_code text)` | jsonb | definer | [0033_pending_admission.sql:187](../supabase/migrations/0033_pending_admission.sql#L187) | 1 | 0033 | app |
 | `regenerate_join_code(p_class_id uuid)` | jsonb | definer | [0027_admission_gate_hardening.sql:331](../supabase/migrations/0027_admission_gate_hardening.sql#L331) | 1 | 0027 | app |
 | `reject_grade_suggestion(p_suggestion_id uuid, p_expected_updated_at timestamp with time zone, p_reason? text)` | jsonb | definer | [0042_grade_suggestions.sql:1220](../supabase/migrations/0042_grade_suggestions.sql#L1220) | 1 | 0042 | app |
-| `release_check_grades(p_activity_id uuid, p_student_id uuid)` | jsonb | definer | [0096_photo_grading.sql:711](../supabase/migrations/0096_photo_grading.sql#L711) | 2 | 0034, 0096 | app |
+| `release_check_grades(p_activity_id uuid, p_student_id uuid)` | jsonb | definer | [0096_photo_grading.sql:711](../supabase/migrations/0096_photo_grading.sql#L711) | 2 | 0034, 0096, 0115 | app |
 | `reorder_class_plan(p_class_id uuid, p_on_date date, p_activity_ids uuid[])` | jsonb | definer | [0088_period_planner.sql:366](../supabase/migrations/0088_period_planner.sql#L366) | 1 | 0088 | app |
 | `report_client_error(p_kind text, p_route text, p_build text, p_source text, p_message text)` | jsonb | definer | [0107_client_errors.sql:78](../supabase/migrations/0107_client_errors.sql#L78) | 1 | 0107 | app |
 | `reserve_photo_for(p_uid uuid, p_activity_id uuid, p_version_id uuid, p_block_id uuid, p_source text)` | uuid | definer | [0095_photo_handoff.sql:103](../supabase/migrations/0095_photo_handoff.sql#L103) | 1 | 0095 | — |
@@ -232,7 +232,7 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `unit_tracker_rows(p_class_id uuid)` | table(unit, owner_id, skill_id, ord, label, wording, letters, has_harder, passable, dol_activity_id) | definer | [0074_unit_tracker.sql:76](../supabase/migrations/0074_unit_tracker.sql#L76) | 1 | 0074 | — |
 | `unshare_activity_from_class(p_class_id uuid, p_activity_id uuid)` | void | definer | [0030_class_activities.sql:137](../supabase/migrations/0030_class_activities.sql#L137) | 1 | 0030, 0082, 0087 | app |
 | `update_class_domain(p_class_id uuid, p_domain text)` | jsonb | definer | [0027_admission_gate_hardening.sql:368](../supabase/migrations/0027_admission_gate_hardening.sql#L368) | 1 | 0027 | app |
-| `upsert_check_grade(p_check_id uuid, p_block_id uuid, p_criteria jsonb, p_general_feedback text)` | jsonb | definer | [0042_grade_suggestions.sql:395](../supabase/migrations/0042_grade_suggestions.sql#L395) | 2 | 0034, 0035, 0042, 0096, 0097 | app |
+| `upsert_check_grade(p_check_id uuid, p_block_id uuid, p_criteria jsonb, p_general_feedback text)` | jsonb | definer | [0042_grade_suggestions.sql:395](../supabase/migrations/0042_grade_suggestions.sql#L395) | 2 | 0034, 0035, 0042, 0096, 0097, 0115 | app |
 | `users_photo_pilot_guard()` | trigger | invoker | [0099_photo_pilot.sql:39](../supabase/migrations/0099_photo_pilot.sql#L39) | 1 | 0099 | — |
 | `users_timezone_guard()` | trigger | invoker | [0063_zone_name_lookup.sql:105](../supabase/migrations/0063_zone_name_lookup.sql#L105) | 2 | 0036, 0063, 0109 | — |
 | `validate_check_grade_criteria(p_check_id uuid, p_block_id uuid, p_criteria jsonb)` | jsonb | definer | [0096_photo_grading.sql:82](../supabase/migrations/0096_photo_grading.sql#L82) | 2 | 0042 | — |

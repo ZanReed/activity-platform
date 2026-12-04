@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-04-draft-82`. Mirrors migrations 0001–**0114**, verified
+> Version `2026-12-05-draft-83`. Mirrors migrations 0001–**0115**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -12,6 +12,8 @@
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
 >
+> **`draft-83` (2026-12-05) — 0115 adds NO personal-data column and moves no data.** It changes what one READ returns: `get_my_released_feedback` (the student's own released grades) now includes each rubric criterion's label and description, read from the activity version that was graded. That text is the teacher's rubric, already stored in `activity_versions.content`; it reaches only the student the grade belongs to, only once the grade is released. No table or column changes, so no row below moves.
+
 > **`draft-82` (2026-12-04) — 0114 REMOVES a table of student-derived rows: `submissions`.** It held the anonymous published-page wire's answers (typed names, answers, scores, `ip_hash`/`user_agent`), was wiped by 0029 and has held no row and had no writer since. 0114 drops it, its policies, indexes and the view `activity_aggregate_stats` over it; `purge_soft_deleted` loses its step 2. Its rows below collapse into one tombstone, as `grades` did. The range moves to 0114.
 
 > **`draft-81` (2026-12-04) — 0113 adds NO personal data.** It makes `activities.visibility` (the Activity Bank listing flag, about the activity, never a person) refused to client roles except through `set_activity_listing`. No table, column, grant or retention change. The range moves to 0113 on that basis.

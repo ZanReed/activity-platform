@@ -496,9 +496,15 @@ export interface VideoPauseResult {
 export interface ReleasedCriterion {
   criterionId: string;
   earned: number;
-  /** Denormalized at grade time (0034 §C) — the student read never opens the
-   * document, so the rubric's maximum has to travel with the score. */
+  /** Denormalized at grade time (0034 §C), so the rubric's maximum travels
+   * with the score. */
   maxPoints: number;
+  /** The criterion's name and its description of full credit, read at READ
+   * time from the rubric of the version that was graded (0115) — the one
+   * place the student read opens the document, for these two text fields
+   * only. Absent when that rubric has no such line (or no description). */
+  label?: string;
+  description?: string;
   /** PLAIN TEXT in v1 (0034 G3): the teacher types prose, React escapes it,
    * and there is no inline-node payload to sanitize. Rich feedback is a
    * future additive change to this field, not a reinterpretation of it. */
