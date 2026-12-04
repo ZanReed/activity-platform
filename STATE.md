@@ -24,12 +24,7 @@ Author-only: pushes, deploys, migrations.
 
 **TODOS batches 4–5 LIVE 2026-12-05** (to `5f2e090e`): both functions deployed and hash-verified, flags unchanged; first post-0114 purge succeeded.
 
-**OWED NOW, in order (orphan-field batch + 0115, built 2026-12-05, unpushed):**
-1. ~~Apply 0115 live, then its verifies~~ DONE 2026-12-05 (max 0115); live verify-0115 posture 3/3 (behaviour local-only, green locally), verify-0034 21/21, verify-0096 7/7.
-2. Push `main` — next, now 1 is done (OV-7). Pushed first, the card would show scores without the rubric words until 0115 is live (it degrades, it does not break).
-3. `pnpm deploy:get-activity` + hash-verify: REAL code (`number` and `inlineBlankSecrets` gone; computed SANITIZER_REV moved, harmlessly).
-4. `pnpm deploy:check` + hash-verify: the same real code.
-No stamp or pin step (prompt and capability facts unchanged).
+**Orphan-field batch + 0115 LIVE 2026-12-05** (to `75739a02`, CI green): 0115 applied and verified live (verify-0115 posture 3/3, verify-0034 21/21, verify-0096 7/7); get-activity and check-activity deployed, both bundles hash-identical to the repo (the new sanitize spec present, the `number` field and `inlineBlankSecrets` absent); flags match `config.toml`. Nothing owed.
 
 **[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch, B2/E2 and the A7/C7/C6 follow-ups is pushed and LIVE (log → each finding). Owed: one real `client_errors` row read back (TODOS → Shared data loading); the 3-step iPad check (log → A7); a ruling on TODOS → "Review C4 built" item 1; `pnpm audit:prod` in the Monday routine (log → B2).
 **E1 version bumps LIVE 2026-11-29**: pushed, CI green at 1a24e977; check-activity and get-activity deployed, bundles hash-verified, flags unchanged (log → E1): TypeScript 6.0.3, eslint 10, Node 24 via `.nvmrc`, esbuild 0.28.2, katex 0.19.1, jsxgraph 1.14.3, two shell splits (−2,697 B; shell 161,036 B against the fixed 159.9 ceiling) and a budget row that index.html modulepreloads the whole shell. **zod 4 as `zod/mini` LIVE 2026-11-30** (author ruling; schemas import `* as z` from `packages/schema/src/zod.ts` only, README → add-a-block-type; clears zod's advisory, `audit:prod` empty). **Vite stays on 6 (author ruling 2026-11-30, D4's "one fetch" stands)**; the blank page when a shell file fails is filed in TODOS with the trigger "before Vite 8 is revisited" (Vite 8 = `e3b21e31`, reverted). jsxgraph's ledger row has 0.5 KiB left. Cloudflare Pages `NODE_VERSION` set to 24 by the author 2026-11-30 (matches `.nvmrc` and CI).
