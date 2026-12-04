@@ -1994,13 +1994,7 @@ Roughly priority-ordered; none gates anything.
    chord release or blur; entry moved to HISTORY).
 5. **Chip open:** the slash menu dies under synthetic keyboard input once a
    query char follows `/` — humans unaffected, so this is a test-harness
-   hazard rather than a user bug. **Papercut:** the gutter "+" can overlap the
-   drag grip's lower half on a short block. **NOT REPRODUCED 2026-12-04**
-   (author ruled a fix): the hover gutter "+" no longer exists — the InsertZones
-   strips replaced it (`b23404f4`), and their "+" sits centred in the column. On
-   /playground a one-line block, alone and in a 3-column row, shows the grip
-   alone; all 30 probe points of the grip hit the grip, nearest "+" 85 px right.
-   Close on the author's word.
+   hazard rather than a user bug. ~~**Papercut:** the gutter "+" can overlap the drag grip's lower half on a short block.~~ FIXED BY the InsertZones strips (`b23404f4`), which replaced the hover "+"; probe 2026-12-04: the grip is fully clickable on a one-line block, the nearest "+" 85 px away.
 
 ## Image crop — the viewer does not honour it in the body OR in definitions (drift audit 2026-10-07)
 
