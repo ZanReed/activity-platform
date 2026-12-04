@@ -25,8 +25,8 @@ Author-only: pushes, deploys, migrations.
 **TODOS batches 4–5 LIVE 2026-12-05** (to `5f2e090e`): both functions deployed and hash-verified, flags unchanged; first post-0114 purge succeeded.
 
 **OWED NOW, in order (orphan-field batch + 0115, built 2026-12-05, unpushed):**
-1. Apply 0115 live (`supabase db push --remote`), then `node scripts/verify-runner.mjs --target live --only verify-0115` and `--only verify-0034` (posture rows; behaviour is local-only, green locally).
-2. Push `main` — only after 1 (OV-7). Pushed first, the card would show scores without the rubric words until 0115 is live (it degrades, it does not break).
+1. ~~Apply 0115 live, then its verifies~~ DONE 2026-12-05 (max 0115); live verify-0115 posture 3/3 (behaviour local-only, green locally), verify-0034 21/21, verify-0096 7/7.
+2. Push `main` — next, now 1 is done (OV-7). Pushed first, the card would show scores without the rubric words until 0115 is live (it degrades, it does not break).
 3. `pnpm deploy:get-activity` + hash-verify: REAL code (`number` and `inlineBlankSecrets` gone; computed SANITIZER_REV moved, harmlessly).
 4. `pnpm deploy:check` + hash-verify: the same real code.
 No stamp or pin step (prompt and capability facts unchanged).
