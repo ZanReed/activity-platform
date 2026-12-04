@@ -4198,14 +4198,28 @@ describe('escaped characters in plain-string fields', () => {
     };
 
     it.each([
-        ['a worked example title', '```worked\ntitle: Pay \\$3.36 cash\nStep: add\n```', 'Pay $3.36 cash'],
-        ['a faded example title', '```faded\ntitle: Pay \\$3\nStep: {{5}}\n```', 'Pay $3'],
         ['a rubric description', '```shortanswer\nprompt: Explain.\nrubric: Correct | 1 | Adds \\$2.34 + \\$4.13\n```', 'Adds $2.34 + $4.13'],
         ['a rubric label', '```shortanswer\nprompt: Explain.\nrubric: Rounds to \\$6.50 | 1\n```', 'Rounds to $6.50'],
     ])('%s: \\$ stores as $', (_label, md, want) => {
         const all = strings(md);
         expect(all).toContain(want);
         expect(all.some((s) => s.includes('\\$'))).toBe(false);
+    });
+
+    // FLIPPED 2026-12-04 (stress test 2026-11-20, author ruling): an EXAMPLE
+    // title is rendered by MathText (worked/faded titles carry $…$ since
+    // 2026-11-20), and MathText itself reads `\$` as a literal dollar. So the
+    // stored title KEEPS `\$`: unescaped, "Costs \$5, then $x$" stored as
+    // "Costs $5, then $x$" and MathText paired `$5, then $` as maths. These two
+    // rows used to expect `$` (the 2026-10-12 fix, from before the titles
+    // rendered maths). Every other escape is still undone.
+    it.each([
+        ['a worked example title', '```worked\ntitle: Pay \\$3.36 cash\nStep: add\n```', 'Pay \\$3.36 cash'],
+        ['a faded example title', '```faded\ntitle: Pay \\$3\nStep: {{5}}\n```', 'Pay \\$3'],
+        ['a worked title with a price and maths', '```worked\ntitle: Costs \\$5, then $x$\nStep: add\n```', 'Costs \\$5, then $x$'],
+        ['a faded title with other escapes', '```faded\ntitle: \\*Pay\\* \\$3 \\#1\nStep: {{5}}\n```', '*Pay* \\$3 #1'],
+    ])('%s keeps \\$ for MathText (and drops other escapes)', (_label, md, want) => {
+        expect(strings(md)).toContain(want);
     });
 
     it('a rubric separator is still a separator after unescaping', () => {

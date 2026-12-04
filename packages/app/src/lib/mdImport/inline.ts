@@ -1075,3 +1075,13 @@ const MD_ESCAPE = /\\([!-/:-@[-`{-~])/g;
 export function unescapeMarkdown(s: string): string {
     return s.replace(MD_ESCAPE, '$1');
 }
+
+// EXCEPT `\$` in a field the viewer renders with MathText (a worked or faded
+// example's title, which carries $…$ maths since 2026-11-20). MathText reads
+// `\$` as a literal dollar itself, and only the escape keeps "Costs \$5, then
+// $x$" from pairing `$5, then $` as maths (stress test 2026-11-20; ruled
+// 2026-12-04). Every other escape is undone, as unescapeMarkdown does.
+const MD_ESCAPE_BUT_DOLLAR = /\\([!-#%-/:-@[-`{-~])/g;
+export function unescapeMarkdownForMathText(s: string): string {
+    return s.replace(MD_ESCAPE_BUT_DOLLAR, '$1');
+}

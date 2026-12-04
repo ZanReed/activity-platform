@@ -5,7 +5,7 @@
 import { matchDirective, readDirectives } from '../directives';
 import { FENCE_GRAMMAR } from '../fenceGrammar';
 import type { JSONContent } from '@tiptap/react';
-import { fenceInline, parseBodyLines, unescapeMarkdown } from '../inline';
+import { fenceInline, parseBodyLines, unescapeMarkdown, unescapeMarkdownForMathText } from '../inline';
 import type { Ctx } from '../model';
 
 // ```objectives fence — a titled learning-objectives list (learning_objectives
@@ -136,7 +136,8 @@ function parseExampleFence(
         const line = rawLine.trim();
         const t = matchDirective(line, grammar);
         if (t?.key === 'title') {
-            const v = unescapeMarkdown(t.value);
+            // Rendered by MathText, so `\$` stays (see unescapeMarkdownForMathText).
+            const v = unescapeMarkdownForMathText(t.value);
             if (v) title = v;
             continue;
         }

@@ -71,6 +71,21 @@ describe('example titles render their math', () => {
     });
   }
 
+  // The importer keeps `\$` in an example title (2026-12-04): this is what the
+  // stored title must render as. Without the escape, `$5, then $` paired.
+  it('an escaped price beside maths renders as a dollar, and only x is maths', () => {
+    const block = {
+      ...(sanitizedBlockFixture('worked_example') as object),
+      title: 'Costs \\$5, then $x$',
+    } as never;
+    const { container } = renderBlock(<WorkedExample block={block} mode="screen" />);
+    const h = container.querySelector('.viewer-worked-example__title')!;
+    expect(h.textContent?.startsWith('Costs $5, then ')).toBe(true);
+    expect(h.textContent).not.toContain('\\');
+    expect(h.querySelectorAll('annotation')).toHaveLength(1);
+    expect(h.querySelector('annotation')?.textContent).toBe('x');
+  });
+
   it('leaves a math-free title as plain text', () => {
     const block = {
       ...(sanitizedBlockFixture('worked_example') as object),
