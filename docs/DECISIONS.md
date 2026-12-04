@@ -1024,6 +1024,10 @@ online load.
 
 **The hazard this introduced, and the guard.** CI's bundle-drift guards compare bundle *content*, not ceiling *values* — so a transcription error during the migration would have silently loosened a deploy guard with nothing to catch it. `scripts/tests/perf-budgets.test.mjs` pins all three ceilings to their exact pre-migration values (40/60 KiB, 1500 KiB, 4000 KiB). If that test fails, the question is never "what value makes it green"; it is "who changed the ceiling, and why isn't it in the diff".
 
+## Server bundles get a size-JUMP ledger beside their ceilings (2026-12-04, author ruling)
+
+**Decision.** Each server bundle carries a recorded size in `SERVER_BUNDLE_LEDGER` (`scripts/perf-budgets.mjs`), and a committed bundle more than `SERVER_BUNDLE_JUMP_PCT` (15%) away from it, either way, is red — in the bundler and in the script tests. A deliberate jump adds a spend row and moves the baseline in the same commit (the `SHELL_SPEND` discipline). **Why:** the absolute ceilings are order-of-magnitude tripwires, and grading grew into the headroom that once caught 1 MB of MathLive; a leak is a step, a feature is incremental. **Why a committed ledger, not git HEAD or an env flag / commit trailer:** the override is then a reviewed line in the diff with its reason, and small unrecorded drift still adds up to a red, where a HEAD comparison would let it creep forever. **Why both ways:** an unbanked shrink widens the room the next leak hides in. History: docs/HISTORY.md → "A DELTA guard for the two Edge Function bundles (2026-08-23)".
+
 ## Deterministic bytes are gates; milliseconds are records (2026-08-05, S8 ruling D3)
 
 **Decision.** Size budgets (shell JS, shell CSS, chunk ledger, precache count and bytes) **fail the build**. The throttled timing run **records** its numbers every run and hard-fails only past a derived 2× ceiling.

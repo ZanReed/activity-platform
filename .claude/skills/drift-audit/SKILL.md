@@ -77,7 +77,7 @@ Work through each item; skip none silently — say "clean" per section in the re
 - ⚰ **Dead, do not look for:** `STORAGE_SCHEMA_VERSION`, the published-page wire ladder, `ingest-submission`'s accepted-versions list. `packages/schema/src/submission.ts` still defines wire schemaVersions **1–9** (this bullet said "1–3" until the 2026-08-22 run read the file) for the `submissions` table (**dropped by 0114**, 2026-12-04) — flag any doc that presents that ladder as a live contract.
 
 **2. Bundle sizes and budgets.** `scripts/perf-budgets.mjs` is the ONE home for every ceiling, with its reasoning. Two families:
-- **Edge Function bundles:** `VIEWER_SERVER_MAX_KIB` / `GRADING_SERVER_MAX_KIB` vs the committed `supabase/functions/_shared/*.bundle.js` (`wc -c`). CI guards staleness, not ceiling values — that is this audit's job.
+- **Edge Function bundles:** `VIEWER_SERVER_MAX_KIB` / `GRADING_SERVER_MAX_KIB` vs the committed `supabase/functions/_shared/*.bundle.js` (`wc -c`). CI guards staleness and, since 2026-12-04, a >15% jump from `SERVER_BUNDLE_LEDGER` (`server-bundle-ledger.test.mjs`), not ceiling values — that is this audit's job.
 - **Built SPA:** `node scripts/check-perf-budget.mjs` prints every row with its
   cap. ⚠ **DO NOT PIN THE ROW COUNT HERE — this bullet has now circulated a stale
   one twice** (it said 12, then 16; the 2026-08-23 run read 18 after the zod

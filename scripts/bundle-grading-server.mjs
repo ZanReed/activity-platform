@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { mkdir } from 'node:fs/promises';
 import { GRADING_SERVER_MAX_KIB } from './perf-budgets.mjs';
+import { serverBundleVerdict } from './lib/server-bundle-ledger.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
@@ -91,6 +92,16 @@ if (actualKiB > MAX_KIB) {
   console.error('Grading must not carry rendering or component code. Most');
   console.error('likely something the server imports now reaches a block');
   console.error('component — components import ONLY via registry/bindings.ts.');
+  process.exit(1);
+}
+
+// ---- Size jump (the ledger in perf-budgets.mjs, ruled 2026-12-04) ----------
+// The ceiling above catches a leak several times the bundle; this catches a
+// STEP of more than SERVER_BUNDLE_JUMP_PCT from the recorded size, either way.
+const jump = serverBundleVerdict('grading', bytes);
+if (!jump.ok) {
+  console.error('');
+  console.error('ERROR: ' + jump.message);
   process.exit(1);
 }
 

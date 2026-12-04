@@ -70,6 +70,47 @@ export const VIEWER_SERVER_MAX_KIB = 1500;
  */
 export const GRADING_SERVER_MAX_KIB = 4000;
 
+/**
+ * THE SIZE-JUMP LEDGER for the two server bundles (docs/HISTORY.md "A DELTA guard for
+ * the two Edge Function bundles (2026-08-23)", author ruling 2026-12-04).
+ *
+ * The two ceilings above are order-of-magnitude tripwires, and grading has
+ * grown legitimately into the headroom that once caught 1 MB of MathLive
+ * arriving through the graph-kit barrel (2535 + 1024 KiB now fits under
+ * 4000). A leak is a STEP; a feature is incremental. So each bundle carries
+ * its recorded size, and a bundle more than SERVER_BUNDLE_JUMP_PCT away from
+ * it, EITHER way, is red (scripts/lib/server-bundle-ledger.mjs):
+ *   - growth past the band is how a leak looks — check the imports first;
+ *   - a shrink past the band must be banked, or the room it leaves is where
+ *     the next leak hides (the shell meter's anti-fossil rule).
+ * A deliberate jump adds a `spend` row { date, change, bytes } and moves
+ * `baselineBytes` by the same amount, IN THE SAME COMMIT — the SHELL_SPEND
+ * discipline; server-bundle-ledger.test.mjs asserts baseline = anchor + Σ
+ * spend, so the ledger cannot be skipped. Drift inside the band needs no row:
+ * the comparison is against the ledger, not the last commit, so small changes
+ * still add up to a red that asks for one.
+ *
+ * Sizes are BYTES ON DISK of the committed file (esbuild output with its inline
+ * source map — a leak shows twice over, code and sources). Fired by both bundle
+ * scripts (so `pnpm bundle:*`, CI's two "bundle is up to date" steps and
+ * `pnpm verify`'s drift gates) and by the script tests over the committed files.
+ */
+export const SERVER_BUNDLE_JUMP_PCT = 15;
+export const SERVER_BUNDLE_LEDGER = {
+    viewer: {
+        file: 'supabase/functions/_shared/viewer-server.bundle.js',
+        anchor: { date: '2026-12-04', bytes: 1312487, note: 'ledger opened (after the manually-graded key rewording)' },
+        spend: [],
+        baselineBytes: 1312487,
+    },
+    grading: {
+        file: 'supabase/functions/_shared/grading-server.bundle.js',
+        anchor: { date: '2026-12-04', bytes: 3496535, note: 'ledger opened (after the manually-graded key rewording)' },
+        spend: [],
+        baselineBytes: 3496535,
+    },
+};
+
 // -----------------------------------------------------------------------------
 // PART 2 — Built SPA budgets (new in S8)
 // -----------------------------------------------------------------------------

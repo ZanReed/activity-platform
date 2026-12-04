@@ -157,7 +157,7 @@ Three rules. Violating any of them rots the architecture.
 
 **The schema package never imports from the viewer or the app.** Its dependencies are Zod and nothing else. If you find yourself reaching for `katex` or `react` or anything DOM-shaped from inside `packages/schema`, stop and reconsider.
 
-**Server-side viewer code (`packages/viewer/src/server/`) never touches the DOM and never binds components.** The sanitize/grading path runs in Deno Edge Functions from committed bundles; component bindings live client-side only (`registry/bindings.ts`) — the size ceilings in `scripts/perf-budgets.mjs` are the guard that a rendering engine never sneaks into a server bundle.
+**Server-side viewer code (`packages/viewer/src/server/`) never touches the DOM and never binds components.** The sanitize/grading path runs in Deno Edge Functions from committed bundles; component bindings live client-side only (`registry/bindings.ts`) — the size ceilings in `scripts/perf-budgets.mjs` are the guard that a rendering engine never sneaks into a server bundle, and its `SERVER_BUNDLE_LEDGER` turns a jump of more than 15% (either way) red until a ledger row records it.
 
 **Adding a new block type is mechanical, but it touches every package — and more places than the obvious ones.** The multiple-choice block shipped missing two of these (couldn't be placed in columns, wasn't indexed there — fixed in `3ffb6d4`), so the checklist below is deliberately exhaustive, and the starred items are enforced by structural guard tests that fail until you do them.
 
