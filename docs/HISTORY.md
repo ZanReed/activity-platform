@@ -3225,6 +3225,12 @@ ruled tension T2, TODO ask 1). Full rulings: the S4 section of
 
 Moved word for word to make room under STATE's word ceiling; each was closed with nothing owed.
 
+**GUI rule (2026-11-12): all three gaps LIVE** (video, seeded variables, DoL; pushed, CI green). [TODOS](TODOS.md) → GUI gaps.
+
+**D67 tracker LIVE 2026-11-02**. **D77 optional DoL explanation:** 0075 + 0076 live + pushed (9a3957f6); stamps refreshed. **801 DoLs LIVE** (v9, v7×3). **0077 repeat LIVE** (verify 391/0).
+
+**D4 — 0112 LIVE 2026-11-30** (log → D4): each served practice question stored once (`practice_item_revision`). Applied (backfill pre-check 0), check-activity deployed and hash-verified, flags unchanged, verify-0112/0066/0072/0077/0091 green live. Nothing owed.
+
 **Redeployed 2026-11-30 on Supabase CLI 3.4** (`pnpm deploy:check`, `pnpm deploy:get-activity`, now `--use-api --yes`): both bundles byte-identical to `main` (the drift audit's comment-only source-map change), `verify_jwt` flags unchanged.
 
 **Review C10 CLOSED 2026-12-01**, pushed ([doc](docs/design/c10-shared-ui-pieces.md); HISTORY → "Archived from STATE 2026-12-01 — review C10"). Classes cap 18.8 by ruling.
