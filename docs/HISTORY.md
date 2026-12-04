@@ -3145,7 +3145,7 @@ Moved word for word to make room under STATE's word ceiling; each was closed wit
 
 ### Retire the `submissions` table (the last 0029 survivor)
 
-*Closed 2026-12-04 (TODOS batch 3, B2): migration 0114 (NOT LIVE until the author applies it). Trigger confirmed read-only on live first: 0034 applied, the purge cron (jobid 1) succeeded on all 109 runs since 2026-08-17, submissions = 0 rows. 0114 restates purge_soft_deleted from 0112 without step 2, drops the dead view activity_aggregate_stats (its only source was submissions) and the table with its policies, indexes, FKs and CHECK. P5: verify-0029/-0013-0014/-0109 rows flipped to assert it is gone, verify-0105's floor 87 → 84, three seeds, the migrations README, data-map draft-82, retention-policy draft-39, the drift-audit skill and the TODOS assignments entry updated.*
+*Closed 2026-12-04 (TODOS batch 3, B2): migration 0114 (applied live and verified 2026-12-04). Trigger confirmed read-only on live first: 0034 applied, the purge cron (jobid 1) succeeded on all 109 runs since 2026-08-17, submissions = 0 rows. 0114 restates purge_soft_deleted from 0112 without step 2, drops the dead view activity_aggregate_stats (its only source was submissions) and the table with its policies, indexes, FKs and CHECK. P5: verify-0029/-0013-0014/-0109 rows flipped to assert it is gone, verify-0105's floor 87 → 84, three seeds, the migrations README, data-map draft-82, retention-policy draft-39, the drift-audit skill and the TODOS assignments entry updated.*
 
 **What:** A housekeeping migration dropping `submissions` (and its 0005/0007 attempt machinery),
 removing purge_soft_deleted's step 2, and running the P5 citation audit over everything that
