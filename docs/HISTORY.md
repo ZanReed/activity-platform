@@ -2968,7 +2968,7 @@ what makes the deletion safe.
 
 ### Privacy-guard content hash (after the compliance-pack rewrite)
 
-*Closed 2026-12-04 (TODOS batch 2): privacy.version.test.ts pins a sha256 per POLICY_VERSION (append-only map) over privacy-policy.md, the rendered /privacy text and the class age statements; the md's stated version must equal POLICY_VERSION exactly (replaces toContain). The classes.test.ts tautology is deleted; the re-pin howto is the test header. Mutation-tested: one character changed in each of the three sources goes red. No policy text or version changed.*
+*Closed 2026-12-04 (TODOS batch 2): privacy.version.test.ts pins a sha256 per POLICY_VERSION (append-only map) over privacy-policy.md, the rendered /privacy text and the class age statements; the md's stated version must equal POLICY_VERSION exactly (replaces toContain). The classes.test.ts tautology is deleted; the re-pin howto is the test header. Mutation-tested: one character changed in each of the three sources goes red. No policy text or version changed. **Widened 2026-12-04 (author ruling):** the teacher attestation (ONBOARDING_COPY.claimAttestation, stored under ATTESTATION_TEXT_VERSION = POLICY_VERSION) joined the hash; draft-5's pin was re-pinned in place for the wider coverage alone, no wording or version change; mutation-tested.*
 
 **What:** Strengthen the compliance-pack guard from string-presence (`toContain`) to a
 content hash over the student-facing pack files + the rendered `Privacy.tsx` text,

@@ -10,7 +10,16 @@
 //   - docs/compliance/privacy-policy.md (the source document, byte for byte);
 //   - the rendered /privacy page's text (routes/Privacy.tsx);
 //   - the two class age statements a teacher confirms (lib/classes.ts, whose
-//     comment already says changing them = bump POLICY_VERSION).
+//     comment already says changing them = bump POLICY_VERSION);
+//   - the teacher attestation (ONBOARDING_COPY.claimAttestation): claimTeacher()
+//     stores ATTESTATION_TEXT_VERSION, which IS POLICY_VERSION, as the version
+//     of the words the teacher agreed to.
+//
+// COVERAGE WIDENED 2026-12-04: the attestation joined the hash. The pin for
+// 2026-11-20-draft-5 changed for that reason alone — no wording changed and
+// POLICY_VERSION did not move. (The line was re-pinned in place, the one
+// exception to rule 3 below, because the old hash named a narrower input, not
+// a different wording.)
 //
 // data-map.md and retention-policy.md are NOT in it: they carry their own
 // version stamps and move with most migrations (counsel reads them).
@@ -33,11 +42,12 @@ import { MemoryRouter } from 'react-router';
 import { POLICY_VERSION } from '../lib/policyVersion';
 import { policyChangedOn } from '../lib/policyDate';
 import { AGE_STATEMENT_PROMPT, AGE_STATEMENTS } from '../lib/classes';
+import { ONBOARDING_COPY } from '../lib/authMessages';
 import Privacy from '../routes/Privacy';
 
 /** One wording per version. Append only (see the header). */
 const POLICY_TEXT_PINS: Record<string, string> = {
-  '2026-11-20-draft-5': 'c3865170ce4c4eae561388d8a2736936d3b6f9be82ed7d52a2212a7c6aef7c8d',
+  '2026-11-20-draft-5': 'd91e7fea51d401effbb51af482af64a4f3ec9e7988cae8d17f849df928394cbc',
 };
 
 const POLICY_MD = resolve(__dirname, '../../../../docs/compliance/privacy-policy.md');
@@ -48,8 +58,12 @@ function policyTextHash(): string {
   const page = (container.textContent ?? '').replace(/\s+/g, ' ').trim();
   unmount();
   const statements = JSON.stringify({ AGE_STATEMENT_PROMPT, AGE_STATEMENTS });
+  const attestation = ONBOARDING_COPY.claimAttestation;
   return createHash('sha256')
-    .update(`privacy-policy.md\n${md}\n/privacy page\n${page}\nage statements\n${statements}`)
+    .update(
+      `privacy-policy.md\n${md}\n/privacy page\n${page}\nage statements\n${statements}` +
+        `\nteacher attestation\n${attestation}`,
+    )
     .digest('hex');
 }
 
