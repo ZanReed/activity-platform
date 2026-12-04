@@ -497,7 +497,9 @@ describe('the written key on the manually-graded pair', () => {
 
     const key = container.querySelector('.viewer-written-key');
     expect(key?.getAttribute('data-answer-key')).toBe('manually-graded');
-    expect(key?.textContent).toContain('rubric');
+    expect(key?.textContent).toContain('mark it by hand');
+    // The printed key never prints the rubric, so it must not point to one.
+    expect(key?.textContent).not.toContain('rubric');
   });
 
   it('the key is visible ON SCREEN too, not only in print mode', () => {

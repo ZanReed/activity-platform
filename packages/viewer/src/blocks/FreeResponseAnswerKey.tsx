@@ -17,10 +17,11 @@
 //   solution — the post-check explanation, LABELLED AS SUCH. Printing an
 //              explanation under the word "Answer" would misrepresent it to
 //              whoever is marking with it.
-//   neither  — "Manually graded — see rubric". A positive statement, printed
-//              rather than omitted: a question missing from a key looks exactly
-//              like a question the key forgot, and the teacher finds out
-//              mid-marking.
+//   neither  — "Manually graded — mark it by hand". A positive statement,
+//              printed rather than omitted: a question missing from a key looks
+//              exactly like a question the key forgot, and the teacher finds
+//              out mid-marking. It promises no rubric: the printed key never
+//              prints one (TODOS "Image crop", 2026-12-04 ruling).
 //
 // Grayscale-safe by construction, like every other key affordance: the label,
 // the weight and the left rule carry the mark, never colour alone.
@@ -55,7 +56,7 @@ export function FreeResponseAnswerKey({ blockId }: { blockId: string }) {
       >
         <span className="viewer-written-key__label">Manually graded</span>
         <p className="viewer-written-key__body">
-          No answer was authored for this question — mark it against the rubric.
+          No answer was authored for this question — mark it by hand.
         </p>
       </div>
     );

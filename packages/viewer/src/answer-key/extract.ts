@@ -169,8 +169,8 @@ function extractByType(block: Block): BlockAnswerKey {
     // component-side fallback would be reaching for something already gone.
     //
     // Every one of these blocks produces an entry, including the empty case —
-    // `manuallyGraded` is a positive statement ("a teacher marks this by hand,
-    // against the rubric"), not the absence of one. A question missing from a
+    // `manuallyGraded` is a positive statement ("a teacher marks this by
+    // hand"), not the absence of one. A question missing from a
     // printed key is indistinguishable from a question the key forgot.
     case 'short_answer':
     case 'essay':

@@ -105,7 +105,7 @@ export interface BlockAnswerKey {
   /**
    * The block is keyed as MANUALLY GRADED: it is a question a teacher marks,
    * and the author supplied neither an answer nor a solution. Present so the
-   * key prints a row saying so ("manually graded — see rubric") instead of
+   * key prints a row saying so ("manually graded — mark it by hand") instead of
    * silently omitting the question — a key with a hole in it is worse than a
    * key that says the hole is intentional, because the teacher discovers the
    * difference mid-marking.

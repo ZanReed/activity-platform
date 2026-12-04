@@ -37,7 +37,7 @@ import { labelFields } from '../label.js';
 // Both are InlineNode[] — a worked answer wants formatting and inline math, and
 // a multi-line one arrives from the importer as hard breaks. Both are OPTIONAL:
 // an unanswered free-response block is still a valid block, and the answer key
-// prints "manually graded — see rubric" for it (the extractor's fallback chain
+// prints "manually graded — mark it by hand" for it (the extractor's fallback chain
 // is answer → solution → that phrase; see viewer/src/answer-key/extract.ts).
 //
 // E8's convention, recorded because it is NOT schema: `answer` carries WHAT is
