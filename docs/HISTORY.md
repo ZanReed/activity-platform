@@ -2937,6 +2937,32 @@ not by an audit, which is worth noting given the audit ran the day before.
 
 Closed TODOS sections, copied word for word (same convention as "Moved out of TODOS.md 2026-11-30": each `###` heading is the original `##` heading; an italic line under it says how it closed).
 
+### The `number` override is an ORPHAN FIELD — wire it or delete it (eng review D9, 2026-08-20)
+
+*Closed 2026-12-05 (author ruling: DELETE): the field left all NINE block schemas (the entry counted eight; `table.ts` had it too) with its comments and the numbering.ts note. A live read-only check that day found no `number` key on any object in `activities.draft_content`, `activity_versions.content`, `activity_version_reads.content`, `practice_item.document` or `practice_item_revision.document` (the same path found 963 `answer` keys, so it was not vacuous). upgrade.test.ts pins that a stored block still carrying the key parses with it dropped; mutation-tested. Both server bundles regenerated. SANITIZER_REV: no hand bump (no stored or cached document carried the key).*
+
+**What:** `number: z.number().int().positive().optional()` sits on 8 block schemas
+([fill-in-blank.ts:38](packages/schema/src/blocks/fill-in-blank.ts) + 7 others) and **nothing writes it.**
+Decide whether to wire it end to end or remove it.
+
+**The evidence, all verified 2026-08-20:**
+- The dead renderer honoured it — `const num = block.number ?? ctx.problemNumber;`
+- **The editor's walk ignores it** — `problemNumberAt` returns a running count and never reads
+  `node.attrs.number`. So the two surviving surfaces already disagreed.
+- `serialize.ts` emits it in neither direction; there is no editor control and no importer key.
+  **No document currently in the database can carry it.**
+
+**The unresolved sub-question, which is the reason this is not a five-minute job:** what does a manual
+number do to the questions AFTER it? The renderer relabelled one question and let the count carry on
+underneath (`number: 12` on question 1 yields a sheet reading 12, 2, 3, 4 — self-contradicting). The
+alternative is that it restarts the count (12, 13, 14), which is the only semantics that serves the
+real use case: **continuity across the ~150-activity catalogue**, where activity 2 should carry on
+from where activity 1 stopped. Deleting the field instead is a schema change with the usual
+unconditional bundle regeneration.
+
+**Depends on:** nothing. Cut from the viewer numbering slice at D5 so the slice could ship without
+adopting an authoring feature nobody had asked for.
+
 ### Settle on ⌘⇧↑/↓ keyboard reorder (debounced)
 
 *Closed 2026-12-04 (author ruling: settle on key RELEASE, not a pause timer, and on blur): BlockReorderShortcuts tags each step with `reorderMoveMetaKey`; SettleMotion's reorder plugin holds the moved block's position and settles it once as a `block-settle-move` on keyup of ↑/↓/Shift/modifier or on editor blur. Guards: settleMotion.test.ts (state side) and two snap-motion.e2e.ts rows driving a held chord with auto-repeat and a mid-hold blur; both mutation-tested (settle-per-step and no-blur each go red).*

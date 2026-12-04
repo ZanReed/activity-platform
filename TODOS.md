@@ -1944,21 +1944,30 @@ the attempt or records a new one — the analytics rollup reads these rows, and
 
 *Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*
 
-**Minor, same class:** `ShortAnswerBlock.placeholder` (`free-response.ts:101` —
-`Essay.tsx` and `SelfExplanation.tsx` honour theirs, `ShortAnswer.tsx` does not);
-`RubricCriterion.description` (written by `RubricEditor.tsx`, read by neither
-`ReleasedFeedbackCard.tsx` nor the teacher grading surface);
-`inlineBlankSecrets` registry key (declared on 4 entries, `sanitize.ts` strips
-blank secrets recursively regardless — over-strip, safe direction, guarded only
-declaration-to-declaration in `registry.test.ts`).
+**Minor, same class** (author ruled each 2026-12-05): ~~`ShortAnswerBlock.placeholder`~~
+(WIRED 2026-12-05: the field shows it, through the real sanitizer; the editor
+already had the control); `RubricCriterion.description` — ~~the teacher grading
+surface~~ (WIRED 2026-12-05: under each label, describing its points field);
+**still open: the student's `ReleasedFeedbackCard.tsx`.** The student read never
+opens the document, and a stored grade's criteria carry only `criterionId`,
+`earned`, `maxPoints` (copied from the version's rubric by
+`validate_check_grade_criteria`) and `feedbackText` — not even the label. So the
+description can only reach the card through the database: copy it (and the
+label) into each criterion at grade time in `validate_check_grade_criteria`
+(new grades only), or have `get_my_released_feedback` read them from the graded
+version's rubric (every grade, old ones too). Either way it arrives only with
+released feedback, as today. **Trigger: the author's pick of the two (a
+migration).** ~~`inlineBlankSecrets` registry key~~ (DELETED 2026-12-05 from its
+3 entries — not 4 — and the type; the two tests that read it now read in-band
+answers from each type's authored fixture, and registry.test.ts proves from
+sanitized output that every carrier's answers are stripped).
 
-**Comment claims with no code beside them** (fix with the ruling they belong
-to): `registry.ts:37-38` + `FillInBlank.tsx:11` say `hint` survives
-sanitization as "a pre-check affordance the student may open" — nothing in the
-viewer reads `blank.hint` pre-check (not a leak; the stated reason is fiction);
-`document.ts:81-85` "the runtime defaults a missing answerFeedback to
-'immediate'"; `graph-kit/src/index.ts:7,75,98,126,261` and `inline.ts:328`
-cite published pages / the runtime sidecar / `RUNTIME.md`.
+~~**Comment claims with no code beside them**~~ (CORRECTED 2026-12-05):
+`registry.ts` + `FillInBlank.tsx` now say `hint` is not stripped but is read
+only from the check's feedback after a wrong answer; `document.ts` already marks
+the old answerFeedback note dead; `graph-kit/src/index.ts`, schema `inline.ts`
+and `DataPlotView.tsx` no longer cite published pages, the runtime sidecar or
+`RUNTIME.md`.
 
 **The guard this entry asked for now exists, PARTLY** —
 `scripts/tests/flow-field-readers.test.mjs`, written with item 5. It covers the
@@ -2195,30 +2204,6 @@ keep paying, which is defensible since the harness already compensates and nothi
 **Depends on:** nothing, but it wants a quiet slice — the print gate, the a11y lane and several
 component tests all select on this attribute, so the blast radius is wide even though the change is
 shallow.
-
-## The `number` override is an ORPHAN FIELD — wire it or delete it (eng review D9, 2026-08-20)
-
-**What:** `number: z.number().int().positive().optional()` sits on 8 block schemas
-([fill-in-blank.ts:38](packages/schema/src/blocks/fill-in-blank.ts) + 7 others) and **nothing writes it.**
-Decide whether to wire it end to end or remove it.
-
-**The evidence, all verified 2026-08-20:**
-- The dead renderer honoured it — `const num = block.number ?? ctx.problemNumber;`
-- **The editor's walk ignores it** — `problemNumberAt` returns a running count and never reads
-  `node.attrs.number`. So the two surviving surfaces already disagreed.
-- `serialize.ts` emits it in neither direction; there is no editor control and no importer key.
-  **No document currently in the database can carry it.**
-
-**The unresolved sub-question, which is the reason this is not a five-minute job:** what does a manual
-number do to the questions AFTER it? The renderer relabelled one question and let the count carry on
-underneath (`number: 12` on question 1 yields a sheet reading 12, 2, 3, 4 — self-contradicting). The
-alternative is that it restarts the count (12, 13, 14), which is the only semantics that serves the
-real use case: **continuity across the ~150-activity catalogue**, where activity 2 should carry on
-from where activity 1 stopped. Deleting the field instead is a schema change with the usual
-unconditional bundle regeneration.
-
-**Depends on:** nothing. Cut from the viewer numbering slice at D5 so the slice could ship without
-adopting an authoring feature nobody had asked for.
 
 ## The document walk is duplicated FIVE times — extract `forEachTopLevelBlock` (eng review D10, 2026-08-20)
 
