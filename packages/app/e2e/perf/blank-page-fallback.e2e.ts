@@ -50,6 +50,25 @@ test('a modulepreloaded shell file failing shows the notice too', async ({ page,
     await expectNotice(page, navigations);
 });
 
+test('a stalled load gets the notice at 30 s, not before', async ({ page }) => {
+    // The entry never answers (no error event), so only the timer can fire.
+    // 30 s, raised from 15 s (author ruling 2026-12-04) so a slow school
+    // connection is not told the page failed while it is still loading.
+    await page.clock.install();
+    const navigations = countNavigations(page);
+    await page.route(/\/assets\/index-[^/]+\.js$/, () => {
+        /* never fulfilled: a stall, not a failure */
+    });
+    // The stalled module script holds DOMContentLoaded, so wait only for the
+    // parse to finish (readyState 'interactive': the inline timer is armed).
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect.poll(() => page.evaluate(() => document.readyState)).toBe('interactive');
+    await page.clock.runFor(29_000);
+    await expect(page.locator('#root [data-boot-failed]')).toHaveCount(0);
+    await page.clock.runFor(1_000);
+    await expectNotice(page, navigations);
+});
+
 test('a normal load never shows the notice', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
