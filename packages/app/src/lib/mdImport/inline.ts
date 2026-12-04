@@ -5,6 +5,7 @@
 import { canonicalHttpsUrl } from '../../editor/starterKitOptions';
 import { parseBlankSpec } from '../blankSyntax';
 import { mathBlankWarnings } from '../formRules';
+import { withoutGaps } from '../seedRules';
 import { matchDirective } from './directives';
 import { FENCE_GRAMMAR } from './fenceGrammar';
 import { tiptapInlineToActivity } from '../serialize';
@@ -197,13 +198,15 @@ const BLANK_INSIDE_MATH = /\{\{[^{}|]+(?:\|[^{}|]+)*\}\}/;
 // message names the rewrite. It is the right trade: the miss it prevents is a
 // published answer key, and the cost it imposes is one set of braces.
 export function mathAttrs(latex: string, ctx: Ctx): Record<string, unknown> {
-    if (BLANK_INSIDE_MATH.test(latex)) {
+    const { latex: resolved, prompts } = resolveMathGaps(latex, ctx);
+    // Tested with the gaps' answers removed: `\gap{{a}}` is a gap whose answer
+    // is `{a}` (a seeded name, 2026-12-05), not a blank left inside the maths.
+    if (BLANK_INSIDE_MATH.test(withoutGaps(resolved))) {
         const snippet = latex.length > 60 ? `${latex.slice(0, 60)}…` : latex;
         ctx.warnings.add(
             `Math: “${snippet}” contains a {{…}} blank INSIDE the equation, where it is not a blank at all — the answer stays in the maths and is shown to the student, the question is not marked, and any “:: mis.*” binding is lost. Move the blank outside the $…$, or use \\gap{…} inside the equation (which grades, but cannot carry a misconception binding). If you meant literal TeX braces, write x^{2} rather than x^{{2}}.`,
         );
     }
-    const { latex: resolved, prompts } = resolveMathGaps(latex, ctx);
     return prompts.length > 0 ? { latex: resolved, prompts } : { latex: resolved };
 }
 

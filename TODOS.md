@@ -178,14 +178,13 @@ now pinned by tests; the "figure row no longer stacks on a wide-margin page"
 item was not real: Chromium evaluates `(max-width: 41rem)` against the whole
 sheet (816px Letter), so that rule never fired on paper before the flex
 change either (measured). **Left, filed with no trigger yet:** stacking
-figure rows on a wide-margin page would need a container query; a `\gap{}`
-answer naming a seed variable gets no warning (**HELD 2026-12-04, does not
-match the ruling:** a seeded gap GRADES per student and its key prints the
-student's value — measured; what is wrong is the importer's advice: a variable
-used only in a gap answer is reported "declared but nothing references it",
-and `\gap{a}` gets the bare-`{a}`-in-maths warning telling the author to write
-`\seed{a}`; markdown-import-format.md says "a gap still takes no … seeds";
-needs a re-ruling); ~~the settings drawer does not
+figure rows on a wide-margin page would need a container query; ~~a `\gap{}`
+answer naming a seed variable gets no warning~~ (FIXED 2026-12-05, re-ruled: seeded gaps
+are supported — a gap's seed names count as used, its braces get no `\seed`
+advice, an undeclared `\seed{b}` still warns; and the two spellings that
+graded every student wrong now bind: `2a` (in blanks too) and `a*p`, which
+the converter stored as U+2217; a multi-letter seed in a gap, which reads as
+separate letters, now warns); ~~the settings drawer does not
 run the `mode(<sample>)` check~~ (FIXED 2026-12-04: SeedVarsPanel warns live); ~~a stored title loses `\$`~~ (FIXED 2026-12-04: a worked/faded example title keeps `\$`, which MathText reads as a dollar, so "Costs \$5, then $x$" no longer pairs `$5, then $`).
 
 **The prompt wording — FIXED 2026-11-20 (author: "fix the prompt-wording

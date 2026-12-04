@@ -93,6 +93,11 @@ export function findingsText(f: SeedReferenceFindings, declaredCount: number): s
             `A mistake on a seeded blank matches the fixed number “${match}”. Write it with the variables (like a+p) so it fits each student's numbers.`,
         );
     }
+    for (const { name, answer } of f.unboundInGap) {
+        out.push(
+            `A gap's answer “${answer}” means “${name}”, but inside an equation that reads as separate letters, so every student would be marked wrong. Give the variable a one-letter name, or ask for it in a blank outside the maths.`,
+        );
+    }
     return out;
 }
 

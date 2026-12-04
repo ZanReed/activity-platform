@@ -437,6 +437,12 @@ export function validateSeedReferences(blocks: JSONContent[], ctx: Ctx): void {
             `Seed: mistake matcher \u201c${match}\u201d is a literal number on a seeded blank \u2014 write it as an expression over the variables so it matches every student\u2019s own values.`,
         );
     }
+    for (const { name, answer } of f.unboundInGap) {
+        // A gap answer whose seed name the grader won't bind marks everyone wrong.
+        ctx.warnings.add(
+            `Seed: the \\gap answer \u201c${answer}\u201d means \u201c${name}\u201d, but inside an equation a multi-letter name reads as separate letters (even as \\seed{${name}}), so it is never replaced by each student\u2019s value and every student would be marked wrong. Rename the variable to one letter, or use a {{=${name}}} blank outside the maths.`,
+        );
+    }
     // A `sample` draws DISTINCT values, so mode() of one has no real answer
     // (2026-11-20). Blanks AND math gaps; the rule and its wording live in seedRules.
     const samples = (ctx.meta?.seedVars ?? []).filter((v) => v.spec.kind === 'sample').map((v) => v.name);

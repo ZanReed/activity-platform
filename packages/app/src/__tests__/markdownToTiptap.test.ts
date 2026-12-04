@@ -4229,6 +4229,42 @@ describe('escaped characters in plain-string fields', () => {
     });
 });
 
+// Seeded gaps (author ruling B, 2026-12-05): a gap answer that names a seed
+// grades on each student's own value, so the importer gives no false advice
+// about it — and still warns where a warning is right.
+describe('seeded math gaps: no false findings, real ones kept', () => {
+    const F = '```seed\na: int 2..9\np: list 1.5, 1.75\n```\n\nYou buy pens.\n\n';
+    const seedWarnings = (md: string) => convert(md).warnings.filter((w) => /^(Seed|Math):/.test(w));
+    it.each([
+        ['a product', '$$T = \\gap{a \\times p}$$'],
+        ['an asterisk', '$$T = \\gap{a*p}$$'],
+        ['a coefficient', '$$T = \\gap{2a + p}$$'],
+        ['a bare name', '$$T = \\gap{a} + \\gap{p}$$'],
+        ['a braced name', '$$T = \\gap{{a}} + \\gap{p}$$'],
+    ])('%s: no "unused", no "write \\seed", no "blank inside maths"', (_l, eq) => {
+        expect(seedWarnings(F + eq + '\n')).toEqual([]);
+    });
+    it('a multi-letter seed in a gap warns: it reads as separate letters and never binds', () => {
+        const md = '```seed\nab: int 2..9\n```\n\n$$T = \\gap{2\\seed{ab}}$$\n';
+        expect(seedWarnings(md).filter((w) => /multi-letter name/.test(w))).toHaveLength(1);
+    });
+    it('a coefficient on a seed is a reference: no "unused" for `2a`', () => {
+        expect(seedWarnings(F + '$$T = \\gap{2a} + \\gap{-2.5p}$$\n')).toEqual([]);
+    });
+
+    it('a gap answer stores a plain * (it binds), never U+2217', () => {
+        const prompts = JSON.stringify(convert(F + '$$T = \\gap{a*p}$$\n').blocks);
+        expect(prompts).toContain('"answer":"a*p"');
+        expect(prompts).not.toContain('\u2217');
+    });
+    it('an undeclared \\seed{b} in a gap still warns; a bare {a} outside a gap still gets the \\seed advice', () => {
+        expect(seedWarnings(F + '$$T = \\gap{\\seed{b}} + \\gap{a p}$$\n')).toEqual([
+            'Seed: {b} isn\u2019t declared in the ```seed fence \u2014 it will render literally.',
+        ]);
+        expect(seedWarnings(F + '$$T = {a} + \\gap{p}$$\n').some((w) => /Write \\seed\{a\}/.test(w))).toBe(true);
+    });
+});
+
 describe('seed list spellings survive import (stress test 2026-11-20)', () => {
     it('1.50 keeps its spelling; plain lists store no text', () => {
         const spelled = convert('```seed\np: list 1.50, 1.75, 2.25\n```\n\nPens cost ${p}.');

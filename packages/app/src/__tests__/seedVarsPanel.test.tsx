@@ -10,7 +10,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Editor } from '@tiptap/core';
 import type { SeedVar } from '@activity/schema';
 import { modeOfSampleWarning, seedReferenceFindings, seedVarProblems, withoutOwnSeedDolSections } from '../lib/seedRules';
-import { readRows, rowFromVar } from '../lib/seedPanelWords';
+import { findingsText, readRows, rowFromVar } from '../lib/seedPanelWords';
 import { buildEditorExtensions } from '../editor/editorExtensions';
 import SeedVarsPanel from '../components/SeedVarsPanel';
 
@@ -47,6 +47,41 @@ describe('seedReferenceFindings', () => {
         expect(f.bareInMaths).toEqual(['p']);
         expect(f.unused).toEqual(['z']);
         expect(f.literalMatchers).toEqual(['12']);
+    });
+
+    // Seeded gaps are supported (author ruling 2026-12-05): a gap's answer binds
+    // per student, so its names are references and its braces are the gap's.
+    // The editor's shape: the prompts ride on the math node's attrs.
+    const gapNode = (latex: string, answer: string) => ({
+        type: 'mathBlock',
+        attrs: { latex, prompts: [{ id: 'g1', answer, acceptableAnswers: [] }] },
+    });
+    it('a seed used only in a gap answer is used, and the gap is not a bare brace', () => {
+        const f = seedReferenceFindings(
+            doc(gapNode('T = \\placeholder[g1]{a}', 'a'), gapNode('\\placeholder[g1]{2p}', '2p')),
+            ['a', 'p'],
+            true,
+        );
+        expect(f.unused).toEqual([]);
+        expect(f.bareInMaths).toEqual([]);
+    });
+    it('a multi-letter seed split into letters in a gap does not bind: unbound, not used', () => {
+        // The equation editor reads `ab` (and `\\seed{ab}`) as `a b`.
+        const f = seedReferenceFindings(doc(gapNode('\\placeholder[g1]{}', '2a b')), ['ab'], true);
+        expect(f.unboundInGap).toEqual([{ name: 'ab', answer: '2a b' }]);
+        expect(f.unused).toEqual(['ab']);
+        expect(findingsText(f, 1).some((t) => /one-letter name/.test(t))).toBe(true);
+    });
+    it('algebra beside a seed is not a finding (`2x + a`)', () => {
+        const f = seedReferenceFindings(doc(gapNode('\\placeholder[g1]{}', '2x + a')), ['a'], true);
+        expect(f.unboundInGap).toEqual([]);
+        expect(f.unused).toEqual([]);
+    });
+
+    it('still flags a bare {a} beside a gap, and an undeclared \\seed{b} inside one', () => {
+        const f = seedReferenceFindings(doc(gapNode('{a} + \\placeholder[g1]{\\seed{b}}', 'b')), ['a'], true);
+        expect(f.bareInMaths).toEqual(['a']);
+        expect(f.undeclaredText).toEqual(['b']);
     });
 
     it('skips a DoL section that carries its own seed', () => {

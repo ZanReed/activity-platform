@@ -9,10 +9,21 @@
 
 import { describe, it, expect } from 'vitest';
 import { latexToAscii, asciiToLatex } from '../src/math-prompt-convert.js';
+import { mathEquivalent } from '../src/math-equivalent.js';
 
 describe('latexToAscii', () => {
   it('converts a MathLive fraction to graded ascii', () => {
     expect(latexToAscii('\\frac{1}{2}')).toBe('(1)/(2)');
+  });
+
+  // MathLive's converter spells `*` as U+2217, which nothing evaluates: a
+  // `\gap{a*p}` bound no seed names and `\gap{3*4}` never equalled 12
+  // (2026-12-05). The asterisk comes out as a plain `*`.
+  it('spells a LaTeX asterisk as a plain *', () => {
+    expect(latexToAscii('a*p')).toBe('a*p');
+    expect(latexToAscii('3*4')).toBe('3*4');
+    expect(latexToAscii('a\\ast p')).not.toContain('\u2217');
+    expect(mathEquivalent(latexToAscii('3*4'), '12')).toBe(true);
   });
 
   it('passes a plain expression through', () => {

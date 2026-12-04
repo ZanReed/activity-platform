@@ -700,7 +700,7 @@ curriculum channel
 >    fraction. The importer refuses a row whose key won't parse and warns where
 >    a row collapses the form (`q = 0`), or isn't the form claimed (`g = 1`, or
 >    gcd(p, q) > 1 with no `where`).
-> 4. **Gaps:** `\gap[form]{12ab}` holds a form; still no `!` or seeds in gaps
+> 4. **Gaps:** `\gap[form]{12ab}` holds a form; still no `!` or seeds in gaps *(seeds: superseded 2026-12-05 — seeded gaps are supported, markdown-import-format.md → "Seeded gaps")*
 >    (your C-163 wish, its trigger unchanged).
 > 5. **Fixes you'll see, in every math blank:** `{{==12ab}}` used to mark
 >    `12ba` wrong (the engine read `ab` as one name); `x(x+2)` was read as a

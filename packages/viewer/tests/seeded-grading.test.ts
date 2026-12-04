@@ -330,3 +330,64 @@ describe('seeded aggregate keys (median, mode, sum, std, variance)', () => {
     ]);
   });
 });
+
+// Coefficients and asterisks (2026-12-05, author ruling B). `2a` did not bind
+// (the name lookbehind refused a digit), so a key of `2a` stayed symbolic and
+// no student's number could equal it — in a blank and in a `\gap{…}` alike.
+// Seeded gaps are a supported feature; these pin that each spelling an author
+// writes grades every student on their OWN value, and not on another's.
+describe('seeded coefficients bind: `2a`, in a blank and in a gap', () => {
+  const A = 'student-alpha';
+  const B = 'student-bravo';
+  function coeffDoc(): Record<string, unknown> {
+    return {
+      schemaVersion: 2,
+      meta: { title: 'T', seedVars: SEED_VARS },
+      sections: [{ id: SECTION, title: 'S', rows: [{ id: 'r1', columns: [{ id: 'c1', blocks: [
+        { id: 'fib-c', type: 'fill_in_blank', content: [
+          { type: 'text', text: 'Twice {a}: ' },
+          { type: 'blank', id: 'b-2a-num', answer: '2a', answerType: 'numeric', tolerance: 0.001, width: 6 },
+          { type: 'blank', id: 'b-2a-math', answer: '2a', answerType: 'math', width: 6 },
+        ] },
+        { id: 'm-c', type: 'math_block', latex: 'T = \\placeholder[g2a]{} + \\placeholder[gap]{}',
+          prompts: [
+            { id: 'g2a', answer: '2a', acceptableAnswers: [] },
+            { id: 'gap', answer: 'a*p', acceptableAnswers: [] },
+          ] },
+      ] }] }] }],
+    };
+  }
+  function grade(studentId: string, blanks: Record<string, string>) {
+    const values = deriveSeedValues(SEED_VARS, serveSeed(VERSION, studentId));
+    return gradeSection({
+      document: substituteSeedValues(coeffDoc(), values) as never,
+      sectionId: SECTION,
+      responses: { ...emptySectionResponses(), blanks },
+      seedValues: values,
+    }).items;
+  }
+  const own = (id: string) => {
+    const v = deriveSeedValues(SEED_VARS, serveSeed(VERSION, id));
+    const a = v.a as number;
+    const p = v.p as number;
+    return { twoA: String(2 * a), ap: String(a * p) };
+  };
+
+  it('each student is CORRECT on their own 2a and a*p — numeric blank, math blank, gap', () => {
+    const o = own(A);
+    const items = grade(A, { 'b-2a-num': o.twoA, 'b-2a-math': o.twoA, g2a: o.twoA, gap: o.ap });
+    expect(items['b-2a-num']?.verdict).toBe('correct');
+    expect(items['b-2a-math']?.verdict).toBe('correct');
+    expect(items.g2a?.verdict).toBe('correct');
+    expect(items.gap?.verdict).toBe('correct');
+  });
+
+  it("and WRONG on the other student's values (the binding is per student, not vacuous)", () => {
+    expect(own(A).twoA).not.toBe(own(B).twoA); // precondition
+    const o = own(B);
+    const items = grade(A, { 'b-2a-num': o.twoA, 'b-2a-math': o.twoA, g2a: o.twoA });
+    expect(items['b-2a-num']?.verdict).toBe('incorrect');
+    expect(items['b-2a-math']?.verdict).toBe('incorrect');
+    expect(items.g2a?.verdict).toBe('incorrect');
+  });
+});

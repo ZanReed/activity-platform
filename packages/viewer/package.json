@@ -17,6 +17,7 @@
     "./fixtures/leak": "./src/fixtures/leakFixture.ts",
     "./seeded-print": "./src/print/seededPrint.ts",
     "./seed-values": "./src/sanitize/seedValues.ts",
+    "./seed-bind": "./src/sanitize/substitute.ts",
     "./draft-preview": "./src/preview/draftPreview.ts",
     "./photo-handoff": "./src/blocks/photoHandoffPhone.ts",
     "./chunk-retry": "./src/lazy/retryableChunk.ts",

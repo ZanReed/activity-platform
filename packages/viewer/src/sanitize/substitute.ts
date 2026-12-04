@@ -31,10 +31,13 @@ import { seedText } from './seedValues.js';
 const REF_RE = /\{([a-z][a-z0-9_]*)\}/g;
 const SEED_MACRO_RE = /\\seed\{([a-z][a-z0-9_]*)\}/g;
 
-// A bare identifier (not preceded by a word character, greedy through the
+// A bare identifier (not preceded by a letter or `_`, greedy through the
 // name) — the grammar of the EXPRESSION surfaces: blank answer keys and
 // mistake matchers reference variables by bare name, not by {braces}.
-const NAME_RE = /(?<![a-zA-Z0-9_])[a-z][a-z0-9_]*/g;
+// A DIGIT may precede it: `2a` is a coefficient, and binds as `2*(5)`. Until
+// 2026-12-05 the lookbehind refused digits too, so `{{==2a}}` and `\gap{2a}`
+// kept a free `a` that no student's number could ever equal.
+const NAME_RE = /(?<![a-zA-Z_])[a-z][a-z0-9_]*/g;
 
 /**
  * Bind declared names inside an EXPRESSION string (R6): scalars become a
@@ -57,11 +60,13 @@ export function bindSeedNames(
   opts: { samples?: 'list' | 'args' } = {},
 ): string {
   const args = opts.samples === 'args';
-  return expr.replace(NAME_RE, (name) => {
+  return expr.replace(NAME_RE, (name, offset: number) => {
     const v = values[name];
     if (v === undefined) return name;
-    if (!Array.isArray(v)) return `(${v})`;
-    return args ? v.join(',') : `[${v.join(',')}]`;
+    // `2a`: the implicit product needs its operator once the name is a literal.
+    const times = /[0-9.]/.test(expr[offset - 1] ?? '') ? '*' : '';
+    if (!Array.isArray(v)) return `${times}(${v})`;
+    return times + (args ? v.join(',') : `[${v.join(',')}]`);
   });
 }
 

@@ -23,7 +23,8 @@
 import { convertLatexToAsciiMath, convertAsciiMathToLatex } from 'mathlive';
 
 /**
- * MathLive LaTeX -> ascii-math (the graded + stored form). Empty in → empty out;
+ * MathLive LaTeX -> ascii-math (the graded + stored form). `*` comes out as
+ * `*`, never MathLive's U+2217. Empty in → empty out;
  * a malformed LaTeX yields '' rather than throwing (the gap scores as unanswered
  * rather than crashing the section check).
  */
@@ -31,7 +32,11 @@ export function latexToAscii(latex: string): string {
   const src = latex.trim();
   if (src === '') return '';
   try {
-    return convertLatexToAsciiMath(src).trim();
+    // MathLive spells a LaTeX `*` (and `\ast`) as U+2217 `∗`, which no
+    // evaluator reads: `\gap{a*p}` bound no seed names and `\gap{3*4}` was
+    // never equal to 12 (2026-12-05). `\times` and `\cdot` already come out
+    // as `*`; this makes the asterisk agree.
+    return convertLatexToAsciiMath(src).replace(/\u2217/g, '*').trim();
   } catch {
     return '';
   }

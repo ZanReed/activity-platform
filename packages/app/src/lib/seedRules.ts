@@ -16,6 +16,9 @@ import { RESERVED_SEED_NAMES, type SeedVarSpec } from '@activity/schema';
 // seedReferences, not freeVariables: `g(p*x - q)` refers to `g` (it is a
 // product under form grading's tokenizer, and bindSeedNames binds it).
 import { seedReferences as freeVariables } from '@activity/graph-kit/scorers';
+// The grader's own binding, by subpath: the viewer barrel carries CSS that
+// the batch importer's node build cannot load.
+import { bindSeedNames } from '@activity/viewer/seed-bind';
 
 export type SeedVarProblem =
     | { code: 'name-shape' }
@@ -80,10 +83,40 @@ export interface SeedReferenceFindings {
     unused: string[];
     /** A literal number as a mistake matcher on a seeded blank. */
     literalMatchers: string[];
+    /** A declared name a math GAP's answer means but the grader will NOT
+     *  replace with the student's value, so the gap marks every student wrong.
+     *  In practice a MULTI-letter name: the equation editor reads `ab` (and
+     *  `\seed{ab}`) as `a b`, two names. Each entry is the name and the stored
+     *  answer. */
+    unboundInGap: { name: string; answer: string }[];
 }
 
 const BRACE = /\{([a-z][a-z0-9_]*)\}/g;
 const SEED_MACRO = /\\seed\{([a-z][a-z0-9_]*)\}/g;
+
+/** Latex with every gap's `\placeholder[id]{…}` group removed (balanced braces).
+ *  A gap's braces are the gap's own, not a brace group the student sees. */
+export function withoutGaps(latex: string): string {
+    let out = '';
+    let i = 0;
+    for (;;) {
+        const at = latex.indexOf('\\placeholder', i);
+        if (at < 0) return out + latex.slice(i);
+        out += latex.slice(i, at);
+        let j = at + '\\placeholder'.length;
+        if (latex[j] === '[') j = latex.indexOf(']', j) + 1 || latex.length;
+        if (latex[j] !== '{') {
+            i = j;
+            continue;
+        }
+        let depth = 0;
+        for (; j < latex.length; j++) {
+            if (latex[j] === '{') depth++;
+            else if (latex[j] === '}' && --depth === 0) break;
+        }
+        i = j + 1;
+    }
+}
 
 /**
  * The D7/R2/R3 cross-checks over a body (Tiptap JSON or the schema shape).
@@ -101,6 +134,7 @@ export function seedReferenceFindings(
     const exprRefs = new Set<string>();
     const dataVarRefs = new Set<string>();
     const literalMatchers: string[] = [];
+    const unboundInGap: { name: string; answer: string }[] = [];
 
     const visit = (node: unknown): void => {
         if (Array.isArray(node)) {
@@ -116,7 +150,10 @@ export function seedReferenceFindings(
             // `\seed{name}` is the maths spelling and substitutes at serve; a
             // BARE `{name}` in latex is a brace group and doesn't.
             for (const m of obj.latex.matchAll(SEED_MACRO)) braceRefs.add(m[1]!);
-            const bare = obj.latex.replace(SEED_MACRO, '');
+            // A gap's answer is NOT a brace group: `\gap{a}` grades on the
+            // student's a (seeded gaps are supported, 2026-12-05), so the
+            // gap's braces never earn the "write \seed{a}" advice.
+            const bare = withoutGaps(obj.latex).replace(SEED_MACRO, '');
             for (const m of bare.matchAll(BRACE)) if (declared.has(m[1]!)) latexRefs.add(m[1]!);
         }
         if (typeof obj.dataVar === 'string') dataVarRefs.add(obj.dataVar);
@@ -145,6 +182,35 @@ export function seedReferenceFindings(
                 }
             }
         }
+        // A math gap's answer (`\gap{a \times p}` → prompts[].answer) binds
+        // declared names per student, like a blank's key: a reference.
+        if (Array.isArray(obj.prompts) && declared.size > 0) {
+            for (const prompt of obj.prompts as Array<Record<string, unknown>>) {
+                const entries = [
+                    prompt?.answer,
+                    ...(Array.isArray(prompt?.acceptableAnswers) ? (prompt.acceptableAnswers as unknown[]) : []),
+                ].filter((a): a is string => typeof a === 'string');
+                for (const entry of entries) {
+                    const names = freeVariables(entry);
+                    for (const v of names) {
+                        if (!declared.has(v)) continue; // `2x+3`: algebra, not a seed
+                        // Counted only when the GRADER's binding replaces it
+                        // (bindSeedNames, the same function the server runs).
+                        if (bindSeedNames(entry, { [v]: 0 }) !== entry) exprRefs.add(v);
+                        else unboundInGap.push({ name: v, answer: entry });
+                    }
+                    // A multi-letter name arrives split into single letters
+                    // (`a b`): it never binds, whatever binds in its place.
+                    const joined = entry.replace(/(?<![a-z_])([a-z]) (?=[a-z](?![a-z0-9_]))/g, '$1');
+                    for (const v of declared) {
+                        if (v.length < 2 || names.includes(v)) continue;
+                        if (new RegExp(`(?<![a-z_])${v}(?![a-z0-9_])`).test(joined)) {
+                            unboundInGap.push({ name: v, answer: entry });
+                        }
+                    }
+                }
+            }
+        }
         for (const v of Object.values(obj)) visit(v);
     };
     visit(body);
@@ -156,6 +222,7 @@ export function seedReferenceFindings(
         bareInMaths: [...latexRefs],
         unused: checkUnused ? [...declared].filter((n) => !referenced.has(n)) : [],
         literalMatchers,
+        unboundInGap,
     };
 }
 
