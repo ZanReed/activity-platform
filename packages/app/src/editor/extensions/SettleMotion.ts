@@ -3,6 +3,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { Transaction } from '@tiptap/pm/state';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import type { EditorView } from '@tiptap/pm/view';
 
 // ============================================================================
 // SettleMotion — the "snaps into place" confirm-motion (slice-6 stage 6).
@@ -29,6 +30,14 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 //      a stray arm can't tag an unrelated later edit.
 //   3. `tr.getMeta('uiEvent') === 'drop'` — prosemirror-view stamps native
 //      drag-drops with this; a drop is a 'move'.
+//   4. The ⌘⇧↑/↓ keyboard reorder (BlockReorderShortcuts) tags each move with
+//      `reorderMoveMetaKey` and the block's new position. That does NOT
+//      settle: holding the chord walks the block several places, and a settle
+//      per step strobes. The reorder plugin below keeps the latest position
+//      and settles it ONCE, as a 'move', when the chord is RELEASED (keyup of
+//      ↑, ↓, Shift or the modifier) — or when the editor loses focus mid-hold,
+//      so a keyup that lands elsewhere cannot leave it unsettled (author
+//      ruling 2026-12-04: on release, not a pause timer).
 //
 // WHERE to decorate comes from the transaction's own step ranges: a block
 // settles only when its range is FULLY COVERED by an inserted range (an
@@ -47,6 +56,10 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 /** Transaction meta key: commands that own their `tr` tag it directly. */
 export const settleMetaKey = 'settleMotion';
+
+/** Transaction meta key for a keyboard-reorder step: the moved block's new
+ *  position. Pending until the chord is released (signal 4 above). */
+export const reorderMoveMetaKey = 'settleMotionReorder';
 
 export type SettleKind = 'insert' | 'move';
 
@@ -147,6 +160,8 @@ interface ClearMeta {
     // block) or everything (janitor timeout).
     around?: number;
     all?: boolean;
+    // Settle the block starting here as a 'move' (the released reorder chord).
+    settleAt?: number;
 }
 
 const pluginKey = new PluginKey<DecorationSet>('settleMotion');
@@ -177,6 +192,18 @@ export function createSettleMotionPlugin(): Plugin<DecorationSet> {
                             );
                         }
                         set = set.map(tr.mapping, tr.doc);
+                        if (clear?.settleAt !== undefined) {
+                            const node = tr.doc.nodeAt(clear.settleAt);
+                            const parent = tr.doc.resolve(clear.settleAt).parent.type.name;
+                            if (node?.isBlock && (parent === 'column' || parent === 'doc')) {
+                                set = set.add(tr.doc, [
+                                    Decoration.node(clear.settleAt, clear.settleAt + node.nodeSize, {
+                                        class: 'block-settle-move',
+                                    }),
+                                ]);
+                            }
+                            return set;
+                        }
 
                         // What kind of placement is this transaction, if any?
                         let kind = tr.getMeta(settleMetaKey) as
@@ -283,10 +310,57 @@ export function createSettleMotionPlugin(): Plugin<DecorationSet> {
     });
 }
 
+// --- the keyboard reorder: settle once, on release -------------------------
+
+const reorderKey = new PluginKey<number | null>('settleMotionReorder');
+
+/** The keys of the ⌘⇧↑/↓ chord: releasing any one of them ends it. */
+const CHORD_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Shift', 'Meta', 'Control']);
+
+/**
+ * Holds the moved block's position while the reorder chord is down (mapped
+ * through every transaction; a move replaces it) and settles it on release
+ * or blur. Exported as a factory so unit tests can run the state side.
+ */
+export function createReorderSettlePlugin(): Plugin<number | null> {
+    const settlePending = (view: EditorView): boolean => {
+        const pending = reorderKey.getState(view.state);
+        if (pending === null || pending === undefined) return false;
+        view.dispatch(
+            view.state.tr
+                .setMeta(pluginKey, { settleAt: pending } satisfies ClearMeta)
+                .setMeta(reorderKey, 'flush'),
+        );
+        return false; // never swallow the key or the blur
+    };
+    return new Plugin<number | null>({
+        key: reorderKey,
+        state: {
+            init: () => null,
+            apply(tr, pending) {
+                const meta = tr.getMeta(reorderKey) as 'flush' | undefined;
+                if (meta === 'flush') return null;
+                const moved = tr.getMeta(reorderMoveMetaKey) as number | undefined;
+                if (typeof moved === 'number') return moved;
+                if (pending === null) return null;
+                const mapped = tr.mapping.mapResult(pending, 1);
+                return mapped.deleted ? null : mapped.pos;
+            },
+        },
+        props: {
+            handleDOMEvents: {
+                keyup: (view, event) =>
+                    CHORD_KEYS.has(event.key) ? settlePending(view) : false,
+                blur: (view) => settlePending(view),
+            },
+        },
+    });
+}
+
 export const SettleMotion = Extension.create({
     name: 'settleMotion',
 
     addProseMirrorPlugins() {
-        return [createSettleMotionPlugin()];
+        return [createSettleMotionPlugin(), createReorderSettlePlugin()];
     },
 });

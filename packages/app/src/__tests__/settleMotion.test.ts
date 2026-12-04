@@ -5,6 +5,8 @@ import type { NodeType, Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { buildEditorExtensions } from '../editor/editorExtensions';
 import {
     createSettleMotionPlugin,
+    createReorderSettlePlugin,
+    reorderMoveMetaKey,
     settleMetaKey,
     armSettle,
     resetSettleArm,
@@ -205,6 +207,60 @@ describe('clear metas (T2-3 state side)', () => {
         const { plugin, state } = settled();
         const tr = state.tr.setMeta(plugin, { all: true });
         expect(decosOf(plugin, state.apply(tr))).toHaveLength(0);
+    });
+});
+
+// ⌘⇧↑/↓ (author ruling 2026-12-04): each step is tagged and held; the settle
+// fires once, on chord release or blur (the view side, in snap-motion.e2e.ts),
+// through a `settleAt` meta on the settle plugin.
+describe('keyboard reorder: pending until release', () => {
+    function reorderState() {
+        const plugin = createSettleMotionPlugin();
+        const reorder = createReorderSettlePlugin();
+        const column = nodeType('column').create(null, [para('alpha'), para('beta'), para('gamma')]);
+        const doc = nodeType('doc').create(null, [nodeType('row').create({ id: 'r' }, [column])]);
+        return { plugin, reorder, state: EditorState.create({ schema, doc, plugins: [plugin, reorder] }) };
+    }
+    /** One ⌘⇧↓ step for the block at `from`, as BlockReorderShortcuts builds it. */
+    function stepDown(state: EditorState, from: number) {
+        const node = state.doc.nodeAt(from)!;
+        const next = state.doc.nodeAt(from + node.nodeSize)!;
+        const tr = state.tr.delete(from, from + node.nodeSize);
+        const at = from + next.nodeSize;
+        tr.insert(at, node).setMeta(reorderMoveMetaKey, at);
+        return { next: state.apply(tr), at };
+    }
+
+    it('two held steps decorate nothing and track the block to its final place', () => {
+        const { plugin, reorder, state } = reorderState();
+        const one = stepDown(state, FIRST_BLOCK_POS);
+        const two = stepDown(one.next, one.at);
+        expect(decosOf(plugin, one.next)).toHaveLength(0);
+        expect(decosOf(plugin, two.next)).toHaveLength(0);
+        expect(reorder.getState(two.next)).toBe(two.at);
+        expect(two.next.doc.nodeAt(two.at)?.textContent).toBe('alpha');
+    });
+
+    it('release settles ONE block, the moved one, as a move — then nothing is pending', () => {
+        const { plugin, reorder, state } = reorderState();
+        const one = stepDown(state, FIRST_BLOCK_POS);
+        const two = stepDown(one.next, one.at);
+        const released = two.next.apply(
+            two.next.tr.setMeta(plugin, { settleAt: two.at }).setMeta(reorder, 'flush'),
+        );
+        const decos = decosOf(plugin, released);
+        expect(decos).toHaveLength(1);
+        expect(decoClass(decos[0])).toBe('block-settle-move');
+        expect((decos[0] as unknown as { from: number }).from).toBe(two.at);
+        expect(reorder.getState(released)).toBeNull();
+    });
+
+    it('an ordinary edit while pending maps the position; a plain step-less state has none', () => {
+        const { reorder, state } = reorderState();
+        expect(reorder.getState(state)).toBeNull();
+        const one = stepDown(state, FIRST_BLOCK_POS);
+        const typed = one.next.apply(one.next.tr.insertText('x', FIRST_BLOCK_POS + 1));
+        expect(reorder.getState(typed)).toBe(one.at + 1);
     });
 });
 

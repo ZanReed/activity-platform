@@ -2,6 +2,7 @@
 import { Editor, Extension } from '@tiptap/core';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { activeBlockAt } from '../strictGrid';
+import { reorderMoveMetaKey } from './SettleMotion';
 
 /**
  * Keyboard shortcuts for reordering blocks within their column stack. The
@@ -30,7 +31,7 @@ export const BlockReorderShortcuts = Extension.create({
     addKeyboardShortcuts() {
         return {
             'Mod-Shift-ArrowUp': () => moveBlock(this.editor, 'up'),
-                                                      'Mod-Shift-ArrowDown': () => moveBlock(this.editor, 'down'),
+            'Mod-Shift-ArrowDown': () => moveBlock(this.editor, 'down'),
             'Mod-d': () => duplicateCurrentBlock(this.editor),
         };
     },
@@ -107,6 +108,10 @@ function moveBlock(editor: Editor, direction: 'up' | 'down'): boolean {
     }
 
     tr.setSelection(TextSelection.near(tr.doc.resolve(cursorTarget)));
+    // Settles once, at the final place, when the chord is released
+    // (SettleMotion signal 4) — never per step while it is held.
+    const insertAt = cursorTarget - offsetInBlock;
+    tr.setMeta(reorderMoveMetaKey, insertAt);
     view.dispatch(tr);
     return true;
 }

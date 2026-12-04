@@ -265,3 +265,95 @@ test('popover opened during the settle anchors at the blank chip', async ({
         expect(popBox.x + popBox.width).toBeGreaterThan(chipBox.x - 320);
     }
 });
+
+// ⌘⇧↑/↓ settles ONCE, at the final position, when the chord is released
+// (author ruling 2026-12-04: on key release, not a pause timer; and on blur,
+// so a keyup that lands elsewhere cannot leave it unsettled). Holding the
+// chord sends auto-repeat keydowns — Playwright's second keyboard.down() of a
+// held key is exactly that (repeat: true) — and each one is a move.
+
+/** Counts settle-class ADDITIONS on blocks (not presence), from now on. */
+async function countSettles(page: Page) {
+    await page.evaluate(() => {
+        const root = document.querySelector('.ProseMirror')!;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const w = window as any;
+        w.__settles = [] as string[];
+        const obs = new MutationObserver((records) => {
+            for (const r of records) {
+                const el = r.target as Element;
+                const had = (r.oldValue ?? '').split(/\s+/);
+                for (const cls of ['block-settle-move', 'block-settle-in']) {
+                    if (el.classList?.contains(cls) && !had.includes(cls)) {
+                        w.__settles.push(`${cls}:${(el.textContent ?? '').slice(0, 20)}`);
+                    }
+                }
+            }
+        });
+        obs.observe(root, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return () => page.evaluate(() => (window as any).__settles as string[]);
+}
+
+async function caretInFirstBlock(page: Page) {
+    await page.evaluate(() => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const ed = (window as any).__tiptapEditor;
+        ed.chain().focus().setTextSelection(4).run(); // into row, column, heading text
+    });
+}
+
+function firstBlockText(page: Page) {
+    return page.evaluate(() =>
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (window as any).__tiptapEditor.state.doc.firstChild.firstChild.child(0).textContent as string,
+    );
+}
+
+test('holding ⌘⇧↓ walks a block several places and settles ONCE, on release', async ({ page }) => {
+    await page.goto('/playground');
+    await waitForEditor(page);
+    await caretInFirstBlock(page);
+    const moving = await firstBlockText(page);
+    const settles = await countSettles(page);
+
+    await page.keyboard.down('ControlOrMeta');
+    await page.keyboard.down('Shift');
+    await page.keyboard.down('ArrowDown');
+    await page.keyboard.down('ArrowDown'); // auto-repeat
+    await page.keyboard.down('ArrowDown'); // auto-repeat
+    // Three moves made, still held: nothing has settled yet.
+    await page.waitForTimeout(300);
+    expect(await settles()).toEqual([]);
+    expect(await firstBlockText(page)).not.toBe(moving);
+
+    await page.keyboard.up('ArrowDown');
+    await expect.poll(settles).toHaveLength(1);
+    const [only] = await settles();
+    expect(only).toBe(`block-settle-move:${moving.slice(0, 20)}`);
+    await page.keyboard.up('Shift');
+    await page.keyboard.up('ControlOrMeta');
+    await page.waitForTimeout(300);
+    expect(await settles()).toHaveLength(1); // releasing the rest adds nothing
+});
+
+test('a blur mid-hold settles the moved block (a missed keyup cannot strand it)', async ({ page }) => {
+    await page.goto('/playground');
+    await waitForEditor(page);
+    await caretInFirstBlock(page);
+    const moving = await firstBlockText(page);
+    const settles = await countSettles(page);
+
+    await page.keyboard.down('ControlOrMeta');
+    await page.keyboard.down('Shift');
+    await page.keyboard.down('ArrowDown');
+    await page.waitForTimeout(200);
+    expect(await settles()).toEqual([]);
+    // Focus leaves while the keys are still down (the keyup will land elsewhere).
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await expect.poll(settles).toEqual([`block-settle-move:${moving.slice(0, 20)}`]);
+    await page.keyboard.up('ArrowDown');
+    await page.keyboard.up('Shift');
+    await page.keyboard.up('ControlOrMeta');
+});

@@ -2937,6 +2937,35 @@ not by an audit, which is worth noting given the audit ran the day before.
 
 Closed TODOS sections, copied word for word (same convention as "Moved out of TODOS.md 2026-11-30": each `###` heading is the original `##` heading; an italic line under it says how it closed).
 
+### Settle on ⌘⇧↑/↓ keyboard reorder (debounced)
+
+*Closed 2026-12-04 (author ruling: settle on key RELEASE, not a pause timer, and on blur): BlockReorderShortcuts tags each step with `reorderMoveMetaKey`; SettleMotion's reorder plugin holds the moved block's position and settles it once as a `block-settle-move` on keyup of ↑/↓/Shift/modifier or on editor blur. Guards: settleMotion.test.ts (state side) and two snap-motion.e2e.ts rows driving a held chord with auto-repeat and a mid-hold blur; both mutation-tested (settle-per-step and no-blur each go red).*
+
+**What:** Tag `BlockReorderShortcuts` (⌘⇧↑/↓) into the stage-6 SettleMotion flow with a
+debounce, so a keyboard-moved block settles at its FINAL resting position only.
+
+**Why:** Stage 6's settle is meta-tag opt-in (eng-review ruling T2-1, 2026-07-21), and the
+keyboard reorder chord was deliberately left untagged: each keypress is a delete+insert, so
+holding the chord to walk a block five slots would fire five back-to-back settles (a
+strobe). Untagged is the safe v1 default — but it means keyboard-first users get no
+placement confirmation while mouse users (drag) and inserters do. Parity gap.
+
+**The design problem:** "animate only the final position" needs stopped-moving detection —
+e.g. a trailing debounce (~250ms after the last reorder transaction for the same block,
+apply the settle decoration), or animate on chord keyup. Neither is trivial inside a PM
+plugin; that's why it was split out rather than built into stage 6.
+
+**Depends on:** stage 6's SettleMotion extension landing first (the meta contract +
+`block-settle-move` keyframe it would reuse).
+
+**Where to start:** `packages/app/src/editor/extensions/BlockReorderShortcuts.ts` (the
+chord commands) + the SettleMotion plugin's meta contract. The move keyframe
+(`block-settle-move`, bounce-only, no opacity dip) already exists by then.
+
+**Context:** surfaced by /plan-eng-review's outside-voice pass on 2026-07-21 while
+reviewing the stage-6 snap-motion plan (finding 4: the reorder chord has the same
+transaction signature as a drag move).
+
 ### A DELTA guard for the two Edge Function bundles (2026-08-23)
 
 *Closed 2026-12-04 (author ruling: a committed size ledger, not an env flag or trailer): `SERVER_BUNDLE_LEDGER` + `SERVER_BUNDLE_JUMP_PCT` (15) in `scripts/perf-budgets.mjs`, checked by `scripts/lib/server-bundle-ledger.mjs` from both bundle scripts and by `scripts/tests/server-bundle-ledger.test.mjs` over the committed files; red either way past ±15% of the recorded size, naming the row to bump. Decisions taken: (1) the baseline lives in the committed ledger (the ruling, over the entry's lean toward git HEAD); (2) a deliberate jump is a spend row + baseline move in the same commit; (3) the numbers sit beside the ceilings in perf-budgets.mjs, the check fires where the bundles are written and in the script tests (CI's own step and `pnpm verify`); (4) mutation-tested with a USED MathLive import (+93%) and with a lowered baseline (+16.6%).*

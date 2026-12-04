@@ -1990,12 +1990,17 @@ Roughly priority-ordered; none gates anything.
 2. **Input-parity / a11y touch pass** — touch needs a real device; `/` covers
    the keyboard floor today. (Related: the canvas-blocks tab-stop entry below.)
 3. **Slice 6.5 smart-defaults** — net-new unvalidated heuristics; own spike.
-4. **⌘⇧↑/↓ keyboard-reorder settle** — snap-motion follow-up (debounce design).
-   Also filed separately below as its own entry.
+4. ~~**⌘⇧↑/↓ keyboard-reorder settle**~~ — BUILT 2026-12-04 (settles once, on
+   chord release or blur; entry moved to HISTORY).
 5. **Chip open:** the slash menu dies under synthetic keyboard input once a
    query char follows `/` — humans unaffected, so this is a test-harness
    hazard rather than a user bug. **Papercut:** the gutter "+" can overlap the
-   drag grip's lower half on a short block.
+   drag grip's lower half on a short block. **NOT REPRODUCED 2026-12-04**
+   (author ruled a fix): the hover gutter "+" no longer exists — the InsertZones
+   strips replaced it (`b23404f4`), and their "+" sits centred in the column. On
+   /playground a one-line block, alone and in a 3-column row, shows the grip
+   alone; all 30 probe points of the grip hit the grip, nearest "+" 85 px right.
+   Close on the author's word.
 
 ## Image crop — the viewer does not honour it in the body OR in definitions (drift audit 2026-10-07)
 
@@ -2267,33 +2272,6 @@ pass, deliberately NOT smuggled into a CI-green commit (author-ruled 2026-08-14)
 **Watch item:** `e2e/a11y/student-surfaces.e2e.ts` derives its Tab budget from the
 page's focusable count, so adding block types will not silently re-fail the row —
 but a large jump in that count is the signal this got worse.
-
-## Settle on ⌘⇧↑/↓ keyboard reorder (debounced)
-
-**What:** Tag `BlockReorderShortcuts` (⌘⇧↑/↓) into the stage-6 SettleMotion flow with a
-debounce, so a keyboard-moved block settles at its FINAL resting position only.
-
-**Why:** Stage 6's settle is meta-tag opt-in (eng-review ruling T2-1, 2026-07-21), and the
-keyboard reorder chord was deliberately left untagged: each keypress is a delete+insert, so
-holding the chord to walk a block five slots would fire five back-to-back settles (a
-strobe). Untagged is the safe v1 default — but it means keyboard-first users get no
-placement confirmation while mouse users (drag) and inserters do. Parity gap.
-
-**The design problem:** "animate only the final position" needs stopped-moving detection —
-e.g. a trailing debounce (~250ms after the last reorder transaction for the same block,
-apply the settle decoration), or animate on chord keyup. Neither is trivial inside a PM
-plugin; that's why it was split out rather than built into stage 6.
-
-**Depends on:** stage 6's SettleMotion extension landing first (the meta contract +
-`block-settle-move` keyframe it would reuse).
-
-**Where to start:** `packages/app/src/editor/extensions/BlockReorderShortcuts.ts` (the
-chord commands) + the SettleMotion plugin's meta contract. The move keyframe
-(`block-settle-move`, bounce-only, no opacity dip) already exists by then.
-
-**Context:** surfaced by /plan-eng-review's outside-voice pass on 2026-07-21 while
-reviewing the stage-6 snap-motion plan (finding 4: the reorder chord has the same
-transaction signature as a drag move).
 
 ## Doc-level seam zones between multi-column rows
 
