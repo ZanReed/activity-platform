@@ -138,7 +138,6 @@ export type DataPlotInteraction = z.infer<typeof DataPlotInteraction>;
 export const DataPlotBlock = z.object({
   id: z.guid(),
   type: z.literal('data_plot'),
-  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   prompt: z.array(InlineNode),
   // The dataset. Single source of truth: the chart is drawn from it and, in

@@ -396,6 +396,13 @@ describe('the declaration is where it is for a reason', () => {
     // redeploys are pending author actions, and no file using `{{^…}}` or a
     // question `hint:` may be imported before they are live.
     //
+    // MOVED 2026-12-05: '8-8e0efa28' → '8-6bd6ecd0'. The declarative
+    // `inlineBlankSecrets` flag left three sanitize specs (it gated nothing:
+    // the in-band walk strips every block; registry.test.ts proves the strip
+    // from rendered output). The served output is unchanged; the computed rev
+    // moves only because the specs' JSON did, orphaning cached rows harmlessly.
+    // Both bundles regenerate in the same commit; get-activity and
+    // check-activity redeploys are pending author actions.
     // MOVED 2026-11-27: '8-9ed721a8' → '8-8e0efa28'. The dead `problem` block
     // left the registry (its strip list went with it; review C3). Both bundles
     // regenerate in the same commit; get-activity and check-activity redeploys
@@ -421,7 +428,7 @@ describe('the declaration is where it is for a reason', () => {
     // SANITIZER_ALGO_REV 3 → 4 (the in-band walk now drops non-https links).
     // Both bundles regenerate in the same commit; get-activity and
     // check-activity redeploys are pending author actions, BEFORE the push.
-    expect(SANITIZER_REV).toBe('8-8e0efa28');
+    expect(SANITIZER_REV).toBe('8-6bd6ecd0');
   });
 
   it('every serve-shuffled field is ALSO print-shuffled', () => {

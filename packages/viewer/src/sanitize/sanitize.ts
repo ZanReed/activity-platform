@@ -15,11 +15,12 @@
 //   2. Child recursion — `childBlocks` fields re-enter the sanitizer, so a
 //      fill_in_blank nested in a worked example is stripped by ITS OWN entry.
 //   3. In-band deep walk — BlankToken and MathPrompt secrets are stripped from
-//      every object the block carries, UNCONDITIONALLY (not gated on the
-//      entry's `inlineBlankSecrets` flag). Defense in depth: the schema admits
-//      a prompted math_inline inside any content array — a paragraph, a hint,
-//      a list item — and a declaration miss there must not become a silent
-//      leak. The flag stays declarative (see types.ts).
+//      every object the block carries, UNCONDITIONALLY: there is no per-type
+//      declaration to miss. The schema admits a prompted math_inline inside
+//      any content array — a paragraph, a hint, a list item — so the walk
+//      covers every block. (A declarative `inlineBlankSecrets` flag once named
+//      the blocks expected to carry them; it gated nothing and was deleted
+//      2026-12-05.)
 //
 // What sanitize does NOT do: the per-student `serveShuffled` reorder. That is
 // serve-time work (shuffle.ts) precisely so THIS output is cacheable per

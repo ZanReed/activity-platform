@@ -35,12 +35,13 @@ import type {
   CheckedStateFamily,
 } from './types.js';
 
-/** BlankToken fields stripped from inline content wherever
- * SanitizeSpec.inlineBlankSecrets is set. `hint` deliberately survives — it is
- * a pre-check affordance the student may open; per-mistake feedback is
- * returned by the check RPC (ruling 2.1A), so the whole mistakeFeedback array
- * (match strings AND feedback text) strips. `answerType` survives: it shapes
- * the input (numeric keyboards). */
+/** BlankToken fields stripped from every block's inline content (the
+ * sanitizer's unconditional in-band walk, sanitize.ts layer 3). `hint` is not
+ * stripped: it is not answer-key material, and nothing in the viewer reads it
+ * before a check — the server's check returns it as feedback after a wrong
+ * answer (ruling 2.1A), as it does per-mistake feedback, so the whole
+ * mistakeFeedback array (match strings AND feedback text) strips. `answerType`
+ * survives: it shapes the input (numeric keyboards). */
 export const BLANK_SECRET_FIELDS = [
   'answer',
   'acceptableAnswers',
@@ -101,7 +102,7 @@ export const blockRegistry: BlockRegistry = {
     category: 'content', // faithful: renderer emits content even when gap-bearing
     numbered: 'when_gradable',
     analyticsKey: 'math_block',
-    sanitize: { strip: ['solution'], inlineBlankSecrets: true },
+    sanitize: { strip: ['solution'] },
     // WAS a faithful oddity (absent from the baseline break-inside:avoid list,
     // so a numbered display equation could split across a page). FIXED by
     // ruling S5-OV6 — still not in the showAnswers set, which is the separate
@@ -138,7 +139,7 @@ export const blockRegistry: BlockRegistry = {
     category: 'question',
     numbered: 'always',
     analyticsKey: 'fill_in_blank',
-    sanitize: { strip: ['solution'], inlineBlankSecrets: true },
+    sanitize: { strip: ['solution'] },
     print: { breakInside: 'avoid', treatment: 'underline-blanks' },
   },
 
@@ -389,7 +390,7 @@ export const blockRegistry: BlockRegistry = {
     // The cell blanks are in-band content of THIS block: the deep strip walks
     // them unconditionally (it never stops at nested arrays), and this flag is
     // the declaration + the type projection that says so.
-    sanitize: { strip: [], inlineBlankSecrets: true },
+    sanitize: { strip: [] },
     print: { breakInside: 'avoid', treatment: 'data-table' },
   },
 

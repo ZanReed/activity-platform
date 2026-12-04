@@ -8,9 +8,12 @@
 //
 //  - A blank's id is the response key (R1: id-keyed, never positional), so
 //    reordering prose never re-assigns a student's answers.
-//  - `hint` and `answerType` SURVIVE sanitization deliberately — they shape the
-//    input before any check. `answer` and `acceptableAnswers` do not, and the
-//    type will not let this file name them.
+//  - `answerType` SURVIVES sanitization deliberately — it shapes the input
+//    (a numeric keyboard) before any check. `hint` survives too, as harmless
+//    non-answer text, but this file never reads it: the server's check returns
+//    it as feedback after a wrong answer (ruling 2.1A). `answer` and
+//    `acceptableAnswers` do not survive, and the type will not let this file
+//    name them.
 //  - Verdicts are PER BLANK, not per block: one sentence can hold three blanks
 //    with three different outcomes, so each renders its own state from
 //    resultFor(block.id, blank.id).

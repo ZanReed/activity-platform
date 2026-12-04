@@ -55,7 +55,6 @@ export type MatchingTarget = z.infer<typeof MatchingTarget>;
 export const MatchingBlock = z.object({
   id: z.guid(),
   type: z.literal('matching'),
-  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   // The question prose (rich inline content, like a problem statement).
   prompt: z.array(InlineNode),

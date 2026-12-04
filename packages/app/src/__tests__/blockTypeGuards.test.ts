@@ -59,6 +59,7 @@ import {
 import { activityToTiptap, tiptapBlockToActivity } from '../lib/serialize';
 import { indexDocument } from '@activity/viewer';
 import {
+    authoredBlockFixture,
     authoredFixtureDocument,
     blockRegistry,
     sanitizedFixtureDocument,
@@ -366,14 +367,28 @@ describe("the bank importer's block lists cover every block type (C2)", () => {
     // Derived from the viewer registry's `family` (compile-keyed by BlockType):
     //   recorded       → refused (the grader records it, never marks it);
     //   auto_gradable  → counted by GRADED_BLOCKS, or its answers are in-band
-    //                    blanks / maths gaps (sanitize.inlineBlankSecrets), or
-    //                    refused as teaching;
+    //                    blanks / maths gaps (read from its authored fixture),
+    //                    or refused as teaching;
     //   static         → never counted as graded.
     const entries = Object.values(blockRegistry) as {
         type: string;
         family: string;
-        sanitize: { inlineBlankSecrets?: boolean };
     }[];
+    // In-band answers read from the type's authored fixture (a blank's
+    // `answer`, a maths gap's `prompts`). Replaced the registry's declarative
+    // `inlineBlankSecrets` flag, deleted 2026-12-05.
+    const inBand = (type: string): boolean => {
+        const objs: Record<string, unknown>[] = [];
+        const walk = (v: unknown): void => {
+            if (Array.isArray(v)) v.forEach(walk);
+            else if (v !== null && typeof v === 'object') {
+                objs.push(v as Record<string, unknown>);
+                Object.values(v).forEach(walk);
+            }
+        };
+        walk(authoredBlockFixture(type as never));
+        return objs.some((o) => (o.type === 'blank' && 'answer' in o) || (Array.isArray(o.prompts) && o.prompts.length > 0));
+    };
 
     it('the registry covers the schema union', () => {
         expect(entries.map((e) => e.type).sort()).toEqual([...cellTypes].sort());
@@ -387,7 +402,7 @@ describe("the bank importer's block lists cover every block type (C2)", () => {
             expect(refused, `${type} is recorded, not scored: add it to REFUSED_BLOCKS`).toBe(true);
         } else if (entry.family === 'auto_gradable') {
             expect(
-                graded || refused || entry.sanitize.inlineBlankSecrets === true,
+                graded || refused || inBand(type),
                 `${type} is scored but bankImport never counts it: add it to GRADED_BLOCKS (or REFUSED_BLOCKS)`,
             ).toBe(true);
         } else {

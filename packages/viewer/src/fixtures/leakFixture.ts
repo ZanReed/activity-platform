@@ -74,8 +74,8 @@ export function fixturesByType(): Map<BlockType, Record<string, unknown>[]> {
   put('paragraph', {
     id: uuid(),
     type: 'paragraph',
-    // The defense-in-depth case: a prompted math_inline OUTSIDE the two
-    // blocks that declare inlineBlankSecrets. Must still be stripped.
+    // The defense-in-depth case: a prompted math_inline in a PARAGRAPH, a
+    // block with no answers of its own. Must still be stripped.
     content: [
       text('see '),
       {

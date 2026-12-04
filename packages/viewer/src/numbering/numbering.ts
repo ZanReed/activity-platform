@@ -43,12 +43,11 @@
 //   from the sequence. `ChildBlocks` never consults this map, so the rule holds
 //   without either side knowing about the other.
 //
-// NOT IMPLEMENTED, DELIBERATELY: the per-block manual `number` override (ruling
-// D5). It is a schema field with no writer — serialize emits it in neither
-// direction, there is no editor control and no importer key — and the editor's
-// own walk already ignores it. Wiring a reader for a value nothing can produce
-// would be building for a case that cannot occur; the orphan and its unresolved
-// relabel-vs-restart semantics are recorded in TODOS.md.
+// There is no per-block manual number. A `number` override sat on nine block
+// schemas with no writer (no serialize path, editor control or importer key)
+// and was DELETED 2026-12-05 (author ruling; eng review D9): every number
+// comes from this walk. A stored block that still carried the key parses, the
+// key dropped (zod's object strips unknown keys).
 //
 // This walk is the FIFTH verbatim copy of sections→rows→columns→blocks in this
 // package (blockIndex, answer-key/extract, print/printShuffle, sanitize).

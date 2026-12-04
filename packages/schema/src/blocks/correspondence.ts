@@ -41,7 +41,6 @@ export type TargetColumn = z.infer<typeof TargetColumn>;
 export const CorrespondenceBlock = z.object({
   id: z.guid(),
   type: z.literal('correspondence'),
-  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   prompt: z.array(InlineNode),
   // Anchor column, document order (never shuffled — it is the question).

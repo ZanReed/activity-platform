@@ -21,7 +21,7 @@ import {
 // DataPlotView — NodeView for the data_plot block (statistics charts). Authored
 // by editing the DATASET (the correct plot is computed from it — no drag board),
 // so this is a numeric data-table + a live static preview drawn with the SAME
-// renderer routine the published page uses (renderDataPlotSvg). A single
+// routine the student viewer uses (renderDataPlotSvg, viewer DataPlot.tsx). A single
 // mode/chart picker chooses build-a-dot-plot (graded) or a display chart (dot /
 // histogram / box, ungraded stimulus).
 // ============================================================================

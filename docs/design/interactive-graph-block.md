@@ -111,7 +111,7 @@ const GraphInteraction = z.discriminatedUnion('type', [
 export const InteractiveGraphBlock = z.object({
   id: z.string().uuid(),
   type: z.literal('interactive_graph'),
-  number: z.number().int().positive().optional(),
+  number: z.number().int().positive().optional(),   // DELETED 2026-12-05: never written; numbering assigns every number
   prompt: z.array(InlineNode),
   axisConfig: AxisConfig,
   interaction: GraphInteraction,

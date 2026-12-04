@@ -327,12 +327,12 @@ export const DefinitionBlock: z.ZodMiniType<DefinitionBlock, unknown> = z.discri
   GraphFigureBlock,
 ]);
 
-// DefinitionMark — inline vocabulary definition (Phase 2). `content` is the
-// rich definition shown in the published-page popover, now a block sequence
-// (see DefinitionBlock above). `glossaryKey` is reserved for the Phase 4 tenant
-// glossary store (resolved at publish) and is unused in Phase 2. The renderer
-// emits `<span class="definition" …>` plus a hidden <template> carrying the
-// rendered content; see RUNTIME.md, docs/design/vocabulary-definitions.md, and
+// DefinitionMark — inline vocabulary definition. `content` is the rich
+// definition, a block sequence (see DefinitionBlock above): the viewer shows it
+// when the student opens the term (inline/InlineContent.tsx) and the printed
+// glossary lists it (print/definitions.ts). `glossaryKey` names a course
+// glossary entry, which glossary.ts resolves (the importer writes it for a plain
+// [[term]]). See docs/design/vocabulary-definitions.md and
 // docs/design/definition-rich-content.md.
 // NOT annotated as z.ZodType, unlike DefinitionBlock above: this schema is a
 // member of the `Mark` discriminatedUnion below, and z.discriminatedUnion needs

@@ -74,10 +74,6 @@ export type TableRow = z.infer<typeof TableRow>;
 export const TableBlock = z.object({
   id: z.guid(),
   type: z.literal('table'),
-  // Auto-assigned worksheet number, as on every numbered block. Present only
-  // when the table is gradable (a blankless table is a stimulus, not a
-  // question) — resolved by numbering, not stored authority.
-  number: z.optional(z.number().check(z.int()).check(z.positive())),
   // Which axis carries the headers. Two booleans rather than a per-cell flag:
   // a header cell in the MIDDLE of a table is not a thing this vocabulary
   // should be able to express, and the a11y story needs to know which axis

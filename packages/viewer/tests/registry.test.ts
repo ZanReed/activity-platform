@@ -29,6 +29,29 @@ import {
 } from '../src/index.js';
 import type { BlockType } from '../src/index.js';
 import { A11Y_STORIES } from './a11yStories.js';
+import { authoredBlockFixture, sanitizedBlockFixture } from '../src/fixtures/index.js';
+import { BLANK_SECRET_FIELDS, MATH_PROMPT_SECRET_FIELDS } from '../src/registry/registry.js';
+
+/** Every object in a value, depth first. */
+function objectsIn(value: unknown, out: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (Array.isArray(value)) value.forEach((v) => objectsIn(v, out));
+  else if (value !== null && typeof value === 'object') {
+    out.push(value as Record<string, unknown>);
+    Object.values(value).forEach((v) => objectsIn(v, out));
+  }
+  return out;
+}
+
+/** The type's answers ride IN-BAND — a blank's `answer`, or a maths gap's
+ *  `prompts` — read from its authored fixture, not from a declaration. This
+ *  replaced the declarative `inlineBlankSecrets` flag (deleted 2026-12-05):
+ *  the sanitizer's deep walk strips these from EVERY block, so the flag
+ *  gated nothing and could only drift from what the blocks carry. */
+function carriesInBandAnswers(type: BlockType): boolean {
+  return objectsIn(authoredBlockFixture(type)).some(
+    (o) => (o.type === 'blank' && 'answer' in o) || (Array.isArray(o.prompts) && o.prompts.length > 0),
+  );
+}
 
 // The established reflection trick (runtime-doc-contract.test.ts precedent):
 // read the union's type literals off the Zod schema at runtime.
@@ -220,11 +243,31 @@ describe('sanitize declarations (ruling TV4-A)', () => {
       const spec = entry.sanitize;
       const accounted =
         spec.strip.length > 0 ||
-        spec.inlineBlankSecrets === true ||
+        carriesInBandAnswers(type) ||
         (spec.serveShuffled?.length ?? 0) > 0 ||
         spec.derivableFromServed !== undefined ||
         (spec.childBlocks?.length ?? 0) > 0;
       expect(accounted, `${type} declares no answer-key handling`).toBe(true);
+    }
+  });
+
+  // Deleting the flag cannot weaken stripping: every type whose authored
+  // fixture carries in-band answers reaches the student with none of them.
+  it('in-band answers are stripped from every block that carries them', () => {
+    const carriers = registeredBlockTypes.filter(carriesInBandAnswers);
+    expect(carriers).toEqual(expect.arrayContaining(['fill_in_blank', 'table']));
+    for (const type of carriers) {
+      for (const o of objectsIn(sanitizedBlockFixture(type))) {
+        // The core fields are named literally as well, so trimming the shared
+        // list cannot make this pass by agreeing with it.
+        const blankFields = new Set<string>([...BLANK_SECRET_FIELDS, 'answer', 'acceptableAnswers', 'mistakeFeedback']);
+        const secret = o.type === 'blank'
+          ? [...blankFields].filter((f) => f in o)
+          : Array.isArray(o.prompts)
+            ? (o.prompts as Record<string, unknown>[]).flatMap((p) => MATH_PROMPT_SECRET_FIELDS.filter((f) => f in p))
+            : [];
+        expect(secret, `${type} served ${secret.join(', ')}`).toEqual([]);
+      }
     }
   });
 

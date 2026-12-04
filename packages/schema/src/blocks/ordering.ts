@@ -30,7 +30,6 @@ export type OrderingItem = z.infer<typeof OrderingItem>;
 export const OrderingBlock = z.object({
   id: z.guid(),
   type: z.literal('ordering'),
-  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   // The question prose (rich inline content, like a problem statement).
   prompt: z.array(InlineNode),

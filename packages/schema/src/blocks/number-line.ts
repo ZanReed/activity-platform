@@ -103,7 +103,6 @@ export type NumberLineInteraction = z.infer<typeof NumberLineInteraction>;
 export const NumberLineBlock = z.object({
   id: z.guid(),
   type: z.literal('number_line'),
-  number: z.optional(z.number().check(z.int()).check(z.positive())),
   ...labelFields,
   prompt: z.array(InlineNode),
   config: NumberLineConfig,

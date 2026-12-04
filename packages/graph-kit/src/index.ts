@@ -1,21 +1,19 @@
 // =============================================================================
 // index.ts — Public API for @activity/graph-kit
 // -----------------------------------------------------------------------------
-// The shared graphing kit. Stage 1 ships the scientific calculator (one of the
-// kit's "two faces"); the graded interactive-graph block drops onto the same kit
-// later. Consumed two ways from one implementation:
-//   - published pages lazy-import() the built bundle (the calculator-summon
-//     sidecar mounts it on first click);
-//   - the editor preview imports it directly so authors see what students get.
+// The shared graphing kit: the scientific calculator, the graded graph,
+// number-line and data-plot widgets, and the pure scorers the server grades
+// with. This barrel is the inventory of what exists; NOTHING imports it —
+// every consumer (app, viewer, Edge Functions, tests, scripts) imports a
+// SUBPATH from package.json's `exports` (CLAUDE.md; enforced by
+// scripts/tests/graph-kit-barrel.test.mjs), because the barrel would load
+// JSXGraph and MathLive wherever it is imported.
 // =============================================================================
 
 // LAZY: the calculator half (MathLive + the panel chrome) is dynamic-imported
-// behind this async wrapper, so it splits into its own chunk — a graph-only
-// page loads the entry (scorers + widget mounts + the runtime plumbing below)
-// without ever fetching MathLive. Cost: the first calculator open pays one
-// extra round trip (entry, then the calculator chunk) — accepted 2026-07-10,
-// same call as the JSXGraph split. Consumers await the handle; both call
-// sites (the summon sidecar, the editor preview) were updated with it.
+// behind this async wrapper, so it splits into its own chunk. The callers do
+// the same at their own sites: `import('@activity/graph-kit/calculator')`,
+// never a static import (CLAUDE.md).
 export async function mountCalculator(
   mount: HTMLElement,
   rawConfig?: CalculatorConfig,
@@ -40,7 +38,7 @@ export {
 export type { EvalOptions, EvalResult, ExpressionRow } from './evaluate.js';
 
 // Math-answer equivalence (Model B math blanks) — pure numeric-sampling grader,
-// the held sync reference the runtime and editor both import (math-blanks.md).
+// the one comparison the server grader and the editor both use (math-blanks.md).
 export { mathEquivalent } from './math-equivalent.js';
 export type { EquivalenceMode, MathEquivalentOptions } from './math-equivalent.js';
 export { latexToAscii, asciiToLatex } from './math-prompt-convert.js';
@@ -72,8 +70,9 @@ export { createDataTable } from './data-table.js';
 export type { DataTableHandle } from './data-table.js';
 
 // The graded interactive-graph widget (Stage 5). mountGraphQuestion is the entry
-// the published page's runtime sidecar calls; it dynamic-imports the board so
-// JSXGraph stays in its own chunk (a scientific-only page never loads it).
+// the viewer's lazy kit loader mounts per graph block (viewer
+// blocks/kitSurfaces.ts); it dynamic-imports the board so JSXGraph stays in its
+// own chunk.
 export {
   mountGraphQuestion,
   mountGraphSystemQuestion,
@@ -95,9 +94,10 @@ export type {
 export type { DisplayDrawable } from './board.js';
 
 // The graded number-line widget (1-D). mountNumberLineQuestion is what the
-// runtime sidecar calls per number_line block; mountNumberLineAuthor is the
-// editor's authoring twin. Both dynamic-import the 1-D board so JSXGraph stays
-// in its own chunk. The pure scorers are exported for the runtime/tests/server.
+// viewer's lazy kit loader mounts per number_line block; mountNumberLineAuthor
+// is the editor's authoring twin. Both dynamic-import the 1-D board so JSXGraph
+// stays in its own chunk. The pure scorers are exported for the server grader
+// and tests.
 export {
   mountNumberLineQuestion,
   mountNumberLineAuthor,
@@ -123,9 +123,10 @@ export type {
 } from './number-line-score.js';
 
 // The graded data-plot widget (statistics charts). mountDataPlotQuestion is what
-// the runtime sidecar calls per graded data_plot block; it dynamic-imports the
-// SVG dot-plot board (no JSXGraph). There is no author twin — a data_plot is
-// authored by editing its dataset and previewed with the renderer's static SVG.
+// the viewer's lazy kit loader mounts per graded data_plot block; it
+// dynamic-imports the SVG dot-plot board (no JSXGraph). There is no author twin —
+// a data_plot is authored by editing its dataset and previewed with the static
+// SVG (static-svg's renderDataPlotSvg, which the editor's DataPlotView draws).
 export { mountDataPlotQuestion } from './data-plot-question.js';
 export type {
   DataPlotQuestionConfig,
@@ -160,19 +161,16 @@ export {
 } from './display-arrows.js';
 export type { ArrowSpec, ArrowWindow } from './display-arrows.js';
 
-// The pure scorers — exported so the runtime/tests (and, later, server-side
-// grading) score with the SAME logic the widget uses. scorePoints is the
+// The pure scorers — exported so the server grader and the tests score with
+// the SAME logic the widget uses. scorePoints is the
 // plot_point (consume-once, N-point) scorer; scoreFunction fits a curve of a
 // family to the student's points and compares its parameters; fitFunction +
 // handlesForFamily are the shared points↔curve helpers the editor authoring
 // uses too.
-// The system + inequality scorers joined this list in S4: they were written
-// and tested but never re-exported, because the published-page runtime reaches
-// them through the widget rather than directly. Server-side grading calls them
-// by name, and an unexported scorer would have meant reimplementing inequality
-// and multi-curve marking — the exact duplication the shared-kit design exists
-// to prevent. Pure re-export: no behavior change, and published pages stay
-// pinned to their existing kit hash regardless.
+// The system + inequality scorers joined this list in S4: the widget reaches
+// them internally, but server-side grading calls them by name, and an
+// unexported scorer would have meant reimplementing inequality and multi-curve
+// marking — the exact duplication the shared-kit design exists to prevent.
 export {
   scorePoints,
   scorePointsPartial,

@@ -110,7 +110,7 @@ primary — their pill is just move/duplicate/delete, and formatting is the top 
 | image | **Replace · Caption** | width · align · height · crop |
 | callout | **Style** (variant) | — |
 | bullet/ordered list | *(generic)* | — |
-| problem | **Edit · Solution** | skills · work-space · number override |
+| problem | **Edit · Solution** | skills · work-space · ~~number override~~ (field deleted 2026-12-05) |
 | fill_in_blank | **Answer key** | acceptable answers · numeric tolerance · order-independent · hint/feedback · confidence · skills · work-space |
 | interactive_graph | **Edit · Answer** | tolerance · partial credit · allow-no-solution · mistake feedback · axis config · confidence · skills |
 | multiple_choice | **Choices** | multi-select · per-choice figures · feedback · confidence · skills |

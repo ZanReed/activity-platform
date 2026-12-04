@@ -28,7 +28,6 @@ import { labelFields } from '../label.js';
 export const FillInBlankBlock = z.object({
   id: z.guid(),
                                          type: z.literal('fill_in_blank'),
-                                         number: z.optional(z.number().check(z.int()).check(z.positive())),
                                          content: z.array(FillInBlankInline),
                                          solution: z.optional(z.array(InlineNode)),
                                          skills: z._default(z.array(z.string()), []),

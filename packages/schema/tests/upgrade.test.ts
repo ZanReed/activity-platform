@@ -22,6 +22,8 @@ import {
   ActivityDocument,
   UpgradeError,
   createEmptyDocument,
+  createFillInBlankBlock,
+  createMultipleChoiceBlock,
   parseStoredDocument,
   retireShapes,
   upgradeActivityDocument,
@@ -154,5 +156,26 @@ describe('retired shapes still open', () => {
     const blank = (doc.sections[0]!.rows[0]!.columns[0]!.blocks[0] as { content: Record<string, unknown>[] }).content[0]!;
     expect(blank.id).toBe(BLANK_ID);
     expect('width' in blank).toBe(false);
+  });
+});
+
+// The per-block `number` override was DELETED 2026-12-05 (eng review D9,
+// author ruling): never written, read by nothing; numbering assigns every
+// number. Zero stored documents carried it (live read-only check that day). A
+// stored block that still has the key opens anyway — zod's object drops the
+// unknown key — so the deletion can never strand a document.
+describe('a stored block with the deleted `number` key still opens', () => {
+  it.each([
+    ['fill_in_blank', createFillInBlankBlock],
+    ['multiple_choice', createMultipleChoiceBlock],
+  ])('%s: parses, and the key is gone', (_type, make) => {
+    const stored = JSON.parse(JSON.stringify(createEmptyDocument({ title: 'Old' })));
+    stored.sections[0].rows[0].columns[0].blocks = [{ ...make(), number: 12 }];
+    const parsed = parseStoredDocument(stored);
+    expect(parsed.success).toBe(true);
+    const block = parsed.data!.sections[0]!.rows[0]!.columns[0]!.blocks[0] as Record<string, unknown>;
+    expect('number' in block).toBe(false);
+    const upgraded = upgradeActivityDocument(stored).doc.sections[0]!.rows[0]!.columns[0]!.blocks[0] as Record<string, unknown>;
+    expect('number' in upgraded).toBe(false);
   });
 });

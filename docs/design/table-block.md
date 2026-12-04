@@ -195,7 +195,7 @@ paste behavior, add the remint transform if needed, pin with a test either way.
 
 ## 4. Rulings — viewer, print, sanitize, deploy
 
-**R8. Sanitize spec `{ strip: [], inlineBlankSecrets: true }` — NOT `childBlocks`** (cells are not
+**R8. Sanitize spec `{ strip: [], inlineBlankSecrets: true }` — NOT `childBlocks`** *(the `inlineBlankSecrets` flag was deleted 2026-12-05; the spec is now `{ strip: [] }`, and the sanitizer's deep walk strips the cells' blanks as before)* (cells are not
 blocks). Both server bundles regenerate; both functions redeploy.
 
 **T3 (supersedes 3A's narrower form). CAPABILITY BEFORE CONTENT — the deploy invariant.** Both Edge
