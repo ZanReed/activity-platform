@@ -2517,17 +2517,51 @@ describe('image', () => {
         expect(img.attrs?.caption).toBe('');
     });
 
-    it('drops an image with an empty src', () => {
+    it('KEEPS an image with an empty src: the placeholder survives a save (G-2, option A)', () => {
         const doc: JSONContent = {
             type: 'doc',
             content: [
-                { type: 'image', attrs: { id: 'img-1', src: '', alt: '', caption: '' } },
+                { type: 'image', attrs: { id: 'img-1', src: '', alt: 'a cat', caption: '' } },
                 { type: 'paragraph', content: [{ type: 'text', text: 'after' }] },
             ],
         };
         const activity = tiptapToActivity(doc, META);
-        const types = flatBlocks(activity.sections[0]!).map((b) => b.type);
-        expect(types).toEqual(['paragraph']);
+        const blocks = flatBlocks(activity.sections[0]!);
+        expect(blocks.map((b) => b.type)).toEqual(['image', 'paragraph']);
+        const image = blocks[0]!;
+        if (image.type !== 'image') throw new Error('unreachable');
+        expect(image.src).toBe('');
+        expect(image.alt).toBe('a cat');
+        // The saved draft is schema-valid, so it reopens.
+        expect(ActivityDocument.safeParse(activity).success).toBe(true);
+
+        // …and the round trip gives the editor its placeholder back.
+        const back = roundTrip(doc);
+        const img = back.content?.[0] as JSONContent;
+        expect(img.type).toBe('image');
+        expect(img.attrs?.src).toBe('');
+        expect(img.attrs?.alt).toBe('a cat');
+    });
+
+    it('keeps an empty image inside a worked example too', () => {
+        const doc: JSONContent = {
+            type: 'doc',
+            content: [
+                {
+                    type: 'workedExample',
+                    attrs: { title: 'Example' },
+                    content: [
+                        { type: 'image', attrs: { id: 'img-2', src: '', alt: '', caption: '' } },
+                        { type: 'paragraph', content: [{ type: 'text', text: 'step' }] },
+                    ],
+                },
+            ],
+        };
+        const activity = tiptapToActivity(doc, META);
+        const example = flatBlocks(activity.sections[0]!)[0]!;
+        if (example.type !== 'worked_example') throw new Error(`got ${example.type}`);
+        expect(example.content.map((c) => c.type)).toEqual(['image', 'paragraph']);
+        expect(ActivityDocument.safeParse(activity).success).toBe(true);
     });
 
     it('produces a schema-valid intermediate', () => {

@@ -18,6 +18,9 @@ import type { BlockComponentProps } from '../registry/types.js';
 import { cropWindowStyles } from './cropWindow.js';
 
 export default function Image({ block }: BlockComponentProps<ImageBlock>) {
+  // An unfilled placeholder (src '') never reaches here on a served page:
+  // sanitize drops it. If one does, draw nothing rather than a broken image.
+  if (block.src.trim() === '') return null;
   // The crop window (cropWindow.ts): null renders the image uncropped.
   const crop = cropWindowStyles(block.crop, block.srcAspect);
 

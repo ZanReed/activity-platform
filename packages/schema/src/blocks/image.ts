@@ -25,7 +25,13 @@ export type CropRect = z.infer<typeof CropRect>;
 export const ImageBlock = z.object({
   id: z.guid(),
   type: z.literal('image'),
-  src: z.string().check(z.url()),
+  // '' is the editor's UNFILLED PLACEHOLDER (UI review G-2, option A ruled
+  // 2026-12-05): a draft keeps the image block the teacher made, as it keeps an
+  // empty blank, and the pre-publish check refuses it until it has a picture.
+  // Any non-empty src must still be a URL. Shared rather than draft-only
+  // because drafts open through the same ActivityDocument (parseStoredDocument);
+  // sanitize drops an empty image, so no viewer or print ever draws one.
+  src: z.union([z.literal(''), z.string().check(z.url())]),
   // alt is required for accessibility but defaults to empty string for
   // decorative images. Editors should warn (not block) on empty alt.
   alt: z._default(z.string(), ''),

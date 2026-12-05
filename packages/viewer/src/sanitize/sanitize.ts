@@ -79,7 +79,12 @@ import type {
 // `partFamilies` (a system's per-part families). No declaration changed, so
 // the computed rev would not have moved, and a cached row would keep serving
 // the shape without them: a one-boundary board for a system.
-export const SANITIZER_ALGO_REV = 8;
+// 8 -> 9 (2026-12-05, UI review G-2 image half): the walk began DROPPING an
+// image block whose src is '' (the editor's unfilled placeholder, which the
+// schema now allows in a draft). No declaration changed. No stored version can
+// hold one yet (the old schema refused them), so no cached row is wrong; the
+// bump follows the rule above for a transform change, not a known stale row.
+export const SANITIZER_ALGO_REV = 9;
 
 /** FNV-1a 32-bit, hex. Tiny, dependency-free, stable across JS runtimes —
  * this is a cache-busting fingerprint, not security material. */
@@ -445,6 +450,33 @@ export function sanitizeBlock(block: Block): SanitizedBlock {
  * math prompts. The leak fixture now plants every block type in the panel too,
  * so this is a wire-scanned property rather than a claim in a comment.
  */
+/** An image block with no picture: the editor's unfilled placeholder (src '').
+ * The pre-publish check refuses one, but a draft preview or a teacher's print
+ * of a draft can still hold it, and a student must never see a broken image.
+ * Whitespace counts too, as serialize trims it. */
+function isEmptyImage(block: unknown): boolean {
+  if (block === null || typeof block !== 'object') return false;
+  const b = block as { type?: unknown; src?: unknown };
+  return b.type === 'image' && typeof b.src === 'string' && b.src.trim() === '';
+}
+
+/** Drop empty images from a block list, and from a worked example's
+ * `content` (the only place an ImageBlock nests). A column holding only a
+ * placeholder is left with `blocks: []` — below the schema's minLength(1), but
+ * nothing re-parses a served document, and it renders as an empty cell. Only a
+ * draft preview or print can reach that: publish refuses an empty image. */
+function dropEmptyImages(blocks: unknown[]): unknown[] {
+  const kept = blocks.filter((b) => !isEmptyImage(b));
+  for (const block of kept) {
+    const content = (block as { content?: unknown } | null)?.content;
+    const type = (block as { type?: unknown } | null)?.type;
+    if ((type === 'worked_example' || type === 'faded_worked_example') && Array.isArray(content)) {
+      (block as { content: unknown[] }).content = content.filter((c) => !isEmptyImage(c));
+    }
+  }
+  return kept;
+}
+
 export function sanitizeActivityDocument(
   doc: ActivityDocument,
 ): SanitizedActivityDocument {
@@ -456,6 +488,7 @@ export function sanitizeActivityDocument(
   for (const section of clone.sections) {
     for (const row of section.rows) {
       for (const column of row.columns) {
+        column.blocks = dropEmptyImages(column.blocks);
         for (const block of column.blocks) {
           if (block !== null && typeof block === 'object') {
             sanitizeBlockMut(block as Record<string, unknown>);
@@ -474,8 +507,10 @@ export function sanitizeActivityDocument(
   // the same per-block treatment. Scaffold by intent is not scaffold by SCHEMA.
   const panel = clone.referencePanel;
   if (panel !== null && typeof panel === 'object') {
-    const panelBlocks = (panel as { blocks?: unknown }).blocks;
+    const rawPanelBlocks = (panel as { blocks?: unknown }).blocks;
+    const panelBlocks = Array.isArray(rawPanelBlocks) ? dropEmptyImages(rawPanelBlocks) : rawPanelBlocks;
     if (Array.isArray(panelBlocks)) {
+      (panel as { blocks: unknown[] }).blocks = panelBlocks;
       for (const block of panelBlocks) {
         if (block !== null && typeof block === 'object') {
           sanitizeBlockMut(block as Record<string, unknown>);

@@ -61,3 +61,24 @@ describe('ImageBlock crop + srcAspect', () => {
     ).toBe(false);
   });
 });
+
+// The unfilled placeholder (UI review G-2, option A, 2026-12-05): a draft keeps
+// an image with src '' the way it keeps an empty blank. Anything else that is
+// not a URL is still refused, so only the exact empty string is let through.
+describe('ImageBlock.src — the empty placeholder', () => {
+  const withSrc = (src: string) => ({ ...createImageBlock('https://example.com/a.png'), src });
+
+  it("accepts '' (the editor's placeholder)", () => {
+    expect(ImageBlock.safeParse(withSrc('')).success).toBe(true);
+  });
+
+  it('still accepts a URL', () => {
+    expect(ImageBlock.safeParse(withSrc('https://example.com/b.png')).success).toBe(true);
+  });
+
+  it('still refuses anything else that is not a URL, whitespace included', () => {
+    for (const src of [' ', 'not a url', 'example.com/a.png']) {
+      expect(ImageBlock.safeParse(withSrc(src)).success, JSON.stringify(src)).toBe(false);
+    }
+  });
+});

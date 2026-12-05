@@ -26,6 +26,8 @@ export function locateProblem(editor: Editor, p: PublishProblem): number | null 
         });
         return found;
     }
+    // The reference panel is its own editor: nothing in this document to select.
+    if (p.kind === 'panel-empty-image') return null;
     if (p.kind === 'dol-no-skills' || p.kind === 'dol-item-count') {
         // Section 0 has no break when the document doesn't start with one.
         const startsWithBreak = doc.firstChild?.type.name === 'sectionBreak';

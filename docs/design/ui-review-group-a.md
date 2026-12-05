@@ -61,7 +61,9 @@ Recommended:
   servers never see an empty answer (publish refuses it), so no redeploy is
   needed for this alone.
 - Images: an empty image placeholder still drops (low harm, nothing typed is
-  lost). Say so in the doc, not in the UI.
+  lost). Say so in the doc, not in the UI. *(Superseded 2026-12-05, option A:
+  the draft keeps it, publish refuses it, sanitize drops it; both server
+  bundles moved, so that change does owe a redeploy before the push.)*
 
 **G-3. Republish asks first when students would feel it.** Recommended:
 - When the activity is in a class and at least one student has started it, the

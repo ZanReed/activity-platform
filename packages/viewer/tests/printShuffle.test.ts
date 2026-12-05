@@ -396,6 +396,11 @@ describe('the declaration is where it is for a reason', () => {
     // redeploys are pending author actions, and no file using `{{^…}}` or a
     // question `hint:` may be imported before they are live.
     //
+    // MOVED 2026-12-05 again: '8-6bd6ecd0' → '9-7ca49671'. SANITIZER_ALGO_REV
+    // 8 → 9: the walk now drops an image block with src '' (the editor's
+    // placeholder, UI review G-2 image half). Both bundles regenerate in the
+    // same commit; get-activity and check-activity deploy BEFORE the push.
+    //
     // MOVED 2026-12-05: '8-8e0efa28' → '8-6bd6ecd0'. The declarative
     // `inlineBlankSecrets` flag left three sanitize specs (it gated nothing:
     // the in-band walk strips every block; registry.test.ts proves the strip
@@ -428,7 +433,7 @@ describe('the declaration is where it is for a reason', () => {
     // SANITIZER_ALGO_REV 3 → 4 (the in-band walk now drops non-https links).
     // Both bundles regenerate in the same commit; get-activity and
     // check-activity redeploys are pending author actions, BEFORE the push.
-    expect(SANITIZER_REV).toBe('8-6bd6ecd0');
+    expect(SANITIZER_REV).toBe('9-7ca49671');
   });
 
   it('every serve-shuffled field is ALSO print-shuffled', () => {

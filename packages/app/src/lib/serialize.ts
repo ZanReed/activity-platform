@@ -759,16 +759,13 @@ function numOrUndefined(raw: unknown): number | undefined {
         : undefined;
 }
 
-function tiptapImageToActivity(node: JSONContent): ImageBlock | null {
-    // src is required + must be a URL (schema's .url()). An empty src is the
-    // editor's "unfilled placeholder" state — drop it rather than emit a block
-    // that would fail Zod at publish. (A non-empty-but-malformed URL still
-    // passes through here and is caught by publish-activity's safeParse.)
+function tiptapImageToActivity(node: JSONContent): ImageBlock {
+    // An empty src is the editor's UNFILLED PLACEHOLDER, and it is KEPT (UI
+    // review G-2, option A, 2026-12-05) the way an empty blank is: the draft
+    // holds the block the teacher made, the schema allows exactly '', and the
+    // pre-publish check refuses it until it has a picture. (A non-empty but
+    // malformed URL still fails the schema's URL check.)
     const src = (node.attrs?.src as string | undefined)?.trim() ?? '';
-    if (src.length === 0) {
-        console.warn('[serialize] Dropping image with empty src.');
-        return null;
-    }
 
     const block: ImageBlock = {
         id: crypto.randomUUID(),

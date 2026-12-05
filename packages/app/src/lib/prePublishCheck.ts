@@ -37,6 +37,12 @@ export type PublishProblem =
     | { kind: 'correspondence-unmatched'; block: BlockRef; count: number }
     /** Maths gaps with no answer. */
     | { kind: 'math-gap-empty'; block: BlockRef; count: number }
+    /** Image placeholders with no picture (G-2's image half, 2026-12-05): the
+     *  image block itself, or the worked example holding them. */
+    | { kind: 'empty-image'; block: BlockRef; count: number }
+    /** The same in the reference panel, which lives in its own editor: no
+     *  block locator, so no Show me (Fable review, 2026-12-05). */
+    | { kind: 'panel-empty-image'; count: number }
     /** A DoL section (by index) with no skills chosen. */
     | { kind: 'dol-no-skills'; section: number }
     /** A DoL section whose skill count doesn't match its question count. */
@@ -55,6 +61,12 @@ export function problemText(p: PublishProblem): string {
             return p.count === 1 ? '1 cell has no card' : `${p.count} cells have no card`;
         case 'math-gap-empty':
             return p.count === 1 ? 'a maths gap has no answer' : `${p.count} maths gaps have no answer`;
+        case 'empty-image':
+            return p.count === 1 ? 'an image has no picture' : `${p.count} images have no picture`;
+        case 'panel-empty-image':
+            return p.count === 1
+                ? 'an image in the reference panel has no picture'
+                : `${p.count} images in the reference panel have no picture`;
         case 'dol-no-skills':
             return 'the DoL has no skills chosen';
         case 'dol-item-count':
@@ -129,6 +141,20 @@ function sectionProblems(section: Obj, index: number): PublishProblem[] {
     return items === skills.length ? [] : [{ kind: 'dol-item-count', section: index, items, skills: skills.length }];
 }
 
+/** Image BLOCKS with no picture: the block itself, or the image children of a
+ *  worked example (its `content`, the only place an ImageBlock nests). Not a
+ *  whole-tree walk on purpose: a definition's image is also `type: 'image'`,
+ *  and it is not an image block. src is '' only as the editor's unfilled
+ *  placeholder; whitespace counts too, as serialize trims it. */
+function emptyImages(block: Obj): number {
+    const empty = (v: unknown) => isObj(v) && v.type === 'image' && typeof v.src === 'string' && v.src.trim().length === 0;
+    if (empty(block)) return 1;
+    if ((block.type === 'worked_example' || block.type === 'faded_worked_example') && Array.isArray(block.content)) {
+        return block.content.filter(empty).length;
+    }
+    return 0;
+}
+
 /** Every problem in a draft, in document order. Walks the whole JSON, so a
  *  blank or block inside any container (columns, tables, worked steps,
  *  callouts) is found. */
@@ -153,6 +179,8 @@ export function findPublishProblems(draft: unknown): PublishProblem[] {
                     problems.push(...blockProblems(v, ref));
                     const gaps = emptyMathGaps(v);
                     if (gaps > 0) problems.push({ kind: 'math-gap-empty', block: ref, count: gaps });
+                    const images = emptyImages(v);
+                    if (images > 0) problems.push({ kind: 'empty-image', block: ref, count: images });
                 }
                 if (key === 'sections' && isObj(v)) problems.push(...sectionProblems(v, i));
                 walk(v, null, inSections || key === 'sections');
@@ -167,6 +195,13 @@ export function findPublishProblems(draft: unknown): PublishProblem[] {
         for (const [k, v] of Object.entries(value)) walk(v, k, inSections);
     };
     walk(draft, null);
+    // The reference panel's blocks are not walked as blocks above (they live
+    // in their own editor), but an empty image there would still publish.
+    const panelBlocks = isObj(draft) && isObj(draft.referencePanel) ? draft.referencePanel.blocks : undefined;
+    if (Array.isArray(panelBlocks)) {
+        const count = panelBlocks.filter(isObj).reduce((n, b) => n + emptyImages(b), 0);
+        if (count > 0) problems.push({ kind: 'panel-empty-image', count });
+    }
     return problems;
 }
 

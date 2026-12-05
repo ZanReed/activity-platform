@@ -26,8 +26,9 @@ import { BulletListBlock, OrderedListBlock } from './list.js';
 // The subset matches the editor-mappable content nodes 1:1 (WorkedExample.ts's
 // content expression), so serialize round-trips without silently dropping a
 // child. `content` may be empty for the same reason LearningObjectives.items
-// may be — an all-unmappable round trip (e.g. a single empty image) must not
-// fail publish validation.
+// may be — an all-unmappable round trip must not fail publish validation.
+// (An empty image is no longer unmappable: since 2026-12-05 it is kept as a
+// placeholder with src ''.)
 // =============================================================================
 
 export const WorkedExampleChild = z.discriminatedUnion('type', [

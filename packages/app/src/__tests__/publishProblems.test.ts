@@ -51,6 +51,120 @@ function editorFor(md: string): Editor {
     return editor;
 }
 
+describe('G-2, image half: an image placeholder with no picture is refused', () => {
+    const IMG = '![a cat](https://example.com/cat.png)';
+    /** Empty the src of the nth image node, as the editor's placeholder holds it. */
+    function emptySrc(ed: Editor, nth: number) {
+        let seen = 0;
+        ed.state.doc.descendants((node, pos) => {
+            if (node.type.name !== 'image') return true;
+            if (seen++ === nth) ed.view.dispatch(ed.state.tr.setNodeAttribute(pos, 'src', ''));
+            return false;
+        });
+    }
+
+    it('a top-level image with no picture — found, worded, selected (no Qn: images are not numbered)', () => {
+        const ed = editorFor(`${IMG}\n\n${MC_OK}\n\n${IMG}`);
+        expect(findPublishProblems(tiptapToActivity(ed.getJSON(), META))).toEqual([]);
+        emptySrc(ed, 1);
+        const problems = findPublishProblems(tiptapToActivity(ed.getJSON(), META));
+        expect(problems).toEqual([{ kind: 'empty-image', block: { type: 'image', index: 1 }, count: 1 }]);
+        const p = problems[0]!;
+        expect(problemText(p)).toBe('an image has no picture');
+        const pos = locateProblem(ed as never, p);
+        expect(pos).not.toBeNull();
+        expect(problemLabel(ed as never, p, pos)).toBeNull();
+        expect(selectProblem(ed as never, p)).toBe(true);
+        const selected = (ed.state.selection as NodeSelection).node;
+        expect(selected.type.name).toBe('image');
+        expect(selected.attrs.src).toBe('');
+        expect(publishProblemsSentence(problems)).toBe('Not published: an image has no picture.');
+    });
+
+    it('empty images inside a worked example are counted against the example', () => {
+        const doc = {
+            sections: [
+                {
+                    rows: [
+                        {
+                            columns: [
+                                {
+                                    blocks: [
+                                        {
+                                            type: 'worked_example',
+                                            content: [
+                                                { type: 'image', src: '' },
+                                                { type: 'paragraph' },
+                                                { type: 'image', src: '' },
+                                                { type: 'image', src: 'https://example.com/a.png' },
+                                            ],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        };
+        const problems = findPublishProblems(doc);
+        expect(problems).toEqual([{ kind: 'empty-image', block: { type: 'worked_example', index: 0 }, count: 2 }]);
+        expect(problemText(problems[0]!)).toBe('2 images have no picture');
+    });
+
+    it('a faded worked example counts its empty images too', () => {
+        const col = (blocks: unknown[]) => ({ sections: [{ rows: [{ columns: [{ blocks }] }] }] });
+        const doc = col([{ type: 'faded_worked_example', content: [{ type: 'image', src: '' }, { type: 'fill_in_blank' }] }]);
+        expect(findPublishProblems(doc)).toEqual([
+            { kind: 'empty-image', block: { type: 'faded_worked_example', index: 0 }, count: 1 },
+        ]);
+    });
+
+    it('an empty image in the reference panel is refused, with no Show me (it lives in another editor)', () => {
+        const doc = {
+            referencePanel: {
+                blocks: [
+                    { type: 'image', src: '' },
+                    { type: 'worked_example', content: [{ type: 'image', src: '' }] },
+                    { type: 'image', src: 'https://example.com/a.png' },
+                ],
+            },
+            sections: [{ rows: [{ columns: [{ blocks: [{ type: 'paragraph' }] }] }] }],
+        };
+        const problems = findPublishProblems(doc);
+        expect(problems).toEqual([{ kind: 'panel-empty-image', count: 2 }]);
+        expect(problemText(problems[0]!)).toBe('2 images in the reference panel have no picture');
+        const ed = editorFor('Hello.');
+        expect(locateProblem(ed as never, problems[0]!)).toBeNull();
+        expect(selectProblem(ed as never, problems[0]!)).toBe(false);
+    });
+
+    it("a definition's image is not an image block, and is not counted", () => {
+        const definitionImage = { type: 'image', src: '' };
+        const doc = {
+            sections: [
+                {
+                    rows: [
+                        {
+                            columns: [
+                                {
+                                    blocks: [
+                                        {
+                                            type: 'paragraph',
+                                            content: [{ type: 'text', text: 'x', marks: [{ type: 'definition', content: [definitionImage] }] }],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        };
+        expect(findPublishProblems(doc)).toEqual([]);
+    });
+});
+
 describe('B-1: questions no student can get right are refused', () => {
     it('multiple choice with no correct choice — found, labelled and selected in the editor', () => {
         const ed = editorFor(`${MC_OK}\n\n${MC_TWO}`);

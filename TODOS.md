@@ -280,7 +280,7 @@ already in this file. Ranked inside each group; the author picks the order.
    and Home's "Sign out" never say so, while the offline banners promise the
    work is "saved on this device". Shared-device wiping is by design (S6-6);
    the missing part is telling the student, or checking/sending first.
-2. ✅ BUILT for blanks (G-2; an empty image placeholder still drops). **An empty blank or image vanishes on save.** `insertBlankAndEdit` inserts
+2. ✅ BUILT (G-2: blanks; the image half 2026-12-05, option A: the draft keeps an image with src `''`, publish refuses it with Show me, sanitize drops it so nothing renders). **An empty blank or image vanishes on save.** `insertBlankAndEdit` inserts
    `answer: ''`; clicking away keeps it empty; `serialize.ts`
    (`tiptapBlankToActivity`) drops it with a console warning. The chip stays
    on screen until reload. Same for an image with no src.

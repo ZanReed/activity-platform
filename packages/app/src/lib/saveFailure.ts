@@ -46,7 +46,8 @@ function ordinal(n: number): string {
  * "the 2nd Multiple choice" (or "the Multiple choice" when it is the only
  * one): the block's place among blocks of ITS TYPE, in document order. Not
  * "block 4": the saved document leaves out things the editor still shows (an
- * image with no picture yet, an unfinished video or chart, an empty column),
+ * unfinished video or chart, an empty column; an image with no picture yet
+ * was one until 2026-12-05, when the draft began keeping it),
  * so a plain count can be off by one from what the teacher sees, and the
  * editor numbers nothing a teacher could count against. Its type is never
  * one of those, so counting its own type is exact (Fable review, 2026-11-28;
