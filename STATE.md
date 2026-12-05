@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**OWED — empty image placeholder (G-2 image half, 2026-12-05): deploy BOTH functions BEFORE pushing.** `pnpm deploy:check`, `pnpm deploy:get-activity`, hash-verify, then push. After the push a draft can hold an image with src `''`; publish refuses it, but the old functions' schema throws on any version holding one. Sanitizer rev 8 → 9 orphans the read cache once. An old-SPA tab cannot open such a draft until it reloads.
+**Empty image placeholder LIVE 2026-12-05** (to `60ba62d7`): check-activity and get-activity deployed before the push; both bundles hash-identical to the repo (sanitizer rev 9, the `''` src in both); flags match `config.toml`. Nothing owed. An old-SPA tab cannot open a draft holding a placeholder until it reloads.
 
 **TODOS batch 3 LIVE 2026-12-04:** 0113 (the Bank listing flag refused to client roles) and 0114 (`submissions` and its view dropped; the purge restated without that step) are pushed and applied (max 0114). All eleven affected verify scripts green on live. Live schema equals main's migrations (CLI 3 output for live and local identical; `db:types:live-diff` differs only in the CLI 3 vs 2.109 format, TODOS).
 
