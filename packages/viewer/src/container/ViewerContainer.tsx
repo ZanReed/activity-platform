@@ -1185,7 +1185,13 @@ const BlockSlot = memo(function BlockSlot({
           isSized(layout) ? 'viewer-block viewer-block--sized' : 'viewer-block'
         }
         data-block-id={id}
-        data-block-type={type}
+        // THE WRAPPER'S OWN NAME (ruled 2026-12-05). The component inside
+        // carries `data-block-type` on its root; this element carries
+        // `data-block-wrapper`, so each attribute matches exactly one element
+        // per block. Number, gutter, layout and page-break rules target the
+        // wrapper; variant scoping (`data-variant`) targets the root.
+        // tests/components/block-attributes.test.tsx pins one of each.
+        data-block-wrapper={type}
         data-block-category={entry.category}
         data-block-family={familyOf(block as never)}
         data-block-align={blockAlign(layout)}

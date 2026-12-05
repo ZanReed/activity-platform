@@ -69,7 +69,7 @@ test.describe('print baselines (viewer)', () => {
             // Linux baseline run captured exactly that and would have pinned a
             // blank image as correct for a graded block type.
             await page.goto(`/dev/viewer?type=${type}&mode=print`);
-            await expect(page.locator(`[data-block-type="${type}"]`).first()).toBeAttached();
+            await expect(page.locator(`[data-block-type="${type}"]`).first()).toBeAttached({ timeout: 15_000 });
             // Lazy block components (D16) show a Suspense fallback first, and a
             // screenshot taken then pins a spinner. Same signal the print
             // readiness barrier polls, so the shutter waits for what the product

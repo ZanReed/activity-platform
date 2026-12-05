@@ -49,11 +49,11 @@ function makeStore() {
   return { getState: () => ({ activityId: ACTIVITY, versionId: VERSION, sections: {}, responses: RESPONSES }), subscribe: () => () => undefined } as never as ViewerStore;
 }
 
-// The shape the container and the block render: the attribute is on the wrapper
-// AND on the block's own root, which a browser run caught and a flat fixture hid.
+// The shape the container and the block render: data-block-wrapper on the
+// wrapper, data-block-type on the block's own root inside it.
 function Faded({ id }: { id: string }) {
   return (
-    <div className="viewer-block" data-block-id={id} data-block-type="faded_worked_example">
+    <div className="viewer-block" data-block-id={id} data-block-wrapper="faded_worked_example">
       <div data-block-type="faded_worked_example" />
     </div>
   );
@@ -66,6 +66,9 @@ function mount(extra: Record<string, unknown> = {}, mode: 'screen' | 'print' = '
       <section className="viewer-section">
         <Faded id="early" />
         <Video block={{ ...BLOCK, ...extra } as never} mode={mode} />
+        {/* A faded block that CRASHED: its fallback carries the wrapper's
+            attribute but is no answerable block, so no pause may stop at it. */}
+        <div className="viewer-block-error" data-block-wrapper="faded_worked_example" />
         <Faded id="f1" />
         <Faded id="f2" />
       </section>
@@ -165,7 +168,7 @@ describe('display: open', () => {
   it('shows the title and a play frame, no catch-up wording, and loads nothing until pressed', async () => {
     const { container } = mount({ display: 'open' });
     const playButton = await screen.findByRole('button', { name: `${VIDEO_COPY.play}: Comparing decimals` });
-    expect(container.querySelector('[data-video-display="open"]')).not.toBeNull();
+    expect(container.querySelector('[data-video-display="open"]')?.getAttribute('data-block-type')).toBe('video');
     expect(screen.getByText('Comparing decimals')).toBeTruthy();
     expect(container.textContent).not.toContain(VIDEO_COPY.open);
     expect(container.querySelector('video, iframe')).toBeNull();
@@ -185,8 +188,10 @@ describe('display: open', () => {
   });
 
   it('collapsed, or no display at all, is the catch-up card', async () => {
-    mount({ display: 'collapsed' });
+    const { container } = mount({ display: 'collapsed' });
     expect(await screen.findByRole('button', { name: /Missed this lesson/ })).toBeTruthy();
+    // The card is the component root, so it carries the block's type.
+    expect(container.querySelector('.viewer-video')?.getAttribute('data-block-type')).toBe('video');
     cleanup();
     mount();
     expect(await screen.findByRole('button', { name: /Missed this lesson/ })).toBeTruthy();

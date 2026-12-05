@@ -206,13 +206,13 @@ describe('the print stylesheet agrees with the registry it mirrors', () => {
   // that has stopped matching its own spec.
   const print = code.slice(code.indexOf('@media print'));
 
-  /** The `[data-block-type='x']` selectors in the rule that sets avoid. */
+  /** The `[data-block-wrapper='x']` selectors in the rule that sets avoid. */
   const declaredAvoid = (): Set<string> => {
     const found = new Set<string>();
     // Each block of selectors ending in a break-inside: avoid declaration.
     for (const rule of print.split('}')) {
       if (!/break-inside:\s*avoid/.test(rule)) continue;
-      for (const match of rule.matchAll(/\[data-block-type='([a-z_]+)'\]/g)) {
+      for (const match of rule.matchAll(/\[data-block-wrapper='([a-z_]+)'\]/g)) {
         if (match[1]) found.add(match[1]);
       }
     }
@@ -236,8 +236,11 @@ describe('the print stylesheet agrees with the registry it mirrors', () => {
     // If the stylesheet never says so, the registry is lying and the block
     // stays unbreakable — five 1.75in targets in a 10in column with nowhere
     // to break. This is the assertion that makes the conditional real.
+    //
+    // On the WRAPPER: the blanket avoid lands there, and an avoid on an
+    // ancestor beats an auto on the component root inside it.
     expect(print).toMatch(
-      /\[data-block-type='matching'\]\[data-has-figures\][^{]*\{[^}]*break-inside:\s*auto/,
+      /\[data-block-wrapper='matching'\]:has\(\[data-has-figures\]\)[^{]*\{[^}]*break-inside:\s*auto/,
     );
   });
 
@@ -254,6 +257,16 @@ describe('the print stylesheet agrees with the registry it mirrors', () => {
       expect(avoid.has(type), `${type} declares auto but the CSS pins avoid`).toBe(false);
     }
     expect(print).not.toMatch(/\.viewer-block\s*,[^{]*\{[^}]*break-inside:\s*avoid/);
+  });
+
+  it('pins break-inside on the wrapper only, never on a component root', () => {
+    // The list above is parsed from `[data-block-wrapper=…]`. A per-type avoid
+    // keyed on `[data-block-type=…]` would be invisible to that parse — and
+    // would sit inside the wrapper, where no wrapper-level override reaches it.
+    for (const rule of print.split('}')) {
+      if (!/break-inside:\s*avoid/.test(rule)) continue;
+      expect(rule).not.toMatch(/\[data-block-type='[a-z_]+'\]/);
+    }
   });
 
   it('prints a one-column row as a BLOCK, not a grid (paged-grid overlap, 2026-11-20)', () => {
@@ -616,8 +629,9 @@ describe('the reference panel’s floating form — stylesheet-only facts', () =
 describe('the clip rule (D64)', () => {
   it("is scoped to the viewer's wrapper, so the editor's card stays visible", () => {
     const code = readFileSync(new URL('../src/styles/viewer.css', import.meta.url), 'utf8');
-    expect(code).toContain(".viewer-block[data-block-type='video']:not(:has(.viewer-video))");
-    // Any bare form would also match the editor's div[data-block-type="video"].
-    expect(code.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/(^|[\s,)])\[data-block-type='video'\]/m);
+    expect(code).toContain(".viewer-block[data-block-wrapper='video']:not(:has(.viewer-video))");
+    // Any rule keyed on data-block-type would also match the editor's
+    // div[data-block-type="video"].
+    expect(code.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/\[data-block-type='video'\]/);
   });
 });

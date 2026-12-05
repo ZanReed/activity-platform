@@ -62,7 +62,7 @@ function numberedTypes(container: HTMLElement): Set<string> {
   for (const el of Array.from(
     container.querySelectorAll('.viewer-block[data-block-number]'),
   )) {
-    const type = el.getAttribute('data-block-type');
+    const type = el.getAttribute('data-block-wrapper');
     const gutter = el.querySelector('.viewer-block__number');
     // A wrapper flagged as numbered with no gutter inside it would be the
     // half-broken state this guard is most likely to meet.

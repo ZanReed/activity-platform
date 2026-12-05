@@ -58,27 +58,6 @@ async function blockExternalRequests(page: Page): Promise<string[]> {
     return blocked;
 }
 
-/**
- * Types whose component arrives as a lazy chunk (the D16 eager/lazy split), and
- * the class their component root carries.
- *
- * Waiting on `[data-block-type]` is NOT enough: the container stamps that on
- * its wrapper immediately, and the harness shows every variant of a type at
- * once, so a count-based wait is satisfied by other blocks' wrappers long
- * before any component mounts. The first gate run reported the graph twins
- * "absent" for exactly that reason — the page was measured too early, and the
- * report was accurate about what was on it.
- */
-const LAZY_ROOTS: Partial<Record<BlockType, string>> = {
-    interactive_graph: '.viewer-graph',
-    number_line: '.viewer-number-line',
-    data_plot: '.viewer-data-plot',
-    // Lazy since slice 2: without it a `hidden` row (photo/controls-hidden)
-    // could pass on a block that had not mounted yet (Fable review).
-    photo_response: '.viewer-photo-response',
-    math_block: '.viewer-math-block',
-};
-
 /** The variant index of a fixture instance, for deep-linking the harness. */
 function variantIndexFor(type: BlockType, ctx: PrintInstanceContext): number {
     if (ctx.interaction === undefined) return 0;
@@ -103,17 +82,15 @@ async function loadViewerSurface(
     const variant = variantIndexFor(type, ctx);
     await page.goto(`/dev/viewer?type=${type}&variant=${variant}`);
 
-    // The container's wrapper carries data-block-type immediately, so waiting
-    // on that alone would measure a LAZY block before its component mounted —
-    // the first gate run reported the graph twins "absent" for exactly that
-    // reason. Wait for the component's own root, which is a second element
-    // with the same attribute.
-    const roots = page.locator(`[data-block-type="${type}"]`);
-    await expect(roots.first()).toBeAttached();
-    const lazyRoot = LAZY_ROOTS[type];
-    if (lazyRoot) {
-        await expect(page.locator(lazyRoot).first()).toBeAttached({ timeout: 15_000 });
-    }
+    // Wait for the COMPONENT's own root. Only the component carries
+    // data-block-type (the container's wrapper carries data-block-wrapper and
+    // is stamped at once), so a lazy block (the D16 eager/lazy split) matches
+    // only after its chunk has mounted — the first gate run measured the graph
+    // twins too early and reported them "absent". The generous timeout is for
+    // those lazy chunks.
+    await expect(page.locator(`[data-block-type="${type}"]`).first()).toBeAttached({
+        timeout: 15_000,
+    });
 
     // Print media LAST: the page must be built before the print rules apply,
     // or a lazily-mounted block would be measured mid-flight.
@@ -161,15 +138,10 @@ test.describe('print rules — variants that change a printed rule', () => {
                     ? // Same reason as the two above: the harness renders every
                       // instance of a type at once, and a figure rule pointed at
                       // the text-only instance reports "no element matched"
-                      // rather than anything true.
-                      //
-                      // Scoped to the `.viewer-block` WRAPPER, not the block
-                      // root: the problem number lives in the wrapper's gutter
-                      // (ViewerContainer renders `.viewer-block__number` as a
-                      // sibling of the block), so a root-scoped selector would
-                      // drop `numbering/prints` and report the number missing
-                      // from a page that plainly has it.
-                      `.viewer-block:has([data-block-type="${entry.type}"][data-has-figures])`
+                      // rather than anything true. (The number in the wrapper's
+                      // gutter is still found: the harness resolves the wrapper
+                      // from whichever root this picks.)
+                      `[data-block-type="${entry.type}"][data-has-figures]`
                     : undefined;
             const viewer = await runPrintChecks({
                 page,

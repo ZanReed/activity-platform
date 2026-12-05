@@ -54,7 +54,9 @@ const LAZY_MOUNT_MARKERS: Record<string, string> = {
   // the engine's own root, so a Suspense fallback cannot satisfy it.
   chart: '[data-block-type="chart"] svg.chart-paper',
   // The card appears once the (stubbed) gate returns a URL.
-  video: '[data-block-type="video"] .viewer-video',
+  // `.viewer-video` IS the component root (it carries data-block-type), so
+  // it is found under the wrapper, not under the root.
+  video: '[data-block-wrapper="video"] .viewer-video',
   // The photo block's Add control renders once its chunk is in.
   photo_response: '[data-block-type="photo_response"] .viewer-photo-response__add',
 };

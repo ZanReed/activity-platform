@@ -66,6 +66,7 @@ export {
   structuralPrintRoster,
   documentPrintRoster,
   BLOCK_ROOT,
+  BLOCK_WRAPPER,
   PAPER_COLOURS,
 } from './registry/printExpectations.js';
 export type {

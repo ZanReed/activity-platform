@@ -25,7 +25,7 @@ import type { BlockType } from '@activity/viewer';
 
 async function loadViewerKey(page: Page, type: BlockType): Promise<void> {
     await page.goto(`/dev/viewer?type=${type}&answers=1`);
-    await expect(page.locator(`[data-block-type="${type}"]`).first()).toBeAttached();
+    await expect(page.locator(`[data-block-type="${type}"]`).first()).toBeAttached({ timeout: 15_000 });
     // Lazy blocks (D16) render a Suspense fallback first, and reading the key
     // out of one measures a spinner. Same signal the print-readiness barrier
     // polls, so the harness waits for exactly what the product waits for.

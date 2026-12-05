@@ -28,6 +28,7 @@ import {
     printExpectations,
     targetFor,
     BLOCK_ROOT,
+    BLOCK_WRAPPER,
     PAPER_COLOURS,
     type PrintCheck,
     type PrintInstanceContext,
@@ -53,20 +54,21 @@ const computed = (el: Locator, property: string) =>
  * failure turns a ten-minute fix into ten runs.
  */
 async function runCheck(
-    roots: Locator,
+    block: BlockElements,
     check: PrintCheck,
 ): Promise<CheckOutcome> {
     const selector = targetFor(check);
 
-    // BLOCK_ROOT is ambiguous by construction: the container wraps every block
-    // in an element carrying data-block-type, and most components repeat the
-    // attribute on their own root. A rule about "the block" is satisfied if
-    // EITHER element carries it — that is what the printed page reflects — so a
-    // root check tries every candidate instead of guessing which one the
-    // stylesheet happened to target. Descendant selectors scope to the
-    // outermost root, which contains them all.
+    // Each sentinel names ONE element: BLOCK_ROOT the component's own root
+    // (`data-block-type`), BLOCK_WRAPPER the container's wrapper around it
+    // (`data-block-wrapper`). Descendant selectors resolve inside the wrapper,
+    // which contains the root and the number gutter both.
     const el =
-        selector === BLOCK_ROOT ? roots : roots.first().locator(selector);
+        selector === BLOCK_ROOT
+            ? block.root
+            : selector === BLOCK_WRAPPER
+              ? block.wrapper
+              : block.wrapper.locator(selector);
     const count = await el.count();
     const expect_ = check.expect;
 
@@ -83,20 +85,13 @@ async function runCheck(
               };
     }
 
-    // For a root check, try each candidate and take the first that satisfies.
-    const candidates = selector === BLOCK_ROOT ? count : 1;
-    let lastDetail = '';
-    for (let candidate = 0; candidate < candidates; candidate++) {
-        const outcome = await evaluateOn(el.nth(candidate), el, count, check, selector, expect_);
-        if (outcome.status === 'pass') return outcome;
-        lastDetail = outcome.detail ?? '';
-    }
-    return {
-        id: check.id,
-        rule: check.rule,
-        status: 'fail',
-        detail: lastDetail,
-    };
+    return evaluateOn(el.first(), el, count, check, selector, expect_);
+}
+
+/** The two elements a block is: the component root and the wrapper around it. */
+interface BlockElements {
+    readonly root: Locator;
+    readonly wrapper: Locator;
 }
 
 /** One expectation against one concrete element. */
@@ -228,7 +223,9 @@ export interface SurfaceRunOptions {
     readonly page: Page;
     readonly type: BlockType;
     readonly ctx?: PrintInstanceContext;
-    /** Scope for the block root; defaults to the type's data attribute. */
+    /** Picks the component ROOT (an element carrying `data-block-type`) when
+     * the page shows several instances; defaults to the type's first root.
+     * The wrapper is always that root's own nearest `data-block-wrapper`. */
     readonly rootSelector?: string;
 }
 
@@ -239,11 +236,15 @@ export async function runPrintChecks({
     ctx = {},
     rootSelector,
 }: SurfaceRunOptions): Promise<CheckOutcome[]> {
-    const roots = page.locator(rootSelector ?? `[data-block-type="${type}"]`);
+    const root = page.locator(rootSelector ?? `[data-block-type="${type}"]`).first();
+    const block: BlockElements = {
+        root,
+        wrapper: root.locator('xpath=ancestor::*[@data-block-wrapper][1]'),
+    };
     const checks = printExpectations(type, ctx);
     const outcomes: CheckOutcome[] = [];
     for (const check of checks) {
-        outcomes.push(await runCheck(roots, check));
+        outcomes.push(await runCheck(block, check));
     }
     return outcomes;
 }

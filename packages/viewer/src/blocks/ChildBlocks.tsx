@@ -52,7 +52,7 @@ export function ChildBlocks({ blocks, mode, onCrash }: ChildBlocksProps) {
           gradable={familyOf(block as never) !== 'static'}
           {...(onCrash ? { onCrash } : {})}
         >
-          <div className="viewer-block viewer-block--nested" data-block-id={block.id} data-block-type={block.type}>
+          <div className="viewer-block viewer-block--nested" data-block-id={block.id} data-block-wrapper={block.type}>
             {Component ? (
               <Suspense fallback={<span aria-hidden="true" />}>
                 <Component block={block as never} mode={mode} />

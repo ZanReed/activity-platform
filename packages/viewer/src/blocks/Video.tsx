@@ -48,7 +48,7 @@ const TICK_MS = 250;
 function fadedBlocksAfter(card: Element): Element[] {
   const section = card.closest('.viewer-section');
   if (!section) return [];
-  return Array.from(section.querySelectorAll(".viewer-block[data-block-type='faded_worked_example']")).filter(
+  return Array.from(section.querySelectorAll(".viewer-block[data-block-wrapper='faded_worked_example']")).filter(
     (el) => card.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
   );
 }
@@ -288,7 +288,7 @@ export default function Video({ block, mode }: BlockComponentProps<VideoBlock>) 
     };
   }, [block.id, mode, store]);
 
-  if (mode === 'print' || !source) return <div hidden />;
+  if (mode === 'print' || !source) return <div hidden data-block-type="video" />;
 
   // Author ruling 2026-11-21: a teacher may show the clip open on the page. It is
   // still only a frame and a play button: the player, and so the host, loads on
@@ -299,7 +299,7 @@ export default function Video({ block, mode }: BlockComponentProps<VideoBlock>) 
       setOpen(true);
     };
     return (
-      <div className="viewer-video" data-video-display="open">
+      <div className="viewer-video" data-block-type="video" data-video-display="open">
         <p className="viewer-video__stale">
           <strong>{block.title}</strong>
         </p>
@@ -331,7 +331,7 @@ export default function Video({ block, mode }: BlockComponentProps<VideoBlock>) 
   }
 
   return (
-    <div className="viewer-video">
+    <div className="viewer-video" data-block-type="video">
       <button
         type="button"
         className="viewer-video__open"

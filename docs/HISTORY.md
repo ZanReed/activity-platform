@@ -3369,3 +3369,29 @@ here so a future session does not add a redundant check for it.
 **Structural, so it was not applied unilaterally.** It changes the audit
 checklist, and that file's own history says a checklist edited carelessly is
 worse than one left alone.
+
+**Shipped 2026-12-05 (option (b)):** the container wrapper (top-level and nested) and the crash fallback carry `data-block-wrapper`; only component roots carry `data-block-type` (Video's roots gained it); the print break-inside list, the figures override and the video hide rules target the wrapper; the print gate gained a `BLOCK_WRAPPER` target and dropped its try-every-candidate workaround and `LAZY_ROOTS`; `tests/components/block-attributes.test.tsx` pins one of each per block in rendered output.
+
+### `data-block-type` is emitted TWICE per block, and it keeps costing time (2026-08-20) — RULED (b) 2026-12-05, not yet built — CLOSED 2026-12-05
+
+**Ruled 2026-12-05: option (b)** (the author chose the long-term fix over (c)): the container wrapper gets its own `data-block-wrapper`, and every selector is narrowed to mean one element on purpose. Wide but shallow: the print gate, the a11y lane and component tests select on this attribute.
+
+**What:** the container's wrapper ([ViewerContainer.tsx:456](packages/viewer/src/container/ViewerContainer.tsx))
+and most block components' own roots BOTH carry `data-block-type`. `[data-block-type="X"]` therefore
+matches two nested elements, and "the block" is ambiguous in every selector built on it.
+
+**Why record it rather than tolerate it:** it cost time four separate times in one session. The print
+harness already carries a paragraph explaining that BLOCK_ROOT is ambiguous "by construction" and
+tries every candidate; a live browser check for a nested-gutter leak matched the wrapper and briefly
+looked like a real bug; and the new `numbering/prints` rule failed on its first run purely because
+variant scoping targets the component root (which carries `data-variant`) while the number lives on
+the wrapper. Each was resolved in minutes — which is the point. It is a recurring tax, not a one-off.
+
+**Options:** (a) drop the attribute from component roots and let the wrapper own it — smallest
+change, but touches every component and the many selectors assuming the inner one; (b) give the
+wrapper a distinct `data-block-wrapper` and narrow existing selectors deliberately; (c) leave it and
+keep paying, which is defensible since the harness already compensates and nothing is broken.
+
+**Depends on:** nothing, but it wants a quiet slice — the print gate, the a11y lane and several
+component tests all select on this attribute, so the blast radius is wide even though the change is
+shallow.

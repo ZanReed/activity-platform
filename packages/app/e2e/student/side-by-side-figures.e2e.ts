@@ -76,9 +76,9 @@ test('four figures in a row on a laptop: captions A–D in order, labels at read
   await open(page, false, 1280);
   await expect(page.locator('[data-figure-caption]')).toHaveText(['A', 'B', 'C', 'D']);
 
-  // All four sit on one line. (`figure.viewer-figure-wrap`, not
-  // [data-block-type]: that attribute is on the container's wrapper too.)
-  const tops = await page.locator('figure.viewer-figure-wrap').evaluateAll((els) =>
+  // All four sit on one line. (One element per block carries data-block-type:
+  // the figure itself.)
+  const tops = await page.locator('[data-block-type="graph_figure"]').evaluateAll((els) =>
     els.slice(0, 4).map((el) => Math.round(el.getBoundingClientRect().top)),
   );
   expect(new Set(tops).size).toBe(1);

@@ -154,7 +154,7 @@ describe('rendering the served document', () => {
       resolveComponent: () => Fine,
     });
     expect(screen.getByText('rendered multiple_choice')).toBeInTheDocument();
-    const slot = container.querySelector('[data-block-type="multiple_choice"]')!;
+    const slot = container.querySelector('[data-block-wrapper="multiple_choice"]')!;
     expect(slot.getAttribute('data-block-category')).toBe('question');
     expect(slot.getAttribute('data-block-family')).toBe('auto_gradable');
   });
@@ -177,7 +177,7 @@ describe('a sized graph_figure takes the container\'s sized path (Y7 N6, C5)', (
 
   it('width + align → viewer-block--sized with the width and the alignment', () => {
     const { container } = setup(docOf(figure({ width: 0.5, align: 'right' })));
-    const slot = container.querySelector('.viewer-block[data-block-type="graph_figure"]') as HTMLElement;
+    const slot = container.querySelector('[data-block-wrapper="graph_figure"]') as HTMLElement;
     expect(slot.classList.contains('viewer-block--sized')).toBe(true);
     expect(slot.style.getPropertyValue('--activity-block-width')).toBe('50%');
     expect(slot.getAttribute('data-block-align')).toBe('right');
@@ -185,7 +185,7 @@ describe('a sized graph_figure takes the container\'s sized path (Y7 N6, C5)', (
 
   it('no width → not sized', () => {
     const { container } = setup(docOf(figure({})));
-    const slot = container.querySelector('.viewer-block[data-block-type="graph_figure"]') as HTMLElement;
+    const slot = container.querySelector('[data-block-wrapper="graph_figure"]') as HTMLElement;
     expect(slot.classList.contains('viewer-block--sized')).toBe(false);
   });
 });
@@ -201,6 +201,10 @@ describe('block boundary (ruling D12)', () => {
     expect(screen.getByText('rendered paragraph')).toBeInTheDocument();
     expect(screen.getByText('rendered heading')).toBeInTheDocument();
     expect(screen.getByRole('note')).toHaveTextContent('didn’t load');
+    // The fallback stands in the wrapper's place: the wrapper's attribute,
+    // never the component root's.
+    expect(screen.getByRole('note').getAttribute('data-block-wrapper')).toBe('multiple_choice');
+    expect(screen.getByRole('note').hasAttribute('data-block-type')).toBe(false);
   });
 
   it('reports the crash with the block identity and gradability', () => {

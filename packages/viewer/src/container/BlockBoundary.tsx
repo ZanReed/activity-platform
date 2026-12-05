@@ -95,7 +95,9 @@ export class BlockBoundary extends Component<
         className="viewer-block-error"
         data-block-error="true"
         data-block-id={this.props.blockId}
-        data-block-type={this.props.blockType}
+        // It stands in the wrapper's place (no component root rendered), so it
+        // takes the wrapper's attribute, never the component's.
+        data-block-wrapper={this.props.blockType}
         data-gradable={this.props.gradable ? 'true' : 'false'}
         role="note"
       >

@@ -50,10 +50,18 @@ import type { BlockType, PrintTreatment } from './types.js';
 // Vocabulary
 // -----------------------------------------------------------------------------
 
-/** Sentinel target meaning "the block root element itself" rather than a
- * descendant query. The harness resolves it to the element it scoped to
- * (`[data-block-type="…"]`), which every block emits. */
+/** Sentinel target meaning "the block COMPONENT's own root element" — the one
+ * element per block carrying `[data-block-type="…"]` (and `data-variant`,
+ * `data-interaction`, `data-has-figures`). Rules about how the component itself
+ * looks — its border, its ink — target this. */
 export const BLOCK_ROOT = ':block-root';
+
+/** Sentinel target meaning "the container's WRAPPER around the block" — the one
+ * element per block carrying `[data-block-wrapper="…"]`. It holds the number
+ * gutter and the component together, so rules about the block's place on the
+ * page — break-inside, being hidden outright — target this. Descendant
+ * selectors resolve inside the wrapper, so they see the number too. */
+export const BLOCK_WRAPPER = ':block-wrapper';
 
 // NOTE (S5.5, cross-surface retirement): `target` used to be a per-surface map
 // with an explicit `notApplicable` escape, because a rule could apply to the
@@ -255,10 +263,8 @@ const TREATMENT_CHECKS: { readonly [T in PrintTreatment]: readonly PrintCheck[] 
     {
       id: 'callout/bordered',
       rule: 'A callout prints as a bordered box (its variant rides the border style, which survives grayscale).',
-      // BLOCK_ROOT on both: the callout component's own root carries
-      // data-block-type, so it IS the block root rather than a descendant of
-      // one — a descendant selector finds nothing when the gate is already
-      // scoped to that element.
+      // BLOCK_ROOT: the border is the callout COMPONENT's own root, not a
+      // descendant of it.
       target: BLOCK_ROOT,
       expect: { kind: 'visible' },
     },
@@ -302,7 +308,9 @@ const TREATMENT_CHECKS: { readonly [T in PrintTreatment]: readonly PrintCheck[] 
     {
       id: 'video/prints-nothing',
       rule: 'A clip prints nothing: the faded blocks it pauses at are already on the paper.',
-      target: BLOCK_ROOT,
+      // The WRAPPER is what CSS hides: the component inside it is a bare
+      // `<div hidden>` in print, and a hidden parent is what keeps it off paper.
+      target: BLOCK_WRAPPER,
       expect: { kind: 'hidden' },
     },
   ],
@@ -750,7 +758,9 @@ export function printExpectations(
         spec.breakInside === 'avoid-unless-figures'
           ? `PrintSpec declares break-inside: ${spec.breakInside} for ${type}; this instance ${ctx.figures ? 'HAS' : 'has no'} figures, so it must compute to ${breakInside}.`
           : `PrintSpec declares break-inside: ${spec.breakInside} for ${type}.`,
-      target: BLOCK_ROOT,
+      // The wrapper: the stylesheet's break-inside list lands there, because an
+      // avoid on the wrapper would beat anything the component root declared.
+      target: BLOCK_WRAPPER,
       expect: { kind: 'computed', property: 'break-inside', oneOf: [breakInside] },
     },
   ];
@@ -766,15 +776,11 @@ export function printExpectations(
   // the roster run, so 'always' is the only case it can assert without knowing
   // the instance.
   //
-  // ONLY ON THE BASE RUN, and the reason is scoping rather than taste. A
-  // variant run points the harness at
-  // `[data-block-type=X][data-variant=Y]`, and only the COMPONENT ROOT carries
-  // `data-variant` — while the number lives on the WRAPPER, which is the
-  // component root's parent. So inside a variant scope this target cannot be
-  // found even when the number is rendering perfectly, which is what the gate
-  // reported the first time this rule ran. Numbering is a block-level property,
-  // asserted once per type; re-asserting it per variant would test the same
-  // thing against a scope that structurally cannot see it.
+  // ONLY ON THE BASE RUN. Numbering is a block-level property, asserted once
+  // per type; re-asserting it per variant would test the same thing again.
+  // (The number lives in the WRAPPER's gutter, beside the component root; the
+  // harness resolves descendant targets inside the wrapper, so a variant run
+  // could see it — it just has nothing new to prove.)
   const isBaseRun = ctx.variant === undefined && ctx.interaction === undefined;
   if (isBaseRun && blockRegistry[type].numbered === 'always') {
     derived.push({
@@ -857,7 +863,7 @@ export function suppressedChecksFor(
 }
 
 /** A check's selector. Kept as a function rather than a field read because the
- * harness resolves BLOCK_ROOT through it. */
+ * harness resolves BLOCK_ROOT and BLOCK_WRAPPER through it. */
 export function targetFor(check: PrintCheck): string {
   return check.target;
 }

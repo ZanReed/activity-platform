@@ -97,7 +97,7 @@ test.describe('pagination — the layer print emulation cannot reach', () => {
 
         await page.addStyleTag({
             content: `@media print {
-                .viewer-block, [data-block-type] { break-inside: auto !important; }
+                .viewer-block, [data-block-wrapper] { break-inside: auto !important; }
             }`,
         });
         const withoutRules = pageCount(await page.pdf({ format: 'Letter' }));

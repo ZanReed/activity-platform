@@ -68,7 +68,7 @@ test('a clip with no URL shows nothing', async ({ page }) => {
   await page.goto(activityUrl());
   await expect(page.getByText('First')).toBeVisible();
   await expect(page.getByRole('button', { name: /Missed this lesson/ })).toHaveCount(0);
-  await expect(page.locator('[data-block-type="video"]')).toBeHidden();
+  await expect(page.locator('[data-block-wrapper="video"]')).toBeHidden();
 });
 
 test("the viewer's hide rule leaves the editor's card alone", async ({ page }) => {

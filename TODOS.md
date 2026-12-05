@@ -2104,29 +2104,11 @@ tolerance is the culprit and lowering it (or asserting per-block geometry) is th
 **Depends on:** nothing. Not urgent — numbering itself is guarded by two DOM assertions that no
 tolerance can absorb, which is why the slice shipped without resolving this.
 
-## `data-block-type` is emitted TWICE per block, and it keeps costing time (2026-08-20) — RULED (b) 2026-12-05, not yet built
+## Matching/correspondence figures relax break-inside, and no print lane renders one (2026-12-05)
 
-**Ruled 2026-12-05: option (b)** (the author chose the long-term fix over (c)): the container wrapper gets its own `data-block-wrapper`, and every selector is narrowed to mean one element on purpose. Wide but shallow: the print gate, the a11y lane and component tests select on this attribute.
+**What:** `avoid-unless-figures` (matching, correspondence) only took effect on paper on 2026-12-05: before, the wrapper kept `avoid`, which beats the root's `auto`. The override now sits on the wrapper (`[data-block-wrapper='matching']:has([data-has-figures])`), so a figured matching or correspondence block can break across pages. Only a regex in `tests/styles.test.ts` guards it: `variantPrintRoster` has one `figures: true` entry (multiple_choice) and the fixture's matching and correspondence are text-only.
 
-**What:** the container's wrapper ([ViewerContainer.tsx:456](packages/viewer/src/container/ViewerContainer.tsx))
-and most block components' own roots BOTH carry `data-block-type`. `[data-block-type="X"]` therefore
-matches two nested elements, and "the block" is ambiguous in every selector built on it.
-
-**Why record it rather than tolerate it:** it cost time four separate times in one session. The print
-harness already carries a paragraph explaining that BLOCK_ROOT is ambiguous "by construction" and
-tries every candidate; a live browser check for a nested-gutter leak matched the wrapper and briefly
-looked like a real bug; and the new `numbering/prints` rule failed on its first run purely because
-variant scoping targets the component root (which carries `data-variant`) while the number lives on
-the wrapper. Each was resolved in minutes — which is the point. It is a recurring tax, not a one-off.
-
-**Options:** (a) drop the attribute from component roots and let the wrapper own it — smallest
-change, but touches every component and the many selectors assuming the inner one; (b) give the
-wrapper a distinct `data-block-wrapper` and narrow existing selectors deliberately; (c) leave it and
-keep paying, which is defensible since the harness already compensates and nothing is broken.
-
-**Depends on:** nothing, but it wants a quiet slice — the print gate, the a11y lane and several
-component tests all select on this attribute, so the blast radius is wide even though the change is
-shallow.
+**Trigger:** the first authored activity with a figured matching or correspondence block, or any edit to that override. Then add `{ figures: true }` roster entries with figured fixtures, so `spec/break-inside` asserts `auto` in a browser.
 
 ## The document walk is duplicated FIVE times — extract `forEachTopLevelBlock` (eng review D10, 2026-08-20)
 

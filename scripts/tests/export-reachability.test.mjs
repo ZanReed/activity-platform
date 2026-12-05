@@ -58,6 +58,7 @@ const ALLOWLIST = new Map([
   ['variantPrintRoster', 'print-gate vocabulary (e2e-consumed)'],
   ['structuralPrintRoster', 'print-gate vocabulary (e2e + roster cross-check)'],
   ['BLOCK_ROOT', 'print-gate vocabulary (e2e-consumed)'],
+  ['BLOCK_WRAPPER', 'print-gate vocabulary (e2e-consumed)'],
   ['PAPER_COLOURS', 'print-gate vocabulary (gate-only; s5-audit missed-8 knows)'],
 
   // Guard surface: exported so unit guards can assert against the real data.

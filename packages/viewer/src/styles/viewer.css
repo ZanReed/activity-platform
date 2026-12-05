@@ -35,9 +35,10 @@
 }
 
 /* D64: a clip with no URL takes no room, whether it is still loading or the
-   server said no. There is no placeholder (VP-7). Scoped to the viewer's wrapper:
-   the editor's card has the same attribute and must stay visible. */
-.viewer-block[data-block-type='video']:not(:has(.viewer-video)) {
+   server said no. There is no placeholder (VP-7). Keyed on the viewer's wrapper
+   attribute: the editor's card carries data-block-type="video" and must stay
+   visible. */
+.viewer-block[data-block-wrapper='video']:not(:has(.viewer-video)) {
   display: none;
 }
 
@@ -1952,7 +1953,7 @@
 :where([data-viewer-mode='print']) .viewer-data-plot__canvas,
 :where([data-viewer-mode='print']) .tool-corner,
 :where([data-viewer-mode='print']) .tool-mount,
-:where([data-viewer-mode='print']) .viewer-block[data-block-type='video'],
+:where([data-viewer-mode='print']) .viewer-block[data-block-wrapper='video'],
 :where([data-viewer-mode='print']) .viewer-video-stop {
   display: none;
 }
@@ -2040,7 +2041,7 @@
   }
 
   /* A clip never prints: its faded blocks are on the paper (VP-9). */
-  .viewer-block[data-block-type='video'],
+  .viewer-block[data-block-wrapper='video'],
   .viewer-video-stop {
     display: none;
   }
@@ -2315,25 +2316,31 @@
      data_plot and the free-text family used to declare 'auto' because the
      renderer's baseline rule omitted them, which let a numbered equation, a
      chart, or a prompt separated from its writing box split across a page
-     (ruling S5-OV6 + the author's extension to short_answer/essay). */
-  [data-block-type='chart'],
-  [data-block-type='data_plot'],
-  [data-block-type='essay'],
-  [data-block-type='faded_worked_example'],
-  [data-block-type='fill_in_blank'],
-  [data-block-type='interactive_graph'],
-  [data-block-type='learning_objectives'],
-  [data-block-type='correspondence'],
-  [data-block-type='matching'],
-  [data-block-type='math_block'],
-  [data-block-type='multiple_choice'],
-  [data-block-type='number_line'],
-  [data-block-type='ordering'],
-  [data-block-type='photo_response'],
-  [data-block-type='self_explanation'],
-  [data-block-type='short_answer'],
-  [data-block-type='table'],
-  [data-block-type='worked_example'] {
+     (ruling S5-OV6 + the author's extension to short_answer/essay).
+
+     ON THE WRAPPER, not the component root: the wrapper holds the number and
+     the block together, and an avoid on any ancestor wins over whatever the
+     root says — which is why the figures override below targets the wrapper
+     too. (When both elements carried data-block-type, this list landed on
+     both, and the override reached only the root: a no-op on paper.) */
+  [data-block-wrapper='chart'],
+  [data-block-wrapper='data_plot'],
+  [data-block-wrapper='essay'],
+  [data-block-wrapper='faded_worked_example'],
+  [data-block-wrapper='fill_in_blank'],
+  [data-block-wrapper='interactive_graph'],
+  [data-block-wrapper='learning_objectives'],
+  [data-block-wrapper='correspondence'],
+  [data-block-wrapper='matching'],
+  [data-block-wrapper='math_block'],
+  [data-block-wrapper='multiple_choice'],
+  [data-block-wrapper='number_line'],
+  [data-block-wrapper='ordering'],
+  [data-block-wrapper='photo_response'],
+  [data-block-wrapper='self_explanation'],
+  [data-block-wrapper='short_answer'],
+  [data-block-wrapper='table'],
+  [data-block-wrapper='worked_example'] {
     break-inside: avoid;
   }
 
@@ -2506,8 +2513,8 @@
    * is the conditional half of `breakInside: 'avoid-unless-figures'`. Without
    * it the bank could break internally while the block around it still could
    * not, which fixes nothing. */
-  [data-block-type='matching'][data-has-figures],
-  [data-block-type='correspondence'][data-has-figures] {
+  [data-block-wrapper='matching']:has([data-has-figures]),
+  [data-block-wrapper='correspondence']:has([data-has-figures]) {
     break-inside: auto;
   }
 

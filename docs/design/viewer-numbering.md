@@ -66,7 +66,7 @@ scan-grading arc's paper→block mapping has nothing to key on either.
 | `useMemo(fn(doc), [doc])` | `ViewerContainer.tsx:175, 184` | Third instance of a proven pattern. |
 | `stepLetter` (a→z→aa) | editor `problemNumbering.ts` | Moves to schema, shared (N9). |
 | Faded-step labelling | `FadedWorkedExample.tsx` | Already a real `<ol>` — better than the renderer's drawn letters. **Untouched.** |
-| Print `break-inside: avoid` | `viewer.css:1378-1392` | Selector is `[data-block-type='X']`, which the **wrapper carries too** — so a wrapper-hosted gutter is already covered. Verified, not assumed. |
+| Print `break-inside: avoid` | `viewer.css:1378-1392` | Selector is `[data-block-type='X']`, which the **wrapper carries too** — so a wrapper-hosted gutter is already covered. Verified, not assumed. *(2026-12-05: the wrapper now carries `data-block-wrapper` instead and the list targets it, so the gutter is still covered — by the wrapper alone.)* |
 
 ## 3. Architecture
 
