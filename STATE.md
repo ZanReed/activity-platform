@@ -147,12 +147,9 @@ class 2026-08-24. What stays LIVE:
   re-pitch them as cheap.
 - **All three z-tokens have real `var()` consumers**: tools 110 < reference 115
   < calculator 120 < popovers 1000.
-- **The NAMED orphan classes are closed; three MINOR ones are still open** and
-  were never closed by anything (TODOS → "S9 left FIVE MORE" → *Minor, same
-  class*): `ShortAnswerBlock.placeholder` (Essay honours its own, ShortAnswer
-  does not), `RubricCriterion.description`, `inlineBlankSecrets`. (`blank.hint`
-  is NOT one: the server grader returns it after a wrong check, behind
-  `mistakeFeedback`; its schema comment was corrected 2026-11-30.)
+- **Every S9 orphan class is closed, minor ones included** (2026-12-05:
+  `inlineBlankSecrets` deleted, `ShortAnswerBlock.placeholder` and
+  `RubricCriterion.description` wired; HISTORY → "S9 left FIVE MORE").
 
 **⏭ THE NEXT REAL INFORMATION COMES FROM WRITING ACTIVITIES, not more code.**
 The catalogue is authored on the curriculum side; count what is imported live (`activities` with a `source_key`, split by `deleted_at`), never from here.

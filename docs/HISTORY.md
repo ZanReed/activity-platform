@@ -3333,3 +3333,39 @@ function's history, `scripts/verify-*` for every row that asserts the table exis
 0009 discipline: the FK-covering indexes die with it.
 
 **Context:** teacher-grading eng review 2026-08-15 (G1 scoping + TODO ruling); 0029's D-6 note.
+
+## Closed in TODOS 2026-12-05
+
+**Closed by drift-audit §10** (`.claude/skills/drift-audit/SKILL.md`), on the author's yes of 2026-12-05. A Fable review found the mtime check proposed below could not clear anything (the artifacts also depend on deletions, the skills registry, live publish state and importer code), so §10 regenerates and diffs instead. Moved word for word:
+
+### The drift audit has no section for GENERATED AUTHOR-REFRESHED artifacts (2026-08-30) — CLOSED 2026-12-05
+
+**Found by the audit auditing itself (§0).** Four committed artifacts are
+generated, author-refreshed, and deliberately never CI-gated:
+
+- `docs/misconception-manifest.md`
+- `docs/skill-coverage-manifest.md` · `docs/skill-coverage.json`
+- `docs/catalogue-authoring-prompt.md`
+
+**No checklist section covers any of them**, and §0's own lesson has a mirror
+worth writing down: a section whose target was deleted reports "clean" forever —
+and **an artifact with no section is never audited at all.**
+
+The exposure is real and structural, not hypothetical. The catalogue lives
+OUTSIDE this repo, so CI cannot regenerate these and no drift check against them
+could ever pass — that is ruled and correct. The consequence is that they can go
+stale against a catalogue that has moved, and nothing anywhere would say so.
+
+**Proposed §10, cheap:** for each generated artifact, confirm it was regenerated
+after the last catalogue change — compare the newest `.md` mtime in the
+catalogue folder against the artifact's, exactly the staleness guard the
+curriculum side built on their own side for the same reason.
+
+⚠ **`catalogue-authoring-prompt.md` is the exception and does NOT need it** — it
+is generated from code in THIS repo and is already guarded by
+`catalogueAuthoringPrompt.test.ts`, which fails the build on drift. Naming it
+here so a future session does not add a redundant check for it.
+
+**Structural, so it was not applied unilaterally.** It changes the audit
+checklist, and that file's own history says a checklist edited carelessly is
+worse than one left alone.

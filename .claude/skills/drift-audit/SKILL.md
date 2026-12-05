@@ -171,6 +171,60 @@ OUTPUT, or it re-rots. `scripts/tests/batch-import.test.mjs` §A (bundles and
 RUNS the pipeline) and the `structure/*` rows in `print-rules.e2e.ts` (assert
 computed style) are the patterns; a grep-for-the-import-string test is not.
 
+**10. Generated, author-refreshed artifacts (added 2026-12-05; the gap is
+recorded in docs/HISTORY.md → "The drift audit has no section for GENERATED
+AUTHOR-REFRESHED artifacts").** §0's mirror image: a section whose target died
+reports "clean" forever, and **an artifact with no section is never audited at
+all.** These three are written by `pnpm import:batch` (a `--dry-run` writes
+them too):
+- `docs/misconception-manifest.md`
+- `docs/skill-coverage-manifest.md`
+- `docs/skill-coverage.json`
+
+CI can never regenerate them, because the catalogue lives outside this repo,
+and must never gate them (CLAUDE.md → Doc map rules this for the two coverage
+files; the misconception manifest's own header says "do not add one"). So
+nothing says when they have gone stale.
+
+**Their inputs are wider than the catalogue `.md` files, so no date check can
+clear them.** They also move when: a catalogue file is deleted or renamed (no
+mtime changes), the `--skills-registry` file changes, an activity is published
+or unpublished live (the coverage files count published parts), or the importer
+code in this repo changes (`batchImportPipeline.ts` is bundled on every run).
+Do not short-circuit on dates; regenerate and diff.
+
+1. **Regenerate**, exactly as the author normally does: `pnpm import:batch
+   <folder> --owner <email> --dry-run`, with their usual registry flags (a
+   missing `--skills-registry` alone rewrites the coverage files), their usual
+   `--owner`, and `.env.supabase` pointing at the LIVE project (a different
+   owner or database flips every `published` value). Ask the author for the
+   folder and flags; do not guess between candidate folders.
+   `BATCH_IMPORT_OUTPUT_ROOT` must be UNSET (it sends all three files outside
+   the repo). A dry run writes no rows; it reads, and calls the sync RPCs with
+   `p_apply: false`.
+2. **Prove the write happened before trusting the diff.** The output must
+   contain both `manifest written to` and `coverage written to`. Many refusals
+   (missing env, unreadable or refused registry, duplicate keys, refused
+   mirror) exit before the write, and an empty diff after one of those is NOT
+   clean. Also read the run's skipped/unreadable-file lines: a skipped file
+   drops out of both artifacts and shows up as a removal that is not drift.
+3. **Diff, record, restore.** `git diff --stat` on the three files. Empty, with
+   step 2 satisfied → clean. Non-empty → a finding: show the diff stat and name
+   which input moved (catalogue edit, deletion, registry, publish state,
+   importer code). Then `git checkout --` the three files unless the author
+   says keep: this checkout is shared by parallel sessions, and a dirty
+   snapshot gets swept into someone else's commit.
+
+**Could not run** (no catalogue folder, no service-role key, a cloud session):
+report §10 as NOT RUN with the reason. Never report it as clean.
+
+⚠ **Not `docs/catalogue-authoring-prompt.md`.** It is also generated, but from
+code in THIS repo, and `catalogueAuthoringPrompt.test.ts` already fails the
+build on drift. The same goes for `docs/function-index.md`
+(`function-index.test.mjs`) and `docs/capability-facts.json`
+(`capabilityFacts.test.ts`). If a NEW generated, author-refreshed artifact
+appears, add it to the list above in the commit that creates it.
+
 ## Report format
 
 Lead with a one-paragraph TLDR (clean / N findings). Then:
