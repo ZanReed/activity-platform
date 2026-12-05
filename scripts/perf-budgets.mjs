@@ -1040,7 +1040,11 @@ export const STUDENT_KIT_JOURNEYS = [
     {
         name: 'data plot',
         modules: ['data-plot-question', 'data-plot-board'],
-        maxGzKiB: 7,
+        // RAISED 7 → 7.75 on 2026-12-05 (author approved), at 7.04 KiB measured:
+        // the touch-scroll fix (TODOS → Review C4, item 1) adds +665 B gz to the
+        // board — act-on-lift taps, the box-plot handle's sideways gate and
+        // cancel restore. ~10% headroom over the measured size, as elsewhere.
+        maxGzKiB: 7.75,
         forbid: ['mathlive', 'mathjs', 'jsxgraph'],
         why: 'An SVG dot plot, histogram or box plot: no board engine and no maths library.',
     },

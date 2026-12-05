@@ -135,7 +135,8 @@ export default function DevDataPlot() {
           border: '1px solid var(--color-line-strong)',
           borderRadius: 6,
           background: 'var(--color-canvas)',
-          touchAction: 'none',
+          // No touchAction here: the board sets its own (pan-y, review C4), and
+          // a `none` on this wrapper would hide that on a touchscreen.
           marginTop: '1rem',
         }}
       />

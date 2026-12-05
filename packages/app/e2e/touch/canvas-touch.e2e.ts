@@ -2,14 +2,18 @@
 // touch/canvas-touch.e2e.ts — fingers on REAL boards (review C4 + A7)
 // -----------------------------------------------------------------------------
 // Students work on iPads and touchscreen Chromebooks. Until 2026-11-28 every
-// browser test here used a mouse on Desktop Chrome, and a finger found two
-// things a mouse cannot:
+// browser test here used a mouse on Desktop Chrome, and a finger found things
+// a mouse cannot:
 //
 //   A7  a finger on a graph or a number line could not scroll the page. The
 //       board told the browser to leave every touch to it (JSXGraph's
 //       `touch-action: none`), so a board was a patch of worksheet a student
 //       could not scroll past. Fixed in graph-kit/src/touch-scroll.ts.
 //   and a locked section's boards must not take a finger either (review A3).
+//   C4  a finger scrolling the page over a data plot changed its answer (a dot,
+//       a bar, a box-plot handle). Fixed 2026-12-05 in
+//       graph-kit/src/data-plot-board.ts: a finger acts on a clean lift, and
+//       drags a box-plot handle only sideways from on it.
 //
 // THE SAME ROWS RUN IN TWO ENGINES, and each row says what it may claim in
 // each (helpers/finger.ts has the reason):
@@ -33,6 +37,7 @@ import {
 import { fingerCancelled, fingerDrag, realGestures, type Point } from '../helpers/finger';
 // P2: the value the board must carry is the kit's own constant.
 import { BOARD_TOUCH_ACTION } from '../../../graph-kit/src/touch-scroll';
+import { DATA_PLOT_TOUCH_ACTION } from '../../../graph-kit/src/data-plot-board';
 
 const scrollY = (page: Page): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
 
@@ -94,6 +99,7 @@ const LONG_PAGE = [
   { type: 'interactive_graph', interaction: 'graph_inequality' },
   { type: 'data_plot', interaction: 'build_dotplot' },
   { type: 'data_plot', interaction: 'build_histogram' },
+  { type: 'data_plot', interaction: 'build_boxplot' },
 ] as const;
 
 test.describe('a finger on a graph', () => {
@@ -238,15 +244,93 @@ test.describe('a finger on a data plot', () => {
     await expect.poll(async () => (await drawnPlot(board)).circles).toHaveLength(1);
   });
 
-  // KNOWN DEFECT, measured 2026-11-28 with real gestures, not yet ruled on by
-  // the author (TODOS.md, "Touch: a scroll that starts on a data plot edits
-  // it"). A data plot acts the moment a finger lands, before anyone can know
-  // whether the finger is tapping or scrolling: scrolling the page with a
-  // finger on a dot plot adds a dot, on a histogram sets a bar, and on a box
-  // plot moves the nearest handle. The page scrolls correctly; the answer is
-  // what changes. The fix alters how these three charts take a finger, which
-  // is the author's call, so this row states the wanted behaviour and waits.
-  test.fixme('scrolling past a data plot changes nothing on it', async ({ page }) => {
+  test('a tap on a histogram sets a bar', async ({ page }) => {
+    const { document, ids } = canvasDocument([...LONG_PAGE]);
+    const plotId = ids[4] as string;
+    await openCanvasActivity(page, document);
+    const board = await boardOf(page, plotId);
+    await centre(page, board);
+    expect((await drawnPlot(board)).bars).toEqual([]);
+    const box = await board.boundingBox();
+    if (!box) throw new Error('the plot has no box');
+    await page.touchscreen.tap(box.x + box.width * 0.3, box.y + box.height * 0.4);
+    await expect.poll(async () => (await drawnPlot(board)).bars).toHaveLength(1);
+  });
+
+  // Was the parked KNOWN DEFECT of 2026-11-28 (review C4): each chart acted the
+  // moment a finger landed, so scrolling the page over one added a dot, set a
+  // bar or moved a box-plot handle. Ruled 2026-12-05: a finger acts on a clean
+  // LIFT, and drags a box-plot handle only when it lands ON it
+  // (graph-kit/src/data-plot-board.ts).
+  for (const [label, index] of [['dot plot', 3], ['histogram', 4], ['box plot', 5]] as const) {
+    test(`scrolling past a ${label} changes nothing on it`, async ({ page }) => {
+      const { document, ids } = canvasDocument([...LONG_PAGE]);
+      const plotId = ids[index] as string;
+      await openCanvasActivity(page, document);
+      const board = await boardOf(page, plotId);
+      await centre(page, board);
+      const before = await drawnPlot(board);
+      const box = await board.boundingBox();
+      if (!box) throw new Error('the plot has no box');
+      // High on the board, clear of the box plot's handles (they sit
+      // mid-height), and the finger moves DOWN so the page scrolls UP: the box
+      // plot is the page's last block, with no room to scroll further down.
+      const from = { x: box.x + box.width * 0.6, y: box.y + box.height * 0.12 };
+      const startY = await scrollY(page);
+      expect(startY, 'the page has room to scroll up').toBeGreaterThan(200);
+      expect(await board.evaluate((el) => getComputedStyle(el.querySelector('svg.data-plot-paper')!).touchAction)).toBe(
+        DATA_PLOT_TOUCH_ACTION,
+      );
+      await fingerDrag(page, from, { x: from.x, y: from.y + 160 });
+      if (realGestures(page)) await expect.poll(() => scrollY(page), 'the page scrolled').toBeLessThan(startY - 100);
+      expect(await drawnPlot(board), 'the answer did not change').toEqual(before);
+    });
+  }
+
+  /** The median handle (the third of the box plot's five circles), in viewport px. */
+  const medianOf = (board: Locator): Promise<Point> =>
+    board.evaluate((el) => {
+      const c = el.querySelectorAll('svg.data-plot-paper circle')[2];
+      if (!c) throw new Error('no median handle');
+      const r = c.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+  const medianX = (p: { circles: string[] }) => Number(p.circles[2]!.split(',')[0]);
+
+  test('a box-plot handle dragged from ON it still moves, and the page stays (finger on the box, off-centre)', async ({ page }) => {
+    const { document, ids } = canvasDocument([...LONG_PAGE]);
+    const plotId = ids[5] as string;
+    await openCanvasActivity(page, document);
+    const board = await boardOf(page, plotId);
+    await centre(page, board);
+    const before = await drawnPlot(board);
+    const median = await medianOf(board);
+    // 10px below the handle's centre: on the box, inside the grab zone. The
+    // box is redrawn on every move, so this is the target that used to die.
+    const from = { x: median.x, y: median.y + 10 };
+    const startY = await scrollY(page);
+    await fingerDrag(page, from, { x: from.x + 90, y: from.y });
+    expect(medianX(await drawnPlot(board)), 'the median handle moved right').toBeGreaterThan(medianX(before));
+    if (realGestures(page)) expect(await scrollY(page)).toBe(startY);
+  });
+
+  test('a scroll that starts ON a box-plot handle scrolls the page and moves nothing', async ({ page }) => {
+    const { document, ids } = canvasDocument([...LONG_PAGE]);
+    const plotId = ids[5] as string;
+    await openCanvasActivity(page, document);
+    const board = await boardOf(page, plotId);
+    await centre(page, board);
+    const before = await drawnPlot(board);
+    const median = await medianOf(board);
+    const startY = await scrollY(page);
+    // Down, with sideways drift, as a thumb scrolling does: enough drift that,
+    // if it were taken as a drag, the handle would land on another tick.
+    await fingerDrag(page, median, { x: median.x + 40, y: median.y + 160 });
+    if (realGestures(page)) await expect.poll(() => scrollY(page), 'the page scrolled').toBeLessThan(startY - 100);
+    expect(await drawnPlot(board), 'the answer did not change').toEqual(before);
+  });
+
+  test('a mouse still acts on PRESS, before the button comes up', async ({ page }) => {
     const { document, ids } = canvasDocument([...LONG_PAGE]);
     const plotId = ids[3] as string;
     await openCanvasActivity(page, document);
@@ -254,9 +338,10 @@ test.describe('a finger on a data plot', () => {
     await centre(page, board);
     const box = await board.boundingBox();
     if (!box) throw new Error('the plot has no box');
-    const from = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.5 };
-    await fingerDrag(page, from, { x: from.x, y: from.y - 160 });
-    expect((await drawnPlot(board)).circles).toEqual([]);
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await expect.poll(async () => (await drawnPlot(board)).circles).toHaveLength(1);
+    await page.mouse.up();
   });
 });
 

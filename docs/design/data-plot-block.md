@@ -136,6 +136,7 @@ Slice 1 introduced the `dataPlotResponses` map, which needed the v7→v8 wire bu
 The student sets each bin's frequency; the correct heights are `histogramBins(data, config)`.
 - (a) **Draggable bar tops** — each bin is a column with a draggable top edge; drag up/down sets the integer frequency (snaps to whole dots of height). Keyboard: Tab to a bin, ↑/↓ change its height. Mirrors the dot-plot board's SVG+pointer model.
 - (b) +/− steppers per bin (no drag).
+- *(As built, checked 2026-12-05: a pointer SETS a bar by pressing at its height — no drag. On touch it is a tap, acted on lift (review C4). Keyboard ↑/↓ as below.)*
 - **Recommendation: (a).** "Build the histogram" is most direct as draggable bars; keyboard ↑/↓ keeps it accessible. Bars snap to integer frequencies (a histogram bar is a whole count), y-scale capped by `config.maxFrequency` (or auto). Bins come straight from `config.binWidth` over `[min,max]`.
 
 **Decision 4 — Box-plot widget interaction + the quartile method (decision 4 from slice 1 now bites).**

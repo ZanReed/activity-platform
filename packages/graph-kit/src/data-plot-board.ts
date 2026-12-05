@@ -8,13 +8,35 @@
 // pointer + keyboard handling. It rides the same lazy kit as the graph widgets
 // (imported by data-plot-question.ts), so it adds nothing to the base runtime.
 //
-// The student stacks dots above the axis to build a distribution: click a column
-// to add a dot, click a dot to remove it; or move the keyboard cursor between
-// tick values and press Enter/↑ to add, ⌫/↓ to remove. Values snap to ticks, so
-// the answer is always a clean multiset of tick positions.
+// Three boards: a dot plot (click a column to add a dot, click a dot to remove
+// it; or move the keyboard cursor between tick values and press Enter/↑ to add,
+// ⌫/↓ to remove — values snap to ticks, so the answer is a clean multiset of
+// tick positions), a histogram (click a bin at the height you want; ↑/↓) and a
+// box plot (drag five handles; Tab between them, ←/→ to move).
 //
 // Layout constants mirror the renderer's data-plot-svg.ts so the interactive
 // board and the static print/no-JS fallback look identical.
+//
+// A FINGER ACTS ON LIFT, NOT ON PRESS (review C4, author ruling 2026-12-05).
+// All three boards used to act on `pointerdown`, before a tap can be told from
+// a scroll, so scrolling the page with a finger over a dot plot added a dot,
+// over a histogram set a bar, and over a box plot moved a handle. Now, for
+// `pointerType === 'touch'` only: the board acts when the finger LIFTS within
+// TAP_SLOP_PX of where it landed and the browser did not cancel it (a cancel
+// means it became a scroll); a box-plot handle is dragged only when the finger
+// lands ON it. The boards carry `touch-action: pan-y`, so vertical movement
+// scrolls the page and sideways movement stays with the board. A mouse or a
+// pen still acts on press, exactly as before; the keyboard is unchanged.
+// Accepted trade-off: on touch a histogram bar is set by a tap at its height,
+// on lift — the finger cannot press-and-slide to adjust it, as a scroll from
+// the same place must not set it. (The graph and number line use a different
+// mechanism, touch-scroll.ts; nothing here is shared with them.)
+//
+// A box-plot handle under a finger follows it only once the finger has moved
+// SIDEWAYS past the slop and further sideways than up or down, keeping the
+// offset at which it was grabbed; a touch the browser cancels (it became a
+// scroll) puts the handle back. The drag belongs to the one finger that
+// grabbed it.
 // =============================================================================
 
 import { histogramCounts } from './data-plot-score.js';
@@ -33,6 +55,58 @@ import {
 } from './graph-colors.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
+
+/** How far (CSS px) a finger may move between landing and lifting and still be
+ *  a tap. Past it, the touch was a scroll or a swipe, and the board does nothing. */
+export const TAP_SLOP_PX = 10;
+
+/** What a data plot lets the page do with a touch that starts on it. */
+export const DATA_PLOT_TOUCH_ACTION = 'pan-y';
+
+/** How close (viewBox units) a finger must land to a box-plot handle to drag
+ *  it. Generous on purpose: a fingertip is wider than the 6-unit handle. */
+const HANDLE_HIT = 22;
+
+/**
+ * Tells a finger's tap from a scroll. `start` is called with a touch's
+ * pointerdown; `onTap` runs with the pointerup only if the finger lifted within
+ * TAP_SLOP_PX of where it landed and the browser never cancelled the pointer.
+ * One touch at a time: a second finger replaces the first.
+ */
+function makeTapTracker(onTap: (up: PointerEvent) => void): {
+  start(down: PointerEvent): void;
+  destroy(): void;
+} {
+  let stop: (() => void) | null = null;
+  const start = (down: PointerEvent): void => {
+    stop?.();
+    let moved = false;
+    const far = (e: PointerEvent): boolean =>
+      Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > TAP_SLOP_PX;
+    const move = (e: PointerEvent): void => {
+      if (e.pointerId === down.pointerId && far(e)) moved = true;
+    };
+    const up = (e: PointerEvent): void => {
+      if (e.pointerId !== down.pointerId) return;
+      end();
+      if (!moved && !far(e)) onTap(e);
+    };
+    const cancel = (e: PointerEvent): void => {
+      if (e.pointerId === down.pointerId) end();
+    };
+    const end = (): void => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      stop = null;
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+    stop = end;
+  };
+  return { start, destroy: () => stop?.() };
+}
 
 const WIDTH = 500;
 const HEIGHT = 200;
@@ -167,6 +241,7 @@ export function createDataPlotBoard(
   svg.style.display = 'block';
   svg.style.width = '100%';
   svg.style.height = '100%';
+  svg.style.touchAction = DATA_PLOT_TOUCH_ACTION;
   container.appendChild(svg);
 
   const dotsLayer = el('g', {});
@@ -295,9 +370,10 @@ export function createDataPlotBoard(
     return { x: local.x, y: local.y };
   }
 
-  const onPointerDown = (evt: PointerEvent): void => {
+  // Add or remove at the pointer: on press for a mouse or pen, on a clean
+  // lift for a finger (see the header).
+  const actAt = (evt: PointerEvent): void => {
     if (!interactive) return;
-    evt.preventDefault();
     container.focus();
     const { x, y } = svgPoint(evt);
     const value = nearestPosition(valueFromX(x));
@@ -321,6 +397,16 @@ export function createDataPlotBoard(
     addAt(value);
     cursorIdx = positions.indexOf(value);
     change(false);
+  };
+  const tap = makeTapTracker(actAt);
+  const onPointerDown = (evt: PointerEvent): void => {
+    if (!interactive) return;
+    if (evt.pointerType === 'touch') {
+      tap.start(evt);
+      return;
+    }
+    evt.preventDefault();
+    actAt(evt);
   };
   svg.addEventListener('pointerdown', onPointerDown);
 
@@ -381,6 +467,7 @@ export function createDataPlotBoard(
     destroy(): void {
       svg.removeEventListener('pointerdown', onPointerDown);
       container.removeEventListener('keydown', onKeyDown);
+      tap.destroy();
       svg.remove();
     },
   };
@@ -403,6 +490,7 @@ function makeSvg(container: HTMLElement): SVGSVGElement {
   svg.style.display = 'block';
   svg.style.width = '100%';
   svg.style.height = '100%';
+  svg.style.touchAction = DATA_PLOT_TOUCH_ACTION;
   container.appendChild(svg);
   return svg;
 }
@@ -539,9 +627,8 @@ export function createHistogramBoard(
     return x < px(min) ? 0 : edges.length - 1;
   };
 
-  const onPointerDown = (evt: PointerEvent): void => {
+  const actAt = (evt: PointerEvent): void => {
     if (!interactive) return;
-    evt.preventDefault();
     container.focus();
     const { x, y } = pointerToVb(svg, evt);
     active = binAtX(x);
@@ -549,6 +636,17 @@ export function createHistogramBoard(
     bins[active] = Math.max(0, Math.min(cap, Math.round((AXIS_Y - y) / unitH)));
     answered = true;
     change(false);
+  };
+  // A finger sets a bar by TAPPING at its height (header: accepted trade-off).
+  const tap = makeTapTracker(actAt);
+  const onPointerDown = (evt: PointerEvent): void => {
+    if (!interactive) return;
+    if (evt.pointerType === 'touch') {
+      tap.start(evt);
+      return;
+    }
+    evt.preventDefault();
+    actAt(evt);
   };
   svg.addEventListener('pointerdown', onPointerDown);
 
@@ -576,6 +674,7 @@ export function createHistogramBoard(
     destroy(): void {
       svg.removeEventListener('pointerdown', onPointerDown);
       container.removeEventListener('keydown', onKeyDown);
+      tap.destroy();
       svg.remove();
     },
   };
@@ -629,8 +728,21 @@ export function createBoxplotBoard(
 
   const svg = makeSvg(container);
   const boxLayer = el('g', {});
+  // The five handles are made ONCE and moved in place, never rebuilt: a finger
+  // that lands on one keeps that element as its touch target for the whole
+  // drag, and a target removed mid-touch takes the rest of the touch with it.
+  const handleLayer = el('g', {});
+  const handleEls = [0, 1, 2, 3, 4].map(() => {
+    const c = el('circle', { fill: ANSWER_COLOR, stroke: sc.openFill, 'stroke-width': 2 });
+    handleLayer.appendChild(c);
+    return c;
+  });
+  // The box and whiskers are rebuilt on every redraw, so they must never be a
+  // touch's target: pointer-events none sends a finger on them to the svg.
+  boxLayer.setAttribute('pointer-events', 'none');
   drawAxis(svg, config, px, sc);
   svg.appendChild(boxLayer);
+  svg.appendChild(handleLayer);
 
   // Keep h[i] within its neighbors so the box is always well-formed.
   function clampNeighbors(i: number, v: number): number {
@@ -651,13 +763,12 @@ export function createBoxplotBoard(
       `<line x1="${x4}" y1="${cy - 12}" x2="${x4}" y2="${cy + 12}" ${g}/>` +
       `<rect x="${xq1}" y="${cy - half}" width="${Math.max(0, xq3 - xq1)}" height="${2 * half}" fill="${FILL}" ${g}/>` +
       `<line x1="${xmed}" y1="${cy - half}" x2="${xmed}" y2="${cy + half}" ${g}/>`;
-    // Draggable handles on top.
+    // Draggable handles on top, updated in place (see handleEls).
     h.forEach((v, i) => {
-      const c = el('circle', {
-        cx: px(v), cy, r: i === active ? 8 : 6,
-        fill: ANSWER_COLOR, stroke: sc.openFill, 'stroke-width': 2,
-      });
-      boxLayer.appendChild(c);
+      const c = handleEls[i]!;
+      c.setAttribute('cx', String(px(v)));
+      c.setAttribute('cy', String(cy));
+      c.setAttribute('r', String(i === active ? 8 : 6));
     });
   }
 
@@ -672,27 +783,100 @@ export function createBoxplotBoard(
     return best;
   };
 
-  const onPointerDown = (evt: PointerEvent): void => {
+  /** The handle a finger landed ON (within HANDLE_HIT), or -1. */
+  const handleUnder = (x: number, y: number): number => {
+    const i = nearestHandle(x);
+    return Math.hypot(px(h[i]!) - x, cy - y) <= HANDLE_HIT ? i : -1;
+  };
+
+  // Move the nearest handle to the pointer: on press for a mouse or pen (which
+  // then drags it), on a clean lift for a finger that landed off every handle.
+  const moveNearestTo = (evt: PointerEvent): void => {
     if (!interactive) return;
-    evt.preventDefault();
     container.focus();
     const { x } = pointerToVb(svg, evt);
     active = nearestHandle(x);
-    dragging = active;
     h[active] = clampNeighbors(active, snap(vx(x)));
     answered = true;
     change(false);
   };
+  const tap = makeTapTracker(moveNearestTo);
+
+  // The pointer that owns the drag, and — for a finger — where it landed, the
+  // offset at which it grabbed the handle, and what to put back if the browser
+  // takes the touch away. A mouse drag carries no grab (it jumps, as before).
+  // (Plain locals, not an object: they minify to single letters, and the data
+  // plot's download has a fixed budget, scripts/perf-budgets.mjs.)
+  let dragPointer = -1;
+  let fingerDrag = false; // a touch grab, as opposed to a mouse/pen drag
+  let grabX = 0;
+  let grabY = 0;
+  let grabOffset = 0;
+  let grabWas = 0;
+  let grabAnswered = false;
+  let grabLive = false;
+
+  const onPointerDown = (evt: PointerEvent): void => {
+    if (!interactive) return;
+    if (evt.pointerType === 'touch') {
+      if (dragging >= 0) return; // a second finger never takes the drag
+      const { x, y } = pointerToVb(svg, evt);
+      const grabbed = handleUnder(x, y);
+      if (grabbed < 0) {
+        tap.start(evt);
+        return;
+      }
+      container.focus();
+      active = grabbed;
+      dragging = grabbed;
+      dragPointer = evt.pointerId;
+      fingerDrag = true;
+      grabX = evt.clientX;
+      grabY = evt.clientY;
+      grabOffset = px(h[grabbed]!) - x;
+      grabWas = h[grabbed]!;
+      grabAnswered = answered;
+      grabLive = false;
+      change(false);
+      return;
+    }
+    evt.preventDefault();
+    moveNearestTo(evt);
+    dragging = active;
+    dragPointer = evt.pointerId;
+    fingerDrag = false;
+  };
   const onPointerMove = (evt: PointerEvent): void => {
-    if (dragging < 0 || !interactive) return;
+    if (dragging < 0 || !interactive || evt.pointerId !== dragPointer) return;
+    if (fingerDrag && !grabLive) {
+      const dx = Math.abs(evt.clientX - grabX);
+      const dy = Math.abs(evt.clientY - grabY);
+      // Not yet a sideways drag: it may still become the page's scroll.
+      if (dx <= TAP_SLOP_PX || dx <= dy) return;
+      grabLive = true;
+    }
     const { x } = pointerToVb(svg, evt);
-    h[dragging] = clampNeighbors(dragging, snap(vx(x)));
+    h[dragging] = clampNeighbors(dragging, snap(vx(x + (fingerDrag ? grabOffset : 0))));
+    answered = true;
     change(false);
   };
-  const onPointerUp = (): void => { dragging = -1; };
+  const endDrag = (evt: PointerEvent): void => {
+    if (evt.pointerId !== dragPointer) return;
+    // The browser took the touch (it became a scroll): put the handle back.
+    if (evt.type === 'pointercancel' && fingerDrag && dragging >= 0) {
+      h[dragging] = grabWas;
+      answered = grabAnswered;
+      change(false);
+    }
+    dragging = -1;
+    dragPointer = -1;
+    fingerDrag = false;
+  };
+  const onPointerUp = endDrag;
   svg.addEventListener('pointerdown', onPointerDown);
   svg.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
 
   const onKeyDown = (e: KeyboardEvent): void => {
     if (!interactive) return;
@@ -726,7 +910,9 @@ export function createBoxplotBoard(
       svg.removeEventListener('pointerdown', onPointerDown);
       svg.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       container.removeEventListener('keydown', onKeyDown);
+      tap.destroy();
       svg.remove();
     },
   };
