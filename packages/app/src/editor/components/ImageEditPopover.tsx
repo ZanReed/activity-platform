@@ -10,6 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import { FocusTrap } from 'focus-trap-react';
 import { uploadImage, ALLOWED_IMAGE_TYPES } from '../../lib/uploadImage';
+import { UploadProgress } from './UploadProgress';
 
 // ============================================================================
 // ImageEditPopover — the slimmed SOURCE popover for an image block.
@@ -63,7 +64,8 @@ interface ImageEditPopoverProps {
 
 type UploadState =
     | { kind: 'idle' }
-    | { kind: 'uploading' }
+    // fraction: null until the browser reports the body (indeterminate bar).
+    | { kind: 'uploading'; fraction: number | null }
     | { kind: 'error'; message: string };
 
 const MIN_POPOVER_HEIGHT = 160;
@@ -104,11 +106,17 @@ export default function ImageEditPopover({
         srcRef.current = src;
     }, [src]);
 
+    // Which upload owns the upload STATE. A reopen/retarget bumps it, so an
+    // earlier upload still in flight cannot write its progress or its outcome
+    // into the bar of a later one. (Its URL commit is unchanged by this.)
+    const uploadSeqRef = useRef(0);
+
     // Reset drafts only when the popover opens or retargets a different image.
     useEffect(() => {
         if (isOpen) {
             setTab('url');
             setSrc(initialSrc);
+            uploadSeqRef.current += 1;
             setUploadState({ kind: 'idle' });
             srcRef.current = initialSrc;
             initialSrcRef.current = initialSrc;
@@ -205,17 +213,22 @@ export default function ImageEditPopover({
         e.target.value = '';
         if (!file || !activityId) return;
 
-        setUploadState({ kind: 'uploading' });
+        const seq = ++uploadSeqRef.current;
+        const mine = () => uploadSeqRef.current === seq;
+        setUploadState({ kind: 'uploading', fraction: null });
         try {
-            const url = await uploadImage(activityId, file);
+            const url = await uploadImage(activityId, file, (fraction) => {
+                if (mine()) setUploadState({ kind: 'uploading', fraction });
+            });
             // Commit the new src (preserveSelection keeps the popover open) and
             // sync drafts/refs so a later flushAll doesn't re-emit a stale src.
             setSrc(url);
             srcRef.current = url;
             onChange({ src: url });
             initialSrcRef.current = url;
-            setUploadState({ kind: 'idle' });
+            if (mine()) setUploadState({ kind: 'idle' });
         } catch (err) {
+            if (!mine()) return;
             setUploadState({
                 kind: 'error',
                 message: err instanceof Error ? err.message : 'Upload failed',
@@ -326,6 +339,9 @@ export default function ImageEditPopover({
                                         ? 'Uploading…'
                                         : 'Choose an image…'}
                                 </button>
+                                {uploadState.kind === 'uploading' && (
+                                    <UploadProgress fraction={uploadState.fraction} />
+                                )}
                                 {uploadState.kind === 'error' && (
                                     <div className="image-edit-popover__upload-error">
                                         {uploadState.message}

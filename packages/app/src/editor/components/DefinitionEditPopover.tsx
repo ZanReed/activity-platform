@@ -3,6 +3,7 @@ import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react
 import { createPortal } from 'react-dom';
 import InlineRichTextEditor from './InlineRichTextEditor';
 import { uploadImage } from '../../lib/uploadImage';
+import { UploadProgress } from './UploadProgress';
 import type { InlineNodes } from '../../lib/serialize';
 import type { DefinitionBlock, DefinitionImageBlock } from '@activity/schema';
 import {
@@ -106,6 +107,8 @@ export default function DefinitionEditPopover({
 
     const [urlInput, setUrlInput] = useState('');
     const [uploading, setUploading] = useState(false);
+    // 0–1 once the browser reports the body; null before (indeterminate bar).
+    const [progress, setProgress] = useState<number | null>(null);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -190,9 +193,10 @@ export default function DefinitionEditPopover({
     const handleFile = async (file: File) => {
         if (!activityId) return;
         setUploading(true);
+        setProgress(null);
         setUploadError(null);
         try {
-            const url = await uploadImage(activityId, file);
+            const url = await uploadImage(activityId, file, setProgress);
             setImageBoth({
                 type: 'image',
                 src: url,
@@ -202,6 +206,7 @@ export default function DefinitionEditPopover({
             setUploadError(err instanceof Error ? err.message : 'Upload failed');
         } finally {
             setUploading(false);
+            setProgress(null);
         }
     };
 
@@ -343,6 +348,7 @@ export default function DefinitionEditPopover({
                         />
                     </div>
                 )}
+                {uploading && <UploadProgress fraction={progress} className="mt-1 w-full" />}
                 {uploadError && (
                     <p className="mt-1 text-xs text-danger">{uploadError}</p>
                 )}

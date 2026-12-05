@@ -313,7 +313,8 @@ test('a teacher makes a class + publishes + shares; a student joins through the 
 });
 
 // =============================================================================
-// Image upload (V4) — the raw-fetch path, against a real Storage
+// Image upload (V4) — the hand-built request (fetch until 2026-12-05, XHR
+// since, for progress), against a real Storage
 // -----------------------------------------------------------------------------
 // uploadImage stopped using @supabase/storage-js on 2026-08-18 (shell-slimming
 // slice 1, R2) and now builds its two requests by hand. A unit test believes
@@ -348,7 +349,7 @@ test('a teacher makes a class + publishes + shares; a student joins through the 
 const PIXEL_PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
-test('a REAL image upload through the raw-fetch path — and the token is load-bearing', async ({
+test('a REAL image upload through the hand-built request — and the token is load-bearing', async ({
   page,
 }) => {
   await useSession(page, teacher.session);
@@ -428,6 +429,140 @@ test('a REAL image upload through the raw-fetch path — and the token is load-b
     [400, 401, 403],
     `expected an AUTH refusal without a session; got ${result.anonStatus}: ${result.anonBody}`,
   ).toContain(result.anonStatus);
+});
+
+// =============================================================================
+// Upload progress (2026-12-05) — XHR in place of fetch, against a real Storage
+// -----------------------------------------------------------------------------
+// uploadImage moved its one POST from fetch to XMLHttpRequest so the editor can
+// show how much has gone. The TODOS entry this closes warned that progress
+// needs TUS plus new UPDATE/SELECT policies on `activity-images` — that assumed
+// storage-js's upload(), which this app stopped using on 2026-08-18. This row is
+// the proof the author asked for before the change could land, against the
+// real local stack (never a route stub: stubs skip preflight and policy alike):
+//
+//   1. progress arrives natively from the SHIPPED module, ending at 1;
+//   2. the request is cross-origin with custom headers, so its success means
+//      the CORS preflight passed — and a real OPTIONS from Node names what the
+//      gateway allows, so a header XHR adds cannot slip by;
+//   3. the bucket still refuses to OVERWRITE: a second POST to the same key,
+//      with different bytes, is refused both with `x-upsert: false` and with
+//      `x-upsert: true` (0019 has no UPDATE policy), and the public object
+//      still holds the FIRST upload's bytes.
+// =============================================================================
+
+test('upload progress over XHR — and the bucket still refuses to overwrite', async ({ page }) => {
+  await useSession(page, teacher.session);
+  await page.goto('/');
+
+  // Big enough that the browser has a body to report on; the bytes after the
+  // PNG header are filler (the bucket checks the part's type, not the pixels).
+  const FIRST_SIZE = 512 * 1024;
+  const result = await page.evaluate(
+    async ([activity, b64, size]) => {
+      const header = Uint8Array.from(atob(b64 as string), (c) => c.charCodeAt(0));
+      const firstBytes = new Uint8Array(size as number).fill(0x11);
+      firstBytes.set(header);
+      const first = new File([firstBytes], 'first.png', { type: 'image/png' });
+
+      const mod = (await import('/src/lib/uploadImage.ts')) as {
+        uploadImage: (id: string, f: File, onProgress?: (f: number) => void) => Promise<string>;
+      };
+      const fractions: number[] = [];
+      const publicUrl = await mod.uploadImage(activity as string, first, (f) => fractions.push(f));
+      const key = publicUrl.split('/object/public/activity-images/')[1] as string;
+
+      const sb = (await import('/src/lib/supabase.ts')) as {
+        storageBase: () => string;
+        supabaseAnonKey: () => string;
+        supabase: { auth: { getSession: () => Promise<{ data: { session: { access_token: string } | null } }> } };
+      };
+      const token = (await sb.supabase.auth.getSession()).data.session?.access_token ?? '';
+
+      // The overwrite attempts go out the way uploadImage sends: XHR, both
+      // headers, multipart. Only the upsert flag differs between them.
+      const second = new File([new Uint8Array(1024).fill(0x22)], 'second.png', { type: 'image/png' });
+      const post = (upsert: 'true' | 'false', to = key) =>
+        new Promise<{ status: number; body: string }>((resolve) => {
+          const form = new FormData();
+          form.append('cacheControl', '31536000');
+          form.append('', second);
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', `${sb.storageBase()}/object/activity-images/${to}`);
+          xhr.setRequestHeader('apikey', sb.supabaseAnonKey());
+          xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+          xhr.setRequestHeader('x-upsert', upsert);
+          xhr.onload = () => resolve({ status: xhr.status, body: xhr.responseText.slice(0, 300) });
+          xhr.onerror = () => resolve({ status: 0, body: 'network error' });
+          xhr.send(form);
+        });
+      // POSITIVE CONTROL: the same hand-built request to a FRESH key must be
+      // accepted. Without it, a refusal below could be this probe's own fault
+      // (a missing token, a malformed form) rather than the bucket's.
+      const control = await post('false', `${activity as string}/${crypto.randomUUID()}.png`);
+      const again = await post('false');
+      const upsert = await post('true');
+
+      return {
+        fractions,
+        publicUrl,
+        pageOrigin: location.origin,
+        storageOrigin: new URL(sb.storageBase()).origin,
+        hasToken: token.length > 0,
+        control,
+        again,
+        upsert,
+      };
+    },
+    [activityId, PIXEL_PNG_B64, FIRST_SIZE] as const,
+  );
+
+  // 1. Progress arrived from the browser, in order, ending at the whole body.
+  expect(result.fractions.length, 'no upload progress was reported').toBeGreaterThan(0);
+  expect(result.fractions.at(-1)).toBe(1);
+  for (let i = 1; i < result.fractions.length; i++) {
+    expect(result.fractions[i]!).toBeGreaterThanOrEqual(result.fractions[i - 1]!);
+  }
+
+  // 2. Cross-origin, so the upload above went through a real preflight. Not
+  //    vacuous: same-origin would need none.
+  expect(result.storageOrigin).not.toBe(result.pageOrigin);
+  const preflight = await fetch(`${result.publicUrl.replace('/object/public/', '/object/')}`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: result.pageOrigin,
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'apikey,authorization,x-upsert',
+    },
+  });
+  expect(preflight.status, 'the preflight itself was refused').toBeLessThan(300);
+  const allowOrigin = preflight.headers.get('access-control-allow-origin');
+  expect([result.pageOrigin, '*']).toContain(allowOrigin);
+  const allowHeaders = (preflight.headers.get('access-control-allow-headers') ?? '').toLowerCase();
+  for (const header of ['apikey', 'authorization', 'x-upsert']) {
+    expect(allowHeaders === '*' || allowHeaders.includes(header), `preflight does not allow ${header}: ${allowHeaders}`).toBe(true);
+  }
+
+  // 3. The bucket refuses to overwrite — with and without upsert. The probe
+  //    itself works (a session, and a fresh key accepted), so a refusal is
+  //    about the key already existing, and each is matched to its reason.
+  expect(result.hasToken, 'no session token in the page — every refusal below would be a 401').toBe(true);
+  expect(result.control.status, `the probe's own request to a FRESH key was refused: ${result.control.body}`).toBe(200);
+  expect(
+    result.again.status >= 200 && result.again.status < 300,
+    `a second POST to the same key was ACCEPTED (x-upsert: false): ${result.again.body}`,
+  ).toBe(false);
+  expect(result.again.body, `refused for the wrong reason: ${result.again.body}`).toMatch(/409|Duplicate|already exists/i);
+  expect(
+    result.upsert.status >= 200 && result.upsert.status < 300,
+    `an UPSERT to an existing key was ACCEPTED — 0019 must have no UPDATE policy: ${result.upsert.body}`,
+  ).toBe(false);
+  expect(result.upsert.body, `refused for the wrong reason: ${result.upsert.body}`).toMatch(/row-level security|"403"/i);
+
+  // …and the object still holds the FIRST upload's bytes.
+  const stored = new Uint8Array(await (await fetch(result.publicUrl)).arrayBuffer());
+  expect(stored.length).toBe(FIRST_SIZE);
+  expect(stored[FIRST_SIZE - 1]).toBe(0x11);
 });
 
 test('one REAL check round trip — the A1 class of bug can never hide again', async ({

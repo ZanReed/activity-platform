@@ -11,6 +11,10 @@ import { createContext } from 'react';
 // playground, or an activity not saved yet): the URL field is the only way.
 // ============================================================================
 
-export type ImageUploader = (file: File) => Promise<string>;
+export type ImageUploader = (
+    file: File,
+    /** Fraction of the body sent, 0–1 (lib/uploadImage.ts's onProgress). */
+    onProgress?: (fraction: number) => void,
+) => Promise<string>;
 
 export const ImageUploadContext = createContext<ImageUploader | null>(null);

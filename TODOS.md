@@ -2220,23 +2220,6 @@ role that can delete).
 
 **Context:** surfaced by /plan-eng-review 2026-07-31 (direct-to-Storage upload review, TODO ask 1).
 
-## Upload progress indicator (blocked on a policy-design amendment)
-
-**What:** A progress bar during image upload in the editor popovers (ImageEditPopover,
-DefinitionEditPopover).
-
-**Why:** Visible-state UX for large images (repo UX priority: visible state indicators). The
-10MB cap keeps uploads short on school networks, so this is polish, not pain.
-
-**⚠️ The trap this entry exists to disarm:** this is NOT a UI-only task. supabase-js's standard
-`upload()` has no progress callback; progress requires the TUS resumable protocol, and TUS needs
-UPDATE (and possibly SELECT) policies on `activity-images` that 0019 deliberately omits — the
-absence of an UPDATE policy is what makes objects overwrite-proof today (DECISIONS.md →
-"Direct-to-Storage image upload"). Whoever picks this up is amending the bucket's security
-posture first and adding a progress bar second.
-
-**Context:** surfaced by /plan-eng-review 2026-07-31 (outside-voice finding 7, TODO ask 2).
-
 ## The check-rollup ARMING arc — ✅ ROLLUP BUILT (0036); only the ARMING FLIP remains
 
 **⚡ STATUS 2026-08-16 (late): the build half is DONE and committed.** Migration **0036** ships the

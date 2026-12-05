@@ -9,7 +9,7 @@
 // one folder segment), upsert:false, and the statusCode-keyed error mapping
 // that keeps storage failures human-readable.
 //
-// REWRITTEN 2026-08-18 for the raw-fetch upload (shell-slimming slice 1, R2 —
+// REWRITTEN 2026-08-18 for the hand-built upload (shell-slimming slice 1, R2 —
 // docs/design/shell-slim-supabase.md). Every behavioral row above survives
 // unchanged, because none of them was ever about storage-js; what changed is
 // the seam. These rows now assert the HTTP REQUEST rather than a mocked
@@ -25,6 +25,10 @@
 //   * NO manually-set Content-Type. Only the browser knows the multipart
 //     boundary; setting it by hand produces a body the server cannot parse,
 //     and the symptom is a confusing 400 rather than an obvious bug.
+//
+// MOVED TO XMLHttpRequest 2026-12-05 (upload progress): the seam is now a fake
+// XHR instead of a mocked fetch. Every row above still asserts the same
+// request; the progress rows at the bottom are new.
 // =============================================================================
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,22 +56,78 @@ function makeFile(type: string, bytes = 1024, name = 'photo'): File {
     return file;
 }
 
+/** What the next request answers: an HTTP status + body, or no answer at all. */
+type Answer = { status: number; text: string } | { fail: 'error' };
+
 /** A Storage response, shaped the way the real API shapes it. */
-function storageResponse(status: number, body: unknown): Response {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: { 'content-type': 'application/json' },
-    });
+function storageResponse(status: number, body: unknown): Answer {
+    return { status, text: JSON.stringify(body) };
 }
 
-let fetchMock: ReturnType<typeof vi.fn>;
+interface Sent {
+    method: string;
+    url: string;
+    headers: Record<string, string>;
+    body: unknown;
+}
+
+let requests: Sent[] = [];
+let instances: FakeXhr[] = [];
+let nextAnswer: Answer;
+/** Upload progress events the fake fires before answering: [loaded, total]. */
+let progressEvents: [number, number, boolean?][] = [];
+
+/** Just enough XMLHttpRequest for the module: the calls it makes, answered
+ *  asynchronously the way a real request is. */
+class FakeXhr {
+    status = 0;
+    responseText = '';
+    upload: { onprogress: ((e: ProgressEvent) => void) | null } = { onprogress: null };
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    onabort: (() => void) | null = null;
+    ontimeout: (() => void) | null = null;
+    private sent: Sent = { method: '', url: '', headers: {}, body: undefined };
+    constructor() {
+        instances.push(this);
+    }
+    open(method: string, url: string) {
+        this.sent.method = method;
+        this.sent.url = url;
+    }
+    setRequestHeader(name: string, value: string) {
+        this.sent.headers[name] = value;
+    }
+    send(body: unknown) {
+        this.sent.body = body;
+        requests.push(this.sent);
+        const answer = nextAnswer;
+        const events = progressEvents;
+        queueMicrotask(() => {
+            for (const [loaded, total, computable = true] of events) {
+                this.upload.onprogress?.({ loaded, total, lengthComputable: computable } as ProgressEvent);
+            }
+            if ('fail' in answer) {
+                this.onerror?.();
+                return;
+            }
+            this.status = answer.status;
+            this.responseText = answer.text;
+            this.onload?.();
+        });
+    }
+}
 
 /** The single request the module made, unpacked. */
 function lastRequest() {
-    const call = fetchMock.mock.calls[0];
+    const sent = requests[0];
     return {
-        url: call?.[0] as string,
-        init: (call?.[1] ?? {}) as RequestInit & { headers: Record<string, string> },
+        url: sent?.url as string,
+        init: {
+            method: sent?.method,
+            headers: sent?.headers ?? {},
+            body: sent?.body,
+        } as { method?: string; headers: Record<string, string>; body: unknown },
     };
 }
 
@@ -75,8 +135,11 @@ beforeEach(() => {
     h.getSession.mockResolvedValue({
         data: { session: { access_token: 'tok' } },
     });
-    fetchMock = vi.fn().mockResolvedValue(storageResponse(200, { Key: 'x' }));
-    vi.stubGlobal('fetch', fetchMock);
+    requests = [];
+    instances = [];
+    progressEvents = [];
+    nextAnswer = storageResponse(200, { Key: 'x' });
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
 });
 afterEach(() => {
     vi.clearAllMocks();
@@ -88,7 +151,7 @@ describe('uploadImage fail-fast guards (no network)', () => {
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/svg+xml')),
         ).rejects.toThrow(/Unsupported image type/);
-        expect(fetchMock).not.toHaveBeenCalled();
+        expect(requests).toHaveLength(0);
         expect(h.getSession).not.toHaveBeenCalled();
     });
 
@@ -96,7 +159,7 @@ describe('uploadImage fail-fast guards (no network)', () => {
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/png', MAX_IMAGE_BYTES + 1)),
         ).rejects.toThrow(/too large/);
-        expect(fetchMock).not.toHaveBeenCalled();
+        expect(requests).toHaveLength(0);
     });
 
     it('rejects when not signed in, before touching storage', async () => {
@@ -104,7 +167,7 @@ describe('uploadImage fail-fast guards (no network)', () => {
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/png')),
         ).rejects.toThrow('Not signed in.');
-        expect(fetchMock).not.toHaveBeenCalled();
+        expect(requests).toHaveLength(0);
     });
 });
 
@@ -112,7 +175,7 @@ describe('uploadImage key layout (the policy parses this — load-bearing)', () 
     it('POSTs to {bucket}/{activityId}/{uuid}.{ext}, ext derived from mime', async () => {
         await uploadImage(ACTIVITY_ID, makeFile('image/jpeg', 2048, 'IMG 0042.JPEG'));
 
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(requests).toHaveLength(1);
         const { url, init } = lastRequest();
         expect(init.method).toBe('POST');
 
@@ -170,33 +233,27 @@ describe('uploadImage request shape (what supabase-js used to build for us)', ()
 
 describe('uploadImage storage error mapping (statusCode-keyed, not message text)', () => {
     it('maps 403 (RLS denial) to the not-authorized message', async () => {
-        fetchMock.mockResolvedValue(
-            storageResponse(403, {
+        nextAnswer = storageResponse(403, {
                 message: 'new row violates row-level security policy',
                 statusCode: '403',
-            }),
-        );
+            });
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/png')),
         ).rejects.toThrow('Not authorized to upload to this activity.');
     });
 
     it('maps 413 (bucket size limit) to the too-large message', async () => {
-        fetchMock.mockResolvedValue(
-            storageResponse(413, {
+        nextAnswer = storageResponse(413, {
                 message: 'The object exceeded the maximum allowed size',
                 statusCode: '413',
-            }),
-        );
+            });
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/png')),
         ).rejects.toThrow(/too large/);
     });
 
     it('maps 415 (bucket mime limit) to the unsupported-type message', async () => {
-        fetchMock.mockResolvedValue(
-            storageResponse(415, { message: 'mime type not supported', statusCode: '415' }),
-        );
+        nextAnswer = storageResponse(415, { message: 'mime type not supported', statusCode: '415' });
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/png')),
         ).rejects.toThrow(/Unsupported image type/);
@@ -206,9 +263,7 @@ describe('uploadImage storage error mapping (statusCode-keyed, not message text)
         // NEW with the raw-fetch rewrite: an expired token (or a dropped
         // apikey) is rejected by the gateway, which supabase-js's own client
         // could never surface here because it always attached both headers.
-        fetchMock.mockResolvedValue(
-            storageResponse(401, { message: 'Invalid JWT', statusCode: '401' }),
-        );
+        nextAnswer = storageResponse(401, { message: 'Invalid JWT', statusCode: '401' });
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/png')),
         ).rejects.toThrow(/session expired/i);
@@ -217,16 +272,14 @@ describe('uploadImage storage error mapping (statusCode-keyed, not message text)
     it('falls back to the HTTP status when the body carries no statusCode', async () => {
         // A gateway 403 with a bare `{message}` body must still map, or the
         // friendly text silently degrades to raw server prose.
-        fetchMock.mockResolvedValue(storageResponse(403, { message: 'no' }));
+        nextAnswer = storageResponse(403, { message: 'no' });
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/png')),
         ).rejects.toThrow('Not authorized to upload to this activity.');
     });
 
     it('surfaces an unrecognized error message verbatim', async () => {
-        fetchMock.mockResolvedValue(
-            storageResponse(500, { message: 'internal error', statusCode: '500' }),
-        );
+        nextAnswer = storageResponse(500, { message: 'internal error', statusCode: '500' });
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/png')),
         ).rejects.toThrow('internal error');
@@ -236,21 +289,59 @@ describe('uploadImage storage error mapping (statusCode-keyed, not message text)
         // A proxy 502 is HTML. The status still carries the meaning; a JSON
         // parse blowing up here would replace a useful message with a
         // SyntaxError.
-        fetchMock.mockResolvedValue(
-            new Response('<html>bad gateway</html>', {
-                status: 502,
-                headers: { 'content-type': 'text/html' },
-            }),
-        );
+        nextAnswer = { status: 502, text: '<html>bad gateway</html>' };
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/png')),
         ).rejects.toThrow('Upload failed (502).');
     });
 
-    it('surfaces a dead network in the browser’s own words', async () => {
-        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    it('says the network failed when no answer came back at all', async () => {
+        // XHR's error event carries no words of its own (fetch's TypeError
+        // did), so the message names what happened rather than guessing why.
+        nextAnswer = { fail: 'error' };
         await expect(
             uploadImage(ACTIVITY_ID, makeFile('image/png')),
-        ).rejects.toThrow('Failed to fetch');
+        ).rejects.toThrow('Upload failed (network error).');
+    });
+});
+
+describe('uploadImage progress (the reason for XHR)', () => {
+    it('reports the fraction of the body sent, in order, ending at 1', async () => {
+        progressEvents = [
+            [0, 400],
+            [100, 400],
+            [400, 400],
+        ];
+        const seen: number[] = [];
+        await uploadImage(ACTIVITY_ID, makeFile('image/png'), (f) => seen.push(f));
+        expect(seen).toEqual([0, 0.25, 1]);
+    });
+
+    it('skips events whose total the browser could not compute', async () => {
+        progressEvents = [
+            [50, 0, false],
+            [400, 400],
+        ];
+        const seen: number[] = [];
+        await uploadImage(ACTIVITY_ID, makeFile('image/png'), (f) => seen.push(f));
+        expect(seen).toEqual([1]);
+    });
+
+    it('watches the upload only when a caller asks', async () => {
+        await uploadImage(ACTIVITY_ID, makeFile('image/png'));
+        expect(instances).toHaveLength(1);
+        expect(instances[0]!.upload.onprogress).toBeNull();
+        await uploadImage(ACTIVITY_ID, makeFile('image/png'), () => undefined);
+        expect(instances[1]!.upload.onprogress).toBeTypeOf('function');
+    });
+
+    it('still rejects with the mapped error after progress reached 1', async () => {
+        progressEvents = [[400, 400]];
+        nextAnswer = storageResponse(403, { message: 'rls', statusCode: '403' });
+        const seen: number[] = [];
+        await expect(
+            uploadImage(ACTIVITY_ID, makeFile('image/png'), (f) => seen.push(f)),
+        ).rejects.toThrow('Not authorized to upload to this activity.');
+        expect(seen).toEqual([1]);
     });
 });

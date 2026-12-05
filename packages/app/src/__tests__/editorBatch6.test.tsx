@@ -9,7 +9,7 @@
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Editor } from '@tiptap/core';
 import type { DecorationSet } from '@tiptap/pm/view';
 import { ActivityMeta } from '@activity/schema';
@@ -209,7 +209,45 @@ describe('a choice figure can be uploaded', () => {
         const file = new File(['x'], 'x.png', { type: 'image/png' });
         fireEvent.change(document.querySelector('[data-figure-file]')!, { target: { files: [file] } });
         await waitFor(() => expect(onImage).toHaveBeenCalledWith({ src: 'https://cdn.example/x.png', alt: '' }));
-        expect(upload).toHaveBeenCalledWith(file);
+        expect(upload).toHaveBeenCalledWith(file, expect.any(Function));
+    });
+
+    it('shows how much has gone while it uploads, and clears on success and on error', async () => {
+        let report: (f: number) => void = () => undefined;
+        let finish: (url: string) => void = () => undefined;
+        let fail: (e: Error) => void = () => undefined;
+        const upload = vi.fn(
+            (_f: File, onProgress?: (f: number) => void) =>
+                new Promise<string>((res, rej) => {
+                    report = onProgress ?? (() => undefined);
+                    finish = res;
+                    fail = rej;
+                }),
+        );
+        render(
+            <ImageUploadContext.Provider value={upload}>
+                <ChoiceFigureEditor choice={choice} label="choice A" disabled={false} onImage={() => {}} onGraph={() => {}} />
+            </ImageUploadContext.Provider>,
+        );
+        const pick = () =>
+            fireEvent.change(document.querySelector('[data-figure-file]')!, {
+                target: { files: [new File(['x'], 'x.png', { type: 'image/png' })] },
+            });
+
+        pick();
+        // Before the browser reports anything: indeterminate (no value).
+        const bar = await screen.findByRole('progressbar', { name: 'Upload progress' });
+        expect(bar.hasAttribute('value')).toBe(false);
+        act(() => report(0.4));
+        expect(screen.getByRole('progressbar')).toHaveAttribute('value', '0.4');
+        await act(async () => finish('https://cdn.example/x.png'));
+        expect(screen.queryByRole('progressbar')).toBeNull();
+
+        pick();
+        await screen.findByRole('progressbar');
+        await act(async () => fail(new Error('Upload failed (network error).')));
+        expect(screen.queryByRole('progressbar')).toBeNull();
+        expect(screen.getByText('Upload failed (network error).')).toBeInTheDocument();
     });
 
     it('an edit made during the upload survives it', async () => {

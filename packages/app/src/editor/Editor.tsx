@@ -38,9 +38,10 @@ import BlockCommandBarHost from './components/BlockCommandBarHost';
 import BlockQuickBarHost from './components/BlockQuickBarHost';
 import GridRowMenuHost from './components/GridRowMenuHost';
 import { FieldFocusContext } from './components/fieldFocus';
-import { imageFilesIn, pastedImageFiles, placeImages } from './imagePasteDrop';
+import { imageFilesIn, pastedImageFiles, placeImages, type ImageDropStatus } from './imagePasteDrop';
 import { uploadImage } from '../lib/uploadImage';
 import { ImageUploadContext } from './components/imageUpload';
+import { UploadProgress } from './components/UploadProgress';
 
 // Loaded on first use, in the handler rather than React.lazy (the
 // ActivityEditor import dialog's reason: a lazy() rejection after a deploy
@@ -170,16 +171,14 @@ export default function Editor({
     };
     // The uploader the figure slots use (ImageUploadContext); null until saved.
     const imageUploader = useCallback(
-        (file: File) => {
+        (file: File, onProgress?: (fraction: number) => void) => {
             const id = activityIdRef.current;
             if (!id) return Promise.reject(new Error('Images can be added once the activity is saved.'));
-            return uploadImage(id, file);
+            return uploadImage(id, file, onProgress);
         },
         [],
     );
-    const [imageStatus, setImageStatus] = useState<
-        { kind: 'uploading' } | { kind: 'error'; message: string } | null
-    >(null);
+    const [imageStatus, setImageStatus] = useState<ImageDropStatus>(null);
     const takeImages = (view: import('@tiptap/pm/view').EditorView, files: File[], at: number | null): boolean => {
         if (files.length === 0) return false;
         const id = activityIdRef.current;
@@ -188,7 +187,7 @@ export default function Editor({
             return true;
         }
         void placeImages(view, files, at, {
-            upload: (file) => uploadImage(id, file),
+            upload: (file, onProgress) => uploadImage(id, file, onProgress),
             status: setImageStatus,
         });
         return true;
@@ -620,6 +619,9 @@ export default function Editor({
                                 ? 'Uploading image…'
                                 : `Couldn’t add the image: ${imageStatus.message}`}
                         </span>
+                        {imageStatus.kind === 'uploading' && (
+                            <UploadProgress fraction={imageStatus.fraction} className="" />
+                        )}
                         {imageStatus.kind === 'error' && (
                             <button type="button" className="block-deleted-toast__undo" onClick={() => setImageStatus(null)}>
                                 Dismiss

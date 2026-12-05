@@ -6,7 +6,7 @@ import { storageBase, supabase, supabaseAnonKey } from './supabase';
 // Direct-to-Storage since the 2026-07-31 eng review (DECISIONS.md →
 // "Direct-to-Storage image upload"); the upload-image Edge Function is gone.
 //
-// RAW FETCH, NOT storage-js (2026-08-18; docs/design/shell-slim-supabase.md R2).
+// A HAND-BUILT REQUEST, NOT storage-js (2026-08-18; docs/design/shell-slim-supabase.md R2).
 // This file was the ONLY consumer of @supabase/storage-js in the workspace, and
 // it used exactly two of its methods. Because supabase-js imports every
 // sub-client statically, those two calls put storage-js + its iceberg-js
@@ -48,6 +48,15 @@ import { storageBase, supabase, supabaseAnonKey } from './supabase';
 // Returns the public URL; the editor stores it verbatim as the image block's
 // src (absolute URL, origin-agnostic — R2-era images keep working beside
 // Storage-era ones).
+//
+// XMLHttpRequest, NOT fetch (2026-12-05), for ONE reason: `xhr.upload` reports
+// how much of the body has gone, and fetch has no way to say so. It is the same
+// POST — same URL, same headers, same multipart body, same `x-upsert: false` —
+// so it needs no TUS, no resumable endpoint and no new bucket policy. The old
+// TODOS warning that progress needs TUS assumed storage-js's `upload()`, which
+// this file stopped using on 2026-08-18. The integration lane's upload row
+// proves both halves against the real local stack: progress arrives, and the
+// bucket still refuses to overwrite an existing key.
 // ============================================================================
 
 // Mirrors the bucket's allowed_mime_types (0019) so we fail fast with a
@@ -113,28 +122,66 @@ function friendlyStorageError(error: {
 /** Storage's JSON error body, when there is one. A 500 from a proxy can be
  *  HTML, and a dead network has no body at all, so every read is defensive —
  *  the status code carries the meaning either way. */
-async function readStorageError(res: Response): Promise<{
+function readStorageError(status: number, text: string): {
     message: string;
     status: number;
     statusCode?: string | number;
-}> {
+} {
     type ErrorBody = { message?: string; error?: string; statusCode?: string };
     let body: ErrorBody | null;
     try {
-        body = (await res.json()) as ErrorBody;
+        body = JSON.parse(text) as ErrorBody;
     } catch {
         body = null;
     }
     return {
-        message: body?.message || body?.error || `Upload failed (${res.status}).`,
-        status: res.status,
+        message: body?.message || body?.error || `Upload failed (${status}).`,
+        status,
         ...(body?.statusCode != null ? { statusCode: body.statusCode } : {}),
     };
+}
+
+/** Reports how much of the upload has been sent, as a fraction from 0 to 1. */
+export type UploadProgress = (fraction: number) => void;
+
+/** The one request, as XHR so the browser can report upload progress. Resolves
+ *  with the status and body text for every HTTP answer (2xx or not); rejects
+ *  only when no answer came back at all. */
+function postWithProgress(
+    url: string,
+    headers: Record<string, string>,
+    body: FormData,
+    onProgress?: UploadProgress,
+): Promise<{ status: number; text: string }> {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url);
+        for (const [name, value] of Object.entries(headers)) {
+            xhr.setRequestHeader(name, value);
+        }
+        // Only when asked: a listener on xhr.upload is what makes the browser
+        // track the body, and a caller with no bar has no use for it.
+        if (onProgress) {
+            xhr.upload.onprogress = (event) => {
+                if (event.lengthComputable && event.total > 0) {
+                    onProgress(Math.min(1, event.loaded / event.total));
+                }
+            };
+        }
+        xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText });
+        // A dead network (or a CORS refusal) never reaches a status code, and
+        // unlike fetch's TypeError, XHR's error event carries no words of its own.
+        xhr.onerror = () => reject(new Error('Upload failed (network error).'));
+        xhr.onabort = () => reject(new Error('Upload cancelled.'));
+        xhr.ontimeout = () => reject(new Error('Upload timed out.'));
+        xhr.send(body);
+    });
 }
 
 export async function uploadImage(
     activityId: string,
     file: File,
+    onProgress?: UploadProgress,
 ): Promise<string> {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_TYPES)[number])) {
         throw new Error('Unsupported image type. Use PNG, JPEG, GIF, WebP, or AVIF.');
@@ -171,26 +218,20 @@ export async function uploadImage(
     // upsert:false — a uuid key cannot collide, so a collision would mean
     // something is wrong; surface it rather than overwrite. (Overwrites are
     // also policy-impossible: the bucket has no UPDATE policy.)
-    let res: Response;
-    try {
-        res = await fetch(`${storageBase()}/object/${IMAGE_BUCKET}/${key}`, {
-            method: 'POST',
-            headers: {
-                // BOTH, always. See the header note — the apikey is the one
-                // supabase-js used to add behind our back.
-                apikey: supabaseAnonKey(),
-                Authorization: `Bearer ${session.access_token}`,
-                'x-upsert': 'false',
-            },
-            body: form,
-        });
-    } catch (cause) {
-        // A dead network never reaches a status code; keep the browser's own
-        // wording rather than inventing a friendlier lie about what happened.
-        throw new Error((cause as Error)?.message || 'Upload failed', { cause });
-    }
-    if (!res.ok) {
-        throw new Error(friendlyStorageError(await readStorageError(res)));
+    const res = await postWithProgress(
+        `${storageBase()}/object/${IMAGE_BUCKET}/${key}`,
+        {
+            // BOTH, always. See the header note — the apikey is the one
+            // supabase-js used to add behind our back.
+            apikey: supabaseAnonKey(),
+            Authorization: `Bearer ${session.access_token}`,
+            'x-upsert': 'false',
+        },
+        form,
+        onProgress,
+    );
+    if (res.status < 200 || res.status >= 300) {
+        throw new Error(friendlyStorageError(readStorageError(res.status, res.text)));
     }
 
     // getPublicUrl was always pure string-building — storage-js made no request

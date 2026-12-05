@@ -13,7 +13,8 @@
 //     queue says "removed" or "changed after it was handed in" instead of
 //     showing a blank. One call for the page.
 //
-// Raw fetch, as lib/uploadImage.ts: storage-js is stubbed out of the app
+// Raw fetch (lib/uploadImage.ts built the same request by hand, and moved it to
+// XHR in 2026-12 for upload progress): storage-js is stubbed out of the app
 // (CLAUDE.md). Both headers, for the same reason as there.
 // =============================================================================
 

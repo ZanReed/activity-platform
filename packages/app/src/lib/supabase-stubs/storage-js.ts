@@ -9,7 +9,8 @@
 // WHY: storage-js (plus its iceberg-js dependency) was 7.4 KiB gz of the
 // student's entry chunk to serve ONE file — lib/uploadImage.ts, which only ever
 // made two calls: `.upload()` and `.getPublicUrl()`. uploadImage now makes
-// those two calls as raw `fetch` against Storage's versioned public HTTP API,
+// those two calls by hand (an XHR POST — for upload progress — and a built URL)
+// against Storage's versioned public HTTP API,
 // so storage-js has no caller left anywhere in the app; this stub exists purely
 // so supabase-js's own static import resolves.
 //
@@ -38,9 +39,10 @@
 // the vectors/analytics clients and friends — is not part of this contract.
 //
 // UN-STUBBING: bring back the real client only alongside a storage need that
-// raw fetch genuinely cannot serve (resumable/TUS upload is the plausible one,
-// and it needs an UPDATE policy on the bucket first — see 0019's "deliberately
-// absent" note). Delete the alias line in vite.config.ts, delete this file,
+// a hand-built request genuinely cannot serve (resumable/TUS upload is the
+// plausible one, and it needs an UPDATE policy on the bucket first — see 0019's
+// "deliberately absent" note). Upload PROGRESS is not that need: uploadImage
+// gets it from XHR on the same POST (2026-12-05). Delete the alias line in vite.config.ts, delete this file,
 // restore the caret range on @supabase/supabase-js, delete the pin test.
 //
 // ⚠ THE ALIAS LIES TO TYPESCRIPT (design doc §5bis, ACCEPTED). Aliasing is
@@ -55,7 +57,7 @@ const UN_STUB =
     'Supabase Storage is STUBBED OUT of this app. `@supabase/storage-js` is ' +
     'aliased to packages/app/src/lib/supabase-stubs/storage-js.ts by ' +
     'resolve.alias in packages/app/vite.config.ts, to keep 7.4 KiB gz out of ' +
-    'the student shell. The app uploads images with two raw fetch calls ' +
+    'the student shell. The app uploads images with one hand-built request ' +
     'instead — see packages/app/src/lib/uploadImage.ts, which is the ONE place ' +
     'that talks to Storage and the place to add whatever you were reaching for. ' +
     'Why and how to undo it: docs/design/shell-slim-supabase.md (R2).';

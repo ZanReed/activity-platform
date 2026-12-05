@@ -1,5 +1,6 @@
 import { useContext, useMemo, useRef, useState } from 'react';
 import { ImageUploadContext } from '../components/imageUpload';
+import { UploadProgress } from '../components/UploadProgress';
 import {
     NodeViewWrapper,
     type NodeViewProps,
@@ -113,6 +114,8 @@ export function ChoiceFigureEditor({
     const upload = useContext(ImageUploadContext);
     const fileRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
+    // 0–1 once the browser reports the body; null before (indeterminate bar).
+    const [progress, setProgress] = useState<number | null>(null);
     const [uploadError, setUploadError] = useState<string | null>(null);
     // The upload takes a while; anything edited meanwhile (this picture's alt,
     // another choice) must survive it, so the commit reads the props as they
@@ -122,15 +125,17 @@ export function ChoiceFigureEditor({
     const takeFile = async (file: File) => {
         if (!upload || !image) return;
         setUploading(true);
+        setProgress(null);
         setUploadError(null);
         try {
-            const src = await upload(file);
+            const src = await upload(file, setProgress);
             const now = latest.current;
             if (now.image) now.onImage({ ...now.image, src });
         } catch (err) {
             setUploadError(err instanceof Error ? err.message : 'Upload failed');
         } finally {
             setUploading(false);
+            setProgress(null);
         }
     };
     // Live preview through the EXACT engine the published page uses — the
@@ -192,6 +197,7 @@ export function ChoiceFigureEditor({
                             >
                                 {uploading ? 'Uploading…' : image.src ? 'Upload a different picture' : 'Upload a picture'}
                             </button>
+                            {uploading && <UploadProgress fraction={progress} />}
                             <input
                                 ref={fileRef}
                                 type="file"

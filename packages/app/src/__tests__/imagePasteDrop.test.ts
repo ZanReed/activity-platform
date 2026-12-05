@@ -108,6 +108,24 @@ describe('placeImages — where an image lands', () => {
         ed.destroy();
     });
 
+    it('reports each upload\'s progress, then clears', async () => {
+        const ed = editorWith([para('x')]);
+        const status = vi.fn();
+        const upload = vi.fn(async (f: File, onProgress: (fraction: number) => void) => {
+            onProgress(0.5);
+            onProgress(1);
+            return `u/${f.name}`;
+        });
+        await placeImages(ed.view, [file('a.png')], null, { upload, status });
+        expect(status.mock.calls.map((c) => c[0])).toEqual([
+            { kind: 'uploading', fraction: null },
+            { kind: 'uploading', fraction: 0.5 },
+            { kind: 'uploading', fraction: 1 },
+            null,
+        ]);
+        ed.destroy();
+    });
+
     it('imageInsertPos always lands between a column\'s blocks', () => {
         const ed = editorWith([mc(), image('i'), para('p')]);
         const { doc } = ed.state;

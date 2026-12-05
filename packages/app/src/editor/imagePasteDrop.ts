@@ -80,11 +80,18 @@ export function imageInsertPos(doc: PMNode, pos: number): number {
     return next ?? last ?? at;
 }
 
+/** What the editor shows while pasted/dropped images upload. */
+export type ImageDropStatus =
+    | { kind: 'uploading'; fraction: number | null }
+    | { kind: 'error'; message: string }
+    | null;
+
 export interface ImageDropHandlers {
     /** Upload one file; resolves to its public URL (throws with the words to show). */
-    upload: (file: File) => Promise<string>;
-    /** Report progress: 'uploading', then null when done, or an error message. */
-    status: (state: { kind: 'uploading' } | { kind: 'error'; message: string } | null) => void;
+    upload: (file: File, onProgress: (fraction: number) => void) => Promise<string>;
+    /** Report progress: 'uploading' (with the fraction sent, null until the
+     *  browser reports it), then null when done, or an error message. */
+    status: (state: ImageDropStatus) => void;
 }
 
 /**
@@ -97,10 +104,10 @@ export async function placeImages(view: EditorView, files: File[], at: number | 
     const sel = view.state.selection;
     let anchor = at ?? (sel instanceof NodeSelection ? sel.to : sel.from);
     for (const file of files) {
-        h.status({ kind: 'uploading' });
+        h.status({ kind: 'uploading', fraction: null });
         let url: string;
         try {
-            url = await h.upload(file);
+            url = await h.upload(file, (fraction) => h.status({ kind: 'uploading', fraction }));
         } catch (err) {
             h.status({ kind: 'error', message: err instanceof Error ? err.message : 'Upload failed' });
             return;

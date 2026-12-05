@@ -3395,3 +3395,22 @@ keep paying, which is defensible since the harness already compensates and nothi
 **Depends on:** nothing, but it wants a quiet slice — the print gate, the a11y lane and several
 component tests all select on this attribute, so the blast radius is wide even though the change is
 shallow.
+
+**Shipped 2026-12-05:** `lib/uploadImage.ts` sends its one POST as XMLHttpRequest instead of fetch, with an optional `onProgress`; all four upload surfaces show a native `<progress>` (`editor/components/UploadProgress.tsx`). **The TUS warning below was stale:** it assumed supabase-js's `upload()`, which the app stopped using on 2026-08-18 (shell-slim R2). The request is a plain multipart POST built by hand, and `xhr.upload` reports progress for that same request, so no TUS, no resumable endpoint and no new bucket policy were needed. The integration lane's new row proves it against the real local stack: progress arrives, the cross-origin preflight passes, and a second POST to an existing key is refused with `x-upsert: false` and with `x-upsert: true`, leaving the first bytes in place.
+
+### Upload progress indicator (blocked on a policy-design amendment) — CLOSED 2026-12-05
+
+**What:** A progress bar during image upload in the editor popovers (ImageEditPopover,
+DefinitionEditPopover).
+
+**Why:** Visible-state UX for large images (repo UX priority: visible state indicators). The
+10MB cap keeps uploads short on school networks, so this is polish, not pain.
+
+**⚠️ The trap this entry exists to disarm:** this is NOT a UI-only task. supabase-js's standard
+`upload()` has no progress callback; progress requires the TUS resumable protocol, and TUS needs
+UPDATE (and possibly SELECT) policies on `activity-images` that 0019 deliberately omits — the
+absence of an UPDATE policy is what makes objects overwrite-proof today (DECISIONS.md →
+"Direct-to-Storage image upload"). Whoever picks this up is amending the bucket's security
+posture first and adding a progress bar second.
+
+**Context:** surfaced by /plan-eng-review 2026-07-31 (outside-voice finding 7, TODO ask 2).

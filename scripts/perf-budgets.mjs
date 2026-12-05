@@ -670,7 +670,7 @@ export const ABSENT_FROM_BUILD = [
         // A private method name and an error class name, both preserved
         // through minification (property names are not mangled).
         marker: /_removeEmptyFolders|StorageUnknownError/,
-        why: 'The app talks to Storage with two raw fetch calls in lib/uploadImage.ts instead. Stubbed by resolve.alias.',
+        why: 'The app talks to Storage with one hand-built request in lib/uploadImage.ts instead. Stubbed by resolve.alias.',
     },
     {
         name: '@supabase/functions-js',
