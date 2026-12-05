@@ -2104,7 +2104,9 @@ tolerance is the culprit and lowering it (or asserting per-block geometry) is th
 **Depends on:** nothing. Not urgent — numbering itself is guarded by two DOM assertions that no
 tolerance can absorb, which is why the slice shipped without resolving this.
 
-## `data-block-type` is emitted TWICE per block, and it keeps costing time (2026-08-20)
+## `data-block-type` is emitted TWICE per block, and it keeps costing time (2026-08-20) — RULED (b) 2026-12-05, not yet built
+
+**Ruled 2026-12-05: option (b)** (the author chose the long-term fix over (c)): the container wrapper gets its own `data-block-wrapper`, and every selector is narrowed to mean one element on purpose. Wide but shallow: the print gate, the a11y lane and component tests select on this attribute.
 
 **What:** the container's wrapper ([ViewerContainer.tsx:456](packages/viewer/src/container/ViewerContainer.tsx))
 and most block components' own roots BOTH carry `data-block-type`. `[data-block-type="X"]` therefore
