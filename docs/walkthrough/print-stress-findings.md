@@ -429,3 +429,7 @@ Costs: shell CSS cap 16.85 → 16.9 KiB again (author approved); shell JS spend 
 
 **Fable review of the residual fixes (2026-12-08), acted on before commit:** a maths key that bound to `1/3`, `sqrt(2)` or `2pi` would have shown as a decimal (now only plain arithmetic shows as a number); tolerance rounding trims only for 1, 0.1, 0.01 … and never prints `-0.00`; practice's released answer passes the same tolerance as print; an image mounted on a later page waits for its own idle moment. (A centring rule for capped pictures was tried and removed: printed pictures sit at the left, and the `image` print baseline caught it moving them all.) Guards in `seeded-display-places.test.ts`.
 
+## Fourth run (2026-12-08, after the residuals)
+
+277 pages. No image is left unloaded on any surface even though the harness prints without the Print button (the Ctrl+P path); no box splits from its prompt; no near-empty page in front of a tall picture. Near-empty pages fell 31 → 11, all deliberate: PS04's empty page-break sections (warned on import), PS07's 8rem work space at 16pt, and the key's teacher-guide page (#16, left by ruling). `did-not-print` rose 6 → 10 only through the harness's known bottom-edge marker blind spot (every caption checked present in the PDF text).
+
