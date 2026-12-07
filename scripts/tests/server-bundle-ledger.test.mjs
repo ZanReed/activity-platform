@@ -14,7 +14,8 @@
 //     used in packages/viewer/src/server/grading-entry.ts (an unused import is
 //     tree-shaken and proves nothing), took the grading bundle to 6,757,153 B
 //     (+93%). This file went red naming the row; the bundler stopped first on
-//     the 4000 KiB ceiling (the inline source map doubles a leak's bytes).
+//     the 4000 KiB ceiling (as it then was; the inline source map doubled a
+//     leak's bytes. Code only and a 770 KiB ceiling since 2026-12-07).
 //   - the bundler's own jump branch: with grading's baseline set to 3,000,000,
 //     `pnpm bundle:grading-server` exited 1 with the +16.6% message naming
 //     SERVER_BUNDLE_LEDGER.grading.spend.

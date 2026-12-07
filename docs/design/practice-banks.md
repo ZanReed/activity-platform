@@ -256,7 +256,7 @@ on was re-checked by hand. Receipts are given inline. "Measured" means a probe w
    (`seedValues.ts:68-71`), so a derived `{t}` could render as float noise.
    Also, `mod(x, 0)` returns x here, while Python raises an error.
 3. **The read bundle has no evaluator.** `viewer-server.bundle.js` is 1,089,490 B
-   with no mathjs. The ceiling is 1500 KiB (`perf-budgets.mjs:53`). A
+   with no mathjs. The ceiling was 1500 KiB then (`perf-budgets.mjs`; 250 KiB since the source maps left the bundle, 2026-12-07). A
    standalone build of `compileFunction` is ~338 KiB [measured]. So deriving
    values at serve time would put the bundle at ~1,400/1,500 KiB [estimated]
    and undo the read/grade split.

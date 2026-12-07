@@ -39,14 +39,15 @@ import {
     TEACHER_JOURNEYS,
 } from '../perf-budgets.mjs';
 
-test('migrated ceilings still hold their pre-migration values (D8 pin)', () => {
-    // Pre-migration source of truth, verbatim:
-    //   bundle-viewer-server.mjs MAX_KIB              = 1500
-    //   bundle-grading-server.mjs MAX_KIB             = 4000
+test('the server bundle ceilings hold their recorded values (D8 pin)', () => {
+    // Pre-migration source of truth was 1500 / 4000 (bundle-*-server.mjs
+    // MAX_KIB). LOWERED 2026-12-07 to 250 / 810 when the inline source maps
+    // left the bundles (efficiency item 8; reasons beside the constants). A
+    // change here is a deliberate edit of both, never a drive-by.
     // (The renderer runtime's 40/60 KiB pair left this pin at S9 Drop 4 with
     // the renderer package — its bundle no longer exists to measure.)
-    assert.equal(VIEWER_SERVER_MAX_KIB, 1500, 'read-API server bundle ceiling');
-    assert.equal(GRADING_SERVER_MAX_KIB, 4000, 'grading server bundle ceiling');
+    assert.equal(VIEWER_SERVER_MAX_KIB, 250, 'read-API server bundle ceiling');
+    assert.equal(GRADING_SERVER_MAX_KIB, 810, 'grading server bundle ceiling');
 });
 
 test('every ledger row is complete and its marker is a real regex', () => {

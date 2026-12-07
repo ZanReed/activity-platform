@@ -21,9 +21,9 @@
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { mkdir } from 'node:fs/promises';
 import { VIEWER_SERVER_MAX_KIB } from './perf-budgets.mjs';
 import { serverBundleVerdict } from './lib/server-bundle-ledger.mjs';
+import { writeServerBundle } from './lib/server-bundle-output.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
@@ -34,7 +34,6 @@ const outFile = resolve(
   'supabase/functions/_shared/viewer-server.bundle.js',
 );
 
-await mkdir(dirname(outFile), { recursive: true });
 
 const result = await build({
   entryPoints: [entry],
@@ -44,7 +43,11 @@ const result = await build({
   platform: 'neutral',
   target: 'es2022',
   outfile: outFile,
-  sourcemap: 'inline',
+  // The map is written APART from the deployed code, outside
+  // supabase/functions/ (lib/server-bundle-output.mjs; efficiency item 8,
+  // ruled 2026-12-07). It was inline: 77–83% of this file, paid on every cold start.
+  sourcemap: 'external',
+  write: false,
   // Bundle EVERYTHING (zod rides along via @activity/schema) — the Edge
   // Function must not depend on any package outside this bundle.
   external: [],
@@ -54,14 +57,10 @@ const result = await build({
   },
   // Unminified for readable Edge Function stack traces (renderer precedent).
   minify: false,
-  metafile: true,
   logLevel: 'info',
 });
 
-const bytes = Object.values(result.metafile.outputs).reduce(
-  (sum, o) => sum + o.bytes,
-  0,
-);
+const { bytes, mapFile } = await writeServerBundle(result, outFile, root);
 
 // ---- Client-code leak guard -------------------------------------------------
 // SIZE is the guard, deliberately (the leak this catches went 888 KiB → 2.8 MB
@@ -97,7 +96,7 @@ if (!jump.ok) {
 
 console.log('');
 console.log('Viewer server bundle: ' + outFile);
-console.log('          ' + actualKiB.toFixed(1) + ' KiB');
+console.log('          ' + actualKiB.toFixed(1) + ' KiB (source map: ' + mapFile + ')');
 console.log('');
 console.log(
   'Re-run after any change to packages/schema or packages/viewer sanitize/registry.',

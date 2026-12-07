@@ -30,7 +30,7 @@
 // --no-remote (both walks) and --no-npm (the deploy walk) mean a remote import
 // shows up as a module that failed to load, without needing the network; an
 // import that resolves to nothing is read off its importer's dependency entry. Every module must be file: or
-// data: (an inline source map) and must have loaded.
+// data: and must have loaded.
 //
 // If this goes red because a function needs a remote package: do not just add
 // a deno.lock — the deploy does not read one. Build it into a committed bundle

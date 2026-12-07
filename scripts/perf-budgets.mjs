@@ -50,7 +50,13 @@
  * ceiling. Raise this only alongside a deliberate, explained growth in what the
  * read path legitimately needs.
  */
-export const VIEWER_SERVER_MAX_KIB = 1500;
+// LOWERED 1500 -> 250 on 2026-12-07 (efficiency item 8, option A): the inline
+// source map left the bundle (lib/server-bundle-output.mjs), so the code alone
+// measures 221,309 B (216.1 KiB). 250 sits just past the ledger's ±15% band
+// below (254,505 B = 248.5 KiB), so a step trips the ledger, which names the
+// row to add, before this ceiling; any closer and the ledger's message could
+// never fire. Still far below the 888 KiB → 2.8 MB → 21 MB leak this exists for.
+export const VIEWER_SERVER_MAX_KIB = 250;
 
 /**
  * Grading (check-activity) server bundle.
@@ -68,7 +74,12 @@ export const VIEWER_SERVER_MAX_KIB = 1500;
  * Raise this only alongside a deliberate, explained growth in what grading
  * needs. If it jumps by a multiple, something is importing a component.
  */
-export const GRADING_SERVER_MAX_KIB = 4000;
+// LOWERED 4000 -> 810 on 2026-12-07 (efficiency item 8, option A): without the
+// inline source map the code measures 717,210 B (700.4 KiB). 810 sits just
+// past the ledger's ±15% band (824,791 B = 805.5 KiB), for the same reason as
+// the viewer's. The 1 MB of MathLive that once slipped in through the graph-kit
+// barrel would now be more than a doubling, not a step inside the headroom.
+export const GRADING_SERVER_MAX_KIB = 810;
 
 /**
  * THE SIZE-JUMP LEDGER for the two server bundles (docs/HISTORY.md "A DELTA guard for
@@ -90,8 +101,9 @@ export const GRADING_SERVER_MAX_KIB = 4000;
  * the comparison is against the ledger, not the last commit, so small changes
  * still add up to a red that asks for one.
  *
- * Sizes are BYTES ON DISK of the committed file (esbuild output with its inline
- * source map — a leak shows twice over, code and sources). Fired by both bundle
+ * Sizes are BYTES ON DISK of the committed file: CODE ONLY since 2026-12-07,
+ * when the source map moved out of the bundle (lib/server-bundle-output.mjs;
+ * until then the map was inline and 77–83% of these numbers). Fired by both bundle
  * scripts (so `pnpm bundle:*`, CI's two "bundle is up to date" steps and
  * `pnpm verify`'s drift gates) and by the script tests over the committed files.
  */
@@ -100,14 +112,26 @@ export const SERVER_BUNDLE_LEDGER = {
     viewer: {
         file: 'supabase/functions/_shared/viewer-server.bundle.js',
         anchor: { date: '2026-12-04', bytes: 1312487, note: 'ledger opened (after the manually-graded key rewording)' },
-        spend: [],
-        baselineBytes: 1312487,
+        spend: [
+            {
+                date: '2026-12-07',
+                change: 'Efficiency item 8, option A: the inline source map leaves the bundle (written to dist/server-maps/, never deployed). At HEAD the bundle measured 1,321,924 B and the code alone 221,309 B, so the map was 1,100,615 B (83%); the row also absorbs +9,437 B of in-band growth since the anchor (items 5 and 6, page breaks)',
+                bytes: -1091178,
+            },
+        ],
+        baselineBytes: 221309,
     },
     grading: {
         file: 'supabase/functions/_shared/grading-server.bundle.js',
         anchor: { date: '2026-12-04', bytes: 3496535, note: 'ledger opened (after the manually-graded key rewording)' },
-        spend: [],
-        baselineBytes: 3496535,
+        spend: [
+            {
+                date: '2026-12-07',
+                change: 'Efficiency item 8, option A: the inline source map leaves the bundle (written to dist/server-maps/, never deployed). At HEAD the bundle measured 3,528,805 B and the code alone 717,210 B, so the map was 2,811,595 B (80%); the row also absorbs +32,270 B of in-band growth since the anchor (items 5 and 6, page breaks)',
+                bytes: -2779325,
+            },
+        ],
+        baselineBytes: 717210,
     },
 };
 

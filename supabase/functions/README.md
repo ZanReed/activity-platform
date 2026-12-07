@@ -109,6 +109,37 @@ is in docs/HISTORY.md → "Moved out of CLAUDE.md 2026-11-29" →
 4. Cross-check by grepping a marker unique to the change (a bumped constant,
    a new identifier) and the ABSENCE of a string the old version had.
 
+## Debugging: mapping a live stack trace
+
+The two server bundles carry **code only**. Their source maps are written to
+`dist/server-maps/` (gitignored, outside `supabase/functions/`, so never
+deployed or committed; `scripts/lib/server-bundle-output.mjs`, efficiency
+item 8, 2026-12-07). Until then each map was inline: 77–83% of the bundle,
+downloaded and parsed on every cold start.
+
+To map a trace from a live function:
+
+1. Find the commit it runs: the commit whose `_shared/*.bundle.js` is
+   byte-identical to the deployed one ("Verifying a deploy" above; STATE
+   records each hash-verified deploy).
+2. Rebuild that commit's map. esbuild is deterministic, so this is the exact
+   map for the deployed code:
+   `git worktree add /tmp/at <commit> && cd /tmp/at && pnpm install && pnpm bundle:grading-server`
+   (or `bundle:viewer-server`), then read
+   `dist/server-maps/grading-server.bundle.js.map`. Check the rebuilt bundle
+   hashes the same as the deployed one before trusting the map, and
+   `git worktree remove /tmp/at` when done. (A commit from before 2026-12-07
+   builds its map INLINE, at the end of the bundle, and writes no
+   `dist/server-maps/`.)
+3. Look up the trace's line and column in the map with any source-map reader,
+   e.g. `SourceMapConsumer.originalPositionFor` from the `source-map` npm
+   package (not a repo dependency: install it in a scratch folder). The map
+   carries its sources inline, so it stands alone.
+
+Often the map is not needed: the bundle is unminified, and esbuild writes a
+`// packages/…/file.ts` comment before each module, so the nearest such
+comment above the trace's line names the source file.
+
 ## How these functions authorize (and the grants they depend on)
 
 Both functions build two clients: a **user-scoped** client (anon key + the

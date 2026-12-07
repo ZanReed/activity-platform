@@ -185,8 +185,9 @@ for (const f of failures) {
             '            moved it (CLAUDE.md: schema/sanitize/grading edits owe a bundle).',
         );
     }
-    // A drift gate's output is `git diff` over a GENERATED bundle — thousands of
-    // columns of base64 sourcemap and not one actionable line. The NOTE above
+    // A drift gate's output is `git diff` over a GENERATED bundle — until
+    // 2026-12-07 thousands of columns of base64 sourcemap, and still hundreds
+    // of KB of generated code: not one actionable line. The NOTE above
     // already says the whole fix. (Found by forcing this failure once rather
     // than trusting the formatting: the first run printed 81KB of base64.)
     if (!f.drift) {
