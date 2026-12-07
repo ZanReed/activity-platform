@@ -1,0 +1,23 @@
+{
+  "entries": [
+    { "file": "../../../docs/walkthrough/stress-test.md", "name": "00-stress-test", "why": "The 2026-11-20 stress test: the baseline everything else is compared with.", "surfaces": [{ "kind": "student" }, { "kind": "sheet" }, { "kind": "key" }] },
+    { "file": "01-tall-and-wide.md", "why": "Content taller or wider than a page: images, figures, a 40-row and a 12-column table, a 30-bar chart, a 40x40 graph, wide axes.", "surfaces": [{ "kind": "student" }, { "kind": "sheet" }] },
+    { "file": "02-long-math-and-words.md", "why": "Unbreakable display maths, long inline maths, long words, long link addresses, long choice / bank / table text.", "surfaces": [{ "kind": "student" }, { "kind": "key" }] },
+    { "file": "03a-reference-huge.md", "why": "A reference sheet about three pages long.", "surfaces": [{ "kind": "sheet" }] },
+    { "file": "03b-reference-near-page.md", "why": "A reference sheet a little under one page.", "surfaces": [{ "kind": "sheet" }] },
+    { "file": "03c-reference-tall-image.md", "why": "A reference sheet whose image is taller than the room on page 1.", "surfaces": [{ "kind": "sheet" }] },
+    { "file": "04-pagebreaks.md", "why": "{pagebreak} on the first section, on empty sections back to back, after a page-filling block, before and after columns rows.", "surfaces": [{ "kind": "sheet" }] },
+    { "file": "05-figure-rows.md", "why": "2-, 3- and 4-figure rows, tall figures and images side by side, rows near the page bottom.", "surfaces": [{ "kind": "sheet" }] },
+    { "file": "05-figure-rows.md", "name": "05b-figure-rows-a4", "why": "The same rows on A4 (narrower).", "print": { "paperSize": "a4" }, "surfaces": [{ "kind": "sheet" }] },
+    { "file": "06-blocks-in-columns.md", "why": "Every block type in 2- and 3-column rows (built by the harness: the importer has no syntax for questions in columns).", "columnize": [{ "section": "Two up", "n": 2 }, { "section": "Three up", "n": 3 }], "surfaces": [{ "kind": "sheet" }, { "kind": "key" }] },
+    { "file": "07-a4-large-print.md", "why": "A4, 16pt type, 8rem work space, 0.75in margins, double problem spacing, every header field.", "print": { "paperSize": "a4", "fontSize": 16, "workSpace": 8, "margin": 0.75, "problemSpacing": 2, "header": { "name": true, "date": true, "period": true, "class": true, "score": true, "custom": ["Teacher", "Group number"] } }, "surfaces": [{ "kind": "sheet" }, { "kind": "student" }] },
+    { "file": "08-answer-key.md", "why": "Answer key: long answers on short lines, multi-line keys, seeded values, every keyed type, version B.", "surfaces": [{ "kind": "sheet" }, { "kind": "key" }, { "kind": "key", "version": 2 }] },
+    { "file": "09-dol-seeded.md", "why": "Seeded values in prose, tables, gaps and data; a DoL section with its own seeds after a page break.", "surfaces": [{ "kind": "student" }, { "kind": "sheet" }, { "kind": "key" }] },
+    { "file": "10-banks-with-figures.md", "why": "Matching / correspondence banks of graph cards and tall images, a 20-pair bank, a 6-graph multiple choice.", "surfaces": [{ "kind": "sheet" }, { "kind": "key" }] },
+    { "file": "11-sized-boxes.md", "why": "Free-text boxes sized near and over a page (per-block workSpace, set by the harness: the importer has no syntax for it).", "workSpace": { "short_answer": 55, "essay": 75, "self_explanation": 12 }, "surfaces": [{ "kind": "sheet" }] },
+    { "file": "12-glossary.md", "why": "The printed definition glossary with rich, long and tall entries.", "print": { "printDefinitionGlossary": true }, "surfaces": [{ "kind": "sheet" }, { "kind": "student" }] },
+    { "file": "13-teacher-guide.md", "why": "A teacher guide longer than a page on the answer key.", "surfaces": [{ "kind": "key" }] },
+    { "file": "14-headings-and-tall-blocks.md", "why": "Headings before tall blocks; captioned figures; worked, faded, objectives, multiple choice and callouts taller than a page; a 50-item list.", "surfaces": [{ "kind": "sheet" }] },
+    { "file": "15-print-columns-2.md", "why": "The dormant print.columns = 2 still stored on old activities: page breaks and figures inside multicol.", "print": { "columns": 2 }, "surfaces": [{ "kind": "sheet" }] }
+  ]
+}

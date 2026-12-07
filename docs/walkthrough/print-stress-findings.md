@@ -1,0 +1,344 @@
+# Print stress test — ranked findings (2026-12-07)
+
+A find-and-rank pass over the whole print path. **No product code was changed.**
+Each finding is a candidate for one author ruling.
+
+**How it was found.** 18 torture activities (17 new plus
+`docs/walkthrough/stress-test.md`), 31 prints across three surfaces: the
+student route `/a/:id`, the teacher print route's student copy (`sheet`), and
+its answer key (`key`). Each was imported with the batch importer's pipeline,
+served as its surface serves it, printed with Chromium's paged layout
+(`page.pdf`), rendered to PNG and checked by detectors and by eye. Harness,
+corpus and detector reliability: [scripts/print-stress/README.md](../../scripts/print-stress/README.md).
+Evidence images: [print-stress-evidence/](print-stress-evidence/) (crops at
+150–200 dpi, and contact sheets named `sheet-<activity>-<surface>.png`).
+
+**Ranking:** by how badly the defect hurts a printed worksheet a teacher hands
+out. A question a student cannot answer ranks above a wrong key, a wrong key
+above lost or overprinted content, and that above wasted paper and looks.
+Frequency breaks ties.
+
+| # | Defect | Hurts | How often |
+|---|---|---|---|
+| 1 | Image answer choices (and any image deep in a long sheet) print **blank** | question unanswerable | any long sheet with images; the stress test itself |
+| 2 | Display maths wider than the page is **cut off** | content lost | any long equation |
+| 3 | Answer key **truncates** a long blank answer | wrong key | any answer wider than about 12 characters |
+| 4 | A writing box taller than a page **overprints** the next questions | page unusable | box ≥ about 58rem on Letter |
+| 5 | In a 3-column row, a faded example or blank line **spills into the next column** | overprint | narrow columns |
+| 6 | A multi-section check group prints a **black rule and screen padding** down every page | looks broken | every activity whose checkpoint covers 2+ sections |
+| 7 | A tall first question: **title alone on page 1**, heading split, prompt apart from its box | wasted page; prompt separated | tall first block |
+| 8 | A figure's "Not to scale" caption **stranded** on the next page | separated caption | figure at a page foot |
+| 9 | Chart category labels and number-line tick labels **overprint each other** | unreadable axis | 8+ categories; wide ranges |
+| 10 | A glossary image taller than a page **overprints** the next entry | overprint | rare |
+| 11 | A keep-whole block taller than a page is **pushed to a new page first** | near-empty page | tall matching / objectives / examples |
+| 12 | A correspondence bank **spreads over three pages**; its column label is stranded | hard to answer | 4+ items with figures |
+| 13 | In-equation gaps print as **one-character boxes** | no room to write | every `\gap{}` |
+| 14 | The teacher print route keeps its **0.25in screen padding** | margins not as set | every teacher print |
+| 15 | Answer-key **formatting**: raw `(20)/(2)`, `73.91666666666667`, ASCII equation | key hard to read | fractions in gaps, seeded means, typed equations |
+| 16 | Empty `{pagebreak}` sections and a teacher-guide tail print **near-empty pages** | wasted paper | author input |
+| 17 | `print.columns: 2` (dormant) **swallows every page break** | breaks ignored | old activities only |
+| 18 | Large print (16pt) **does not scale** figures, graphs or labels | small figures | large-print sheets |
+| 19 | A table taller than a page **does not repeat its header row** | minor | tall tables |
+
+---
+
+## 1. Image answer choices print blank (lazy images never load)
+
+**Evidence.** The stress test's own question 62 ("Which shape has an area of
+16 cm²?") printed choices A and B as empty boxes on all three surfaces
+([06-lazy-images-blank-stress-test-q62.png](print-stress-evidence/06-lazy-images-blank-stress-test-q62.png)).
+PS14's 11-choice picture question printed every choice empty
+([06b](print-stress-evidence/06b-lazy-images-blank-ps14.png)). Pressing the
+product's own Print button (dialog stubbed) on the stress test: the readiness
+barrier waited its full **2,040 ms**, then "printed" with **4 of 6 images not
+loaded**; PS14: 10 of 10; the glossary on the student route: 2 of 2.
+
+**Cause.** Every viewer image is `loading="lazy"`: `blocks/Image.tsx:33`,
+`blocks/ChoiceFigure.tsx:139`, `print/DefinitionGlossary.tsx:124`. A lazy
+image far below the window never starts loading. `awaitPrintReady` collects
+`!img.complete` images (`print/printReadiness.ts:170`) and polls them, but
+nothing makes them load, so it always times out and prints.
+
+**Confidence.** Confirmed in Chromium's PDF engine and in the barrier's own
+behaviour. Not yet confirmed on paper from the print dialog, which may start
+loading them itself (too late for the snapshot, most likely). **One hand check:**
+open the stress test as a student, do not scroll, press Print, look at Part 4
+question 62.
+
+**Fix (no design choice).** In `awaitPrintReady`, before waiting, set
+`loading = 'eager'` on every pending lazy image under the root (the browser
+then fetches them), and keep the bounded wait. Optionally also on
+`beforeprint`, which covers Ctrl+P on a page whose images already arrived.
+
+## 2. Display maths wider than the page is cut off
+
+**Evidence.** PS02's long product prints to y₉ on the student copy and loses
+the rest; the key loses the right-hand side
+([04a](print-stress-evidence/04a-display-math-clipped-student.png),
+[04b](print-stress-evidence/04b-display-math-clipped-key.png)). DOM: 965px of
+maths in a 720px box.
+
+**Cause.** `.viewer-math-block__render { overflow-x: auto }`
+(`viewer.css:1295`) has no print override: a scroll box on screen is a clip on
+paper.
+
+**Fix — a design choice:**
+- **A (recommended):** in print, shrink an over-wide equation to fit (measure
+  once in the print barrier and set a `transform: scale()` / font-size), the
+  R9 rule tables already follow ("capped and its type shrinks, never clipped").
+- B: let KaTeX break the line (`\\` or automatic breaking at relations). Only
+  some equations have a break point.
+- C: `overflow: visible` in print. It runs into the margin and, past it, off
+  the paper. Not recommended.
+
+## 3. The answer key truncates long blank answers
+
+**Evidence.** "photosynthesisandchemo|" in PS02's key
+([05](print-stress-evidence/05-key-truncates-long-blank-answer.png)); "the
+quick brown fox jump|" in PS08's key (622px of text in a 193px field).
+
+**Cause.** The key writes the answer into the `<input>` itself
+(`.viewer-blank__input[data-answer-key]`, `viewer.css:1793`). An input never
+wraps or grows, so anything wider than the field is cut.
+
+**Fix — a design choice:**
+- **A (recommended):** in the key, print the answer as text (a span in place
+  of the input, the same underline), which wraps.
+- B: size the field to its answer in the key only (`size` = answer length).
+  Long answers then push the sentence around, and still clip past a line.
+
+## 4. A writing box taller than a page overprints the next questions
+
+**Evidence.** PS11: an essay box set to 75rem runs onto the next page and is
+drawn over the following self-explanation prompt, its box and the next row
+([02](print-stress-evidence/02-essay-box-overprints-next-question.png)).
+
+**Cause.** The box is a `<textarea>` with a print `min-height`
+(`viewer.css:2581`, `--print-answer-space`). A textarea is monolithic:
+Chromium cannot split it, lets it overflow the page, and lays the next block
+out after the page break, under the overflow.
+
+**Fix — a design choice:**
+- **A (recommended):** in print, draw the box as a plain bordered `div` of the
+  same height (it then splits across pages like any block, the border closed
+  on both pieces with `box-decoration-break: clone`).
+- B: cap the printed box at one page's content height. Loses the teacher's
+  extra room silently.
+- C: refuse work space above a page in the editor. Doesn't help A4 vs Letter.
+
+## 5. Content spills out of a narrow column (3-column rows)
+
+**Evidence.** A faded example in a 3-column row is 77–96px wider than its
+column and overprints the learning objectives beside it
+([07](print-stress-evidence/07-faded-example-spills-into-next-column.png));
+fill-in blank lines spill 11–23px in 3-column rows (PS04, PS05).
+
+**Cause.** In print, `.viewer-blank__input { min-width: 8ch }`
+(`viewer.css:2397`) plus the faded example's list indent and padding exceed a
+211px column (suspected; the screen rule's `max-width: 100%` at
+`viewer.css:841` does not hold it inside the faded example's list — not
+pinned further).
+
+**Fix.** `min-width: min(8ch, 100%)` on the printed blank, and `min-width: 0`
+on the faded example's steps so they shrink with the column. Add the harness's
+`wider-than-column` check to print-rules for every type in a 3-column row.
+
+## 6. A multi-section check group prints a black rule down every page
+
+**Evidence.** A 2px black rule down the left of pages 2–17 of the stress test
+on every surface, content inset 16px
+([01](print-stress-evidence/01-check-group-rule.png),
+[sheet](print-stress-evidence/sheet-00-stress-test-student.png)); every page of
+PS04 and PS09. (Background graphics on, it is also a grey band.)
+
+**Cause.** `.viewer-check-group:not([data-group-sections='1'])`
+(`viewer.css:303`, specificity 0,2,0) sets the border, background and padding;
+the print reset `.viewer-check-group { border: none; padding: 0; background:
+none }` (`viewer.css:2095`, 0,1,0) loses to it.
+
+**Fix (no design choice).** Give the print reset the same selector (or
+`:where()` the screen one). One line.
+
+## 7. A tall first question: title alone, heading split, prompt apart from its box
+
+**Evidence.** PS11 (a short answer with a near-page box as question 1): page 1
+holds the title only; the course line, section heading and prompt are on
+page 2; the box on page 3 — three pages for one question
+([08](print-stress-evidence/08-prompt-apart-from-box-title-alone.png)). The
+`short_answer` block (911px, under a page) split despite `break-inside: avoid`.
+
+**Cause.** A chain of `break-after: avoid` (print heading `viewer.css:2057`,
+section title, block) ending in a block that cannot fit after them. Chromium
+gives up on the chain and breaks inside it, at the worst place. The same
+class as the reference-sheet fix of 2026-12-07, triggered by a body block.
+
+**Fix — a design choice:**
+- **A (recommended):** `break-inside: avoid` on the print heading itself (title
+  + course always together), and let a free-text block break between its
+  prompt-plus-first-part and the rest of its box (once #4's box is a div).
+- B: drop `break-after: avoid` from the print heading, so the title stays on
+  page 1 with whatever fits. Leaves the prompt/box split.
+
+## 8. "Not to scale" stranded on the next page
+
+**Evidence.** PS14: Fig 1 at the foot of page 1, its "Not to scale" caption at
+the top of page 2 ([10a](print-stress-evidence/10a-caption-apart-p1-bottom.png),
+[10b](print-stress-evidence/10b-caption-apart-p2-top.png)). The 2026-12-07 fix
+(4b5e0245) covered the authored caption above the figure, not the automatic
+one below it.
+
+**Cause.** `GraphFigure.tsx:170` puts the figcaption after the SVG; the block
+(`graph_figure`) is not in the print keep-whole list and the caption has no
+`break-before: avoid`.
+
+**Fix.** `break-inside: avoid` on `[data-block-wrapper='graph_figure']` (a
+figure is never taller than a page by its print cap), or `break-before: avoid`
+on `.viewer-image__caption` in print.
+
+## 9. Chart and number-line labels overprint
+
+**Evidence.** 12 categories of ≤20 characters (the importer's own limits)
+print on top of each other
+([09a](print-stress-evidence/09a-chart-category-labels-overprint.png)); a
+number line from −100 to 100 step 5 prints its labels as one smear
+([09b](print-stress-evidence/09b-number-line-labels-overprint.png)). Also on
+screen, but paper is where nobody can hover.
+
+**Cause.** `wrapChartLabel` (`graph-kit/src/static-svg/chart-svg.ts:79`) wraps
+to ~10 characters regardless of the slot width; `number-line-svg.ts:45`
+labels every tick step whatever the spacing.
+
+**Fix — a design choice:** label every 2nd/5th tick (number line) and wrap to
+the slot width or abbreviate (chart) automatically, **or** make the importer
+refuse what cannot be drawn (it already refuses >12 categories and >20
+characters; the product of the two is the real limit).
+
+## 10. A tall glossary image overprints the next entry
+
+**Evidence.** PS12: a 1000px definition image runs past its page and under the
+next entry's term ([03](print-stress-evidence/03-glossary-image-overprints-next-entry.png)).
+
+**Cause.** `.viewer-glossary__image` has `max-width` only (`viewer.css:2280`);
+body images printed whole in the same run.
+
+**Fix.** `max-height` of one page's content height (or ~60% of it) in print.
+
+## 11. A keep-whole block taller than a page still costs a near-empty page
+
+**Evidence.** PS10 page 1 is 74% empty: the first matching (graph items,
+1777px) is pushed to page 2 and then splits anyway; the same for a 45-line
+objectives list and a 30-step worked example (PS14).
+[sheet](print-stress-evidence/sheet-10-banks-with-figures-sheet.png).
+
+**Cause.** `break-inside: avoid` (`viewer.css:2348` list) moves a block to a
+fresh page before it learns it will split there too.
+
+**Fix — a design choice:** measure in the print barrier and drop `avoid` from
+any block taller than a page (a `data-print-tall` attribute), **or** accept it
+as the price of keeping ordinary blocks whole.
+
+## 12. A correspondence bank spreads over three pages
+
+**Evidence.** PS10's 4-column correspondence: graph cards on pages 5–6,
+gradient list on page 6, descriptions and the item rows on page 7. PS08: the
+"Graph" column label alone at the foot of page 3, its cards on page 4
+([11](print-stress-evidence/11-correspondence-label-stranded.png)).
+
+**Cause.** A correspondence with figures is `break-inside: auto`
+(`viewer.css:2538`) by design, with no `break-after: avoid` on its column
+labels.
+
+**Fix.** `break-after: avoid` on the column label; a ruling on whether the
+items (the rows the student writes on) should print before the bank.
+
+## 13. In-equation gaps print as one-character boxes
+
+**Evidence.** `\gap{123456789012345}` prints a box one character wide on the
+student copy ([13](print-stress-evidence/13-gap-boxes-one-character-wide.png));
+the key's box grows to fit. The stress test's `4x = □` is the everyday case.
+
+**Fix — a design choice:** a minimum printed gap width (4–6em), or one sized to
+the answer's length (leaks the answer's length; the key already shows it).
+
+## 14. The teacher print route keeps 0.25in of screen padding
+
+**Evidence.** Every teacher print starts 54pt from the paper edge against the
+student route's 36pt, and is 0.5in narrower than the configured margins give
+(ink boxes in every `measure.json`). PS02's long maths clips sooner on the
+student route for the same reason in reverse.
+
+**Cause.** `<main className="activity-print … p-6">`
+(`ActivityPrint.tsx:505`); the print rules in `index.css:105` reset the sheet,
+not `main`.
+
+**Fix.** `.activity-print { padding: 0 }` in print (`activityPrint.css`).
+
+## 15. Answer-key formatting
+
+- A gap answer `\frac{20}{2}` prints as `(20)/(2)` (PS08 key #5).
+- A seeded mean prints `73.91666666666667` (PS09 key #2).
+- A typed-equation answer prints as ASCII, `y = x^2 - 6x + 7`, and in an
+  expanded form the author did not write (PS08 key #13).
+- A seeded value prints `10.50` in a blank and `10.5` in a gap (PS08).
+
+**Fix.** Typeset key values through KaTeX, round to the blank's tolerance, and
+print the authored form.
+
+## 16. Near-empty pages from author input
+
+Empty `{pagebreak}` sections print one heading per page (PS04 pages 2, 8, 9);
+a teacher guide that overflows by one bullet costs a page (PS13 page 3).
+**Fix:** an importer warning for a `{pagebreak}` section with no content;
+optionally no forced break after a guide whose tail is short. Low.
+
+## 17. `print.columns: 2` swallows page breaks
+
+PS15: both `{pagebreak}` sections print on page 1, in columns. Known and
+documented at `viewer.css:2117`; the field is dormant. **Fix:** migrate stored
+`columns > 1` to 1, or ignore the field. Low.
+
+## 18. Large print does not scale figures
+
+PS07 (A4, 16pt): text grows, graphs, figures and their labels stay the same
+size. **Fix:** a ruling on whether `fontSize` should scale figure caps. Low.
+
+## 19. A tall table does not repeat its header
+
+PS01's 40-row table continues on page 6 without its header row. **Fix:** emit
+the header row as `<thead>` (Chromium repeats it). Low.
+
+---
+
+## Checked and sound
+
+Lists, callouts, worked examples and objectives split cleanly with borders
+closed on each piece; 2-, 3- and 4-figure rows on Letter and A4; seeded values
+on all surfaces (no `{a}` or `\seed` reached paper); the DoL after a page
+break; Version B; a three-page reference sheet; very long words and link
+addresses wrap; tall body images scale to the page.
+
+## What the existing print lanes should have caught, and why they didn't
+
+| Finding | Lane that should have | Why it didn't |
+|---|---|---|
+| 6 check-group rule | `print-rules` / `printExpectations` | No check group appears in any print fixture, and no rule names `.viewer-check-group`. The DevViewer fixtures are single-section. |
+| 1 blank lazy images | `printReadiness` unit tests, `print-rules` | The unit tests stub images; the DevViewer fixtures are short, so every image is near the window and loads. Nothing prints a long sheet. |
+| 3 truncated key | `print-answer-key` | It asserts the input's `.value` equals the key — true, while the visible text is cut. It reads the DOM, not the paper. |
+| 2 clipped maths, 4 box overprint, 5 column spill, 10 glossary overprint | `print-baselines` | Screenshots of one block type at a time under print media in one continuous viewport: no pagination, no long content, no 3-column rows. An overflow into the next page or column cannot appear in that frame. |
+| 7, 8, 11, 12 page-flow defects | `print-pagination` | It counts pages; it never asks where a given block landed (its header records that as a decision). The marker technique here answers that without a PDF library on the JS side. |
+| 14 teacher padding | none | The teacher route is never printed by any lane; baselines use `/dev/viewer`. |
+
+The common thread is the 2026-12-07 lesson again: every lane looks at one block
+or one rule at a time, and print breaks in combinations and across page
+boundaries. The cheapest durable fix is to promote a few corpus activities
+(00, 06, 11, 14) and four detectors (keep-whole split, stranded heading,
+caption apart, wider-than-column) into `print-pagination`, with heights fixed
+in CSS rather than left to font metrics, as the reference-sheet row does.
+
+## Not done here
+
+- **Linux / `pnpm print:linux`:** not run. No baseline was touched, and the
+  harness measures structure rather than pixels; its page counts and splits
+  may differ by a line on Linux.
+- **Real Ctrl+P / print dialog:** not exercised (finding 1's hand check).
+- **The foldable layout:** not printed.

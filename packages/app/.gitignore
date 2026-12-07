@@ -6,6 +6,7 @@ dist
 # Playwright interaction harness (slice-6 stage 0)
 /test-results/
 /test-results-print-linux/
+/test-results-print-stress/
 /playwright-report/
 /blob-report/
 /.playwright/
