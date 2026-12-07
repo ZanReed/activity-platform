@@ -378,6 +378,9 @@ it. That is why D8 made it a CRITICAL pin rather than ordinary coverage.
       made yet: every artifact returns the CHECKED-OUT file for unchanged
       images, so CI's actual render for `multiple_choice` has never been seen.
       Numbering itself is guarded by two DOM assertions no tolerance can absorb.
+      *Resolved 2026-12-07:* measured, the 1% ratio did absorb a lost number
+      gutter on 11 of 14 types; the suite now uses `maxDiffPixels: 100`
+      (docs/HISTORY.md → "Closed in TODOS 2026-12-07").
 - [x] **V9 (P1) — SHIPPED 2026-08-20, ahead of V1** — repo DX
       (DX review D3) — add `pnpm verify` running exactly CI's `check` job
       (typecheck · lint · test · build · `scripts/check-perf-budget.mjs` ·

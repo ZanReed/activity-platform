@@ -1975,33 +1975,6 @@ version (inline expansion on first use) may cover most of it.
 **Depends on:** nothing. Both of these were ranked Tier 2 in the 2026-08-21
 print-gap triage — a small schema field plus CSS plus import syntax.
 
-## The print baselines' 1% tolerance may be absorbing real layout changes (2026-08-20)
-
-**What:** `print-baselines.e2e.ts` compares with `maxDiffPixelRatio: 0.01`. On a 992-px-wide
-snapshot that is roughly ten thousand pixels of slack — enough, apparently, to absorb a 40px number
-gutter on a sparse block.
-
-**The evidence:** the viewer-numbering slice put a number on twelve block types. Regenerating the
-baselines changed **three** images (`fill_in_blank`, `problem`, `ordering`). The other nine came back
-byte-identical, twice, from two independent CI runs. Yet the number demonstrably renders on that
-exact route: the DOM assertion added to that suite passes 22/22 in CI, and `numbering/prints` passes
-on the variant route. So the render is right and the images did not move.
-
-**Why that matters:** a baseline is supposed to catch what the written rules do not name — "a
-collapsed margin, an overlapping figure, a heading that lost its weight" (the suite's own words). If
-a 40px structural change can pass under the threshold, the suite is less sensitive than it reads,
-and the failure mode is silent: it goes on passing while the page drifts.
-
-**Worth checking first (cheap, and it may dissolve the item):** run the generate job with
-`--update-snapshots=all` so the artifact contains CI's ACTUAL render for every type, rather than the
-checked-out file for the ones judged unchanged. That is the one observation this investigation never
-managed to make — every artifact so far returns the committed image for unchanged files, so nobody
-has actually SEEN what Linux draws for `multiple_choice`. If those renders do contain numbers, the
-tolerance is the culprit and lowering it (or asserting per-block geometry) is the fix.
-
-**Depends on:** nothing. Not urgent — numbering itself is guarded by two DOM assertions that no
-tolerance can absorb, which is why the slice shipped without resolving this.
-
 ## Matching/correspondence figures relax break-inside, and no print lane renders one (2026-12-05)
 
 **What:** `avoid-unless-figures` (matching, correspondence) only took effect on paper on 2026-12-05: before, the wrapper kept `avoid`, which beats the root's `auto`. The override now sits on the wrapper (`[data-block-wrapper='matching']:has([data-has-figures])`), so a figured matching or correspondence block can break across pages. Only a regex in `tests/styles.test.ts` guards it: `variantPrintRoster` has one `figures: true` entry (multiple_choice) and the fixture's matching and correspondence are text-only.

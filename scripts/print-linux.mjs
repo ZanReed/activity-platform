@@ -44,7 +44,7 @@
 // ARCHITECTURE: native by default (arm64 on Apple silicon), read from the
 // Docker daemon, not from Node (an x64 Node under Rosetta says x64). CI is x86-64.
 // Measured 2026-12-01 on the author's Mac: native arm64, the whole lane, 105
-// passed in 1m43s, all 26 baselines within their 1% tolerance — and a 24px
+// passed in 1m43s, all 26 baselines within their 1% tolerance (the limit then; 100 px since 2026-12-07) — and a 24px
 // print-padding change turned 23 of them red, so the comparison is live. But
 // REGENERATING on arm64 is not byte-faithful: `--update-snapshots=all` rewrote
 // chart-print-chromium-linux.png (1 of 26). So COMPARE runs natively, while

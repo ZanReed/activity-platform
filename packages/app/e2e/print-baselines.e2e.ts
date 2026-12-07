@@ -28,7 +28,7 @@ import { blockPrintRoster, blockRegistry, type BlockType } from '@activity/viewe
 //   PRINT_BASELINES=1 pnpm --filter @activity/app exec playwright test \
 //     print-baselines --update-snapshots=all
 //
-// `=all`: a bare --update-snapshots rewrites only images that FAIL the 1%
+// `=all`: a bare --update-snapshots rewrites only images that FAIL the 100 px
 // tolerance, so a deliberate change smaller than that never lands.
 //
 // run on Linux — either in CI via a manual workflow dispatch, or locally in a
@@ -100,7 +100,8 @@ test.describe('print baselines (viewer)', () => {
             // the 12 numbered types' images changed. Either the other 9 were
             // rendering no number on Linux, or the diff fell under the rewrite
             // threshold — and a screenshot suite cannot distinguish "correct"
-            // from "unchanged for the wrong reason". Worse, `numbering/prints`
+            // from "unchanged for the wrong reason". (Answered 2026-12-07: the
+            // threshold. See the limit's comment at the screenshot below.) Worse, `numbering/prints`
             // in print-rules never covered this route: it loads
             // `?type=X&variant=N` and emulates print MEDIA, while this suite
             // loads `?type=X&mode=print`, the component PROP. The two are
@@ -119,9 +120,18 @@ test.describe('print baselines (viewer)', () => {
             await expect(page.locator('.viewer').first()).toHaveScreenshot(
                 `${type}-print.png`,
                 {
-                    // A small tolerance absorbs sub-pixel antialiasing without
-                    // absorbing a real layout change.
-                    maxDiffPixelRatio: 0.01,
+                    // An ABSOLUTE limit, not a ratio (author ruling 2026-12-07).
+                    // The old `maxDiffPixelRatio: 0.01` scaled with image
+                    // height and was measured absorbing a real layout change:
+                    // with the whole number gutter removed, 11 of the 14
+                    // numbered types still passed under 1% (the smallest real
+                    // change, math_block, was 353 px; interactive_graph's
+                    // 23,525 px was 0.59%). The noise floor measured 0 px on
+                    // all 26 types (arm64 renders against the x86 baselines),
+                    // so 100 px catches every one of those with room on both
+                    // sides. Per-type table: docs/HISTORY.md → "Closed in
+                    // TODOS 2026-12-07" → the print baselines' 1% tolerance.
+                    maxDiffPixels: 100,
                     animations: 'disabled',
                 },
             );

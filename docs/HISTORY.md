@@ -3540,6 +3540,58 @@ deploy rule wearing a different hat.
 **Also needs:** a `structure/page-break` roster entry + e2e (the roster
 cross-check refuses a declared id with no spec), and print baselines may move.
 
+**Closed 2026-12-07: measured, verdict (i), and fixed** (investigation queued as option A; the author ruled the fix "Yes, use 100 px"; commit "test(print): the print baselines use a 100 px limit, not a 1% ratio"). CLOSED 2026-12-07: the 1% ratio did absorb real layout change; `print-baselines.e2e.ts` now uses `maxDiffPixels: 100`.
+
+How it was measured (the Linux print lane in Docker, arm64 native, compare only, never regenerated; in a temporary worktree):
+- `maxDiffPixelRatio: 0` → all 26 types passed. Today's Linux renders equal the committed (x86) baselines, with no differing pixel past Playwright's default per-pixel colour threshold. The committed images DO show the numbers (multiple_choice shows "1." and "2."): they were regenerated with numbers after this entry was written (2026-11-18, 11-27), so its "9 of 12 unchanged" no longer described the images.
+- The same, plus a style removing the number gutter (`.viewer-block[data-block-number] { display: block }`, number hidden), measured the size of a real numbering regression per type:
+
+| type | diff px | image | ratio | at 1% |
+|---|---|---|---|---|
+| math_block | 353 | 992×267 | 0.13% | absorbed |
+| fill_in_blank | 964 | 992×268 | 0.36% | caught only because the image height changed (268→256) |
+| essay | 1990 | 992×516 | 0.39% | absorbed |
+| photo_response | 1854 | 992×439 | 0.43% | absorbed |
+| matching | 1883 | 992×437 | 0.43% | absorbed |
+| table | 1922 | 992×443 | 0.44% | absorbed |
+| data_plot | 5557 | 992×1173 | 0.48% | absorbed |
+| faded_worked_example | 1461 | 992×308 | 0.48% | absorbed |
+| short_answer | 1740 | 992×351 | 0.50% | absorbed |
+| number_line | 3017 | 992×527 | 0.58% | absorbed |
+| interactive_graph | 23525 | 992×4021 | 0.59% | absorbed |
+| multiple_choice | 6537 | 992×879 | 0.75% | absorbed |
+| correspondence | 5805 | 992×579 | 1.01% | caught |
+| ordering | 6690 | 992×556 | 1.21% | caught |
+
+So losing the whole gutter passed on 11 of the 14 numbered types: the ratio scales with image height. A 100 px limit catches every row (the smallest, math_block, is 353 px) against a measured noise floor of 0 px. Proof: with the gutter removed, multiple_choice and math_block both go red under the new limit; unmodified, the Linux print lane is green with no baseline moved. Moved word for word:
+
+### The print baselines' 1% tolerance may be absorbing real layout changes (2026-08-20) — CLOSED 2026-12-07
+
+**What:** `print-baselines.e2e.ts` compares with `maxDiffPixelRatio: 0.01`. On a 992-px-wide
+snapshot that is roughly ten thousand pixels of slack — enough, apparently, to absorb a 40px number
+gutter on a sparse block.
+
+**The evidence:** the viewer-numbering slice put a number on twelve block types. Regenerating the
+baselines changed **three** images (`fill_in_blank`, `problem`, `ordering`). The other nine came back
+byte-identical, twice, from two independent CI runs. Yet the number demonstrably renders on that
+exact route: the DOM assertion added to that suite passes 22/22 in CI, and `numbering/prints` passes
+on the variant route. So the render is right and the images did not move.
+
+**Why that matters:** a baseline is supposed to catch what the written rules do not name — "a
+collapsed margin, an overlapping figure, a heading that lost its weight" (the suite's own words). If
+a 40px structural change can pass under the threshold, the suite is less sensitive than it reads,
+and the failure mode is silent: it goes on passing while the page drifts.
+
+**Worth checking first (cheap, and it may dissolve the item):** run the generate job with
+`--update-snapshots=all` so the artifact contains CI's ACTUAL render for every type, rather than the
+checked-out file for the ones judged unchanged. That is the one observation this investigation never
+managed to make — every artifact so far returns the committed image for unchanged files, so nobody
+has actually SEEN what Linux draws for `multiple_choice`. If those renders do contain numbers, the
+tolerance is the culprit and lowering it (or asserting per-block geometry) is the fix.
+
+**Depends on:** nothing. Not urgent — numbering itself is guarded by two DOM assertions that no
+tolerance can absorb, which is why the slice shipped without resolving this.
+
 ## Moved out of STATE 2026-12-07 — two closed "nothing owed" deploy records
 
 Moved word for word from STATE.md → "Pending author actions" to keep STATE under its word ceiling.

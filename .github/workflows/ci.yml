@@ -443,7 +443,7 @@ jobs:
           PRINT_BASELINES: '1'
         # `=all`, not the bare flag: since Playwright 1.50 a bare
         # --update-snapshots means "changed", which rewrites only images that
-        # FAIL the 1% tolerance — so an intended change smaller than that (the
+        # FAIL the tolerance (100 px since 2026-12-07) — so an intended change smaller than that (the
         # 2026-10-09 removal of default segment dots) could never reach a
         # committed baseline. Proven locally: bare wrote nothing, =all did.
         run: pnpm --filter @activity/app exec playwright test print-baselines --update-snapshots=all
