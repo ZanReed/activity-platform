@@ -3,6 +3,8 @@
 A find-and-rank pass over the whole print path. **No product code was changed.**
 Each finding is a candidate for one author ruling.
 
+**Status 2026-12-08 (overnight, under the author's go-ahead):** 13 fixed (✅), 3 partly fixed (◐), 3 left for a ruling (#11, #17, #18) — see "Second run" at the end. Every fix carries a guard that was seen red with the fix reverted; most live in `packages/app/e2e/student/print-regressions.e2e.ts`.
+
 **How it was found.** 18 torture activities (17 new plus
 `docs/walkthrough/stress-test.md`), 31 prints across three surfaces: the
 student route `/a/:id`, the teacher print route's student copy (`sheet`), and
@@ -259,7 +261,7 @@ as the price of keeping ordinary blocks whole.
 
 ## 12. A correspondence bank spreads over three pages
 
-**FIXED 2026-12-08:** the column label is `break-after: avoid`. Guard: `print-regressions.e2e.ts` #12. (Whether items should print before the bank is still open.)
+**FIXED 2026-12-08:** the column label is `break-after: avoid`. Guard: `print-regressions.e2e.ts` #12. **Residual:** the question's PROMPT can still end a page with its bank on the next (PS08 key, page 3 → 4). Whether items should print before the bank is still open.
 
 **Evidence.** PS10's 4-column correspondence: graph cards on pages 5–6,
 gradient list on page 6, descriptions and the item rows on page 7. PS08: the
@@ -374,3 +376,26 @@ in CSS rather than left to font metrics, as the reference-sheet row does.
   may differ by a line on Linux.
 - **Real Ctrl+P / print dialog:** not exercised (finding 1's hand check).
 - **The foldable layout:** not printed.
+
+## Second run (2026-12-08, after the fixes)
+
+Same corpus, same 31 prints, `scripts/print-stress/run.sh`. Detector counts, first run → second:
+
+| detector | before | after |
+|---|---:|---:|
+| wider-than-page | 8 | 0 |
+| wider-than-column | 9 | 0 |
+| clipped-in-box | 4 | 0 |
+| caption-apart | 1 | 0 |
+| keep-whole-split | 3 | 1 |
+| answer-box-split | 3 | 1 |
+| near-empty-page | 31 | 18 |
+| block-split | 21 | 14 |
+| keep-whole-split-forced | 13 | 11 |
+| blank-page | 0 | 1 |
+| overprint (low trust) | 58 | 70 |
+
+Total pages 285 → 278 (PS11 12 → 7, PS12 6 → 4). The one blank page is PS15's dormant two-column setting (#17, awaiting a ruling). Every new overprint hit was checked by eye: stacked fractions in KaTeX (the reference sheets, once the corpus's `\frac` typo was fixed, and the PS02 key's written answer), the detector's documented false positive. Stranded headings are PS04's deliberately empty page-break sections, which now warn on import (#16).
+
+**Still open:** #11 (a keep-whole block taller than a page still costs a near-empty page first), #17 (`print.columns > 1` swallows page breaks), #18 (large print does not scale figures) — design rulings; the residuals noted under #7, #12, #15 and #16.
+
