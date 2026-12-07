@@ -433,3 +433,38 @@ Costs: shell CSS cap 16.85 → 16.9 KiB again (author approved); shell JS spend 
 
 277 pages. No image is left unloaded on any surface even though the harness prints without the Print button (the Ctrl+P path); no box splits from its prompt; no near-empty page in front of a tall picture. Near-empty pages fell 31 → 11, all deliberate: PS04's empty page-break sections (warned on import), PS07's 8rem work space at 16pt, and the key's teacher-guide page (#16, left by ruling). `did-not-print` rose 6 → 10 only through the harness's known bottom-edge marker blind spot (every caption checked present in the PDF text).
 
+---
+
+# Fable stress pass (2026-12-08) — ranked findings
+
+Three Fable agents each wrote a new corpus for an area the first pass had not covered, printed it with the harness (`PRINT_STRESS_CORPUS`) and inspected every page: **A** the teacher print page and its settings (versions, keys, DoL, margins, fonts, header), **B** layout combinations (3–4 column rows, image-heavy questions, unicode, video and photo blocks), **C** content extremes (heavy maths, graphs, charts, number lines, figures). 19 activities, 86 prints. The top items were re-checked by eye in this session; images in [print-stress-evidence/fable/](print-stress-evidence/fable/). The agents' corpora are in the session scratchpad, not the repo.
+
+Ranked by harm to a printed worksheet. "F" numbers are new; nothing below is fixed yet.
+
+| # | Defect | Hurts | Suspected cause |
+|---|---|---|---|
+| F1 | **Versions B–D print Version A's numbers in every equation** — the sheet contradicts its own text and its key ([sheet](print-stress-evidence/fable/F01-version-b-sheet-prints-version-a-maths.png), [key](print-stress-evidence/fable/F01-version-b-key-correct.png)) | wrong question on paper | `InlineMath` (`inline/InlineContent.tsx:293`) and `MathBlock` (`blocks/MathBlock.tsx:85`) keep their rendered HTML in state and re-render only from `null`; changing Version keeps the block ids |
+| F2 | **Chart value axis loses its leading digits**: 100 000 prints "00 000" ([image](print-stress-evidence/fable/F02-chart-axis-loses-leading-digits.png)) | wrong number on paper | `graph-kit/src/static-svg/chart-svg.ts` fixed `LEFT = 46` |
+| F3 | **Number-line end labels cut to a different number** ("-1000005" → "1000005") | wrong number | `number-line-svg.ts` fixed `MARGIN = 24` |
+| F4 | **Graph axis labels**: "-960" → "960" at the clamp; thinned from the minimum, not 0; a −0.5…0.5 window draws no grid or labels | wrong number / unreadable | `graph-svg.ts:137, 196–208` |
+| F5 | **Key in a narrow table cell prints an answer one digit per line** (11 → "1 / 1"); the sheet's write-on lines are ~10px; headers break mid-word ([image](print-stress-evidence/fable/F04-key-in-narrow-table-cells.png)) | wrong-looking key, no room to write | print `table-layout: fixed` + `overflow-wrap: break-word` (`viewer.css` table rules) |
+| F6 | **A long word in a multiple-choice or matching item overprints the next columns** of a 3-column row ([image](print-stress-evidence/fable/F05-long-word-overprints-3-col-row.png)) | overprint | `.viewer-mc__fieldset` has no `min-width: 0`; choice labels no `overflow-wrap` |
+| F7 | **Student copy: an equation with gaps prints the live answer field** — one-character grey boxes, no fit-to-width, cut at the edge ([image](print-stress-evidence/fable/F06-student-gap-equations-mathlive-boxes.png)); #2 and #13 reach only the teacher's print | no room to write; content cut | `MathBlock.tsx` removes the static render once MathLive mounts, so print has no twin (inline gaps keep one) |
+| F8 | **A one-page teacher print gets a blank second page** — a regression from #14 ([image](print-stress-evidence/fable/F07-blank-second-page-teacher.png)) | wasted sheet | `main` keeps `min-h-screen`; with `padding: 0` the grid's `mt-4` collapses through it (`ActivityPrint.tsx:505, 519`, `activityPrint.css`) |
+| F9 | **A long custom header label shrinks the whole worksheet** (14pt body measured at 9.3pt on A4) | everything small | `.viewer-print-header__label { white-space: nowrap }` |
+| F10 | **Six picture choices in a 3-column row print as ~28×16px thumbnails** | unanswerable | the all-figure choice grid is always two columns |
+| F11 | **Figure and choice-figure labels cut at the edge** ("4 cm" → "cm", "5.18 cr") ([image](print-stress-evidence/fable/F11-choice-figure-labels-cut.png)) | wrong-looking labels | label scale 1.75× without a matching window inset (`graph-svg.ts:746, 758`) |
+| F12 | **Data plots**: tick labels smear (#9's thinning never reached `data-plot-svg.ts`); histograms have no frequency scale, so the key shows shapes without counts | unreadable / key unusable | `data-plot-svg.ts:164–170` |
+| F13 | Number-line, dot-plot and chart labels about 3pt in 3–4 column rows | unreadable | the SVG scales with the column, labels with it |
+| F14 | Ordering text crosses its box in 4-column rows; a faded example's blank pokes through its border | overprint (small) | `.viewer-ordering__content` cannot shrink |
+| F15 | Chart: a long title is cut at both ends; stacked 12-category labels overprint; a dense step-1 axis overprints | unreadable | `chart-svg.ts` title not wrapped; #9 fitting not applied to stacked/value axes |
+| F16 | A fill-in in a 6-column row cuts a long word at the page edge | content cut | blank floor in a very narrow column |
+| F17 | Angles round a point: labels collide, arcs merge; a very tall thin figure has no print height cap (page 87% empty, caption alone on the next) | unreadable / wasted page | figure label placement; no figure height cap |
+| F18 | Right-to-left sentences print in scrambled order (screen too) | unreadable | no `dir="auto"` on text blocks |
+| F19 | Importer lets broken content reach paper silently: an image-only `order` item imports empty; `options: ruled` above `figure:` prints the figure's source; `\seed{c+d}` prints red raw LaTeX; `{{=a*b}}` in a choice prints literally | wrong question | `mdImport/inline.ts:414`, `fences/columns.ts:59`; no warning paths |
+| F20 | Key formatting: mixed number `1\frac{7}{12}` prints `1(7)/(12)`; `==` keys print raw ascii; a seeded `\frac{k}{a}` gap prints unevaluated | key hard to read | `keyLatex.ts` refuses a fraction after a digit (by design since the review); `==` keys not formatted |
+| F21 | Faded example numbers its headings, lists and images as steps | confusing | faded step numbering |
+| F22 | Cosmetic: a section heading sits ~5px under the content above; problem spacing 0 still leaves ~34px; a reference-box graph touches its text; the key has no "Answer key" label and keeps full work space; a blank is 145px on the teacher sheet and 62px on the student route | looks | various |
+
+**Checked and sound by the agents:** keys for versions A–D under their own arrangement (multiple choice, matching, correspondence, ordering); DoL and activity seeds on sheet and key; teacher guide + reference + glossary together; long titles; margins 0–1.25in and fonts 9–14pt (except F9); video prints nothing; photo boxes stay with prompts; ruled rows; nested lists; callouts; tall tables repeat headers; images all capped; CJK, emoji and combining marks; matrices, aligned and cases print whole; inline maths wraps; graph keys for every interaction; no image left unloaded on any surface.
+
