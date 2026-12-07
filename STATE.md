@@ -20,9 +20,9 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**Page breaks built 2026-12-07, local — get-activity DEPLOYED and hash-verified 2026-12-07 (with item 5, below); `pnpm deploy:check` still owed** (its bundle carries `Section.pageBreak`) → hash-verify → then push.
+**Page breaks (3c026404) — both functions DEPLOYED and hash-verified 2026-12-07:** get-activity v70 (with item 5, below) and check-activity v76 (`verify_jwt` true; grading bundle byte-identical, sha256 `65d428df…30da`, `pageBreak` present). Ready to push.
 
-**One request to open (item 5, slice 1) — get-activity DEPLOYED 2026-12-07** (v70, `verify_jwt` false; viewer bundle byte-identical to `870e6423`, markers present). Push after `deploy:check` above, then time a first open from Auckland. [Doc](docs/design/one-request-open-and-check.md) → "As built — slice 1".
+**One request to open (item 5, slice 1) — get-activity DEPLOYED 2026-12-07** (v70, `verify_jwt` false; viewer bundle byte-identical to `870e6423`, markers present). **Ready to push**; then time a first open from Auckland (2 requests + 2 preflights → 1 + 1). [Doc](docs/design/one-request-open-and-check.md) → "As built — slice 1".
 
 **Calculator T10 built, local** (64% → 55% of a Chromebook screen); no deploy.
 

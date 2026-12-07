@@ -275,4 +275,5 @@ Plus: the `open` document is byte-identical to CONTENT's apart from `kind` (hand
 **Deploy record (2026-12-07):** the author ran `pnpm deploy:get-activity`.
 - **Flag:** `list_edge_functions` shows get-activity v70 with `verify_jwt: false`; the other three functions match `config.toml`.
 - **Code:** the source was downloaded from a temp folder holding only `config.toml`. The deployed `_shared/viewer-server.bundle.js` is byte-identical to `870e6423`'s (sha256 `45c8d5004baee0e037e90253bdbed74c16892af3eae17e6838256b8ae198963d`), and `index.ts`, `deno.json` and `_shared/cors.ts` are identical too. The markers are present: `kind: "unchanged"`, `have_version`, `open=1 takes no version_id`, and page breaks' `pageBreak`.
-- **Still owed before the push:** `pnpm deploy:check` for the page-break commit `3c026404`, which goes out in the same push. Then the before-and-after timing from Auckland.
+- **check-activity (for page breaks `3c026404`, same push):** deployed by the author the same day. v76, `verify_jwt: true`; its grading bundle is byte-identical to the repo's (sha256 `65d428df4e99f1542efd996a3cc43dac35a0477b774f9e9ab0cfab85d34f30da`), and `index.ts` and `cors.ts` are identical.
+- **Ready to push.** After the push: the before-and-after timing from Auckland.
