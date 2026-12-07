@@ -4,7 +4,7 @@
 // =============================================================================
 
 import { expect, test } from '@playwright/test';
-import { activityUrl, signInAs, stubActivityApi } from '../helpers/studentSession';
+import { GET_ACTIVITY_ROUTE, activityUrl, signInAs, stubActivityApi } from '../helpers/studentSession';
 
 test('C-1: an unknown address says so, with a way home (it was a blank page)', async ({ page }) => {
   await signInAs(page);
@@ -18,7 +18,7 @@ async function openWithStatus(page: import('@playwright/test').Page, status: num
   await signInAs(page);
   await stubActivityApi(page);
   // Registered after the stub, so it wins: the activity read fails this way.
-  await page.route('**/functions/v1/get-activity*', (route) =>
+  await page.route(GET_ACTIVITY_ROUTE, (route) =>
     route.fulfill({ status, json: { error: 'raw server text for a teacher' } }),
   );
   await page.goto(activityUrl());

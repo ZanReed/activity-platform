@@ -62,7 +62,7 @@ import {
   unansweredItems,
   loadAnyCachedDocument,
   loadCachedDocument,
-  reusableCachedDocument,
+  openableCachedDocument,
   saveCachedDocument,
   sweepForeignStorage,
   sweepOrphanVersions,
@@ -258,15 +258,16 @@ export default function StudentViewer() {
 
     void readClient
       .load(activityId, {
-        // Reopening: the device already holds this exact served document
-        // (same version, same serve revision) — show it without downloading
-        // it again (efficiency audit #9). Per student, so a seeded activity's
-        // copy is this student's own numbers.
-        reuse: (versionId, serveRev) => {
+        // ONE request (efficiency audit #9 and item 5): name the device's
+        // newest usable copy; the server says whether it is still current, and
+        // only otherwise sends the document. Per student, so a seeded
+        // activity's copy is this student's own numbers; never a DoL copy
+        // (its form changes over time — openableCachedDocument skips it).
+        have: () => {
           const storage = safeStorage();
           // A CachedDocument IS a served activity plus bookkeeping fields.
           return storage
-            ? (reusableCachedDocument(storage, userId, activityId, versionId, serveRev) as ServedActivity | null)
+            ? (openableCachedDocument(storage, userId, activityId) as ServedActivity | null)
             : null;
         },
       })

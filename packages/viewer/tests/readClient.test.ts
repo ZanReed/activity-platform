@@ -70,7 +70,10 @@ describe('meta (anonymous, ruling 3.2A)', () => {
   });
 });
 
-describe('the stale-version retry (a republish mid-load)', () => {
+// An OLDER server (before `open`, item 5) answers `open=1` as a RESOLVE —
+// these stubs do exactly that — so load() finishes the old two-step way and
+// keeps its stale-version retry until the old modes go (O5).
+describe('older server: the stale-version retry (a republish mid-load)', () => {
   it('follows the server’s current_version_id and returns the NEW content', async () => {
     const { api, calls } = client(async (url) => {
       if (url.includes('version_id=') === false) {
@@ -195,12 +198,129 @@ describe('auth wiring', () => {
 });
 
 // =============================================================================
-// Reopen without re-downloading (efficiency audit #9; TODOS item 3). The saved
-// device copy is used only when resolve's version AND serve revision both match
-// it; anything else downloads, and the content URL carries the serve revision
-// so the browser's HTTP cache cannot hand back a copy served under older rules.
+// ONE request to open (efficiency audit item 5, O1–O4). load() sends `open=1`
+// naming the device's copy; the server answers with the document or
+// 'unchanged'. The device copy is shown only when the server says it is the
+// current version under the current serve revision.
 // =============================================================================
-describe('reuse of the device copy (serve revision)', () => {
+describe('open: one request, the device copy when it is still current', () => {
+  const REV = '1.2.1.3-abc.def'; // dotted on purpose: serve_rev contains dots
+  const DOC = { schemaVersion: 2, sections: [] };
+  const NEW_DOC = { schemaVersion: 2, sections: [{ id: 's-new' }] };
+  const savedCopy = (versionId: string, serveRev = REV) => ({
+    activityId: ACTIVITY,
+    versionId,
+    versionNum: 1,
+    title: 'Old title',
+    document: DOC as never,
+    serveRev,
+  });
+  /** The real server's open logic: unchanged on an exact (version, rev) match. */
+  const openServer = (current: string, rev: string) => async (url: string) => {
+    const p = new URL(url).searchParams;
+    expect(p.get('open')).toBe('1');
+    if (p.get('have_version') === current && p.get('have_rev') === rev) {
+      return json(200, { kind: 'unchanged', version_id: current, version_num: 3, title: 'New title', serve_rev: rev });
+    }
+    return json(200, { kind: 'document', activity: NEW_DOC, title: 'New title', version: { id: current, num: 3 }, serve_rev: rev });
+  };
+
+  it('first open (no copy): ONE request, no have_*, the document', async () => {
+    const { api, calls } = client(openServer(V1, REV));
+    const served = await api.load(ACTIVITY, { have: () => null });
+    expect(calls).toHaveLength(1);
+    const p = new URL(calls[0]!).searchParams;
+    expect(p.has('have_version')).toBe(false);
+    expect(p.has('have_rev')).toBe(false);
+    expect(p.has('version_id')).toBe(false);
+    expect(served).toMatchObject({ versionId: V1, versionNum: 3, title: 'New title', serveRev: REV });
+    expect(served.document).toEqual(NEW_DOC);
+  });
+
+  it('reopen with a current copy: ONE request, the device copy, the current title', async () => {
+    const { api, calls } = client(openServer(V1, REV));
+    const served = await api.load(ACTIVITY, { have: () => savedCopy(V1) });
+    expect(calls).toHaveLength(1);
+    const p = new URL(calls[0]!).searchParams;
+    expect(p.get('have_version')).toBe(V1);
+    expect(p.get('have_rev')).toBe(REV); // the dotted rev travels whole
+    expect(served.document).toBe(DOC);
+    expect(served.title).toBe('New title'); // renamed without a republish
+    expect(served.versionNum).toBe(3);
+  });
+
+  it('a copy of an older version, or under an older rev: ONE request, the new document', async () => {
+    for (const copy of [savedCopy(V2), savedCopy(V1, 'old.rev')]) {
+      const { api, calls } = client(openServer(V1, REV));
+      const served = await api.load(ACTIVITY, { have: () => copy });
+      expect(calls).toHaveLength(1);
+      expect(served.document).toEqual(NEW_DOC);
+      expect(served.versionId).toBe(V1);
+    }
+  });
+
+  it('a copy saved before serve revisions is never named', async () => {
+    const { api, calls } = client(openServer(V1, REV));
+    const noRev: Partial<ReturnType<typeof savedCopy>> = { ...savedCopy(V1) };
+    delete noRev.serveRev;
+    await api.load(ACTIVITY, { have: () => noRev as ReturnType<typeof savedCopy> });
+    expect(new URL(calls[0]!).searchParams.has('have_version')).toBe(false);
+  });
+
+  it('"unchanged" about a copy we did not name is never shown: it asks for the document', async () => {
+    let n = 0;
+    const { api, calls } = client(async () => {
+      n += 1;
+      return n === 1
+        ? json(200, { kind: 'unchanged', version_id: V2, version_num: 9, title: 'T', serve_rev: REV })
+        : json(200, { kind: 'document', activity: NEW_DOC, title: 'T', version: { id: V2, num: 9 }, serve_rev: REV });
+    });
+    const served = await api.load(ACTIVITY, { have: () => savedCopy(V1) });
+    expect(calls).toHaveLength(2);
+    expect(new URL(calls[1]!).searchParams.has('have_version')).toBe(false);
+    expect(served.document).toEqual(NEW_DOC);
+    expect(served.versionId).toBe(V2);
+  });
+
+  it('"unchanged" naming our version under ANOTHER rev is not trusted either', async () => {
+    let n = 0;
+    const { api, calls } = client(async () => {
+      n += 1;
+      return n === 1
+        ? json(200, { kind: 'unchanged', version_id: V1, version_num: 3, title: 'T', serve_rev: 'other.rev' })
+        : json(200, { kind: 'document', activity: NEW_DOC, title: 'T', version: { id: V1, num: 3 }, serve_rev: 'other.rev' });
+    });
+    const served = await api.load(ACTIVITY, { have: () => savedCopy(V1) });
+    expect(calls).toHaveLength(2);
+    expect(served.document).toEqual(NEW_DOC);
+  });
+
+  it('a have hook that throws costs only the reuse, never the open', async () => {
+    const { api, calls } = client(openServer(V1, REV));
+    const served = await api.load(ACTIVITY, {
+      have: () => {
+        throw new Error('storage exploded');
+      },
+    });
+    expect(calls).toHaveLength(1);
+    expect(new URL(calls[0]!).searchParams.has('have_version')).toBe(false);
+    expect(served.document).toEqual(NEW_DOC);
+  });
+
+  it('an unknown kind is an error, not a half-rendered worksheet', async () => {
+    const { api } = client(async () => json(200, { kind: 'mystery', version_id: V1 }));
+    await expect(api.load(ACTIVITY)).rejects.toMatchObject({ kind: 'unknown' });
+  });
+
+  it('no hook (the Bank preview): one request, the document', async () => {
+    const { api, calls } = client(openServer(V1, REV));
+    const served = await api.load(ACTIVITY);
+    expect(calls).toHaveLength(1);
+    expect(served.document).toEqual(NEW_DOC);
+  });
+});
+
+describe('older server (no open mode): finishes the old two-step way', () => {
   const REV = '1.2.1.3-abc';
   const DOC = { schemaVersion: 2, sections: [] };
   const savedCopy = (versionId: string) => ({
@@ -211,45 +331,33 @@ describe('reuse of the device copy (serve revision)', () => {
     document: DOC as never,
     serveRev: REV,
   });
-  const server = (serveRev: string | undefined) => async (url: string) =>
+  // A pre-`open` server ignores open/have_* and answers as RESOLVE.
+  const oldServer = (serveRev: string | undefined) => async (url: string) =>
     url.includes('version_id=')
       ? json(200, { activity: DOC, title: 'T', version: { id: V1, num: 1 }, ...(serveRev ? { serve_rev: serveRev } : {}) })
       : json(200, { version_id: V1, version_num: 3, title: 'New title', ...(serveRev ? { serve_rev: serveRev } : {}) });
 
-  it('same version + same serve revision: no content request, current title', async () => {
-    const reuse = vi.fn((v: string, r: string) => (v === V1 && r === REV ? savedCopy(V1) : null));
-    const { api, calls } = client(server(REV));
-    const served = await api.load(ACTIVITY, { reuse });
-    expect(reuse).toHaveBeenCalledWith(V1, REV);
-    expect(calls).toHaveLength(1); // resolve only
+  it('the resolved version is the device copy: no content request, current title', async () => {
+    const { api, calls } = client(oldServer(REV));
+    const served = await api.load(ACTIVITY, { have: () => savedCopy(V1) });
+    expect(calls).toHaveLength(1);
     expect(served.document).toBe(DOC);
-    expect(served.title).toBe('New title'); // renamed without a republish
-    expect(served.versionNum).toBe(3);
+    expect(served.title).toBe('New title');
   });
 
-  it('a different serve revision downloads, and the URL carries the new one', async () => {
-    const reuse = vi.fn(() => null); // the hook only matches REV-other
-    const { api, calls } = client(server('9.9.9.new'));
-    const served = await api.load(ACTIVITY, { reuse });
-    expect(reuse).toHaveBeenCalledWith(V1, '9.9.9.new');
+  it('otherwise downloads, and the content URL carries the serve revision', async () => {
+    const { api, calls } = client(oldServer(REV));
+    await api.load(ACTIVITY, { have: () => savedCopy(V2) });
     expect(calls).toHaveLength(2);
-    expect(calls[1]).toContain('serve_rev=9.9.9.new');
-    expect(served.serveRev).toBe('9.9.9.new');
+    expect(calls[1]).toContain(`version_id=${V1}`);
+    expect(calls[1]).toContain(`serve_rev=${REV}`);
   });
 
-  it('a server without serve revisions never reuses, and the URL is unchanged', async () => {
-    const reuse = vi.fn(() => savedCopy(V1));
-    const { api, calls } = client(server(undefined));
-    await api.load(ACTIVITY, { reuse });
-    expect(reuse).not.toHaveBeenCalled();
+  it('a server without serve revisions never reuses', async () => {
+    const { api, calls } = client(oldServer(undefined));
+    await api.load(ACTIVITY, { have: () => savedCopy(V1) });
     expect(calls).toHaveLength(2);
     expect(calls[1]).not.toContain('serve_rev');
-  });
-
-  it('no hook (the Bank preview): always downloads', async () => {
-    const { api, calls } = client(server(REV));
-    await api.load(ACTIVITY);
-    expect(calls).toHaveLength(2);
   });
 });
 

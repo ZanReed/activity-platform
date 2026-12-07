@@ -21,6 +21,7 @@ import {
   UNSHARE_ACTIVITY_RPC,
 } from '../../src/lib/edgeFunctions';
 import {
+  GET_ACTIVITY_ROUTE,
   signInAs,
   stubIdentityApi,
   E2E_ACTIVITY_ID,
@@ -235,7 +236,7 @@ test.describe('teacher share surface (board 3a/3b)', () => {
 
 test.describe('join gate name (board 4c, DR-4/DR-6)', () => {
   test('the class name fills the reserved title slot; the chip stays', async ({ page }) => {
-    await page.route('**/functions/v1/get-activity*', async (route) => {
+    await page.route(GET_ACTIVITY_ROUTE, async (route) => {
       const url = new URL(route.request().url());
       if (url.searchParams.get('join_code') === JOIN_CODE) {
         await route.fulfill({ json: { api_version: 1, class_name: CLASS_NAME } });
@@ -251,7 +252,7 @@ test.describe('join gate name (board 4c, DR-4/DR-6)', () => {
   test('meta fetch failure keeps the SILENT neutral state (no warning, gate works)', async ({
     page,
   }) => {
-    await page.route('**/functions/v1/get-activity*', (route) =>
+    await page.route(GET_ACTIVITY_ROUTE, (route) =>
       route.abort('internetdisconnected'),
     );
     await page.goto(`/join/${JOIN_CODE}`);
@@ -263,7 +264,7 @@ test.describe('join gate name (board 4c, DR-4/DR-6)', () => {
   test('a DEFINITIVE no-such-class warns BEFORE OAuth, sign-in stays enabled (DR-6)', async ({
     page,
   }) => {
-    await page.route('**/functions/v1/get-activity*', (route) =>
+    await page.route(GET_ACTIVITY_ROUTE, (route) =>
       route.fulfill({ status: 404, json: { error: 'Not available' } }),
     );
     await page.goto(`/join/${JOIN_CODE}`);

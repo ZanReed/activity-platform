@@ -219,7 +219,7 @@ export {
   documentKey,
   loadAnyCachedDocument,
   loadCachedDocument,
-  reusableCachedDocument,
+  openableCachedDocument,
   saveCachedDocument,
 } from './store/documentCache.js';
 export type { CachedDocument } from './store/documentCache.js';

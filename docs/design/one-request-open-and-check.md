@@ -1,6 +1,6 @@
 # One request to open, one request to check a group (efficiency audit items 5 and 6)
 
-> **Doc status (checked 2026-12-07): DESIGN ONLY.** Design pass for TODOS.md → "Efficiency audit 2026-10 — the open items", items 5 and 6. Nothing is built. The author asked for both to be built now, while there is time to test, rather than under mid-year pressure. The decisions below wait for the author's yes or no, one by one.
+> **Doc status (checked 2026-12-07): RULED, NOT BUILT.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Slice 1 (item 5, opening) is BUILT and committed but NOT LIVE**: `get-activity` must be deployed and hash-verified before the client is pushed (see "As built — slice 1" at the end). Slice 2 (item 6, checking) is not built.
 
 **What this reverses, if ruled as recommended:**
 
@@ -235,3 +235,39 @@ Each has a recommendation and its cost in plain words.
 ## Review record
 
 **Fable review, 2026-12-07 (design only).** It found 1 P0, 5 P1, 5 P2 and 4 P3 issues, and all are folded in above. P0: a batch would have sent a section whose photo was still uploading (now the members are sorted first). P1: the fallback had no exact trigger (B6); a whole-batch 400 broke per-section key recovery (bad entries now fail alone); the 256 KB cap is checked before the mode is known (B4); a DoL can never be in a batch (removed); `have` in the address costs a preflight on quick reopens (O2). P2: which device copy is `have`; O3's false "unpublished" gain; O5's repo roster and log retention; `currentVersionId` kept per result; one store update per batch. P3: line numbers, dots in `serve_rev`, stricter rate ceiling, plain-word definitions and split decisions. It confirmed: replay runs before the lock and the ceiling in `record_check`; the DoL device-copy gap is real; the offline-boot and republish paths survive a one-step load; the queue fires singly; locked freeze-at-press is unaffected.
+
+---
+
+## As built — slice 1 (item 5, opening), 2026-12-07
+
+**Built as ruled (O1–O6), with one deliberate deviation.**
+
+- **Server** (`get-activity-handler.ts`): the `open=1` mode is a branch before the content pipeline, and the pipeline itself is shared. It serves `row.version_id`, which is always the current version, never one the client names. The `unchanged` branch runs after the access check (`get_published_activity`), so a student who can't read the activity gets 404, never "unchanged". Every `open` reply is `no-store`. `open=1` with a `version_id` is a 400. RESOLVE and CONTENT are unchanged.
+- **Client** (`readClient.ts` `load`): one `open` request naming the copy from `openableCachedDocument` (`store/documentCache.ts`: newest by save time, has a `serve_rev`, no DoL). An "unchanged" reply about a copy it didn't name is never shown; it asks again for the document. A failing device-copy lookup costs only the reuse. `reusableCachedDocument` was retired (its only caller moved).
+- **Deviation from O5:** the old two-step client code was **kept, as a fallback**, not deleted. A server older than `open` answers `open=1` as a RESOLVE (no `kind`), and `load` then finishes the old way, stale-version retry included. So an SPA pushed before the function deploy still opens activities. It goes with the server's old modes. **O5's removal roster therefore also lists:** `twoStep`, `resolvedFrom` and `ResolvedVersion`'s use in `readClient.ts`; the two "older server" describe blocks in `readClient.test.ts`; the stub's resolve and content branches in `e2e/helpers/studentSession.ts`; and the scripts that call the old modes (`scripts/verify-content-path.js`, `verify-check-e2e.js`, `verify-answer-key-strip.mjs`), which must move to `open` first.
+- **O4 is enforced by the client only.** The `unchanged` branch doesn't read the document, so it can't see a DoL; the handler header says so.
+- **E2E (P2, O6):** `GET_ACTIVITY_ROUTE` in `studentSession.ts` is derived from `GET_ACTIVITY_FUNCTION`. Every spec that stubs get-activity now uses it (failure-matrix, dead-ends, content-surface, a11y student-surfaces), so `page.unroute` matches `page.route`. The stub serves the real server's `open` rule and counts `activityReads`.
+
+**Guards, each mutation-tested (red when the rule broke, green restored):**
+
+| rule | test | mutation |
+|---|---|---|
+| unchanged needs the current rev too | handler "another version, another rev, or half-named" | server ignores `have_rev` |
+| open serves the CURRENT version | same row (`version.id`, `readCache` id) | serve the named `have_version` |
+| every open reply is no-store | handler "no device copy" | drop `openMode` from Cache-Control |
+| the client never trusts an "unchanged" it didn't ask about | readClient "unchanged about a copy we did not name" | drop the version check |
+| a DoL copy is never named | documentCache "never names a copy with a DoL section" | drop the DoL skip |
+| the newest saved copy is named | documentCache "most recently SAVED" | drop the sort (**vacuous on its first draft**: the newest was also first in storage order; the fixture was fixed and re-mutated) |
+| one request per open; a DoL reopen downloads | `student/reopen.e2e.ts` | (see the run record) |
+
+Plus: the `open` document is byte-identical to CONTENT's apart from `kind` (handler test), and `upgrade_failed`, `dol_state_failed` and seeded `no-store` are kept on `open` (handler and dol tests).
+
+**Fable review of the code (2026-12-07):** no P0/P1. Applied: the current-version binding (the mutation above), the missing error rows, docs in the same commit, the `have` try/catch, client-only O4 noted in the handler, stale comments, the remaining retyped route literals, and tighter assertions (`have_rev` equals `SERVE_REV`; a rev-mismatch "unchanged"; a newer DoL copy skipped for an older plain one).
+
+**Owed to go live (author), in this order (OV-7):**
+
+1. `pnpm deploy:get-activity`.
+2. Prove the flag: `list_edge_functions` shows `get-activity` with `verify_jwt: false`, as before.
+3. Prove the code: hash the deployed `_shared/viewer-server.bundle.js` against the repo's (from a temp folder holding only `config.toml`), and grep for the marker `kind: "unchanged"`.
+4. Push.
+5. Measure before and after from Auckland: in DevTools, a first open of a fresh activity should go from 2 requests + 2 preflights to 1 + 1.

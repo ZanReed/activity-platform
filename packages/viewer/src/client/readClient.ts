@@ -8,13 +8,17 @@
 //
 // Two pieces of real logic live here rather than in the route:
 //
-//  1. THE STALE-VERSION DANCE. Content URLs are version-keyed and served
-//     `immutable`, so a republish is invisible until the viewer re-resolves.
-//     The server answers a stale version_id with 404 + code 'stale_version' and
-//     the CURRENT id; `load()` follows that once, automatically. Leaving this
-//     to the route would mean every caller reimplements it, and the failure —
-//     a student stuck on a version their teacher replaced — looks like a
-//     caching bug rather than a missing retry.
+//  1. ONE REQUEST TO OPEN (efficiency audit item 5, ruled 2026-12-07,
+//     docs/design/one-request-open-and-check.md). `load()` sends get-activity
+//     `open=1`, naming the device's copy (have_version/have_rev) when it has a
+//     usable one; the server answers with the current document, or with
+//     'unchanged' when that copy is still current. A server that predates
+//     `open` answers it as a RESOLVE (no `kind`), and `load()` then finishes
+//     the old two-step way — so an SPA pushed before the function deploy
+//     still opens activities. That fallback carries the old stale-version
+//     dance (a content URL names a version; a republish in between answers
+//     404 'stale_version' with the current id, followed once). It goes with
+//     the server's old modes on the O5 trigger.
 //
 //  2. AN ERROR TAXONOMY, not raw statuses. The failure-state matrix needs to
 //     tell "sign in again" from "your teacher unpublished this" from "we are
@@ -79,11 +83,13 @@ export interface ResolvedVersion {
 
 export interface LoadOptions {
   /**
-   * The device's saved copy of (version, serve revision), or null. Called
-   * only when resolve reported a serve revision; a hit skips the content
-   * request entirely (efficiency audit #9). Omit it and load always downloads.
+   * The device's newest usable copy of this activity (one with a serve
+   * revision and no DoL — `openableCachedDocument`), or null. Named in the
+   * open request; when the server says it is still current, it is shown
+   * without downloading (efficiency audit #9 and item 5). Omit it and load
+   * always downloads.
    */
-  reuse?: (versionId: string, serveRev: string) => ServedActivity | null;
+  have?: () => ServedActivity | null;
 }
 
 export interface ReadClientOptions {
@@ -101,13 +107,97 @@ export interface ViewerReadClient {
   fetchMeta(activityId: string): Promise<ActivityMeta>;
   resolve(activityId: string): Promise<ResolvedVersion>;
   fetchContent(activityId: string, versionId: string, serveRev?: string): Promise<ServedActivity>;
-  /** resolve + (the device copy, or fetchContent), following one stale-version redirect. */
+  /** One `open` request: the current document, or the device copy when it is
+   * still current. Falls back to resolve + content against an older server. */
   load(activityId: string, options?: LoadOptions): Promise<ServedActivity>;
 }
 
 interface ErrorBody {
   error?: string;
   details?: { code?: string; current_version_id?: string; detail?: string };
+}
+
+/** A get-activity open (or content, or old-server resolve) response body. */
+interface OpenBody {
+  kind?: unknown;
+  activity?: unknown;
+  title?: unknown;
+  version?: { id?: unknown; num?: unknown };
+  version_id?: unknown;
+  version_num?: unknown;
+  serve_rev?: unknown;
+}
+
+function documentFrom(activityId: string, versionId: string, raw: unknown): ServedActivity {
+  const data = raw as OpenBody;
+  if (!data.activity || typeof data.activity !== 'object' || !versionId) {
+    throw new ViewerLoadError('unknown', 'Malformed content response');
+  }
+  return {
+    activityId,
+    versionId,
+    versionNum: typeof data.version?.num === 'number' ? data.version.num : 0,
+    title: typeof data.title === 'string' ? data.title : '',
+    document: data.activity as SanitizedActivityDocument,
+    ...(typeof data.serve_rev === 'string' ? { serveRev: data.serve_rev } : {}),
+  };
+}
+
+function resolvedFrom(data: OpenBody): ResolvedVersion {
+  return {
+    versionId: data.version_id as string,
+    versionNum: typeof data.version_num === 'number' ? data.version_num : 0,
+    title: typeof data.title === 'string' ? data.title : '',
+    ...(typeof data.serve_rev === 'string' ? { serveRev: data.serve_rev } : {}),
+  };
+}
+
+/** A saved copy shown under the activity's CURRENT title and number. */
+function withCurrentLabels(
+  saved: ServedActivity,
+  current: { title?: unknown; versionNum?: unknown; version_num?: unknown },
+): ServedActivity {
+  const title = typeof current.title === 'string' ? current.title : '';
+  const num =
+    typeof current.versionNum === 'number'
+      ? current.versionNum
+      : typeof current.version_num === 'number'
+        ? current.version_num
+        : 0;
+  return { ...saved, title: title || saved.title, versionNum: num || saved.versionNum };
+}
+
+/**
+ * The pre-`open` path, for a server that answered `open=1` as a RESOLVE: the
+ * device copy if it is the resolved one, else content, following one
+ * stale-version redirect. Deleted with the server's old modes (O5).
+ */
+async function twoStep(
+  client: ViewerReadClient,
+  activityId: string,
+  resolved: ResolvedVersion,
+  have: ServedActivity | null,
+): Promise<ServedActivity> {
+  if (have && resolved.serveRev && have.versionId === resolved.versionId && have.serveRev === resolved.serveRev) {
+    return withCurrentLabels(have, resolved);
+  }
+  try {
+    return await client.fetchContent(activityId, resolved.versionId, resolved.serveRev);
+  } catch (err) {
+    // The teacher republished between our resolve and our fetch. The server
+    // told us the new id; take it rather than showing an error for something
+    // that is not wrong.
+    const body = (err as { body?: ErrorBody }).body;
+    const current = body?.details?.current_version_id;
+    if (
+      err instanceof ViewerLoadError &&
+      body?.details?.code === 'stale_version' &&
+      typeof current === 'string'
+    ) {
+      return await client.fetchContent(activityId, current, resolved.serveRev);
+    }
+    throw err;
+  }
 }
 
 export function createReadClient(options: ReadClientOptions): ViewerReadClient {
@@ -195,68 +285,77 @@ export function createReadClient(options: ReadClientOptions): ViewerReadClient {
     },
 
     async fetchContent(activityId, versionId, serveRev) {
-      const data = (await request(
-        // serve_rev is IGNORED by the server; it is in the URL so the browser's
-        // year-long HTTP cache can never hand back a copy served under older
-        // rules (the URL used to be version-keyed only).
-        url({
-          activity_id: activityId,
-          version_id: versionId,
-          ...(serveRev ? { serve_rev: serveRev } : {}),
-        }),
-        { authenticated: true },
-      )) as {
-        activity?: unknown;
-        title?: unknown;
-        version?: { id?: unknown; num?: unknown };
-        serve_rev?: unknown;
-      };
-      if (!data.activity || typeof data.activity !== 'object') {
-        throw new ViewerLoadError('unknown', 'Malformed content response');
-      }
-      return {
+      return documentFrom(
         activityId,
         versionId,
-        versionNum: typeof data.version?.num === 'number' ? data.version.num : 0,
-        title: typeof data.title === 'string' ? data.title : '',
-        document: data.activity as SanitizedActivityDocument,
-        ...(typeof data.serve_rev === 'string' ? { serveRev: data.serve_rev } : {}),
-      };
+        await request(
+          // serve_rev is IGNORED by the server; it is in the URL so the browser's
+          // year-long HTTP cache can never hand back a copy served under older
+          // rules (the URL used to be version-keyed only).
+          url({
+            activity_id: activityId,
+            version_id: versionId,
+            ...(serveRev ? { serve_rev: serveRev } : {}),
+          }),
+          { authenticated: true },
+        ),
+      );
     },
 
     async load(activityId, options = {}) {
-      const resolved = await this.resolve(activityId);
-      // The device already holds this exact served document: no download.
-      if (resolved.serveRev && options.reuse) {
-        const saved = options.reuse(resolved.versionId, resolved.serveRev);
-        // The title (and number) are the activity's CURRENT ones from resolve:
-        // a teacher can rename without republishing, and the content response
-        // would have carried the new title.
-        if (saved) {
-          return {
-            ...saved,
-            title: resolved.title || saved.title,
-            versionNum: resolved.versionNum || saved.versionNum,
-          };
-        }
-      }
+      // A failing device-copy lookup costs only the reuse, never the open.
+      let have: ServedActivity | null;
       try {
-        return await this.fetchContent(activityId, resolved.versionId, resolved.serveRev);
-      } catch (err) {
-        // The teacher republished between our resolve and our fetch. The
-        // server told us the new id; take it rather than showing an error for
-        // something that is not wrong.
-        const body = (err as { body?: ErrorBody }).body;
-        const current = body?.details?.current_version_id;
-        if (
-          err instanceof ViewerLoadError &&
-          body?.details?.code === 'stale_version' &&
-          typeof current === 'string'
-        ) {
-          return await this.fetchContent(activityId, current, resolved.serveRev);
-        }
-        throw err;
+        have = options.have?.() ?? null;
+      } catch {
+        have = null;
       }
+      const usable = have && have.serveRev ? have : null;
+      const data = (await request(
+        url({
+          activity_id: activityId,
+          open: '1',
+          ...(usable ? { have_version: usable.versionId, have_rev: usable.serveRev! } : {}),
+        }),
+        { authenticated: true },
+      )) as OpenBody;
+
+      if (data.kind === 'document') {
+        return documentFrom(
+          activityId,
+          typeof data.version?.id === 'string' ? data.version.id : '',
+          data,
+        );
+      }
+      if (data.kind === 'unchanged') {
+        if (
+          usable &&
+          data.version_id === usable.versionId &&
+          data.serve_rev === usable.serveRev
+        ) {
+          // The title (and number) are the activity's CURRENT ones: a teacher
+          // can rename without republishing.
+          return withCurrentLabels(usable, data);
+        }
+        // "Unchanged" about a copy we did not name: never show the wrong
+        // version. Ask again for the document itself.
+        const again = (await request(url({ activity_id: activityId, open: '1' }), {
+          authenticated: true,
+        })) as OpenBody;
+        if (again.kind === 'document') {
+          return documentFrom(
+            activityId,
+            typeof again.version?.id === 'string' ? again.version.id : '',
+            again,
+          );
+        }
+        throw new ViewerLoadError('unknown', 'Malformed open response');
+      }
+      if (data.kind === undefined && typeof data.version_id === 'string') {
+        // A server older than `open` answered as RESOLVE: finish the old way.
+        return await twoStep(this, activityId, resolvedFrom(data), usable);
+      }
+      throw new ViewerLoadError('unknown', 'Malformed open response');
     },
   };
 }

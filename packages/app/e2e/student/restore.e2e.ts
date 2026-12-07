@@ -57,7 +57,7 @@ test('check, sign-out wipe, reopen: the answer and "Checked." come back, with no
   await expect(page.locator('[data-banner="restore-failed"]')).toHaveCount(0);
 
   // Audit #14: every function call ran pinned to the database's region —
-  // the read (resolve + content), the check, and the restore.
+  // the read (one open request, item 5), the check, and the restore.
   const urls = api.functionUrls;
   expect(urls.some((u) => u.includes('/get-activity'))).toBe(true);
   expect(urls.some((u) => u.includes('/check-activity'))).toBe(true);

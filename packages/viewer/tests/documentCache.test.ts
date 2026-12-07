@@ -336,11 +336,10 @@ describe('the document-cache byte budget (D5)', () => {
   });
 });
 
-describe('reusableCachedDocument (audit #9)', () => {
-  it('returns a copy only for the same version AND serve revision', async () => {
-    const { saveCachedDocument, reusableCachedDocument } = await import('../src/index.js');
+describe('openableCachedDocument (audit #9, item 5 O1/O4)', () => {
+  function memStorage() {
     const mem = new Map<string, string>();
-    const storage = {
+    return {
       getItem: (k: string) => mem.get(k) ?? null,
       setItem: (k: string, v: string) => void mem.set(k, v),
       removeItem: (k: string) => void mem.delete(k),
@@ -349,12 +348,50 @@ describe('reusableCachedDocument (audit #9)', () => {
         return mem.size;
       },
     };
-    const base = { activityId: 'a1', versionId: 'v1', versionNum: 1, title: 'T', document: { sections: [] } };
-    saveCachedDocument(storage, 'u1', { ...base, serveRev: 'r1' });
-    expect(reusableCachedDocument(storage, 'u1', 'a1', 'v1', 'r1')?.serveRev).toBe('r1');
-    expect(reusableCachedDocument(storage, 'u1', 'a1', 'v1', 'r2')).toBeNull();
-    expect(reusableCachedDocument(storage, 'u2', 'a1', 'v1', 'r1')).toBeNull(); // another student
-    saveCachedDocument(storage, 'u1', { ...base, versionId: 'v2' }); // saved before serve revisions
-    expect(reusableCachedDocument(storage, 'u1', 'a1', 'v2', 'r1')).toBeNull();
+  }
+  const base = { activityId: 'a1', versionId: 'v1', versionNum: 1, title: 'T', document: { sections: [] } };
+
+  it('names this student\'s copy of this activity, only when it carries a serve revision', async () => {
+    const { saveCachedDocument, openableCachedDocument } = await import('../src/index.js');
+    const storage = memStorage();
+    saveCachedDocument(storage, 'u1', { ...base }); // saved before serve revisions
+    expect(openableCachedDocument(storage, 'u1', 'a1')).toBeNull();
+    saveCachedDocument(storage, 'u1', { ...base, versionId: 'v2', serveRev: 'r1' });
+    expect(openableCachedDocument(storage, 'u1', 'a1')).toMatchObject({ versionId: 'v2', serveRev: 'r1' });
+    expect(openableCachedDocument(storage, 'u2', 'a1')).toBeNull(); // another student
+    expect(openableCachedDocument(storage, 'u1', 'a2')).toBeNull(); // another activity
+  });
+
+  it('picks the most recently SAVED copy, whatever the storage order', async () => {
+    const { saveCachedDocument, openableCachedDocument } = await import('../src/index.js');
+    const storage = memStorage();
+    // The OLDER copy comes first in storage order, so a scan that took the
+    // first match would name it (mutation-tested 2026-12-07: vacuous when the
+    // two orders agreed).
+    saveCachedDocument(storage, 'u1', { ...base, versionId: 'v1', serveRev: 'r' }, () => 100);
+    saveCachedDocument(storage, 'u1', { ...base, versionId: 'v9', serveRev: 'r' }, () => 200);
+    expect(storage.key(0)).toContain('v1');
+    expect(openableCachedDocument(storage, 'u1', 'a1')?.versionId).toBe('v9');
+  });
+
+  it('never names a copy with a DoL section (its form changes over time)', async () => {
+    const { saveCachedDocument, openableCachedDocument } = await import('../src/index.js');
+    const storage = memStorage();
+    const dolDoc = { sections: [{ id: 's1', dol: { allowance: 2, attempts: 0, form: 1 } }] };
+    saveCachedDocument(storage, 'u1', { ...base, serveRev: 'r', document: dolDoc });
+    expect(openableCachedDocument(storage, 'u1', 'a1')).toBeNull();
+    // A NEWER DoL copy is skipped in favour of an older plain one.
+    saveCachedDocument(storage, 'u1', { ...base, versionId: 'v0', serveRev: 'r' }, () => 1);
+    saveCachedDocument(storage, 'u1', { ...base, versionId: 'v1', serveRev: 'r', document: dolDoc }, () => 9);
+    expect(openableCachedDocument(storage, 'u1', 'a1')?.versionId).toBe('v0');
+  });
+
+  it('returns only the served fields, never the cache bookkeeping', async () => {
+    const { saveCachedDocument, openableCachedDocument } = await import('../src/index.js');
+    const storage = memStorage();
+    saveCachedDocument(storage, 'u1', { ...base, serveRev: 'r' }, () => 5);
+    expect(Object.keys(openableCachedDocument(storage, 'u1', 'a1') ?? {}).sort()).toEqual(
+      ['activityId', 'document', 'serveRev', 'title', 'versionId', 'versionNum'],
+    );
   });
 });

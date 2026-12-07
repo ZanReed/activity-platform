@@ -416,8 +416,13 @@ export const SHELL_SPEND = [
         change: 'Page breaks (TODOS "Page breaks and keep-together", option A): the section carries data-page-break (never on the first section), and printVars sets --print-columns only above one column, because a one-column multicol print root swallowed every page break. Measured against the recorded baseline, so it includes any in-band drift since 2026-11-29 (review C4 items 1 and 3, calculator T10). Under the 159.9 ceiling; no ruling needed',
         bytes: 271,
     },
+    {
+        date: '2026-12-07',
+        change: 'One request to open (efficiency audit item 5, docs/design/one-request-open-and-check.md O1–O6): readClient.load sends one `open` request naming the device copy (openableCachedDocument: newest by save time, never a DoL copy, findDolSection now in the shell), distrusts an "unchanged" it did not ask about, and KEEPS the old resolve + content path as the fallback for a server older than `open` (removed with the old modes on the O5 trigger). Measured against the recorded baseline. Under the 159.9 ceiling; no ruling needed',
+        bytes: 557,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 161307;
+export const SHELL_JS_BASELINE_BYTES = 161864;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**

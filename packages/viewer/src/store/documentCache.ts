@@ -33,6 +33,7 @@ import {
   scopedKey,
   type StorageLike,
 } from './buffer.js';
+import { findDolSection } from '../sanitize/dolForm.js';
 
 /**
  * Byte budget for ALL cached documents (eng review D5/D27, 2026-08-06/07).
@@ -269,30 +270,47 @@ export function loadCachedDocument(
 }
 
 /**
- * The saved copy of (version, serve revision) for an ONLINE open, or null —
- * readClient.load's `reuse` hook (efficiency audit #9). Exact match on both:
- * a copy served under different rules, or saved before serve revisions
- * existed, is downloaded again rather than shown.
+ * The copy an online open names to the server (efficiency audit item 5,
+ * docs/design/one-request-open-and-check.md O1/O4): this activity's most
+ * recently SAVED copy that has a serve revision and no DoL section — or null.
+ *
+ * Newest by save time, not storage order: during the republish path (S6-9)
+ * the device can hold the pinned old version and the new one, and naming the
+ * old one would only cost a download, but naming the newest is what makes
+ * "unchanged" the common answer.
+ *
+ * Never a DoL copy (O4): a DoL document is per student AND changes over time
+ * (its form, its retake state), so a saved one can be wrong while its version
+ * and serve revision still match. The server then always sends the current
+ * one.
  */
-export function reusableCachedDocument(
+export function openableCachedDocument(
   storage: StorageLike,
   userId: string,
   activityId: string,
-  versionId: string,
-  serveRev: string,
 ): Omit<CachedDocument, 'touchedAt'> | null {
-  const saved = loadCachedDocument(storage, userId, activityId, versionId);
-  if (!saved || saved.serveRev !== serveRev) return null;
-  // Exactly the served fields — never the cache's bookkeeping — so nothing
-  // a future CachedDocument field adds can reach the store or be saved back.
-  return {
-    activityId: saved.activityId,
-    versionId: saved.versionId,
-    versionNum: saved.versionNum,
-    title: saved.title,
-    document: saved.document,
-    serveRev,
-  };
+  // Newest save first; cacheInventory reads each entry's touchedAt (which
+  // loadCachedDocument drops) and never throws.
+  const candidates = cacheInventory(storage, userId)
+    .filter((entry) => entry.activityId === activityId)
+    .sort((a, b) => b.touchedAt - a.touchedAt);
+  for (const entry of candidates) {
+    const parts = parseScopedKey(entry.key);
+    if (!parts) continue;
+    const found = loadCachedDocument(storage, userId, activityId, parts.versionId);
+    if (!found || typeof found.serveRev !== 'string' || findDolSection(found.document)) continue;
+    // Exactly the served fields — never the cache's bookkeeping — so nothing a
+    // future CachedDocument field adds can reach the store or be saved back.
+    return {
+      activityId: found.activityId,
+      versionId: found.versionId,
+      versionNum: found.versionNum,
+      title: found.title,
+      document: found.document,
+      serveRev: found.serveRev,
+    };
+  }
+  return null;
 }
 
 /**

@@ -26,6 +26,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { blockBindings } from '@activity/viewer';
 import { servedFixtureDocument } from '@activity/viewer/fixtures';
 import {
+  GET_ACTIVITY_ROUTE,
   activityUrl,
   signInAs,
   stubActivityApi,
@@ -751,7 +752,7 @@ test.describe('axe — zero WCAG A/AA violations per student surface', () => {
   });
 
   test('the join gate (signed out)', async ({ page }) => {
-    await page.route('**/functions/v1/get-activity*', (route) =>
+    await page.route(GET_ACTIVITY_ROUTE, (route) =>
       route.fulfill({ json: { api_version: 1, class_name: 'Algebra I — Period 3' } }),
     );
     await page.goto('/join/QX7M2P');

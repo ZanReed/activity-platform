@@ -27,7 +27,12 @@
 import type { Page, Route } from '@playwright/test';
 import { STUB_LANE_SUPABASE_URL } from './e2eOrigins';
 import { CHECK_WIRE_VERSION } from '@activity/viewer';
-import { CHECK_ACTIVITY_FUNCTION, LIST_CLASS_ACTIVITIES_RPC, MY_CHECKED_SECTION_IDS_RPC } from '../../src/lib/edgeFunctions';
+import {
+  CHECK_ACTIVITY_FUNCTION,
+  GET_ACTIVITY_FUNCTION,
+  LIST_CLASS_ACTIVITIES_RPC,
+  MY_CHECKED_SECTION_IDS_RPC,
+} from '../../src/lib/edgeFunctions';
 import { servedFixtureDocument } from '@activity/viewer/fixtures';
 // P2: the stub serves the PRODUCTION served-form revision, never a retyped one.
 import { SERVE_REV } from '../../../viewer/src/server/serveRev';
@@ -207,14 +212,26 @@ export interface ActivityApi {
   setOffline(offline: boolean): void;
   /** Make the next check return this status instead of a verdict. */
   failCheckWith(status: number | null): void;
-  /** Content (version_id) requests seen — the download a reopen may skip. */
+  /** Full document downloads seen (an `open` that sent the document, or an
+   * old-style content request) — the download a reopen may skip. */
   readonly contentRequests: number;
+  /** Signed-in activity reads seen (open, resolve or content; never meta) —
+   * item 5's "one request per open". */
+  readonly activityReads: number;
   /** Every Edge Function URL the viewer requested (get-activity and
    * check-activity), newest last — lets a spec assert the region pin (#14). */
   readonly functionUrls: string[];
   /** Serve a different served-form revision from now on (a server-side rule change). */
   setServeRev(rev: string): void;
 }
+
+/**
+ * The get-activity route glob, DERIVED from the production constant (P2,
+ * design O6) — a retyped literal once let a stub agree with the app's typo.
+ * Specs that add or remove their own get-activity route use this same string,
+ * so `page.unroute` removes exactly what `page.route` added.
+ */
+export const GET_ACTIVITY_ROUTE = `**/functions/v1/${GET_ACTIVITY_FUNCTION}*`;
 
 export async function stubActivityApi(
   page: Page,
@@ -235,6 +252,7 @@ export async function stubActivityApi(
     remembered: new Map<string, { responses: unknown; result: unknown }>(),
     serveRev: SERVE_REV,
     contentRequests: 0,
+    activityReads: 0,
     functionUrls: [] as string[],
   };
 
@@ -270,7 +288,7 @@ export async function stubActivityApi(
   });
 
   // Matched by path so the harness is independent of the configured origin.
-  await page.route('**/functions/v1/get-activity*', async (route) => {
+  await page.route(GET_ACTIVITY_ROUTE, async (route) => {
     state.functionUrls.push(route.request().url());
     if (await abortIfOffline(route)) return;
     const url = new URL(route.request().url());
@@ -291,6 +309,26 @@ export async function stubActivityApi(
       return;
     }
 
+    state.activityReads += 1;
+
+    // OPEN (item 5) — the real server's rule: 'unchanged' only on an exact
+    // (version, serve_rev) match with the copy the device named; otherwise the
+    // document. Always no-store on the real server.
+    if (params.get('open') === '1') {
+      if (params.get('have_version') === versionId && params.get('have_rev') === state.serveRev) {
+        await route.fulfill({
+          json: { kind: 'unchanged', version_id: versionId, version_num: 1, title, serve_rev: state.serveRev },
+        });
+        return;
+      }
+      state.contentRequests += 1;
+      await route.fulfill({
+        json: { kind: 'document', activity: document, title, version: { id: versionId, num: 1 }, serve_rev: state.serveRev },
+      });
+      return;
+    }
+
+    // The OLD modes, still on the server for tabs loaded before `open` (O5).
     if (params.get('version_id')) {
       state.contentRequests += 1;
       await route.fulfill({
@@ -409,6 +447,9 @@ export async function stubActivityApi(
     },
     get contentRequests() {
       return state.contentRequests;
+    },
+    get activityReads() {
+      return state.activityReads;
     },
     get functionUrls() {
       return state.functionUrls;

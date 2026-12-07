@@ -47,7 +47,23 @@
 //        re-resolves), so a republish invalidates by changing the URL, never
 //        by expiring a cache.
 //
-// Pipeline (content mode): get_published_activity RPC as the CALLER (the DB
+//   4. OPEN (authenticated — efficiency audit item 5, ruled 2026-12-07,
+//      docs/design/one-request-open-and-check.md O1–O6):
+//        GET ?activity_id=<uuid>&open=1[&have_version=<uuid>&have_rev=<serve_rev>]
+//      → ONE request instead of resolve + content. When the device's copy
+//        (have_*) is the current version under the current SERVE_REV:
+//        { kind: 'unchanged', version_id, version_num, title, serve_rev }.
+//        Otherwise the CURRENT version's document, exactly as CONTENT serves
+//        it, plus kind: 'document'. ALWAYS `no-store` (O3): the URL answers
+//        "what is current", so the browser must never keep it; the per-student
+//        device copy is the only client cache. The client never sends have_*
+//        for a copy with a DoL (O4) — its form changes over time. That rule
+//        is the CLIENT's (openableCachedDocument): this branch answers
+//        'unchanged' without reading the document, so it cannot see a DoL.
+//      RESOLVE and CONTENT stay for tabs loaded before the open client
+//      shipped; they go on the O5 trigger.
+//
+// Pipeline (content and open modes): get_published_activity RPC as the CALLER (the DB
 // enforces auth + published-only; draft content is unreachable here) →
 // durable per-version cache lookup in activity_version_reads keyed by
 // (version_id, SANITIZER_REV) → on miss the cache-fill path below →
@@ -371,7 +387,7 @@ export function createGetActivityHandler(
       );
     }
 
-    // ---- Auth (resolve + content) ------------------------------------------
+    // ---- Auth (resolve, content and open) ------------------------------------------
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       return cors.errorResponse(req, 401, 'Missing Authorization header');
@@ -391,8 +407,10 @@ export function createGetActivityHandler(
     if (!current) return cors.errorResponse(req, 404, 'Not available');
     const row = current;
 
+    const openMode = url.searchParams.get('open') === '1';
+
     // ---- 2. RESOLVE --------------------------------------------------------
-    if (!versionId) {
+    if (!versionId && !openMode) {
       return cors.jsonResponse(
         req,
         {
@@ -409,11 +427,40 @@ export function createGetActivityHandler(
       );
     }
 
-    // ---- 3. CONTENT --------------------------------------------------------
-    if (!UUID_RE.test(versionId)) {
+    // ---- 4. OPEN: is the device's copy still the one we would serve? -------
+    if (openMode) {
+      if (versionId !== null) {
+        return cors.errorResponse(req, 400, 'open=1 takes no version_id');
+      }
+      // Equality only: neither value is used for anything else, so a junk
+      // value is simply "not current" and gets the document.
+      if (
+        url.searchParams.get('have_version') === row.version_id &&
+        url.searchParams.get('have_rev') === SERVE_REV
+      ) {
+        return cors.jsonResponse(
+          req,
+          {
+            api_version: API_VERSION,
+            kind: 'unchanged',
+            activity_id: activityId,
+            version_id: row.version_id,
+            version_num: row.version_num,
+            title: row.title,
+            serve_rev: SERVE_REV,
+          },
+          { headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
+    }
+
+    // ---- 3. CONTENT (and OPEN's document) ----------------------------------
+    // OPEN serves whatever is current, so it can never be stale; CONTENT names
+    // a version and is checked against the current one.
+    if (!openMode && !UUID_RE.test(versionId ?? '')) {
       return cors.errorResponse(req, 400, 'version_id must be a UUID');
     }
-    if (versionId !== row.version_id) {
+    if (!openMode && versionId !== row.version_id) {
       // Republished since resolve — the viewer re-resolves and refetches. 404
       // (not 409) so no stale-URL response is ever cacheable as content.
       return cors.errorResponse(req, 404, 'Not the current version', {
@@ -422,10 +469,12 @@ export function createGetActivityHandler(
       });
     }
 
+    const servedVersionId = row.version_id;
+
     // Durable per-version cache (activity_version_reads, service-role only).
     let sanitized: SanitizedActivityDocument | null = null;
     const { data: cached, error: cacheErr } = await db.readCache(
-      versionId,
+      servedVersionId,
       SANITIZER_REV,
     );
     if (cacheErr) {
@@ -437,7 +486,7 @@ export function createGetActivityHandler(
     }
 
     if (!sanitized) {
-      const { data: version, error: vErr } = await db.readVersion(versionId);
+      const { data: version, error: vErr } = await db.readVersion(servedVersionId);
       if (vErr || !version) {
         console.error('[get-activity] version read failed:', vErr);
         return cors.errorResponse(req, 500, 'Version read failed');
@@ -476,7 +525,7 @@ export function createGetActivityHandler(
       let censusOk = true;
       try {
         const { error: censusErr } = await db.writeCensus(
-          versionId,
+          servedVersionId,
           censusOfDocument(upgraded.doc),
         );
         if (censusErr) {
@@ -490,7 +539,7 @@ export function createGetActivityHandler(
 
       if (censusOk) {
         const { error: upsertErr } = await db.upsertCache({
-          version_id: versionId,
+          version_id: servedVersionId,
           sanitizer_rev: SANITIZER_REV,
           schema_version: upgraded.doc.schemaVersion,
           content: sanitized,
@@ -503,7 +552,7 @@ export function createGetActivityHandler(
           // This version is now cached under the CURRENT rev, so any row it
           // has under an older rev is dead weight nothing will ever read.
           const { error: gcErr } = await db.deleteStaleCache(
-            versionId,
+            servedVersionId,
             SANITIZER_REV,
           );
           if (gcErr) {
@@ -514,7 +563,7 @@ export function createGetActivityHandler(
     }
 
     const userId = jwtSub(authHeader) ?? 'anonymous';
-    const baseSeed = serveSeed(versionId, userId);
+    const baseSeed = serveSeed(servedVersionId, userId);
 
     // ---- The DoL (D65, DE-1) ----------------------------------------------
     // The form a student sees is decided HERE, from their own state read as
@@ -527,7 +576,7 @@ export function createGetActivityHandler(
       const primary = dolPrimary(sanitized, dol.id);
       const { data: state, error: stateErr } = await db.dolState(authHeader, {
         activityId,
-        versionId,
+        versionId: servedVersionId,
         sectionId: dol.id,
         rubricPrimary: primary?.rubric === true,
       });
@@ -600,9 +649,10 @@ export function createGetActivityHandler(
     return new Response(
       JSON.stringify({
         api_version: API_VERSION,
+        ...(openMode ? { kind: 'document' } : {}),
         activity_id: activityId,
         version: {
-          id: versionId,
+          id: servedVersionId,
           num: row.version_num,
           schema_version: served.schemaVersion,
         },
@@ -623,7 +673,9 @@ export function createGetActivityHandler(
           // a SHARED browser profile an immutable cached response would hand
           // student B student A's numbers — and the server would grade B
           // against B's. no-store, unconditionally, for exactly those.
-          'Cache-Control': isSeeded
+          //
+          // And every OPEN response (O3): its URL is not version-keyed.
+          'Cache-Control': isSeeded || openMode
             ? 'no-store'
             : 'private, max-age=31536000, immutable',
         },

@@ -21,6 +21,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import {
+  GET_ACTIVITY_ROUTE,
   E2E_OTHER_STUDENT_ID,
   E2E_STUDENT_ID,
   activityUrl,
@@ -450,7 +451,7 @@ test.describe('a republished activity', () => {
 
     // Overnight, the teacher republishes. Every block id changes.
     api.setOffline(false);
-    await page.unroute('**/functions/v1/get-activity*');
+    await page.unroute(GET_ACTIVITY_ROUTE);
     await stubActivityApi(page, { versionId: 'republished-version' });
     await page.reload();
 

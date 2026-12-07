@@ -3539,3 +3539,11 @@ deploy rule wearing a different hat.
 
 **Also needs:** a `structure/page-break` roster entry + e2e (the roster
 cross-check refuses a declared id with no spec), and print baselines may move.
+
+## Moved out of STATE 2026-12-07 — two closed "nothing owed" deploy records
+
+Moved word for word from STATE.md → "Pending author actions" to keep STATE under its word ceiling.
+
+**Empty image placeholder LIVE 2026-12-05** (to `60ba62d7`): check-activity and get-activity deployed before the push; both bundles hash-identical to the repo (sanitizer rev 9, the `''` src in both); flags match `config.toml`. Nothing owed.
+
+**Orphan-field batch + 0115 LIVE 2026-12-05** (to `75739a02`, CI green): 0115 applied and verified live (verify-0115 posture 3/3, verify-0034 21/21, verify-0096 7/7); get-activity and check-activity deployed, both bundles hash-identical to the repo (the new sanitize spec present, the `number` field and `inlineBlankSecrets` absent); flags match `config.toml`. Nothing owed.

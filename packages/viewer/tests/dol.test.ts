@@ -146,6 +146,27 @@ describe('the read path serves the DoL (DE-1, DE-6)', () => {
     expect(dolText(f2.body)).not.toBe(dolText(f1.body)); // DE-13
   });
 
+  it('OPEN (item 5) serves the DoL through the same path: current form, no-store', async () => {
+    const handler = createGetActivityHandler({ db: getDb({ attempts: 1, retake_open: true, passed: false }), cors });
+    const res = await handler(new Request(`https://edge.test/get-activity?activity_id=${ACTIVITY}&open=1`, {
+      headers: { Authorization: jwt('student-1') },
+    }));
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const b = (await res.json()) as { kind: string; activity: { sections: Array<Record<string, unknown>> } };
+    expect(b.kind).toBe('document');
+    expect((b.activity.sections.find((s) => s.id === DOL)!.dol as { form: number }).form).toBe(2);
+  });
+
+  it('OPEN keeps the DoL failure code: a failed state read is 500 dol_state_failed', async () => {
+    const db = getDb({ attempts: 0, retake_open: false, passed: false });
+    (db as unknown as { dolState: unknown }).dolState = vi.fn(async () => ({ data: null, error: { message: 'boom' } }));
+    const res = await createGetActivityHandler({ db, cors })(new Request(`https://edge.test/get-activity?activity_id=${ACTIVITY}&open=1`, {
+      headers: { Authorization: jwt('student-1') },
+    }));
+    expect(res.status).toBe(500);
+    expect(((await res.json()) as { details: { code: string } }).details.code).toBe('dol_state_failed');
+  });
+
   it('a failed state read is a retryable 500, never a guessed form', async () => {
     const db = getDb({ attempts: 0, retake_open: false, passed: false });
     (db.dolState as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ data: null, error: { message: 'boom' } }));

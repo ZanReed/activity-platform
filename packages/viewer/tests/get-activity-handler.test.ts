@@ -930,6 +930,119 @@ function cachedTransformEdgesDoc(): SanitizedActivityDocument {
 // per-student transforms (shuffle, seed values, substitution) run outside
 // SANITIZER_REV (R10), so they are covered by a hand-bumped
 // SERVE_TRANSFORM_REV — and THIS row is what notices when it should move.
+// ---- OPEN branch (efficiency audit item 5, O1–O4) ---------------------------
+// One request instead of resolve + content. The device names its copy with
+// have_version + have_rev; an exact match on the current version AND SERVE_REV
+// answers 'unchanged' without touching the document; anything else is the
+// current version's document through the SAME pipeline content uses. Every
+// open response is no-store (O3).
+
+const openQuery = `activity_id=${ACTIVITY_ID}&open=1`;
+const haveCurrent = `&have_version=${VERSION_ID}&have_rev=${encodeURIComponent(SERVE_REV)}`;
+
+describe('OPEN branch', () => {
+  it('no device copy: the current document, kind document, no-store', async () => {
+    const db = contentDb({
+      readCache: vi.fn(async () => ({ data: { content: cachedOrderingDoc() }, error: null })),
+    });
+    const res = await createGetActivityHandler({ db, cors })(authedRequest(openQuery));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const b = await body(res);
+    expect(b.kind).toBe('document');
+    expect(b.version).toEqual({ id: VERSION_ID, num: 3, schema_version: 2 });
+    expect(b.serve_rev).toBe(SERVE_REV);
+    expect(b.activity).toBeTruthy();
+    // It served the CURRENT version — the one the RPC named.
+    expect(db.readCache).toHaveBeenCalledWith(VERSION_ID, SANITIZER_REV);
+  });
+
+  it('a current device copy: unchanged, no document, no document work, no-store', async () => {
+    // makeDb throws on readCache/readVersion: any document work fails the test.
+    const db = contentDb();
+    const res = await createGetActivityHandler({ db, cors })(authedRequest(openQuery + haveCurrent));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(await body(res)).toEqual({
+      api_version: API_VERSION,
+      kind: 'unchanged',
+      activity_id: ACTIVITY_ID,
+      version_id: VERSION_ID,
+      version_num: 3,
+      title: 'Linear Systems',
+      serve_rev: SERVE_REV,
+    });
+  });
+
+  it('a copy of another version, under another rev, or half-named: the document', async () => {
+    const other = '00000000-0000-4000-8000-000000000000';
+    for (const have of [
+      `&have_version=${other}&have_rev=${encodeURIComponent(SERVE_REV)}`,
+      `&have_version=${VERSION_ID}&have_rev=old.rev`,
+      `&have_version=${VERSION_ID}`,
+      `&have_rev=${encodeURIComponent(SERVE_REV)}`,
+    ]) {
+      const db = contentDb({
+        readCache: vi.fn(async () => ({ data: { content: cachedOrderingDoc() }, error: null })),
+      });
+      const res = await createGetActivityHandler({ db, cors })(authedRequest(openQuery + have));
+      const b = await body(res);
+      expect(b.kind, have).toBe('document');
+      expect(b.activity, have).toBeTruthy();
+      // The CURRENT version — never the one the device named.
+      expect((b.version as { id: string }).id, have).toBe(VERSION_ID);
+      expect(db.readCache, have).toHaveBeenCalledWith(VERSION_ID, SANITIZER_REV);
+    }
+  });
+
+  it('keeps CONTENT\'s failure codes: unservable content is 500 upgrade_failed', async () => {
+    const db = missDb({
+      readVersion: vi.fn(async () => ({ data: { content: { schemaVersion: 1 } }, error: null })),
+    });
+    const res = await createGetActivityHandler({ db, cors })(authedRequest(openQuery));
+    expect(res.status).toBe(500);
+    expect(((await body(res)).details as { code: string }).code).toBe('upgrade_failed');
+  });
+
+  it('a seeded document via open is still no-store, with this student\'s own values', async () => {
+    const db = contentDb({
+      readCache: vi.fn(async () => ({ data: { content: cachedSeededDoc() }, error: null })),
+    });
+    const res = await createGetActivityHandler({ db, cors })(authedRequest(openQuery));
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const b = await body(res);
+    expect(seededBlocks(b).text).not.toContain('{a}');
+    expect(seededBlocks(b).meta.seedVars).toBeUndefined();
+  });
+
+  it('the document is byte-identical to CONTENT\'s, apart from kind and Cache-Control (one pipeline)', async () => {
+    const mk = () =>
+      contentDb({ readCache: vi.fn(async () => ({ data: { content: cachedSeededDoc() }, error: null })) });
+    const viaContent = await (await createGetActivityHandler({ db: mk(), cors })(authedRequest(contentQuery))).json();
+    const viaOpen = (await (await createGetActivityHandler({ db: mk(), cors })(authedRequest(openQuery))).json()) as Record<string, unknown>;
+    const { kind, ...rest } = viaOpen;
+    expect(kind).toBe('document');
+    expect(rest).toEqual(viaContent);
+  });
+
+  it('refuses open=1 with a version_id (one request names no version)', async () => {
+    const res = await createGetActivityHandler({ db: contentDb(), cors })(
+      authedRequest(`${openQuery}&version_id=${VERSION_ID}`),
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it('keeps the access rule and its statuses: no header 401, unpublished 404', async () => {
+    const handler = createGetActivityHandler({
+      db: makeDb({ publishedActivity: vi.fn(async () => ({ data: null, error: null })) }),
+      cors,
+    });
+    expect((await handler(new Request(`${BASE}?${openQuery}`))).status).toBe(401);
+    const res = await handler(authedRequest(openQuery + haveCurrent));
+    expect(res.status).toBe(404); // never "unchanged" for something you cannot read
+  });
+});
+
 describe('serve transforms vs SERVE_TRANSFORM_REV', () => {
   /** A student whose RAW two-item shuffle of ord-2 is the authored order, so
    * the identity-rotation guard has to fire for them (found, not hard-coded:
