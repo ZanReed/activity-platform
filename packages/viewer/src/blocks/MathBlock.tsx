@@ -26,12 +26,12 @@ import { InlineContent } from '../inline/InlineContent.js';
 import { useBlockAnswerKey } from '../answer-key/context.js';
 import { useBlockPhase, useBlockSolution, useCheckedItems, useViewer } from '../container/context.js';
 import type { BlockComponentProps } from '../registry/types.js';
-import { residentMathRenderer, whenMathReady } from '../inline/math.js';
 import { StatePill } from './StatePill.js';
 import { mathPromptsSurface, type MathPromptsSurfaceHandle } from './kitSurfaces.js';
 import { useFollowedBlanks } from './useFollowStored.js';
 import { useKitMountRetry } from './kitMountRetry.js';
 import './MathBlock.css';
+import { useMathHtml } from '../inline/useMathHtml.js';
 
 export default function MathBlock({
   block,
@@ -82,14 +82,9 @@ export default function MathBlock({
       return answer ? `\\boxed{${keyAsciiToLatex(answer)}}` : EMPTY_GAP_LATEX;
     },
   );
-  const [html, setHtml] = useState<string | null>(() => {
-    const resident = residentMathRenderer();
-    return resident ? resident(fallbackLatex, true) : null;
-  });
-  useEffect(() => {
-    if (html !== null) return;
-    return whenMathReady((render) => setHtml(render(fallbackLatex, true)));
-  }, [html, fallbackLatex]);
+  // Derived from the string every time (useMathHtml): a re-seeded Version B
+  // used to keep Version A's equation (print stress F1).
+  const html = useMathHtml(fallbackLatex, true);
 
   // The equation's natural width, in ems of its .katex-display, for the print
   // rule that scales an over-wide equation to its column (MathBlock.css; print

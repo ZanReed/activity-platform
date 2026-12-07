@@ -36,11 +36,11 @@
 // =============================================================================
 
 import { isHttpsHref } from '../sanitize/https.js';
-import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
+import { Suspense, lazy, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { GLOSSARY_LINK_MARK } from '@activity/schema';
 import { useGlossaryNav, useGlossaryOpen } from '../glossary/context.js';
-import { residentMathRenderer, whenMathReady } from './math.js';
+import { useMathHtml } from './useMathHtml.js';
 
 // Rich definitions (paragraphs, display math, lists, figures) render through
 // the paper glossary's block renderer. Lazy, because it pulls GraphFigure and
@@ -291,15 +291,9 @@ function DefinitionTerm({
 const InlineMathGaps = lazy(() => import('./InlineMathGaps.js'));
 
 export function InlineMath({ latex }: { latex: string }) {
-  const [html, setHtml] = useState<string | null>(() => {
-    const resident = residentMathRenderer();
-    return resident ? resident(latex, false) : null;
-  });
-
-  useEffect(() => {
-    if (html !== null) return;
-    return whenMathReady((render) => setHtml(render(latex, false)));
-  }, [html, latex]);
+  // Derived from the string every time (useMathHtml): a re-seeded Version B
+  // used to keep Version A's equation (print stress F1).
+  const html = useMathHtml(latex, false);
 
   if (html === null) {
     // Readable fallback while the chunk loads — the student sees the equation

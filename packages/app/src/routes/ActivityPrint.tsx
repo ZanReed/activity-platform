@@ -516,7 +516,7 @@ export default function ActivityPrint() {
         </h1>
         </div>
 
-        <div className="mt-4 grid gap-6 md:grid-cols-[260px_1fr]">
+        <div className="activity-print__layout mt-4 grid gap-6 md:grid-cols-[260px_1fr]">
         {/* Controls. Marked as route chrome so the print rule in index.css
             can take the whole sidebar off the page in one place, rather than
             each control remembering to hide itself. */}

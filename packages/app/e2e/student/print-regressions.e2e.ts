@@ -283,3 +283,41 @@ test('#6 — a body picture taller than a page is capped so it fits under the ti
     expect(box.h).toBeLessThanOrEqual(576);
     expect(Math.abs(box.ratio - 400 / 1400)).toBeLessThan(0.02);
 });
+
+test('F1 — Version B prints its own numbers inside the maths, not Version A\'s', async ({ page }) => {
+    const md = [
+        meta('Versions'),
+        '```seed',
+        'a: int 10..99',
+        '```',
+        '',
+        'The number is {a}.',
+        '',
+        'Simplify $\\seed{a}x + 0$.',
+        '',
+        '$$\\seed{a} + 1$$',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/versions.md');
+    for (const version of [2, 3]) {
+        // openOnSurface loads Version A and THEN switches: the path that kept
+        // Version A's equations.
+        await openOnSurface(page, pipeline, doc, { kind: 'sheet', version });
+        const read = await page.evaluate(() => {
+            const prose = /The number is (\d+)/.exec(document.querySelector('.viewer')!.textContent ?? '')?.[1];
+            const maths = [...document.querySelectorAll('.viewer .katex-html')].map((k) => /(\d+)/.exec(k.textContent ?? '')?.[1]);
+            return { prose, maths };
+        });
+        expect(read.prose).toBeDefined();
+        expect(read.maths).toEqual([read.prose, read.prose]);
+    }
+});
+
+test('F8 — a one-page teacher print is one page, starting at the margin', async ({ page }) => {
+    const { doc } = pipeline.authored([meta('One page'), 'Solve $x + 1 = 3$: {{=2}}'].join('\n'), 'regressions/one-page.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    // Chromium writes one /Type /Page object per page (print-pagination.e2e.ts).
+    expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)?.length).toBe(1);
+    await page.emulateMedia({ media: 'print' });
+    expect(await page.locator('.activity-print__layout').evaluate((el) => getComputedStyle(el).marginTop)).toBe('0px');
+});

@@ -20,28 +20,19 @@
 // will never otherwise see.
 // =============================================================================
 
-import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { DefinitionBlock, GraphFigureBlock } from '@activity/schema';
 import { InlineContent } from '../inline/InlineContent.js';
-import { residentMathRenderer, whenMathReady } from '../inline/math.js';
 import GraphFigure from '../blocks/GraphFigure.js';
 import type { GlossaryEntry } from './definitions.js';
 import { useImageLoading } from './idleEager.js';
+import { useMathHtml } from '../inline/useMathHtml.js';
 
 /** Display math inside an entry. Same lazy-KaTeX seam every other math surface
  * uses (D14), with the resident renderer taken synchronously when one is
  * already loaded so a printed page does not depend on an effect having run. */
 function GlossaryMath({ latex }: { latex: string }): ReactElement {
-  const [html, setHtml] = useState<string | null>(() => {
-    const resident = residentMathRenderer();
-    return resident ? resident(latex, true) : null;
-  });
-
-  useEffect(() => {
-    if (html !== null) return;
-    return whenMathReady((render) => setHtml(render(latex, true)));
-  }, [html, latex]);
+  const html = useMathHtml(latex, true);
 
   // The readable fallback is the LaTeX itself, exactly as elsewhere: a student
   // who prints before the chunk resolves gets source they can still read,

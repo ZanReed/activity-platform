@@ -20,5 +20,15 @@
      * outrank the utility whatever the stylesheet order. */
     .activity-print.activity-print {
         padding: 0;
+        /* min-h-screen too (Fable print stress pass F8): with the padding gone
+         * the layout's top margin collapsed through it, so a one-page sheet
+         * measured a page plus 16px and printed a blank second page. */
+        min-height: 0;
+    }
+
+    /* …and that margin (mt-4) itself: every teacher print started 12pt below
+     * the margin the teacher set. */
+    .activity-print__layout.activity-print__layout {
+        margin-top: 0;
     }
 }
