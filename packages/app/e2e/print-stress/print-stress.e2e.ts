@@ -32,7 +32,9 @@ import { loadPrintPipeline, openOnSurface, settle, PAPER, PX_PER_IN, type PrintP
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../../..');
-const corpusDir = resolve(repo, 'scripts/print-stress/corpus');
+// PRINT_STRESS_CORPUS: another folder holding a corpus.json and its .md
+// files, so several runs (and other sessions' corpora) need not share one.
+const corpusDir = resolve(process.env.PRINT_STRESS_CORPUS ?? resolve(repo, 'scripts/print-stress/corpus'));
 const OUT = resolve(process.env.PRINT_STRESS_OUT ?? resolve(here, '../../test-results-print-stress'));
 const PDFPAGES = process.env.PDFPAGES_BIN ?? '';
 const ONLY = process.env.PRINT_STRESS_ONLY ? new Set(process.env.PRINT_STRESS_ONLY.split(',')) : null;

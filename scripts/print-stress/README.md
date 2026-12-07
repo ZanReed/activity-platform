@@ -8,6 +8,7 @@ first run: [docs/walkthrough/print-stress-findings.md](../../docs/walkthrough/pr
 ```bash
 scripts/print-stress/run.sh                 # whole corpus → packages/app/test-results-print-stress/
 PRINT_STRESS_ONLY=04-pagebreaks,12-glossary scripts/print-stress/run.sh /tmp/ps
+PRINT_STRESS_CORPUS=/path/to/my-corpus PRINT_STRESS_PORT=5182 scripts/print-stress/run.sh /tmp/ps2   # own corpus + port, runs beside another
 ```
 
 macOS only (the PDF reader is PDFKit). Its own dev server on port 5181
