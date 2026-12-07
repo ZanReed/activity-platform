@@ -1,0 +1,102 @@
+// =============================================================================
+// print-regressions.e2e.ts — guards for what the print stress test found
+// -----------------------------------------------------------------------------
+// The 2026-12-07 print stress test (docs/walkthrough/print-stress-findings.md,
+// harness scripts/print-stress/) found defects that only appear in
+// COMBINATIONS — a faded example in a third-width column, a figure bank of a
+// correspondence, the teacher's route rather than /dev/viewer — which the
+// per-block print fixtures never build. Each test here is one fixed finding,
+// written as markdown through the batch importer, served on the surface where
+// it broke, and asserted on rendered output under print media. Each was
+// mutation-tested once: reverting its fix turns it red.
+//
+// Platform-independent on purpose (computed values and box geometry, never
+// page counts or pixels), so it runs in CI's Linux student lane.
+// =============================================================================
+
+import { test, expect } from '@playwright/test';
+import { columnSpills, loadPrintPipeline, openOnSurface, type PrintPipeline } from '../helpers/printCorpus';
+
+let pipeline: PrintPipeline;
+test.beforeAll(async () => {
+    pipeline = await loadPrintPipeline();
+});
+
+const meta = (title: string) => ['```meta', `title: ${title}`, 'course: Print regressions', '```', ''].join('\n');
+
+test('#5 — nothing in a three-column row spills into the next column on paper', async ({ page }) => {
+    const md = [
+        meta('Three up'),
+        '# Three up {checkpoint}',
+        '',
+        '```faded',
+        'title: Solve $5x + 4 = 29$',
+        'Subtract 4.',
+        '$$5x = 25$$',
+        'Divide by 5: x = {{=5}}',
+        '```',
+        '',
+        '```objectives',
+        '- Solve linear equations',
+        '- Graph lines',
+        '```',
+        '',
+        'Solve $x + 7 = 15$: {{=8}}',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/three-up.md', { columnize: [{ section: 'Three up', n: 3 }] });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    // Letter at 0.5in margins: the width the paper lays the row out at.
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('[data-column-count="3"]')).toHaveCount(1);
+    expect(await columnSpills(page)).toEqual([]);
+});
+
+test('#10 — a glossary picture is capped so it cannot run off its page', async ({ page }) => {
+    const md = [
+        meta('Glossary picture'),
+        'A [[tall word]] needs a picture.',
+        '',
+        '```definitions',
+        'term: Tall word',
+        'A word whose definition is a tall figure.',
+        '![A tall figure](https://placehold.co/200x1000?text=tall)',
+        '```',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/glossary.md', { print: { printDefinitionGlossary: true } });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.emulateMedia({ media: 'print' });
+    const img = page.locator('.viewer-glossary__image');
+    await expect(img).toHaveCount(1);
+    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).complete)).toBe(true);
+    // Bound to the rendered box, not only the declaration: 6in at 96px/in.
+    expect(await img.evaluate((el) => Math.round(el.getBoundingClientRect().height))).toBeLessThanOrEqual(576);
+});
+
+test('#12 — a correspondence column label stays with its cards', async ({ page }) => {
+    const md = [
+        meta('Correspondence label'),
+        '```correspond',
+        'prompt: Match each equation to its graph and description.',
+        'columns: Graph | Description',
+        'y = 2x | graph: line y = 2x | rises',
+        'y = 3 | graph: line y = 3 | flat',
+        '```',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/correspond.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.emulateMedia({ media: 'print' });
+    const headers = page.locator('.viewer-correspondence__bank-header');
+    await expect(headers).toHaveCount(2);
+    expect(await headers.evaluateAll((els) => els.map((el) => getComputedStyle(el).breakAfter))).toEqual(['avoid', 'avoid']);
+});
+
+test('#14 — the teacher print route adds no padding inside the teacher margins', async ({ page }) => {
+    const { doc } = pipeline.authored([meta('Padding'), 'Solve $x + 1 = 3$: {{=2}}'].join('\n'), 'regressions/padding.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    const main = page.locator('main.activity-print');
+    // Non-vacuity: the screen page IS padded, so 0 below is the print rule.
+    expect(await main.evaluate((el) => getComputedStyle(el).paddingLeft)).not.toBe('0px');
+    await page.emulateMedia({ media: 'print' });
+    expect(await main.evaluate((el) => { const cs = getComputedStyle(el); return [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft]; })).toEqual(['0px', '0px', '0px', '0px']);
+});

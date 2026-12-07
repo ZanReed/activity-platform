@@ -495,7 +495,14 @@ export const SHELL_SPEND_BAND_BYTES = 256;
 // B measured with the rule's first form (17,212 B as committed; main sat at
 // 17,203, exactly the old cap): +11 B for the print rule that starts a section
 // the author marked on a new page (`[data-page-break] { break-before: page }`).
-export const SHELL_CSS_GZ_KIB = 16.85;
+// RAISED 16.85 -> 16.9 on 2026-12-08 (under the author's overnight go-ahead
+// for the print stress test fixes; flagged in STATE for review), at 17,263 B
+// measured after trimming (+9 B over): graph_figure kept whole, the glossary
+// picture cap, the numbered-block grid's minmax(0, 1fr). Paid for in part by
+// removing a print copy of .viewer-image__img's all-media max-width, folding
+// the bank label into the break-after list, and :where()-ing the check-group
+// bracket instead of out-specifying it.
+export const SHELL_CSS_GZ_KIB = 16.9;
 
 /**
  * Service-worker precache budgets (S8 ruling D10; TODO ruling D19).

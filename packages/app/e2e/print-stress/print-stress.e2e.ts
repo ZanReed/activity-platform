@@ -23,13 +23,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the harness reshapes
    imported documents as plain JSON (columnize, workSpace) and reads window
    globals it set itself; typing them would restate the schema for a find pass. */
-import { test, expect, type Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { seedForForm } from '@activity/viewer/seeded-print';
-import { signInAs, stubActivityApi, activityUrl, E2E_ACTIVITY_ID } from '../helpers/studentSession';
+import { fileURLToPath } from 'node:url';
+import { loadPrintPipeline, openOnSurface, settle, PAPER, PX_PER_IN, type PrintPipeline, type Surface } from '../helpers/printCorpus';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../../..');
@@ -38,14 +37,6 @@ const OUT = resolve(process.env.PRINT_STRESS_OUT ?? resolve(here, '../../test-re
 const PDFPAGES = process.env.PDFPAGES_BIN ?? '';
 const ONLY = process.env.PRINT_STRESS_ONLY ? new Set(process.env.PRINT_STRESS_ONLY.split(',')) : null;
 
-const TEACHER_ID = 'cccccccc-0000-4000-8000-00000000e2e1';
-
-interface Surface {
-    /** student = /a/:id as served; sheet = teacher print route, student copy;
-     *  key = teacher print route with "Show answers". */
-    kind: 'student' | 'sheet' | 'key';
-    version?: number;
-}
 interface Entry {
     file: string;
     name?: string;
@@ -63,135 +54,14 @@ test.skip(process.env.PRINT_STRESS !== '1', 'print-stress runs only through play
 const manifest = JSON.parse(readFileSync(join(corpusDir, 'corpus.json'), 'utf8')) as { entries: Entry[] };
 
 // ---- The importer and the sanitizer, loaded once per worker ------------------
-type Pipeline = unknown;
-let pipeline: Pipeline;
-let convertOne: (p: Pipeline, md: string, row: null, path: string) => { document: any; warnings: string[] };
-let sanitize: (doc: any) => any;
-let serveShuffles: (doc: any, seed: string) => any;
-let parseDoc: (doc: any) => { success: boolean; error?: { issues: unknown[] } };
-
+let pipeline: PrintPipeline;
 test.beforeAll(async () => {
-    const batch = await import(pathToFileURL(join(repo, 'scripts/batch-import.mjs')).href);
-    pipeline = await batch.loadPipeline();
-    convertOne = batch.convertOne;
-    parseDoc = (doc) => (pipeline as any).ActivityDocument.safeParse(doc);
-    const server = await import(pathToFileURL(join(repo, 'supabase/functions/_shared/viewer-server.bundle.js')).href);
-    sanitize = server.sanitizeActivityDocument;
-    serveShuffles = server.applyServeShuffles;
+    pipeline = await loadPrintPipeline();
 });
-
-function uuid(n: number): string {
-    return `eeeeeeee-0000-4000-8000-${String(n).padStart(12, '0')}`;
-}
-
-/** Regroup a section's blocks into n-column rows, one block per column
- *  (headings stay full-width rows). The importer has no syntax for a
- *  question inside a column, so this is the only way to print one. */
-function columnize(doc: any, rules: NonNullable<Entry['columnize']>): void {
-    let id = 1;
-    const row = (blocks: any[][]) => ({
-        id: uuid(9000 + id++),
-        gridLines: 'inherit',
-        columns: blocks.map((b) => ({ id: uuid(8000 + id++), blocks: b })),
-    });
-    for (const rule of rules) {
-        const section = doc.sections.find((s: any) => (s.title ?? '').includes(rule.section));
-        if (!section) throw new Error(`columnize: no section titled like "${rule.section}"`);
-        const blocks = section.rows.flatMap((r: any) => r.columns.flatMap((c: any) => c.blocks));
-        const out: any[] = [];
-        let pending: any[][] = [];
-        const flush = () => {
-            if (pending.length) out.push(row(pending));
-            pending = [];
-        };
-        for (const b of blocks) {
-            if (b.type === 'heading') {
-                flush();
-                out.push(row([[b]]));
-                continue;
-            }
-            pending.push([b]);
-            if (pending.length === rule.n) flush();
-        }
-        flush();
-        section.rows = out;
-    }
-}
-
-function applyWorkSpace(doc: any, spaces: Record<string, number>): void {
-    for (const s of doc.sections)
-        for (const r of s.rows)
-            for (const c of r.columns)
-                for (const b of c.blocks) if (spaces[b.type] !== undefined) b.workSpace = spaces[b.type];
-}
 
 function authoredFor(entry: Entry): { doc: any; warnings: string[] } {
     const md = readFileSync(join(corpusDir, entry.file), 'utf8');
-    const converted = convertOne(pipeline, md, null, `print-stress/${entry.file}`);
-    const doc = structuredClone(converted.document);
-    if (entry.print) doc.meta.print = { ...doc.meta.print, ...entry.print };
-    if (entry.columnize) columnize(doc, entry.columnize);
-    if (entry.workSpace) applyWorkSpace(doc, entry.workSpace);
-    const parsed = parseDoc(doc);
-    if (!parsed.success) throw new Error(`${entry.file}: transformed document is invalid: ${JSON.stringify(parsed.error?.issues).slice(0, 800)}`);
-    return { doc, warnings: converted.warnings };
-}
-
-// ---- Network: images and the dead backend -------------------------------------
-
-/** placehold.co/WxH?text=… becomes a local SVG of exactly that size, so image
- *  geometry is real and nothing leaves the machine. */
-async function stubImages(page: Page): Promise<void> {
-    await page.route(/^https?:\/\/(?!localhost)/, async (route) => {
-        const url = new URL(route.request().url());
-        if (url.hostname === 'placehold.co') {
-            const m = /^\/(\d+)x(\d+)/.exec(url.pathname);
-            const w = Number(m?.[1] ?? 200);
-            const h = Number(m?.[2] ?? 100);
-            const text = (url.searchParams.get('text') ?? `${w}x${h}`).replace(/[<&>]/g, '');
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" fill="#ddd" stroke="#333" stroke-width="2"/><line x1="0" y1="0" x2="${w}" y2="${h}" stroke="#999"/><line x1="${w}" y1="0" x2="0" y2="${h}" stroke="#999"/><text x="${w / 2}" y="${Math.min(h / 2, 40)}" font-family="sans-serif" font-size="14" text-anchor="middle">${text} (${w}x${h})</text></svg>`;
-            await route.fulfill({ contentType: 'image/svg+xml', body: svg });
-            return;
-        }
-        await route.abort();
-    });
-}
-
-async function stubTeacherApi(page: Page, doc: any, title: string): Promise<void> {
-    await page.route(/\/rest\/v1\//, async (route) => {
-        const url = new URL(route.request().url());
-        if (url.pathname.endsWith('/rest/v1/activities') && route.request().method() === 'GET') {
-            const row = { id: E2E_ACTIVITY_ID, title, draft_content: doc, current_version_id: null, updated_at: '2026-12-07T00:00:00Z' };
-            const wantsObject = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
-            await route.fulfill({ json: wantsObject ? row : [row] });
-            return;
-        }
-        await route.fulfill({ json: [] });
-    });
-}
-
-// ---- Settling -----------------------------------------------------------------
-
-async function settle(page: Page): Promise<void> {
-    await expect(page.locator('.viewer').first()).toBeAttached();
-    await expect(page.locator('.viewer-block__loading')).toHaveCount(0);
-    await expect(page.locator('[data-math-pending]')).toHaveCount(0);
-    await page.evaluate(() => document.fonts.ready);
-    // Images: bounded, like the product's own barrier. A lazy image below the
-    // fold never loads by itself, so this does NOT wait for it — what the PDF
-    // shows for it is part of what is being measured (see incompleteImages).
-    await page.evaluate(
-        () =>
-            Promise.race([
-                Promise.all(
-                    [...document.images]
-                        .filter((img) => !img.complete && img.loading !== 'lazy')
-                        .map((img) => new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); })),
-                ),
-                new Promise((r) => setTimeout(r, 5000)),
-            ]),
-    );
-    await page.waitForTimeout(300);
+    return pipeline.authored(md, `print-stress/${entry.file}`, entry);
 }
 
 // ---- The in-page pass: DOM measurements and markers ---------------------------
@@ -241,6 +111,12 @@ async function domPass(page: Page, contentHeightPx: number) {
         // measured; its paths may extend into a clip on purpose).
         const ignored = (el: Element): boolean => {
             if (el.closest('.katex-mathml, .viewer-visually-hidden')) return true;
+            // Clipped to nothing (the VISUALLY_HIDDEN style): a screen-reader
+            // table can be any width and still print nothing.
+            for (let a: Element | null = el; a; a = a.parentElement) {
+                if (getComputedStyle(a).clipPath === 'inset(50%)') return true;
+                if (a.classList?.contains('viewer')) break;
+            }
             if (el.parentElement?.closest('svg')) return true;
             for (let a: Element | null = el; a && a !== root; a = a.parentElement) {
                 const r = a.getBoundingClientRect();
@@ -399,8 +275,6 @@ async function domPass(page: Page, contentHeightPx: number) {
 
 // ---- The run --------------------------------------------------------------------
 
-const PX_PER_IN = 96;
-const PAPER = { letter: { w: 8.5, h: 11 }, a4: { w: 8.2677, h: 11.6929 } } as const;
 
 for (const entry of manifest.entries) {
     const name = entry.name ?? entry.file.replace(/^.*\//, '').replace(/\.md$/, '');
@@ -416,24 +290,7 @@ for (const entry of manifest.entries) {
             const contentW = Math.round((paper.w - 2 * print.margin) * PX_PER_IN);
             const contentH = Math.round((paper.h - 2 * print.margin) * PX_PER_IN);
 
-            await stubImages(page);
-            if (surface.kind === 'student') {
-                await signInAs(page);
-                const { served } = seedForForm(doc, 'print-stress', 1);
-                const servedDoc = serveShuffles(sanitize(served), 'print-stress-student');
-                await stubActivityApi(page, { document: servedDoc, title: doc.meta.title });
-                await page.goto(activityUrl());
-            } else {
-                await signInAs(page, { userId: TEACHER_ID });
-                await stubTeacherApi(page, doc, doc.meta.title);
-                await page.goto(`/activity/${E2E_ACTIVITY_ID}/print`);
-                await expect(page.locator('.activity-print .viewer')).toBeAttached();
-                if (surface.version && surface.version > 1) {
-                    await page.getByLabel('Version').selectOption(String(surface.version));
-                }
-                if (surface.kind === 'key') await page.getByLabel('Show answers (answer key)').check();
-            }
-            await settle(page);
+            await openOnSurface(page, pipeline, doc, surface);
 
             // The product's own Print button, with the dialog stubbed: how long
             // its readiness barrier waits, and what is still not loaded when it

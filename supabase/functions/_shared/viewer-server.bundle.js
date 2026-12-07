@@ -4971,11 +4971,16 @@ var blockRegistry = {
     numbered: "never",
     analyticsKey: "graph_figure",
     sanitize: { strip: [] },
-    print: { breakInside: "auto", treatment: "figure" }
+    // `avoid` since 2026-12-07 (print stress test #8): its automatic "Not to
+    // scale" caption sits BELOW the drawing and printed alone at the top of
+    // the next page. A figure is capped well under a page, so keeping it
+    // whole never forces a split.
+    print: { breakInside: "avoid", treatment: "figure" }
   },
   // Y7 charts (y7-figures-and-charts.md D7): display-only, so nothing to
-  // strip and nothing to grade. `avoid`, unlike graph_figure: a chart cut in
+  // strip and nothing to grade. `avoid`: a chart cut in
   // two by a page boundary is unreadable (the S5-OV6 ruling for data_plot).
+  // (graph_figure is `avoid` too since 2026-12-07.)
   chart: {
     type: "chart",
     family: "static",

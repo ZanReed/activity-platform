@@ -359,6 +359,9 @@ describe('print declarations (faithful to the baseline print layer)', () => {
         'essay',
         'faded_worked_example',
         'fill_in_blank',
+        // 2026-12-07 (print stress test #8): its "Not to scale" caption
+        // printed alone at the top of the next page.
+        'graph_figure',
         'interactive_graph',
         'learning_objectives',
         'matching',

@@ -13,4 +13,12 @@
     .activity-print__sheet {
         grid-column: 1 / -1;
     }
+
+    /* The page's own screen padding (p-6, 24px) printed as an extra 0.25in
+     * inside the teacher's margins on every side (print stress test
+     * 2026-12-07, #14): @page owns the margin on paper. Doubled class to
+     * outrank the utility whatever the stylesheet order. */
+    .activity-print.activity-print {
+        padding: 0;
+    }
 }

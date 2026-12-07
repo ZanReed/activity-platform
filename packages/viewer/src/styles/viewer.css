@@ -235,7 +235,10 @@
    block keeps its previous layout exactly — no grid, no gutter, no shift. */
 .viewer-block[data-block-number] {
   display: grid;
-  grid-template-columns: 2.5rem 1fr;
+  /* minmax(0, …): a bare 1fr never shrinks below its content's min-width,
+     so a faded example in a third-width column widened its own track and
+     printed over the next column (print stress test 2026-12-07, #5). */
+  grid-template-columns: 2.5rem minmax(0, 1fr);
   gap: var(--space-2);
   align-items: start;
 }
@@ -300,7 +303,11 @@
   max-width: var(--measure);
 }
 
-.viewer-check-group:not([data-group-sections='1']) {
+/* :where() — zero specificity, so the print reset and the print preview's
+   rule (both plain `.viewer-check-group`) win without restating this
+   selector. Until 2026-12-07 this outranked the print reset and every
+   several-section group printed its rule (print stress test #6). */
+:where(.viewer-check-group:not([data-group-sections='1'])) {
   background: var(--vw-color-raised);
   border-left: 2px solid var(--vw-color-line-strong);
   padding: var(--space-4) var(--space-4) var(--space-2);
@@ -1972,8 +1979,8 @@
 
 /* The preview twin of the print reset on the check group (@media print
    below): the teacher's print preview must not bracket a several-section
-   group that paper leaves bare. Same 0,2,0 as the screen rule, later. */
-:where([data-viewer-mode='print']) .viewer-check-group[data-check-group] {
+   group that paper leaves bare (the screen rule is :where()'d to 0). */
+:where([data-viewer-mode='print']) .viewer-check-group {
   background: none;
   border: none;
   padding: 0;
@@ -2100,14 +2107,9 @@
 
   /* Checkpoints are a SCREEN concept (R1) — the worksheet prints exactly as it
      did before this slice, so the group leaves no rule, band or padding on
-     paper. Its footer is already in the never-prints list below.
-     The attribute is the specificity the screen rule
-     `.viewer-check-group:not([data-group-sections='1'])` carries (0,2,0):
-     plain `.viewer-check-group` lost to it, and every multi-section group
-     printed a 2px rule down each page with its screen padding (print stress
-     test 2026-12-07, finding 6). CheckGroupRegion sets data-check-group on
-     every group it renders. */
-  .viewer-check-group[data-check-group] {
+     paper. Its footer is already in the never-prints list below. (The
+     screen bracket is :where()'d so this wins: print stress test #6.) */
+  .viewer-check-group {
     background: none;
     border: none;
     margin: 0;
@@ -2294,6 +2296,10 @@
 
   .viewer-glossary__image {
     max-width: 100%;
+    /* A picture taller than a page cannot split, so it ran off its page and
+       printed under the next entry (stress test 2026-12-07, #10). 6in fits
+       the content box of either paper size at any margin up to 1in. */
+    max-height: 6in;
   }
 
   /* Display math is page-centred by default, which inside a glossary entry
@@ -2365,6 +2371,7 @@
   [data-block-wrapper='essay'],
   [data-block-wrapper='faded_worked_example'],
   [data-block-wrapper='fill_in_blank'],
+  [data-block-wrapper='graph_figure'],
   [data-block-wrapper='interactive_graph'],
   [data-block-wrapper='learning_objectives'],
   [data-block-wrapper='correspondence'],
@@ -2389,6 +2396,9 @@
   }
 
   /* Headings are never stranded at a page bottom (PrintSpec.keepWithNext). */
+  /* The correspondence bank label ("Graph") joined 2026-12-08: a figure bank
+     may split, and it split right after its label (print stress test #12). */
+  .viewer-correspondence__bank-header,
   .viewer-heading,
   .viewer-section__title,
   .viewer-objectives__title,
@@ -2608,10 +2618,9 @@
   }
 
   /* ---- Treatment: figure --------------------------------------------------- */
-
-  .viewer-image__img {
-    max-width: 100%;
-  }
+  /* (.viewer-image__img's max-width: 100% is the all-media rule above; a print
+     copy of it was removed 2026-12-08 to pay for the stress-test fixes under
+     the shell CSS cap.) */
 
   /* The standalone figure on paper. Bounded by the printable column rather
    * than by the screen cap: a formula-sheet picture is read, not compared, so

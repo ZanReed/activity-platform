@@ -24,16 +24,16 @@ Frequency breaks ties.
 | 2 | Display maths wider than the page is **cut off** | content lost | any long equation |
 | 3 | Answer key **truncates** a long blank answer | wrong key | any answer wider than about 12 characters |
 | 4 | A writing box taller than a page **overprints** the next questions | page unusable | box ≥ about 58rem on Letter |
-| 5 | In a 3-column row, a faded example or blank line **spills into the next column** | overprint | narrow columns |
+| 5 ✅ | In a 3-column row, a faded example or blank line **spills into the next column** | overprint | narrow columns |
 | 6 ✅ | A multi-section check group prints a **black rule and screen padding** down every page | looks broken | every activity whose checkpoint covers 2+ sections |
 | 7 | A tall first question: **title alone on page 1**, heading split, prompt apart from its box | wasted page; prompt separated | tall first block |
-| 8 | A figure's "Not to scale" caption **stranded** on the next page | separated caption | figure at a page foot |
+| 8 ✅ | A figure's "Not to scale" caption **stranded** on the next page | separated caption | figure at a page foot |
 | 9 | Chart category labels and number-line tick labels **overprint each other** | unreadable axis | 8+ categories; wide ranges |
-| 10 | A glossary image taller than a page **overprints** the next entry | overprint | rare |
+| 10 ✅ | A glossary image taller than a page **overprints** the next entry | overprint | rare |
 | 11 | A keep-whole block taller than a page is **pushed to a new page first** | near-empty page | tall matching / objectives / examples |
-| 12 | A correspondence bank **spreads over three pages**; its column label is stranded | hard to answer | 4+ items with figures |
+| 12 ✅ | A correspondence bank **spreads over three pages**; its column label is stranded | hard to answer | 4+ items with figures |
 | 13 | In-equation gaps print as **one-character boxes** | no room to write | every `\gap{}` |
-| 14 | The teacher print route keeps its **0.25in screen padding** | margins not as set | every teacher print |
+| 14 ✅ | The teacher print route keeps its **0.25in screen padding** | margins not as set | every teacher print |
 | 15 | Answer-key **formatting**: raw `(20)/(2)`, `73.91666666666667`, ASCII equation | key hard to read | fractions in gaps, seeded means, typed equations |
 | 16 | Empty `{pagebreak}` sections and a teacher-guide tail print **near-empty pages** | wasted paper | author input |
 | 17 | `print.columns: 2` (dormant) **swallows every page break** | breaks ignored | old activities only |
@@ -130,6 +130,8 @@ out after the page break, under the overflow.
 
 ## 5. Content spills out of a narrow column (3-column rows)
 
+**FIXED 2026-12-08:** the numbered-block grid is `2.5rem minmax(0, 1fr)` (a bare `1fr` never shrank below the faded example's min-content); that alone also ends the blank-line spills (re-run: no `wider-than-column` hits). Guard: `print-regressions.e2e.ts` #5.
+
 **Evidence.** A faded example in a 3-column row is 77–96px wider than its
 column and overprints the learning objectives beside it
 ([07](print-stress-evidence/07-faded-example-spills-into-next-column.png));
@@ -147,7 +149,7 @@ on the faded example's steps so they shrink with the column. Add the harness's
 
 ## 6. A multi-section check group prints a black rule down every page
 
-**FIXED 2026-12-07** (the commit after b5555075): the print reset is now `.viewer-check-group[data-check-group]`, matching the screen rule's specificity. A twin rule does the same for the teacher's on-screen print preview (`[data-viewer-mode='print']`), so preview and paper agree. Guard: `structure/check-group-unboxed` in print-rules, on paper and in the preview (each red with its rule reverted). The stress test's PDFs have no page-long rule.
+**FIXED 2026-12-07/08:** the screen bracket is `:where()`'d to zero specificity, so the plain print reset wins. A twin rule does the same for the teacher's on-screen print preview (`[data-viewer-mode='print']`), so preview and paper agree. Guard: `structure/check-group-unboxed` in print-rules, on paper and in the preview (each red with its rule reverted). The stress test's PDFs have no page-long rule.
 
 **Evidence.** A 2px black rule down the left of pages 2–17 of the stress test
 on every surface, content inset 16px
@@ -185,6 +187,8 @@ class as the reference-sheet fix of 2026-12-07, triggered by a body block.
 
 ## 8. "Not to scale" stranded on the next page
 
+**FIXED 2026-12-08:** `graph_figure` is `break-inside: avoid` (registry + print list), so the drawing and its caption move together. Guard: `registry.test.ts` and print-rules `spec/break-inside`; the PS14 re-print has no stranded caption.
+
 **Evidence.** PS14: Fig 1 at the foot of page 1, its "Not to scale" caption at
 the top of page 2 ([10a](print-stress-evidence/10a-caption-apart-p1-bottom.png),
 [10b](print-stress-evidence/10b-caption-apart-p2-top.png)). The 2026-12-07 fix
@@ -219,6 +223,8 @@ characters; the product of the two is the real limit).
 
 ## 10. A tall glossary image overprints the next entry
 
+**FIXED 2026-12-08:** `.viewer-glossary__image` is capped at 6in in print. Guard: `print-regressions.e2e.ts` #10. PS12 drops from 6 pages to 4.
+
 **Evidence.** PS12: a 1000px definition image runs past its page and under the
 next entry's term ([03](print-stress-evidence/03-glossary-image-overprints-next-entry.png)).
 
@@ -243,6 +249,8 @@ as the price of keeping ordinary blocks whole.
 
 ## 12. A correspondence bank spreads over three pages
 
+**FIXED 2026-12-08:** the column label is `break-after: avoid`. Guard: `print-regressions.e2e.ts` #12. (Whether items should print before the bank is still open.)
+
 **Evidence.** PS10's 4-column correspondence: graph cards on pages 5–6,
 gradient list on page 6, descriptions and the item rows on page 7. PS08: the
 "Graph" column label alone at the foot of page 3, its cards on page 4
@@ -265,6 +273,8 @@ the key's box grows to fit. The stress test's `4x = □` is the everyday case.
 the answer's length (leaks the answer's length; the key already shows it).
 
 ## 14. The teacher print route keeps 0.25in of screen padding
+
+**FIXED 2026-12-08:** `.activity-print` has no padding in print (`activityPrint.css`). Guard: `print-regressions.e2e.ts` #14.
 
 **Evidence.** Every teacher print starts 54pt from the paper edge against the
 student route's 36pt, and is 0.5in narrower than the configured margins give
