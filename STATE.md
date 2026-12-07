@@ -26,7 +26,7 @@ Author-only: pushes, deploys, migrations.
 
 **Items 5 + 6 (one request to open; one per check group) LIVE 2026-12-07:** get-activity v70 + check-activity v77 hash-verified, pushed, CI green at `6daec7c1`; both proven end to end in playtest (open = 1 request, reopen = 228 B `unchanged`, a 2-section group = 1 POST). Owed: a first-open timing from Auckland against live; the O5 trigger removes the old read modes. [Doc](docs/design/one-request-open-and-check.md).
 
-**Server bundles without inline source maps LIVE 2026-12-07** (`9664e826`): both deployed bundles hash-identical to the repo (checked 2026-12-07 night). Owed: the cold-start re-measure (method and before numbers in the commit).
+**Server bundles without inline source maps LIVE 2026-12-07** (`9664e826`), hash-verified. Cold start re-measured (check-activity v80, 7 confirmed boots): boot_time 52.5 → 38 ms, no end-to-end gain (cold 0.578 → 0.683 s; warm slower too). Nothing owed.
 
 **TODOS batch 3 LIVE 2026-12-04:** 0113 (the Bank listing flag refused to client roles) and 0114 (`submissions` and its view dropped; the purge restated without that step) are pushed and applied (max 0114). All eleven affected verify scripts green on live. Live schema equals main's migrations (CLI 3 output for live and local identical; `db:types:live-diff` differs only in the CLI 3 vs 2.109 format, TODOS).
 
