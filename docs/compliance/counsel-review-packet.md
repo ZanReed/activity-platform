@@ -453,6 +453,16 @@ not log the download.
   a teacher holds acceptable for under-13 classes enrolled by school
   authorization?
 
+**Q16 — DRAFT, not yet sent. The breach response plan
+([breach-response-plan.md](breach-response-plan.md), drafted 2026-12-07).** A
+one-page plan for a one-person operator: contain at once, assess within 24
+hours, tell affected schools within 48 hours (the signed agreement promises
+72), and notify the Privacy Commissioner within 72 hours when a breach is
+likely to cause serious harm. Its four open questions are listed at its end:
+(a) whether those deadlines are right, (b) which rules apply to US schools,
+(c) whether having no backup person is acceptable for a pilot, and (d) who
+tells families.
+
 ## 6. What this packet deliberately does not do
 
 - It does not ask counsel to review code, and no answer above depends on

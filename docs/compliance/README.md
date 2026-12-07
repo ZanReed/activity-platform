@@ -12,8 +12,9 @@
 | [data-map.md](data-map.md) | Every piece of personal data: what, where, why, how long | District DPO, author |
 | [retention-policy.md](retention-policy.md) | Retention windows + the deletion mechanics that enforce them | District DPO, author |
 | [school-authorization-template.md](school-authorization-template.md) | Fill-in agreement a school signs to authorize classroom use | School admin |
+| [breach-response-plan.md](breach-response-plan.md) | What the operator does, and by when, if personal data may have been exposed | Author, counsel |
 
-Ground rules baked into all four (from the ruled design):
+Ground rules baked into the policy, data map, retention policy and template (from the ruled design):
 
 - **An age statement per class.** The teacher confirms one of two statements
   at class creation (ruling 3.1C, widened 2026-10-06, U-1): every student is
