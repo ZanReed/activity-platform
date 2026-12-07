@@ -347,6 +347,35 @@ test.describe('structural print rules', () => {
         expect(Math.abs(lefts[0]! - lefts[1]!), `caption text at ${lefts[0]}, picture at ${lefts[1]}`).toBeLessThanOrEqual(2);
     });
 
+    test('structure/check-group-unboxed — a several-section check group prints no rule, band or padding', async ({ page }) => {
+        // `pagebreak=copy` adds a second, unmarked section; `group=shared`
+        // makes the two share one check group: the case that carries the
+        // screen chrome.
+        await page.goto('/dev/viewer?type=paragraph&pagebreak=copy&group=shared');
+        const group = page.locator('.viewer-check-group[data-group-sections="2"]');
+        await expect(group).toBeAttached();
+        // Non-vacuity: on screen the group IS bracketed, so the print values
+        // below are the print reset winning, not a group that never had chrome.
+        expect(await group.evaluate((el) => getComputedStyle(el).borderLeftWidth)).not.toBe('0px');
+        await page.emulateMedia({ media: 'print' });
+        const printed = await group.evaluate((el) => {
+            const cs = getComputedStyle(el);
+            return { border: cs.borderLeftWidth, padLeft: cs.paddingLeft, padTop: cs.paddingTop, bg: cs.backgroundColor };
+        });
+        expect(printed).toEqual({ border: '0px', padLeft: '0px', padTop: '0px', bg: 'rgba(0, 0, 0, 0)' });
+
+        // The teacher's on-screen print PREVIEW (mode=print, screen media)
+        // must agree with the paper (Fable review 2026-12-07).
+        await page.emulateMedia({ media: 'screen' });
+        await page.goto('/dev/viewer?type=paragraph&pagebreak=copy&group=shared&mode=print');
+        await expect(group).toBeAttached();
+        const preview = await group.evaluate((el) => {
+            const cs = getComputedStyle(el);
+            return { border: cs.borderLeftWidth, padLeft: cs.paddingLeft, padTop: cs.paddingTop, bg: cs.backgroundColor };
+        });
+        expect(preview).toEqual({ border: '0px', padLeft: '0px', padTop: '0px', bg: 'rgba(0, 0, 0, 0)' });
+    });
+
     test('structure/page-break — a marked section starts a new page, and only that one', async ({ page }) => {
         await page.goto('/dev/viewer?type=paragraph&pagebreak=1');
         const marked = page.locator('.viewer-section[data-section-id="section-page-break"]');

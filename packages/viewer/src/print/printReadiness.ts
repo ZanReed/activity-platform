@@ -170,6 +170,15 @@ export async function awaitPrintReady(
   const pendingImages = Array.from(root.querySelectorAll('img')).filter(
     (img) => !img.complete,
   );
+  // The viewer's images are `loading="lazy"`, and a lazy image far below the
+  // window never starts loading by itself: this used to wait its whole budget
+  // on images nothing had asked for, then print them as empty boxes — the
+  // picture answer choices of a long worksheet among them (print stress test
+  // 2026-12-07, finding 1: 4 of 6 images on the stress test). Paper has no
+  // window, so ask for every one of them now; the wait below is unchanged.
+  for (const img of pendingImages) {
+    if (img.getAttribute('loading') === 'lazy') img.setAttribute('loading', 'eager');
+  }
   if (pendingImages.length > 0) {
     waited.push('images');
     const settled = () => pendingImages.every((img) => img.complete);

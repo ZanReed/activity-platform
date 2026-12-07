@@ -1970,6 +1970,15 @@
   display: inline;
 }
 
+/* The preview twin of the print reset on the check group (@media print
+   below): the teacher's print preview must not bracket a several-section
+   group that paper leaves bare. Same 0,2,0 as the screen rule, later. */
+:where([data-viewer-mode='print']) .viewer-check-group[data-check-group] {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
 
 /* =============================================================================
    PRINT — the clean worksheet (ruling 7.3A; the S5 print slice)
@@ -2091,8 +2100,14 @@
 
   /* Checkpoints are a SCREEN concept (R1) — the worksheet prints exactly as it
      did before this slice, so the group leaves no rule, band or padding on
-     paper. Its footer is already in the never-prints list below. */
-  .viewer-check-group {
+     paper. Its footer is already in the never-prints list below.
+     The attribute is the specificity the screen rule
+     `.viewer-check-group:not([data-group-sections='1'])` carries (0,2,0):
+     plain `.viewer-check-group` lost to it, and every multi-section group
+     printed a 2px rule down each page with its screen padding (print stress
+     test 2026-12-07, finding 6). CheckGroupRegion sets data-check-group on
+     every group it renders. */
+  .viewer-check-group[data-check-group] {
     background: none;
     border: none;
     margin: 0;

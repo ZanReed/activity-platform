@@ -130,6 +130,22 @@ describe('awaitPrintReady — images', () => {
     expect(report.timedOut).not.toContain('images');
   });
 
+  it('asks for a LAZY image it is waiting on (print stress test 2026-12-07)', async () => {
+    // Every viewer image is loading="lazy", and one far below the window never
+    // loads by itself: the barrier used to burn its budget on it and print an
+    // empty box. It must switch the pending lazy image to eager — and leave an
+    // already-loaded one alone, so nothing re-fetches.
+    const root = rootWith('<img alt="far" loading="lazy" /><img alt="done" loading="lazy" />');
+    const [far, done] = Array.from(root.querySelectorAll('img'));
+    stubComplete(far!, false);
+    stubComplete(done!, true);
+    const clock = fakeClock();
+
+    await awaitPrintReady({ root, timeoutMs: 100, ...clock });
+    expect(far!.getAttribute('loading')).toBe('eager');
+    expect(done!.getAttribute('loading')).toBe('lazy');
+  });
+
   it('treats a BROKEN image as settled', async () => {
     // `complete` goes true on failure as well as success, which is exactly the
     // behaviour worth relying on: a 404 is never going to arrive, its alt text

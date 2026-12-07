@@ -268,6 +268,10 @@ export default function DevViewer() {
               )
             : v;
       copy.rows = fresh(copy.rows) as typeof copy.rows;
+      // `group=shared` — the first section stops being a checkpoint, so the
+      // two sections share ONE check group: the case that carries the
+      // group's screen rule and band (structure/check-group-unboxed).
+      if (params.get('group') === 'shared') first.isCheckpoint = false;
       next.sections.push(copy as never);
     }
 

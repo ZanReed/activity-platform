@@ -20,12 +20,12 @@ Frequency breaks ties.
 
 | # | Defect | Hurts | How often |
 |---|---|---|---|
-| 1 | Image answer choices (and any image deep in a long sheet) print **blank** | question unanswerable | any long sheet with images; the stress test itself |
+| 1 ✅ | Image answer choices (and any image deep in a long sheet) print **blank** | question unanswerable | any long sheet with images; the stress test itself |
 | 2 | Display maths wider than the page is **cut off** | content lost | any long equation |
 | 3 | Answer key **truncates** a long blank answer | wrong key | any answer wider than about 12 characters |
 | 4 | A writing box taller than a page **overprints** the next questions | page unusable | box ≥ about 58rem on Letter |
 | 5 | In a 3-column row, a faded example or blank line **spills into the next column** | overprint | narrow columns |
-| 6 | A multi-section check group prints a **black rule and screen padding** down every page | looks broken | every activity whose checkpoint covers 2+ sections |
+| 6 ✅ | A multi-section check group prints a **black rule and screen padding** down every page | looks broken | every activity whose checkpoint covers 2+ sections |
 | 7 | A tall first question: **title alone on page 1**, heading split, prompt apart from its box | wasted page; prompt separated | tall first block |
 | 8 | A figure's "Not to scale" caption **stranded** on the next page | separated caption | figure at a page foot |
 | 9 | Chart category labels and number-line tick labels **overprint each other** | unreadable axis | 8+ categories; wide ranges |
@@ -43,6 +43,8 @@ Frequency breaks ties.
 ---
 
 ## 1. Image answer choices print blank (lazy images never load)
+
+**FIXED 2026-12-07** (the commit after b5555075): `awaitPrintReady` switches pending lazy images to eager before waiting. After: the Print button waits 17–120 ms with 0 images unloaded (was 2,040 ms, 4 of 6), and the stress test's question 62 prints its pictures. Guard: `print-action.test.tsx` → "asks for a LAZY image it is waiting on" (red with the fix reverted). Ctrl+P without the button is unchanged (ruling S5-2's accepted residual).
 
 **Evidence.** The stress test's own question 62 ("Which shape has an area of
 16 cm²?") printed choices A and B as empty boxes on all three surfaces
@@ -144,6 +146,8 @@ on the faded example's steps so they shrink with the column. Add the harness's
 `wider-than-column` check to print-rules for every type in a 3-column row.
 
 ## 6. A multi-section check group prints a black rule down every page
+
+**FIXED 2026-12-07** (the commit after b5555075): the print reset is now `.viewer-check-group[data-check-group]`, matching the screen rule's specificity. A twin rule does the same for the teacher's on-screen print preview (`[data-viewer-mode='print']`), so preview and paper agree. Guard: `structure/check-group-unboxed` in print-rules, on paper and in the preview (each red with its rule reverted). The stress test's PDFs have no page-long rule.
 
 **Evidence.** A 2px black rule down the left of pages 2–17 of the stress test
 on every surface, content inset 16px

@@ -987,6 +987,10 @@ export const structuralPrintRoster: readonly {
     rule: 'A figure caption ("Fig 1") never ends a page with its picture on the next.',
   },
   {
+    id: 'structure/check-group-unboxed',
+    rule: 'A check group holding several sections prints no rule, band or padding — checkpoints are a screen concept (R1). Its screen chrome outranked the print reset until the print stress test of 2026-12-07 found a 2px rule down every page.',
+  },
+  {
     id: 'structure/page-break',
     rule: 'A section the author marked "Start on a new page" (`{pagebreak}`, Section.pageBreak) starts on a new printed page; every other section keeps the natural flow (2026-12-07).',
   },

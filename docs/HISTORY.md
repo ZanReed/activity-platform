@@ -3659,10 +3659,12 @@ are gone, and the triage's one-line clarifications (checkpoint placement, unit: 
 page 2); ~33 pages for a 40-minute sheet at `work: 2`; Fig captions sit
 right-aligned; roman-numeral labels in a correspondence sit on their own line.
 
-## Moved out of STATE 2026-12-07 — two closed "nothing owed" deploy records
+## Moved out of STATE 2026-12-07 — three closed "nothing owed" deploy records
 
 Moved word for word from STATE.md → "Pending author actions" to keep STATE under its word ceiling.
 
 **Empty image placeholder LIVE 2026-12-05** (to `60ba62d7`): check-activity and get-activity deployed before the push; both bundles hash-identical to the repo (sanitizer rev 9, the `''` src in both); flags match `config.toml`. Nothing owed.
 
 **Orphan-field batch + 0115 LIVE 2026-12-05** (to `75739a02`, CI green): 0115 applied and verified live (verify-0115 posture 3/3, verify-0034 21/21, verify-0096 7/7); get-activity and check-activity deployed, both bundles hash-identical to the repo (the new sanitize spec present, the `number` field and `inlineBlankSecrets` absent); flags match `config.toml`. Nothing owed.
+
+**TODOS batches 4–5 LIVE 2026-12-05** (to `5f2e090e`): both functions deployed and hash-verified, flags unchanged; first post-0114 purge succeeded.
