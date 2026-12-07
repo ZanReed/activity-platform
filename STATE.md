@@ -20,9 +20,9 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**Empty image placeholder LIVE 2026-12-05** (to `60ba62d7`): check-activity and get-activity deployed before the push; both bundles hash-identical to the repo (sanitizer rev 9, the `''` src in both); flags match `config.toml`. Nothing owed. An old-SPA tab cannot open a draft holding a placeholder until it reloads.
+**Empty image placeholder LIVE 2026-12-05** (to `60ba62d7`): check-activity and get-activity deployed before the push; both bundles hash-identical to the repo (sanitizer rev 9, the `''` src in both); flags match `config.toml`. Nothing owed.
 
-**Data-plot touch fix built 2026-12-05 (TODOS → Review C4, item 1), local:** board-only, neither server bundle moved, nothing to deploy; data-plot kit cap raised 7 → 7.75 KiB (author approved). Push when ready.
+**Review C4 items 1 and 3:** the data-plot touch fix is pushed (`38f59161`; kit cap 7 → 7.75 KiB by approval); one Tab stop per graph and number line is built 2026-12-07, local. Neither moved a server bundle; nothing to deploy. Push when ready.
 
 **TODOS batch 3 LIVE 2026-12-04:** 0113 (the Bank listing flag refused to client roles) and 0114 (`submissions` and its view dropped; the purge restated without that step) are pushed and applied (max 0114). All eleven affected verify scripts green on live. Live schema equals main's migrations (CLI 3 output for live and local identical; `db:types:live-diff` differs only in the CLI 3 vs 2.109 format, TODOS).
 
@@ -218,7 +218,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 - **Activity Bank — LIVE since 2026-10-07: [activity-bank.md](docs/design/activity-bank.md)** (author: any teacher who makes an account can copy and use the library, "like the importer"; copy-on-use supersedes run-in-place). Older record: **Free activity catalog / "Activity Bank"** (Phase 2 cold-start lever; [free-activity-catalog.md](docs/design/free-activity-catalog.md)). Moved behind the rewrite 2026-07-28; Drop 0 hosting prep done. One open item: taxonomy/tags — author wants a tags discussion at kickoff. Post-S9: the discovery surface is a viewer route, not an R2 URL. **The admission signal above is now a kickoff input.**
 - **Long-term OCR/AI:** [pdf-import.md](docs/design/pdf-import.md) + [photo-grading.md](docs/design/photo-grading.md). Photo-grading needs server-shareable answer evaluation — largely arrived with S4's grading engine; re-check at kickoff.
 - **Teacher "how your name appears to students" control** (deferred 2026-08-04): a small edit writing `users.display_name` under existing self-only RLS. **Design signal from the author's own two rulings that day:** the control should NOT silently adopt Google's `full_name` as the published attribution — default to showing nothing and let the teacher opt IN. Until then the pre-auth screen says "your teacher".
-- **Canvas keyboard stops** — Check sits 76 tab stops in on a full worksheet, ~17 of them canvas handles (all named, so not a violation). Measurement + the design question in [TODOS.md](TODOS.md).
+- **Canvas keyboard stops** — each graph and number line is one board-level stop since 2026-12-07 (Check: stop 95 → 85 on the full fixture); handle-level stops remain, all named, so not a violation. The design question and its trigger are in [TODOS.md](TODOS.md).
 - **Other Phase 2 "decide at phase start":** image-hosting quota, `skills` editing UI.
 
 ## Status by area

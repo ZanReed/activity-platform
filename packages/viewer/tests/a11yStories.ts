@@ -30,7 +30,7 @@ export const A11Y_STORIES: Partial<Record<BlockType, string>> = {
     'no focus and closes on Escape. Verdicts read as words beside the ' +
     'question; the group status line announces the check once (D-3).',
   interactive_graph:
-    'The canvas is focusable; handles move by arrow keys with position ' +
+    'The board is ONE Tab stop (the mounted board, not its frame); handles move by arrow keys with position ' +
     'narration to a visually-hidden aria-live region (a visible readout ' +
     'would hand over the answer — reading the grid is the skill). ' +
     'Post-check results are visible text. Touch targets meet 44px.',
@@ -55,7 +55,7 @@ export const A11Y_STORIES: Partial<Record<BlockType, string>> = {
     'Space/Enter lifts, arrows move the row, Space/Enter drops, Escape ' +
     'cancels; positions narrate to a visually-hidden aria-live region.',
   number_line:
-    'The line is focusable; points/interval endpoints move by arrow keys ' +
+    'The line is ONE Tab stop (the mounted board, not its frame); points/interval endpoints move by arrow keys ' +
     'with value narration to a visually-hidden aria-live region (visible ' +
     'readout would reveal the answer). Post-check results are visible.',
   data_plot:

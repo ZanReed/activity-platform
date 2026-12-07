@@ -261,7 +261,7 @@ This is the part that distinguishes a real educational tool from a demo, and the
 
 - **Every interaction has a keyboard equivalent.** Arrow keys move a focused handle by one `xGridStep` / `yGridStep` unit. `Shift+Arrow` moves by 0.1 unit for fine positioning. `Tab` cycles between handles when multiple are present.
 - **Screen reader announces position on every move.** "Handle at x equals 2, y equals 5." `aria-live="polite"` region updated as handles move (debounced to avoid announcement spam during continuous drag).
-- **The graph canvas is `role="application"` with a descriptive `aria-label`** that names the interaction type and tells the user how to operate it.
+- **The graph canvas is `role="application"` with a descriptive `aria-label`** that names the interaction type and tells the user how to operate it. *As built (2026-12-07, TODOS → Review C4 item 3):* that element is the kit's mounted board host, the board's ONE Tab stop; the block's frame around it is a named `role="group"`, not focusable (the sketch above shows the earlier single-element plan).
 - **High-contrast mode respected.** JSXGraph styles are themed via CSS variables so the renderer can swap palettes for `prefers-contrast: more`.
 - **`prefers-reduced-motion` respected** for any animation during feedback rendering.
 - **Touch targets on handles meet the runtime's 44×44px commitment.** JSXGraph's default handle size is smaller; override via the library's point size config.

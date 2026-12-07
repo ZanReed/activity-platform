@@ -141,7 +141,7 @@ async function openWorksheet(page: Page): Promise<void> {
   // the DOM. MathLive then builds its internals asynchronously, and somewhere
   // in that window it takes focus once — nothing in this repo asks it to
   // (mountMathPrompts sets value/readOnly/prompts and never calls focus()).
-  // A test that starts a ~76-stop Tab walk immediately after mount races that,
+  // A test that starts a ~85-stop Tab walk immediately after mount races that,
   // which is what CI run 32500013923 caught: the walk reached Check, and by the
   // time Enter landed focus had moved to `math-field`.
   //
@@ -224,7 +224,8 @@ test.describe('gap 2 — the full keyboard path', () => {
 
     // The bound is DERIVED from the page's own focusable count, not a magic
     // number: the fixture carries every block type, and once the lazy canvas
-    // blocks mount, Check sits ~76 stops in — past the old hard-coded 60. A
+    // blocks mount, Check sits ~85 stops in (95 until each graph and number
+    // line became one stop, 2026-12-07) — past the old hard-coded 60. A
     // fixed bound silently re-fails the day a block type is added; this one
     // tracks the document. Still bounded, so an unreachable control fails
     // loudly instead of spinning forever.
@@ -235,7 +236,8 @@ test.describe('gap 2 — the full keyboard path', () => {
     // stop (its source is not identified; TODOS → GAP-2) failed the row (the sighting's trail ended "93 stops
     // walked, budget 93"). The element count undercounts real Tab stops: the
     // interactive graph alone makes ~37 (each board, its answer region and its
-    // buttons, some visited twice as JSXGraph moves focus inside the widget).
+    // buttons; a board with several handles takes one Tab per handle while
+    // focus stays on it — the kit's handle grammar).
     // So the bound is now 3× the count + 40: still DERIVED from the document,
     // still finite, with ~2× headroom over the walk that passes today. The
     // walk's own length is printed on failure, so the headroom can be read.
@@ -317,7 +319,7 @@ test.describe('gap 2 — the full keyboard path', () => {
     // Enter — so reachability and activation are both still real.
     //
     // WHAT IT NO LONGER PROVES: that focus happens to REMAIN on Check across a
-    // 76-stop walk. That was never an accessibility property — it is an
+    // 85-stop walk. That was never an accessibility property — it is an
     // artifact of this test racing a third-party mount — and the settle wait in
     // openWorksheet now closes that window at its source anyway. If MathLive's
     // focus grab ever becomes a REAL student-facing problem, note that this row
@@ -384,6 +386,124 @@ test.describe('gap 3 — visible focus, by computed style', () => {
       hasOutline || hasShadow,
       `focused control shows no visible indicator: ${JSON.stringify(focusStyle)}`,
     ).toBe(true);
+  });
+});
+
+test.describe('one Tab stop per board (TODOS → Review C4, item 3, option A)', () => {
+  // A graph's and a number line's frame used to be a Tab stop of its own
+  // (tabindex=0, role=application) wrapped round the kit's host, which is the
+  // stop whose arrow keys work: Tab twice per board, the first one dead. This
+  // walks the REAL tab order of the mounted fixture and counts, per board, the
+  // stops that land on the board itself (its frame or its host). JSXGraph's
+  // own focusable handles inside the host are the separate "canvas keyboard
+  // stops" question and are not counted here.
+  test('each interactive graph and number line is exactly one stop, and arrows work on it', async ({
+    page,
+  }) => {
+    await openWorksheet(page);
+    const boards = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll<HTMLElement>('[data-graph-canvas="true"]:not([role="img"])'),
+      )
+        .map((canvas) => ({
+          id: canvas.closest('[data-block-id]')?.getAttribute('data-block-id') ?? '',
+          type: canvas.closest('[data-block-type]')?.getAttribute('data-block-type') ?? '',
+        }))
+        .filter((b) => b.type === 'interactive_graph' || b.type === 'number_line'),
+    );
+    // Non-vacuity: the fixture really carries both kinds.
+    expect(boards.some((b) => b.type === 'interactive_graph')).toBe(true);
+    expect(boards.some((b) => b.type === 'number_line')).toBe(true);
+    // openWorksheet waits for the FIRST canvas only; every board's host must
+    // be mounted before the walk, or a late one reads as zero stops.
+    for (const b of boards) {
+      await page.locator(`[data-block-id="${b.id}"] [data-graph-board-host] svg`).first().waitFor();
+    }
+
+    const budget = await page.evaluate(
+      () =>
+        3 *
+          document.querySelectorAll(
+            'a[href], button, input, select, textarea, math-field, [tabindex]:not([tabindex="-1"])',
+          ).length +
+        40,
+    );
+    const stops = new Map<string, string[]>(); // block id → what each board-level stop was
+    let walked = 0;
+    let previous: string | null = null;
+    await page.locator('body').press('Tab');
+    for (; walked < budget; walked++) {
+      const step = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el || el === document.body) return { done: true as const };
+        const onBoard = el.matches('[data-graph-canvas], [data-graph-board-host]');
+        return {
+          done: false as const,
+          id: onBoard ? (el.closest('[data-block-id]')?.getAttribute('data-block-id') ?? null) : null,
+          what: el.hasAttribute('data-graph-board-host') ? 'host' : 'frame',
+        };
+      });
+      if (step.done) break;
+      // An ARRIVAL, not a press: on a board with several handles the kit's
+      // own grammar spends a Tab moving the active handle while focus stays
+      // on the host (then lets focus leave after the last). That is the
+      // handle-level question, out of scope here; what is counted is how
+      // many times focus ARRIVES on the board's own elements.
+      const arrival = `${step.id}:${step.what}`;
+      if (step.id && arrival !== previous) {
+        stops.set(step.id, [...(stops.get(step.id) ?? []), step.what]);
+        // Remember the stop the walk was on just before this board, when it
+        // was not itself a board: the arrow check below starts there.
+        if (previous === null && walked > 0) {
+          await page.evaluate((id) => {
+            (window as unknown as { __e2eBefore?: Element }).__e2eBefore?.setAttribute('data-e2e-before-board', id);
+          }, step.id);
+        }
+      }
+      if (!step.id) {
+        await page.evaluate(() => {
+          (window as unknown as { __e2eBefore?: Element }).__e2eBefore = document.activeElement ?? undefined;
+        });
+      }
+      previous = step.id ? arrival : null;
+      await page.keyboard.press('Tab');
+    }
+    expect(walked, `the walk never left the page (budget ${budget})`).toBeLessThan(budget);
+    for (const b of boards) {
+      expect(stops.get(b.id), `${b.type} ${b.id}: board-level Tab stops`).toEqual(['host']);
+    }
+
+    // Arrows on that one stop move a handle: start on the stop the walk was
+    // on just before the board (recorded above), press Tab ONCE, then an
+    // arrow. With the old frame back, that one Tab lands on the frame and the
+    // focus assertion goes red. Only boards entered from a non-board stop
+    // qualify (a Tab on the previous board's host would move its handle).
+    for (const type of ['interactive_graph', 'number_line'] as const) {
+      const ids = new Set(boards.filter((x) => x.type === type).map((x) => x.id));
+      const startId = await page.evaluate(
+        (wanted) =>
+          Array.from(document.querySelectorAll('[data-e2e-before-board]'))
+            .map((el) => el.getAttribute('data-e2e-before-board') ?? '')
+            .find((id) => wanted.includes(id)) ?? null,
+        [...ids],
+      );
+      expect(startId, `${type}: some board is entered from a non-board stop`).not.toBeNull();
+      const host = page.locator(`[data-block-id="${startId}"] [data-graph-board-host]`);
+      const narration = page.locator(`[data-block-id="${startId}"] [data-graph-narration]`);
+      await page.locator(`[data-e2e-before-board="${startId}"]`).first().focus();
+      await page.keyboard.press('Tab');
+      expect(await host.evaluate((el) => el === document.activeElement), `${type}: one Tab lands on the board`).toBe(true);
+      // The ring moved with the stop: the host shows it now, by computed style.
+      const ring = await host.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { fv: el.matches(':focus-visible'), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) };
+      });
+      expect(ring, `${type}: the board shows a focus ring`).toEqual({ fv: true, style: 'solid', width: 2 });
+      const before = await narration.textContent();
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('ArrowRight');
+      await expect(narration, `${type}: an arrow on the board moves a handle`).not.toHaveText(before ?? '');
+    }
   });
 });
 

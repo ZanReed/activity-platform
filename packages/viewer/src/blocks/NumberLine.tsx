@@ -190,7 +190,9 @@ export default function NumberLine({
         className="viewer-number-line__canvas"
         style={CANVAS_SIZE}
         data-graph-canvas="true"
-        {...(mode === 'print' ? {} : { tabIndex: 0, role: 'application' })}
+        // Named here, NOT a Tab stop: the kit's host inside is the line's one
+        // stop (see InteractiveGraph; TODOS → Review C4, item 3, option A).
+        {...(mode === 'print' ? {} : { role: 'group' })}
         aria-label="Number line"
       />
 

@@ -374,17 +374,23 @@ export default function InteractiveGraph({
             }
           : { style: CANVAS_SIZE })}
         data-graph-canvas="true"
-        // Focusable and named by THIS component rather than delegated to the
-        // kit: the block's a11y story (tests/a11yStories.ts) promises a focusable canvas, and a
-        // keyboard user should reach it even before the lazy chunk lands (or
-        // if it never does). The kit adds arrow-key handling on top.
+        // Named by THIS component from first paint, but NOT a Tab stop: the
+        // kit's host inside it is the board's one stop (role=application,
+        // tabindex=0, arrow keys), and this box used to be a second, dead one
+        // — Tab twice per board, arrows doing nothing on the first (TODOS →
+        // Review C4, item 3, option A, 2026-12-06). role=group keeps the name
+        // legal (axe aria-prohibited-attr) without claiming the keyboard.
+        // Before the chunk lands there is nothing to operate, so no stop; if
+        // it never lands, KitUnavailable's Try again is the stop. The host's
+        // focus ring is `.viewer :focus-visible` (every screen board renders
+        // inside ViewerContainer); a selector of its own would cost shell CSS.
         {...(isDisplay || mode === 'print'
           ? // role=img from FIRST PAINT: aria-label on a role-less div is
             // prohibited (axe aria-prohibited-attr — the a11y lane's first CI
             // run caught it), and the kit's own role=img lands only after the
             // lazy chunk mounts.
             { role: 'img' }
-          : { tabIndex: 0, role: 'application' })}
+          : { role: 'group' })}
         // A show-only figure is announced by its description (stimulusAlt,
         // stress test 2026-11-20); a question's description is the hidden
         // "The graph shows:" line above instead.
