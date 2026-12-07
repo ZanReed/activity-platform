@@ -22,7 +22,7 @@ Author-only: pushes, deploys, migrations.
 
 **Page breaks (3c026404) LIVE 2026-12-07:** pushed, CI green at `1fc46f04`; get-activity v70 and check-activity v76 hash-verified, flags match `config.toml`. Nothing owed.
 
-**Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 13 of 19 fixed, 3 partly; LIVE at `92cd9541` (CI green), functions hash-verified. #11/#17 built and #18 filed by ruling 2026-12-08; CSS cap back to 16.85. Author: review #4's option B.
+**Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed by ruling. LIVE at `63c9a83d`, CI green (run 47915380081); get-activity v73 + check-activity v80 deployed, both bundles hash-identical to the commit, flags match `config.toml`. CSS cap back to 16.85. Author: review #4's option B.
 
 **Items 5 + 6 (one request to open; one per check group) LIVE 2026-12-07:** get-activity v70 + check-activity v77 hash-verified, pushed, CI green at `6daec7c1`; both proven end to end in playtest (open = 1 request, reopen = 228 B `unchanged`, a 2-section group = 1 POST). Owed: a first-open timing from Auckland against live; the O5 trigger removes the old read modes. [Doc](docs/design/one-request-open-and-check.md).
 
