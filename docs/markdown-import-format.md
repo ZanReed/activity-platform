@@ -1689,7 +1689,7 @@ is. A file still carrying either gets a warning naming it, and imports fine
 otherwise.
 
 **Still editor-only** (no import syntax, set in ⚙): the rest of print layout
-(paper size, margins, columns, font size, problem spacing, the printed header),
+(paper size, margins, font size, problem spacing, the printed header),
 typography, and the calculator's detailed restrictions. **`work` is the one
 print field the fence reaches**, because a printable catalogue that imports with
 no writing room needs a ⚙ visit per activity — the same per-activity tax the

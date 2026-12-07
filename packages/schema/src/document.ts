@@ -202,17 +202,12 @@ export type PrintHeader = z.infer<typeof PrintHeader>;
 //                    letter for now (NZ/A4 is a one-line flip later); emitted
 //                    as a LITERAL @page rule, never a CSS var, because @page
 //                    rules cannot reliably read custom properties.
-//   columns        — 1..3. column-count in print; 1 sets none at all (a
-//                    one-column multicol would swallow page breaks).
-//                    DORMANT: the author-facing control was retired when
-//                    structural authored columns (the Row/Column layout
-//                    primitive) landed — a multi-column row renders consistently
-//                    on screen, in worksheet print, and inside a foldable, so
-//                    this per-mode print setting became redundant. The field +
-//                    its renderer var/CSS are kept (not deleted) so values
-//                    already saved on existing activities keep printing as
-//                    authored, and so the control can be re-exposed later with
-//                    no schema/renderer change. New activities default to 1.
+//   columns        — 1..3. RETIRED: print has not read it since 2026-12-08
+//                    (print stress test #17) — a multi-column sheet is a
+//                    multicol container, which breaks no page, so it ignored
+//                    every author page break; the control went when structural
+//                    columns (Row/Column) landed. Kept in the schema only so
+//                    documents that stored a value still parse.
 //   workSpace      — rem of blank space below each problem for hand-working.
 //                    Activity-level default; a fill-in-blank block may override
 //                    it per-problem via FillInBlankBlock.workSpace.

@@ -283,6 +283,17 @@ describe('matching carries figures on both sides', () => {
     skills: [],
   });
 
+  it('marks the block breakable when the ITEMS are all figures, without gridding a text bank (print stress #11)', () => {
+    const block = {
+      ...matchBlock(),
+      items: [{ id: 'i1', content: [], graph: lineGraph() }],
+      targets: [{ id: 'g1', content: [t('y = 2x')] }],
+    };
+    const { container } = harness(<Matching mode="screen" block={block as never} />);
+    expect(container.querySelector('[data-block-type="matching"]')?.getAttribute('data-has-figures')).toBe('true');
+    expect(container.querySelector('.viewer-matching__bank')?.getAttribute('data-figure-layout')).toBeNull();
+  });
+
   it('draws a target figure and marks the bank as gridded', async () => {
     const { container } = harness(<Matching mode="screen" block={matchBlock() as never} />);
 

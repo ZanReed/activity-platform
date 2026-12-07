@@ -250,8 +250,9 @@ export const blockRegistry: BlockRegistry = {
     numbered: 'always',
     analyticsKey: 'matching',
     sanitize: { strip: ['key', 'solution', 'hint'] },
-    // A9/E3: conditional, and declared as such — the bank drops its
-    // unbreakability once it holds figures. See PrintSpec.breakInside.
+    // A9/E3: conditional, and declared as such — the block drops its
+    // unbreakability once its bank, or (since 2026-12-08, print stress #11)
+    // its items, are all figures. See PrintSpec.breakInside.
     print: { breakInside: 'avoid-unless-figures', treatment: 'letter-bank' },
   },
 
@@ -347,7 +348,11 @@ export const blockRegistry: BlockRegistry = {
     numbered: 'never',
     analyticsKey: 'learning_objectives',
     sanitize: { strip: [] },
-    print: { breakInside: 'avoid', treatment: 'bordered-box' },
+    // `auto` since 2026-12-08 (print stress test #11): a long list of goals
+    // kept whole was pushed to a fresh page and split anyway; each ITEM stays
+    // whole instead (viewer.css), and a list running onto the next page costs
+    // a student nothing.
+    print: { breakInside: 'auto', treatment: 'bordered-box' },
   },
 
   worked_example: {

@@ -502,7 +502,11 @@ export const SHELL_SPEND_BAND_BYTES = 256;
 // removing a print copy of .viewer-image__img's all-media max-width, folding
 // the bank label into the break-after list, and :where()-ing the check-group
 // bracket instead of out-specifying it.
-export const SHELL_CSS_GZ_KIB = 16.9;
+// TIGHTENED 16.9 -> 16.85 on 2026-12-08, the same day, at 17,243 B measured
+// (11 B under): retiring the worksheet-wide print column count (stress test
+// #17) took back 20 of the 51 B the overnight fixes added, enough to fit the
+// old cap again. The raise above is undone.
+export const SHELL_CSS_GZ_KIB = 16.85;
 
 /**
  * Service-worker precache budgets (S8 ruling D10; TODO ruling D19).

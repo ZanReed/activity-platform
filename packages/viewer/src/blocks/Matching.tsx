@@ -60,8 +60,13 @@ export default function Matching({
   // The key pairs item id → TARGET ID. The letter a teacher writes is a fact
   // about the order the bank is being rendered in — which the shuffle above
   // has just decided — so it is derived here rather than stored.
-  // Drives both the bank's grid and its conditional breakability (A9).
+  // Drives the bank's grid (A9); breakability also counts the items (below).
   const bankHasFigures = allHaveFigures(targets);
+  // The block may break between its rows when EITHER side is all figures:
+  // a column of graphs as the items is just as tall as one in the bank, and
+  // kept whole it was pushed to a fresh page and then split anyway, leaving
+  // the page before it nearly empty (print stress test 2026-12-07, #11).
+  const breakable = bankHasFigures || allHaveFigures(block.items);
 
   const answerKey = useBlockAnswerKey(block.id);
   const letterByTargetId = new Map(
@@ -77,7 +82,7 @@ export default function Matching({
       // A9/E3: the BLOCK's page-break behaviour is conditional on its content,
       // and the registry declares it as such. The marker is what lets the
       // stylesheet resolve the same branch the PrintSpec does.
-      {...(bankHasFigures ? { 'data-has-figures': 'true' } : {})}
+      {...(breakable ? { 'data-has-figures': 'true' } : {})}
     >
       <p className="viewer-matching__prompt">
         <InlineContent nodes={block.prompt} />

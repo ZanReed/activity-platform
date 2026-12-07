@@ -54,7 +54,10 @@ export default function Correspondence({
       data-block-type="correspondence"
       data-block-id={block.id}
       data-phase={phase}
-      {...(columns.some(({ targets }) => allHaveFigures(targets))
+      // Breakable on paper when a bank column OR the items are all figures
+      // (print stress test #11: kept whole, a tall block was pushed to a fresh
+      // page and then split anyway).
+      {...(columns.some(({ targets }) => allHaveFigures(targets)) || allHaveFigures(block.items)
         ? { 'data-has-figures': 'true' }
         : {})}
     >

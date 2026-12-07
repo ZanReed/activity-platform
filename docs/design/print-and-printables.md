@@ -79,7 +79,7 @@ Grouped; each carries a sub-decision flagged for the print stage.
 ## Architecture direction
 
 - **One renderer, not two.** Print is the same `ActivityDocument` → HTML path. Print configuration produces classes, CSS custom properties, and `data-*` attributes that `@media print` and the teacher-printable layout consume. A separate print-rendering path would double maintenance and drift; rejected unless an open question below forces it.
-- **CSS custom properties carry print config** (`--print-columns`, `--print-problem-spacing`, `--print-work-space`, `--print-font-size`, …) — consistent with the existing `--blank-width` pattern and the "split by purpose" discipline in RUNTIME.md. This is what lets print *preferences* adjust a printout without re-authoring the activity.
+- **CSS custom properties carry print config** (`--print-problem-spacing`, `--print-work-space`, `--print-font-size`, …) — consistent with the existing `--blank-width` pattern and the "split by purpose" discipline in RUNTIME.md. This is what lets print *preferences* adjust a printout without re-authoring the activity. (`--print-columns` was retired 2026-12-08: a multi-column sheet ignored every page break; side-by-side layout is the authored Row/Column structure.)
 - **The renderer is invoked client-side** for draft printing and preview — pure, already bundled.
 - **Stress test: journal-glue 2-up.** If 2-up genuinely cannot be expressed as a print-layout class over the single renderer and needs a distinct rendering pass, that is the one requirement that could force a second path. The design must confirm this before any code.
 

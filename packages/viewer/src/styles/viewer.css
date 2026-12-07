@@ -2123,17 +2123,12 @@
      document and read only here, so they cost a student nothing until they
      print. The fallbacks keep a config-less document sane.
 
-     --print-columns is DORMANT plumbing carried over from the renderer: the
-     author-facing control was retired when structural authored columns landed,
-     but activities saved with columns:2 still print multi-column, and honoring
-     it costs one declaration. No fallback on purpose: unset (one column, see
-     printVars) it computes to `auto`, NOT a one-column multicol container,
-     which would swallow every author page break. A 2- or 3-column sheet is
-     still multicol, so its page breaks do not apply. */
+     (A worksheet-wide column count used to be read here too. Retired
+     2026-12-08, print stress test #17: a multi-column sheet is a multicol
+     container, which breaks no page, so every author page break was ignored.
+     Side-by-side layout is the authored Row/Column structure.) */
   .viewer {
     font-size: var(--print-font-size, 11pt);
-    column-count: var(--print-columns);
-    column-gap: 2rem;
   }
 
   /* Problem spacing and reserved work space, per the teacher's configuration.
@@ -2374,7 +2369,6 @@
   [data-block-wrapper='fill_in_blank'],
   [data-block-wrapper='graph_figure'],
   [data-block-wrapper='interactive_graph'],
-  [data-block-wrapper='learning_objectives'],
   [data-block-wrapper='correspondence'],
   [data-block-wrapper='matching'],
   [data-block-wrapper='math_block'],
@@ -2391,6 +2385,7 @@
 
   /* Sub-elements that should not split even inside a block that may. */
   .viewer-mc__choice,
+  .viewer-objectives__item,
   .viewer-ordering__item,
   .viewer-matching__item {
     break-inside: avoid;
@@ -2560,7 +2555,8 @@
    * in the avoid list above (correctly: its default branch is avoid), so this
    * is the conditional half of `breakInside: 'avoid-unless-figures'`. Without
    * it the bank could break internally while the block around it still could
-   * not, which fixes nothing. */
+   * not, which fixes nothing. The marker is set when the bank OR the items are
+   * all figures (the items half: print stress test #11, 2026-12-08). */
   [data-block-wrapper='matching']:has([data-has-figures]),
   [data-block-wrapper='correspondence']:has([data-has-figures]) {
     break-inside: auto;

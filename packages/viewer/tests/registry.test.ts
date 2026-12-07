@@ -363,7 +363,6 @@ describe('print declarations (faithful to the baseline print layer)', () => {
         // printed alone at the top of the next page.
         'graph_figure',
         'interactive_graph',
-        'learning_objectives',
         'matching',
         'math_block',
         'multiple_choice',

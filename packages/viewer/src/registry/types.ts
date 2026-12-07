@@ -141,7 +141,7 @@ export interface PrintSpec {
    *
    * `'avoid-unless-figures'` exists because ruling A9 made matching's bank
    * CONDITIONAL on its content: unbreakable is right for a text bank and fatal
-   * for a figure one (five 1.75in targets is ~9.5in of content in a 10in
+   * for a figure one (and, since 2026-12-08, for a column of figure ITEMS) (five 1.75in targets is ~9.5in of content in a 10in
    * printable column, and a box that can neither fit nor break gets flung onto
    * a page of its own, stranding the items that reference it).
    *

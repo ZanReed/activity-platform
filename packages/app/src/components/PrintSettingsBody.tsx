@@ -123,16 +123,10 @@ export function PrintSettingsBody({
                 </div>
 
                 {/* The worksheet print "Columns" control (CSS column-count, 1–3)
-                    was retired here when structural authored columns landed — a
-                    content-level columns block renders consistently on screen, in
-                    worksheet print, and inside a foldable, so the per-mode print
-                    setting is redundant. The control is removed but the underlying
-                    plumbing is intentionally kept dormant (schema
-                    PrintConfig.columns, the --print-columns renderer var, and its
-                    @media print column-count rule) so already-saved values keep
-                    printing as authored and the feature can be re-exposed later
-                    with just this dropdown — no schema/renderer/redeploy churn.
-                    See packages/schema/src/document.ts (PrintConfig.columns). */}
+                    was retired when structural authored columns landed, and
+                    print stopped reading PrintConfig.columns on 2026-12-08
+                    (print stress test #17: a multicol sheet ignored every page
+                    break). The schema field stays so stored documents parse. */}
 
                 <PrintNumberField
                     id="print-margin"

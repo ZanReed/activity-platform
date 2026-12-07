@@ -3,7 +3,7 @@
 A find-and-rank pass over the whole print path. **No product code was changed.**
 Each finding is a candidate for one author ruling.
 
-**Status 2026-12-08 (overnight, under the author's go-ahead):** 13 fixed (✅), 3 partly fixed (◐), 3 left for a ruling (#11, #17, #18) — see "Second run" at the end. Every fix carries a guard that was seen red with the fix reverted; most live in `packages/app/e2e/student/print-regressions.e2e.ts`.
+**Status 2026-12-08 (overnight, under the author's go-ahead):** 15 fixed (✅), 3 partly fixed (◐), 1 filed with a trigger (#18, 📝) — #11 and #17 were ruled and built the same day — see "Second run" at the end. Every fix carries a guard that was seen red with the fix reverted; most live in `packages/app/e2e/student/print-regressions.e2e.ts`.
 
 **How it was found.** 18 torture activities (17 new plus
 `docs/walkthrough/stress-test.md`), 31 prints across three surfaces: the
@@ -32,14 +32,14 @@ Frequency breaks ties.
 | 8 ✅ | A figure's "Not to scale" caption **stranded** on the next page | separated caption | figure at a page foot |
 | 9 ✅ | Chart category labels and number-line tick labels **overprint each other** | unreadable axis | 8+ categories; wide ranges |
 | 10 ✅ | A glossary image taller than a page **overprints** the next entry | overprint | rare |
-| 11 | A keep-whole block taller than a page is **pushed to a new page first** | near-empty page | tall matching / objectives / examples |
+| 11 ✅ | A keep-whole block taller than a page is **pushed to a new page first** | near-empty page | tall matching / objectives / examples |
 | 12 ✅ | A correspondence bank **spreads over three pages**; its column label is stranded | hard to answer | 4+ items with figures |
 | 13 ✅ | In-equation gaps print as **one-character boxes** | no room to write | every `\gap{}` |
 | 14 ✅ | The teacher print route keeps its **0.25in screen padding** | margins not as set | every teacher print |
 | 15 ◐ | Answer-key **formatting**: raw `(20)/(2)`, `73.91666666666667`, ASCII equation | key hard to read | fractions in gaps, seeded means, typed equations |
 | 16 ◐ | Empty `{pagebreak}` sections and a teacher-guide tail print **near-empty pages** | wasted paper | author input |
-| 17 | `print.columns: 2` (dormant) **swallows every page break** | breaks ignored | old activities only |
-| 18 | Large print (16pt) **does not scale** figures, graphs or labels | small figures | large-print sheets |
+| 17 ✅ | `print.columns: 2` (dormant) **swallows every page break** | breaks ignored | old activities only |
+| 18 📝 | Large print (16pt) **does not scale** figures, graphs or labels | small figures | large-print sheets |
 | 19 ✅ | A table taller than a page **does not repeat its header row** | minor | tall tables |
 
 ---
@@ -247,6 +247,8 @@ body images printed whole in the same run.
 
 ## 11. A keep-whole block taller than a page still costs a near-empty page
 
+**FIXED 2026-12-08 (author's ruling: the targeted change, not the general one):** a learning-objectives list may split between its items (each item stays whole), and a matching question whose ITEMS are all figures may split between rows, as one whose bank is all figures already could. Worked and faded examples and writing boxes stay whole by design. Guard: `print-regressions.e2e.ts` #11. PS10's first page went from 26% to 81% full.
+
 **Evidence.** PS10 page 1 is 74% empty: the first matching (graph items,
 1777px) is pushed to page 2 and then splits anyway; the same for a 45-line
 objectives list and a 30-step worked example (PS14).
@@ -325,11 +327,15 @@ optionally no forced break after a guide whose tail is short. Low.
 
 ## 17. `print.columns: 2` swallows page breaks
 
+**FIXED 2026-12-08 (author's ruling: retire it):** print no longer reads `meta.print.columns`; the schema keeps the field so stored documents parse. 0 of 24 live activities had it set. Guard: `print-regressions.e2e.ts` #17. PS15 now honours its page breaks. Removing the rule also brought the shell CSS back under the old 16.85 KiB cap, so the overnight raise was undone.
+
 PS15: both `{pagebreak}` sections print on page 1, in columns. Known and
 documented at `viewer.css:2117`; the field is dormant. **Fix:** migrate stored
 `columns > 1` to 1, or ignore the field. Low.
 
 ## 18. Large print does not scale figures
+
+**FILED 2026-12-08 (author's ruling):** TODOS → "Large print does not enlarge figures", trigger: a teacher sets a print font above 12pt, or a student's large-print need comes up (0 of 24 live activities use more than 11pt).
 
 PS07 (A4, 16pt): text grows, graphs, figures and their labels stay the same
 size. **Fix:** a ruling on whether `fontSize` should scale figure caps. Low.
@@ -397,7 +403,7 @@ Same corpus, same 31 prints, `scripts/print-stress/run.sh`. Detector counts, fir
 
 Total pages 285 → 278 (PS11 12 → 7, PS12 6 → 4). The one blank page is PS15's dormant two-column setting (#17, awaiting a ruling). Every new overprint hit was checked by eye: stacked fractions in KaTeX (the reference sheets, once the corpus's `\frac` typo was fixed, and the PS02 key's written answer), the detector's documented false positive. Stranded headings are PS04's deliberately empty page-break sections, which now warn on import (#16).
 
-**Still open:** #11 (a keep-whole block taller than a page still costs a near-empty page first), #17 (`print.columns > 1` swallows page breaks), #18 (large print does not scale figures) — design rulings; the residuals noted under #7, #12, #15 and #16.
+**Still open:** #18 (filed with a trigger, by ruling); the residuals noted under #7, #12, #15 and #16. (#11 and #17 were ruled and built 2026-12-08.)
 
 **Independent review (Fable, 2026-12-08) of the overnight fixes**, acted on in the commit after `97a3e9e5`:
 - *High, fixed:* the #15 formatter could print a DIFFERENT expression — `x^2/3` as x to the ⅔, `3/x^2` as (3/x)², `sin (x)/2` as sin(x/2). It now makes a fraction only from parenthesised groups, plain numbers or `sqrt(…)` with nothing binding tighter on either side, and leaves everything else as written; the reviewer's cases are pinned in `keyLatex.test.ts`.

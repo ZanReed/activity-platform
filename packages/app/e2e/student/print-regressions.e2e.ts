@@ -210,3 +210,46 @@ test('#19 — a header row repeats on every page a long table runs onto', async 
     await expect(head.locator('th').first()).toHaveText('n');
     await expect(page.locator('.viewer-table__grid > tbody > tr')).toHaveCount(8);
 });
+
+test('#17 — a stored two-column print setting no longer turns the sheet into newspaper columns', async ({ page }) => {
+    const md = [meta('Old columns'), '# Part A', '', 'One.', '', '## Part B {pagebreak}', '', 'Two.'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/old-columns.md', { print: { columns: 2 } });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.emulateMedia({ media: 'print' });
+    // Multicol breaks no page, so every {pagebreak} was ignored. Retired.
+    expect(await page.locator('.activity-print .viewer').first().evaluate((el) => getComputedStyle(el).columnCount)).toBe('auto');
+    expect(await page.locator('.viewer-section[data-page-break]').evaluate((el) => getComputedStyle(el).breakBefore)).toBe('page');
+});
+
+test('#11 — tall content that splits anyway may split between its rows', async ({ page }) => {
+    const md = [
+        meta('Tall rows'),
+        '```objectives',
+        '- Goal one',
+        '- Goal two',
+        '```',
+        '',
+        '```match',
+        'prompt: Match each graph to its equation.',
+        'graph: line y = x -> y = x',
+        'graph: line y = -x -> y = -x',
+        '```',
+        '',
+        '```match',
+        'prompt: An ordinary matching question.',
+        'one = 1',
+        'two = 2',
+        '```',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/tall-rows.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.emulateMedia({ media: 'print' });
+    const breaks = await page.evaluate(() => ({
+        objectives: getComputedStyle(document.querySelector("[data-block-wrapper='learning_objectives']")!).breakInside,
+        objectiveItem: getComputedStyle(document.querySelector('.viewer-objectives__item')!).breakInside,
+        matching: [...document.querySelectorAll("[data-block-wrapper='matching']")].map((el) => getComputedStyle(el).breakInside),
+    }));
+    // A column of graph ITEMS may split like a figure bank; plain matching
+    // still keeps whole; every objective and item row stays whole.
+    expect(breaks).toEqual({ objectives: 'auto', objectiveItem: 'avoid', matching: ['auto', 'avoid'] });
+});

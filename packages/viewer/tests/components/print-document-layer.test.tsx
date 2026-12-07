@@ -64,11 +64,12 @@ describe('@page — the paper itself', () => {
 });
 
 describe('--print-* variables', () => {
-  it('carries the configured type, spacing and work space', () => {
+  it('carries the configured type, spacing and work space — and never a column count', () => {
+    // A stored columns: 2 is ignored (retired 2026-12-08, print stress #17):
+    // a multicol worksheet breaks no page, so it swallowed every page break.
     expect(
       printVars(config({ fontSize: 12, problemSpacing: 2, workSpace: 3, columns: 2 })),
     ).toEqual({
-      '--print-columns': 2,
       '--print-work-space': '3rem',
       '--print-font-size': '12pt',
       '--print-problem-spacing': '2rem',
@@ -76,9 +77,8 @@ describe('--print-* variables', () => {
   });
 
   it('carries the schema defaults when nothing was configured — and NO column count', () => {
-    // One column sets no --print-columns at all: `column-count: 1` would make
-    // the sheet a multicol container, and Chromium breaks no page inside one
-    // (structure/page-break; print-pagination.e2e.ts proves it on paper).
+    // No column count is ever emitted (retired 2026-12-08): a multicol sheet
+    // breaks no page (structure/page-break; print-pagination.e2e.ts).
     expect(printVars(config())).toEqual({
       '--print-work-space': '0rem',
       '--print-font-size': '11pt',

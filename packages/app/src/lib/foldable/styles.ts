@@ -79,8 +79,8 @@ body { margin: 0; padding: 0; background: #fff; }
    foldable panel renders in SCREEN media (it is measured on screen and previewed
    on screen) so those rules never fire. Left alone they print a box drawn
    around the content of every panel. Mirrors the viewer's own print block for
-   these two containers; the column-count there is deliberately NOT mirrored,
-   because a panel is already a column. */
+   these two containers. (Print no longer sets a column count at all,
+   2026-12-08; a panel is a column anyway.) */
 .foldable-panel-content .viewer {
   background: none;
   padding: 0;

@@ -18,6 +18,6 @@
     { "file": "12-glossary.md", "why": "The printed definition glossary with rich, long and tall entries.", "print": { "printDefinitionGlossary": true }, "surfaces": [{ "kind": "sheet" }, { "kind": "student" }] },
     { "file": "13-teacher-guide.md", "why": "A teacher guide longer than a page on the answer key.", "surfaces": [{ "kind": "key" }] },
     { "file": "14-headings-and-tall-blocks.md", "why": "Headings before tall blocks; captioned figures; worked, faded, objectives, multiple choice and callouts taller than a page; a 50-item list.", "surfaces": [{ "kind": "sheet" }] },
-    { "file": "15-print-columns-2.md", "why": "The dormant print.columns = 2 still stored on old activities: page breaks and figures inside multicol.", "print": { "columns": 2 }, "surfaces": [{ "kind": "sheet" }] }
+    { "file": "15-print-columns-2.md", "why": "A stored print.columns = 2 (retired 2026-12-08: print ignores it) — page breaks must still apply.", "print": { "columns": 2 }, "surfaces": [{ "kind": "sheet" }] }
   ]
 }
