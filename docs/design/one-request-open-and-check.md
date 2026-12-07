@@ -1,6 +1,6 @@
 # One request to open, one request to check a group (efficiency audit items 5 and 6)
 
-> **Doc status (checked 2026-12-07): PARTLY SHIPPED.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Slice 1 (item 5, opening) is LIVE:** `870e6423`, get-activity v70 hash-verified, pushed, CI green at `1fc46f04`. Still owed: the Auckland timing and the O5 removal trigger. **Slice 2 (item 6, checking) is BUILT and committed but NOT LIVE**: `pnpm deploy:check` and a hash proof come before the push (see "As built — slice 2" at the end).
+> **Doc status (checked 2026-12-07): PARTLY SHIPPED.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Slice 1 (item 5, opening) is LIVE:** `870e6423`, get-activity v70 hash-verified, pushed, CI green at `1fc46f04`. Still owed: the Auckland timing and the O5 removal trigger. **Slice 2 (item 6, checking) is BUILT (`6daec7c1`) and its function is DEPLOYED and hash-verified (2026-12-07); the client is not pushed yet** (see "As built — slice 2" at the end).
 
 **What this reverses, if ruled as recommended:**
 
@@ -328,3 +328,9 @@ These rows were not mutation-tested, because they run against the deployed-style
 3. Prove the code: hash the grading bundle, and grep for the marker `dol_not_batchable`.
 4. Push.
 5. Measure from Auckland: a checkpoint of several sections should show one check-activity request in DevTools instead of one per section. Also time the function's run on the largest group in the stress fixture.
+
+**Deploy record (2026-12-07):** the author ran `pnpm deploy:check`.
+- **Flag:** check-activity v77, `verify_jwt: true`; the other three functions match `config.toml`.
+- **Code:** downloaded from a temp folder holding only `config.toml`. The deployed `_shared/grading-server.bundle.js` is byte-identical to `6daec7c1`'s (sha256 `973dac8d0646cd718ac4b6875cc1c28cf420bd65973315da2554dc17303b4325`), and `index.ts` and `cors.ts` are identical. The markers are present: `dol_not_batchable`, the 1 MB read cap, and page breaks' `pageBreak`.
+- **Live probe:** an empty batch sent with the public anon key answers `400 {code: 'bad_batch', mode: 'batch'}`. Only the new code says that, and nothing is written.
+- **Ready to push.** After the push: one check-activity request per checkpoint in DevTools, and the function's run time on a large group.
