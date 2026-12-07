@@ -21,6 +21,29 @@ describe('keyAsciiToLatex', () => {
     expect(keyAsciiToLatex(ascii)).toBe(latex);
   });
 
+  // Fable review 2026-12-08: a slash next to an exponent, subscript or
+  // function name binds differently from what the author wrote, so those stay
+  // as written — an unformatted key is fine, a WRONG one is not.
+  it.each([
+    'x^2/3',
+    '3/x^2',
+    'e^x/2',
+    'x^(-1)/2',
+    '(x+1)^2/4',
+    'sin (x)/2',
+    'log _2(8)/3',
+    'x_1/2',
+    '3/4x',
+  ])('leaves %s unconverted (a fraction there would change its meaning)', (ascii) => {
+    expect(keyAsciiToLatex(ascii)).not.toContain('\\frac');
+  });
+
+  it('still converts the safe neighbours of those cases', () => {
+    expect(keyAsciiToLatex('2+(1)/(2)')).toBe('2+\\frac{1}{2}');
+    expect(keyAsciiToLatex('a/b*c')).toBe('a/b \\times c');
+    expect(keyAsciiToLatex('-(3)/(4)')).toBe('-\\frac{3}{4}');
+  });
+
   it('passes an unbalanced answer through rather than mangling it', () => {
     expect(keyAsciiToLatex('(1/2')).toBe('(\\frac{1}{2}');
   });

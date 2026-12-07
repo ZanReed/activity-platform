@@ -399,6 +399,8 @@ describe('section breaks', () => {
             '“Last” starts a new printed page but has nothing in it, so it prints as a page holding only its heading.',
         ]);
         expect(convert('## Part B {pagebreak}\n\nB.').warnings.some((w) => /nothing in it/.test(w))).toBe(false);
+        // A plain section after it shares its page, so that page is not empty.
+        expect(convert('## Part B {pagebreak}\n\n### Warm-up {checkpoint}\n\nW.').warnings.some((w) => /nothing in it/.test(w))).toBe(false);
     });
 
     it('a DoL heading can start a new page too', () => {

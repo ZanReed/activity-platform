@@ -20,8 +20,12 @@ function closeParen(s: string, open: number): number {
   return -1;
 }
 
-/** One operand of `/`: a parenthesised group, `sqrt(...)`, or a run of word
- *  characters and dots. Returns [latex, end] or null. */
+/** One operand of `/` that is SAFE to typeset as a fraction side: a
+ *  parenthesised group (MathLive writes every `\frac` side that way), a plain
+ *  number, or `sqrt(...)`. Returns [latex, end] or null. A bare letter, or
+ *  anything with an exponent next to it, is NOT taken: `x^2/3`, `3/x^2` and
+ *  `sin (x)/2` would bind differently from what the author wrote (Fable
+ *  review 2026-12-08) — and a wrong key is worse than an unformatted one. */
 function operand(s: string, at: number): [string, number] | null {
   if (s.startsWith('sqrt(', at)) {
     const end = closeParen(s, at + 4);
@@ -31,21 +35,31 @@ function operand(s: string, at: number): [string, number] | null {
     const end = closeParen(s, at);
     return end < 0 ? null : [keyAsciiToLatex(s.slice(at + 1, end - 1)), end];
   }
-  const m = /^[A-Za-z0-9.]+/.exec(s.slice(at));
+  const m = /^\d+(?:\.\d+)?/.exec(s.slice(at));
   return m ? [m[0], at + m[0].length] : null;
 }
 
+/** What may stand right before a fraction's left side, or right after its
+ *  right side, without changing what the fraction binds to. */
+const OPEN_BEFORE = /[+\-*=(,]/;
+const CLOSED_AFTER = /[\s+\-*=),]/;
+
 /** ascii-math → LaTeX for the shapes an answer key prints: fractions
- *  (`(a)/(b)`, `3/4`), roots (`sqrt(x)`) and products (`*`). */
+ *  (`(a)/(b)`, `3/4`), roots (`sqrt(x)`) and products (`*`). Anything it is
+ *  not sure of stays as written. */
 export function keyAsciiToLatex(ascii: string): string {
   const s = ascii.trim();
   let out = '';
   let i = 0;
   while (i < s.length) {
+    // The first non-space character before this operand: `sin (x)/2` has a
+    // space between the function name and its bracket.
+    const before = /\S(?=\s*$)/.exec(s.slice(0, i))?.[0];
     const left = operand(s, i);
-    if (left && s[left[1]] === '/') {
+    if (left && s[left[1]] === '/' && (before === undefined || OPEN_BEFORE.test(before))) {
       const right = operand(s, left[1] + 1);
-      if (right) {
+      const after = right ? s[right[1]] : undefined;
+      if (right && (after === undefined || CLOSED_AFTER.test(after))) {
         out += `\\frac{${left[0]}}{${right[0]}}`;
         i = right[1];
         continue;

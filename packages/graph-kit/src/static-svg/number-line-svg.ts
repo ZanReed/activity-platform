@@ -55,14 +55,21 @@ function tickPositions(config: NumberLineConfig): number[] {
   return out;
 }
 
-/** How many ticks apart the labels go: 1, 2, 5 or 10 — the first that leaves
- *  room for the widest label (13px type, ~0.6em a glyph, 6px apart). */
-function labelEvery(labeled: readonly number[], px: (v: number) => number): number {
-  if (labeled.length < 2) return 1;
-  const spacing = Math.abs(px(labeled[1]!) - px(labeled[0]!));
-  const widest = Math.max(...labeled.map((v) => fmt(v).length)) * 13 * 0.6 + 6;
-  for (const k of [1, 2, 5, 10]) if (spacing * k >= widest) return k;
-  return 10;
+/** Which labeled ticks get a number: every one, or every 2nd, 5th or 10th
+ *  STEP COUNTED FROM 0 (so 0 is labeled whenever it is on the line), the first
+ *  of those that leaves 4px between every pair of neighbouring labels at 13px
+ *  type. Pairwise rather than "the widest label" (Fable
+ *  review 2026-12-08: a −10…10 line lost every odd label for its two ends). */
+function labelEvery(labeled: readonly number[], px: (v: number) => number, step: number): (v: number) => boolean {
+  // Digits ~0.56em; a minus sign or point ~0.35em.
+  const width = (v: number) => [...fmt(v)].reduce((w, c) => w + (/[\d]/.test(c) ? 0.56 : 0.35), 0) * 13;
+  for (const k of [1, 2, 5, 10]) {
+    const on = (v: number) => Math.round(v / step) % k === 0;
+    const shown = labeled.filter(on);
+    const fits = shown.every((v, i) => i === 0 || px(v) - px(shown[i - 1]!) - (width(v) + width(shown[i - 1]!)) / 2 >= 4);
+    if (fits) return on;
+  }
+  return (v) => Math.round(v / step) % 10 === 0;
 }
 
 function renderAxisAndTicks(
@@ -100,13 +107,13 @@ function renderAxisAndTicks(
   // the labels would collide, only every 2nd, 5th or 10th is written — a
   // −100…100 axis in steps of 5 printed its labels as one smear (print stress
   // test 2026-12-07, #9). The steps a teacher counts in stay readable.
-  const every = labelEvery(labeled, px);
+  const labelled = labelEvery(labeled, px, step);
   let ticks = '';
   let labels = '';
-  for (const [i, v] of labeled.entries()) {
+  for (const v of labeled) {
     const x = px(v);
     ticks += `<line x1="${x}" y1="${AXIS_Y - TICK}" x2="${x}" y2="${AXIS_Y + TICK}"/>`;
-    if (i % every !== 0) continue;
+    if (!labelled(v)) continue;
     labels +=
       `<text x="${x}" y="${AXIS_Y + TICK + 14}" text-anchor="middle"` +
       ` fill="${LABEL_COLOR}" font-size="13" font-family="inherit">${escape(fmt(v))}</text>`;

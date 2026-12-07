@@ -59,6 +59,19 @@ describe('number-line labels never collide', () => {
     expect(collisions(ls, 0.6)).toEqual([]);
   });
 
+  it('an ordinary −10…10 axis keeps every label (Fable review 2026-12-08)', () => {
+    const svg = renderNumberLineSvg({ min: -10, max: 10, tickStep: 1, minorTicksPerStep: 0 } as never, [], 'n3');
+    expect(labels(svg)).toHaveLength(21);
+  });
+
+  it('thinned labels count from 0, so 0 is labeled on an axis that does not start on a multiple', () => {
+    const svg = renderNumberLineSvg({ min: -95, max: 95, tickStep: 5, minorTicksPerStep: 0 } as never, [], 'n4');
+    const ls = labels(svg);
+    expect(ls.length).toBeLessThan(39);
+    expect(ls.map((l) => l.text)).toContain('0');
+    expect(collisions(ls, 0.6)).toEqual([]);
+  });
+
   it('a short axis keeps every label', () => {
     const svg = renderNumberLineSvg({ min: -2, max: 8, tickStep: 1, minorTicksPerStep: 0 } as never, [], 'n2');
     expect(labels(svg)).toHaveLength(11);

@@ -114,8 +114,13 @@ export default function MathBlock({
     };
     measure();
     void (document as Document & { fonts?: FontFaceSet }).fonts?.ready.then(measure);
+    // And at print time: an equation hidden when it first rendered (a closed
+    // section, a collapsed solution) measures 0 and would print unscaled
+    // (Fable review 2026-12-08). beforeprint fires for Ctrl+P and the button.
+    window.addEventListener('beforeprint', measure);
     return () => {
       live = false;
+      window.removeEventListener('beforeprint', measure);
     };
   }, [html, promptsMounted]);
 

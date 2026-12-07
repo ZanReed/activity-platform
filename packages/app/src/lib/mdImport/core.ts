@@ -528,8 +528,10 @@ function mapBlock(node: TokNode, ctx: Ctx): JSONContent[] {
 function warnEmptyPageBreaks(blocks: readonly JSONContent[], ctx: Ctx): void {
     blocks.forEach((node, i) => {
         if (node.type !== 'sectionBreak' || node.attrs?.pageBreak !== true) return;
+        // Empty only when the next thing is ANOTHER page break or the end: a
+        // plain section after it shares its page (Fable review 2026-12-08).
         const next = blocks[i + 1];
-        if (next !== undefined && next.type !== 'sectionBreak') return;
+        if (next !== undefined && !(next.type === 'sectionBreak' && next.attrs?.pageBreak === true)) return;
         const title = typeof node.attrs?.title === 'string' ? `“${node.attrs.title}”` : 'A section';
         ctx.warnings.add(`${title} starts a new printed page but has nothing in it, so it prints as a page holding only its heading.`);
     });

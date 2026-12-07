@@ -399,3 +399,10 @@ Total pages 285 → 278 (PS11 12 → 7, PS12 6 → 4). The one blank page is PS1
 
 **Still open:** #11 (a keep-whole block taller than a page still costs a near-empty page first), #17 (`print.columns > 1` swallows page breaks), #18 (large print does not scale figures) — design rulings; the residuals noted under #7, #12, #15 and #16.
 
+**Independent review (Fable, 2026-12-08) of the overnight fixes**, acted on in the commit after `97a3e9e5`:
+- *High, fixed:* the #15 formatter could print a DIFFERENT expression — `x^2/3` as x to the ⅔, `3/x^2` as (3/x)², `sin (x)/2` as sin(x/2). It now makes a fraction only from parenthesised groups, plain numbers or `sqrt(…)` with nothing binding tighter on either side, and leaves everything else as written; the reviewer's cases are pinned in `keyLatex.test.ts`.
+- *Medium, fixed:* #9's number-line thinning dropped every odd label on an ordinary −10…10 axis and could skip 0; labels are now counted from 0 and fitted pairwise with per-glyph widths (`print-labels.test.ts`).
+- *Medium, fixed:* #16's warning fired when a plain section followed the empty page break (that page is not empty); it now needs another page break or the end.
+- *Low, fixed:* a display equation hidden when first measured is measured again on `beforeprint`.
+- *Low, left:* a keyed blank's line is as wide as its answer, not the blank; the ≤480px check-group padding still applies to a phone-width print preview.
+
