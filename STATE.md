@@ -20,9 +20,9 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**Page breaks (3c026404) — both functions DEPLOYED and hash-verified 2026-12-07:** get-activity v70 (with item 5, below) and check-activity v76 (`verify_jwt` true; grading bundle byte-identical, sha256 `65d428df…30da`, `pageBreak` present). Ready to push.
+**Page breaks (3c026404) LIVE 2026-12-07:** pushed, CI green at `1fc46f04`; get-activity v70 and check-activity v76 hash-verified, flags match `config.toml`. Nothing owed.
 
-**One request to open (item 5, slice 1) — get-activity DEPLOYED 2026-12-07** (v70, `verify_jwt` false; viewer bundle byte-identical to `870e6423`, markers present). **Ready to push**; then time a first open from Auckland (2 requests + 2 preflights → 1 + 1). [Doc](docs/design/one-request-open-and-check.md) → "As built — slice 1".
+**One request to open (item 5, slice 1) LIVE 2026-12-07** (pushed, CI green at `1fc46f04`; get-activity v70 hash-verified). **Owed:** time a first open from Auckland in DevTools (2 requests + 2 preflights → 1 + 1). The O5 trigger later removes the old modes. Slice 2 (batch checks) is ruled, not built. [Doc](docs/design/one-request-open-and-check.md).
 
 **Calculator T10 built, local** (64% → 55% of a Chromebook screen); no deploy.
 

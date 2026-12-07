@@ -1,6 +1,6 @@
 # One request to open, one request to check a group (efficiency audit items 5 and 6)
 
-> **Doc status (checked 2026-12-07): RULED, NOT BUILT.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Slice 1 (item 5, opening) is BUILT (`870e6423`) and its function is DEPLOYED and hash-verified (2026-12-07); the client is not pushed yet** (see "As built — slice 1" at the end). Slice 2 (item 6, checking) is not built.
+> **Doc status (checked 2026-12-07): PARTLY SHIPPED.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Slice 1 (item 5, opening) is LIVE:** `870e6423`, get-activity v70 hash-verified, pushed, CI green at `1fc46f04` (see "As built — slice 1" at the end). Still owed: the Auckland timing and the O5 removal trigger. Slice 2 (item 6, checking) is not built.
 
 **What this reverses, if ruled as recommended:**
 
@@ -276,4 +276,4 @@ Plus: the `open` document is byte-identical to CONTENT's apart from `kind` (hand
 - **Flag:** `list_edge_functions` shows get-activity v70 with `verify_jwt: false`; the other three functions match `config.toml`.
 - **Code:** the source was downloaded from a temp folder holding only `config.toml`. The deployed `_shared/viewer-server.bundle.js` is byte-identical to `870e6423`'s (sha256 `45c8d5004baee0e037e90253bdbed74c16892af3eae17e6838256b8ae198963d`), and `index.ts`, `deno.json` and `_shared/cors.ts` are identical too. The markers are present: `kind: "unchanged"`, `have_version`, `open=1 takes no version_id`, and page breaks' `pageBreak`.
 - **check-activity (for page breaks `3c026404`, same push):** deployed by the author the same day. v76, `verify_jwt: true`; its grading bundle is byte-identical to the repo's (sha256 `65d428df4e99f1542efd996a3cc43dac35a0477b774f9e9ab0cfab85d34f30da`), and `index.ts` and `cors.ts` are identical.
-- **Ready to push.** After the push: the before-and-after timing from Auckland.
+- **Pushed 2026-12-07; CI green at `1fc46f04`.** Still owed: the before-and-after timing from Auckland.
