@@ -66,6 +66,9 @@ function formatNumber(n: number): string {
   return String(Number(n.toFixed(4)));
 }
 
+/** A printed writing box's ceiling, in rem: 8in at 16px (see blockStyle). */
+const MAX_BOX_REM = 48;
+
 /**
  * `grid-template-columns` tracks for one row, from its columns' weights.
  *
@@ -139,7 +142,15 @@ export function blockStyle(block: BlockLayout): CSSProperties {
     // its own property so the activity-wide --print-work-space (space BELOW a
     // question) never resizes a box it was not set on.
     const boxed = block.type === 'short_answer' || block.type === 'essay' || block.type === 'photo_response';
-    style[boxed ? '--print-answer-space' : '--print-work-space'] = `${formatNumber(block.workSpace)}rem`;
+    const rem = `${formatNumber(block.workSpace)}rem`;
+    // A BOX is capped under one page (48rem = 8in, inside the content box of
+    // either paper at margins up to 1in): a <textarea> cannot split across
+    // pages, so a taller one ran off its page and the next questions printed
+    // over it (print stress test 2026-12-07, #4). Capped here rather than in
+    // CSS so the shell stylesheet does not grow; ordinary sizes are emitted
+    // exactly as before.
+    style[boxed ? '--print-answer-space' : '--print-work-space'] =
+      boxed && block.workSpace > MAX_BOX_REM ? `min(${rem}, 8in)` : rem;
   }
 
   return style as CSSProperties;

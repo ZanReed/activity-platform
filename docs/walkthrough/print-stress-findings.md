@@ -23,10 +23,10 @@ Frequency breaks ties.
 | 1 ✅ | Image answer choices (and any image deep in a long sheet) print **blank** | question unanswerable | any long sheet with images; the stress test itself |
 | 2 | Display maths wider than the page is **cut off** | content lost | any long equation |
 | 3 ✅ | Answer key **truncates** a long blank answer | wrong key | any answer wider than about 12 characters |
-| 4 | A writing box taller than a page **overprints** the next questions | page unusable | box ≥ about 58rem on Letter |
+| 4 ✅ | A writing box taller than a page **overprints** the next questions | page unusable | box ≥ about 58rem on Letter |
 | 5 ✅ | In a 3-column row, a faded example or blank line **spills into the next column** | overprint | narrow columns |
 | 6 ✅ | A multi-section check group prints a **black rule and screen padding** down every page | looks broken | every activity whose checkpoint covers 2+ sections |
-| 7 | A tall first question: **title alone on page 1**, heading split, prompt apart from its box | wasted page; prompt separated | tall first block |
+| 7 ◐ | A tall first question: **title alone on page 1**, heading split, prompt apart from its box | wasted page; prompt separated | tall first block |
 | 8 ✅ | A figure's "Not to scale" caption **stranded** on the next page | separated caption | figure at a page foot |
 | 9 | Chart category labels and number-line tick labels **overprint each other** | unreadable axis | 8+ categories; wide ranges |
 | 10 ✅ | A glossary image taller than a page **overprints** the next entry | overprint | rare |
@@ -113,6 +113,8 @@ wraps or grows, so anything wider than the field is cut.
 
 ## 4. A writing box taller than a page overprints the next questions
 
+**FIXED 2026-12-08 — option B, not the recommended A, and why:** a printed writing box is capped at 8in (`min(<n>rem, 8in)`, set in `container/layoutStyles.ts` where the size is emitted, so the shell stylesheet does not grow). Under one page on either paper at margins up to 1in, so it can never overprint; a box split across two sheets (option A) is arguably worse to write in than one page-high box. Ordinary sizes are emitted exactly as before. Guard: `print-regressions.e2e.ts` #4. PS11 went from 12 pages to 7, no overprint.
+
 **Evidence.** PS11: an essay box set to 75rem runs onto the next page and is
 drawn over the following self-explanation prompt, its box and the next row
 ([02](print-stress-evidence/02-essay-box-overprints-next-question.png)).
@@ -168,6 +170,8 @@ none }` (`viewer.css:2095`, 0,1,0) loses to it.
 `:where()` the screen one). One line.
 
 ## 7. A tall first question: title alone, heading split, prompt apart from its box
+
+**PARTLY FIXED 2026-12-08:** `.viewer-print-heading` is `break-inside: avoid`, so the title and course line never split. Guard: `print-regressions.e2e.ts` #7. **Residual:** when the first block after the heading is nearly a page tall, its prompt can still end page 1 with the box on page 2 — Chromium breaks inside the block rather than after the heading's `break-after: avoid` chain, and `break-before: avoid` on the box made no difference (tried, measured, removed).
 
 **Evidence.** PS11 (a short answer with a near-page box as question 1): page 1
 holds the title only; the course line, section heading and prompt are on

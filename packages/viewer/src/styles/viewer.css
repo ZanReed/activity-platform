@@ -2076,6 +2076,7 @@
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--vw-color-line-strong);
     break-after: avoid; /* never strand the title on a page of its own */
+    break-inside: avoid; /* title and course line together (stress #7) */
   }
 
   .viewer-print-heading__title {

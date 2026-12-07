@@ -122,3 +122,26 @@ test('#15 — the answer key typesets a fraction gap answer', async ({ page }) =
     await expect(block.locator('.katex .mfrac')).toHaveCount(1);
     expect(await block.innerText()).not.toContain('/');
 });
+
+test('#4 — a writing box sized past a page is capped under one page', async ({ page }) => {
+    const md = [meta('Giant box'), '```essay', 'prompt: Write at length.', '```', '', '```shortanswer', 'prompt: An ordinary box.', '```'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/giant-box.md', { workSpace: { essay: 75, short_answer: 10 } });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.emulateMedia({ media: 'print' });
+    const heights = await page.evaluate(() => ({
+        giant: Math.round(document.querySelector('.viewer-essay__input')!.getBoundingClientRect().height),
+        ordinary: Math.round(document.querySelector('.viewer-short-answer__input')!.getBoundingClientRect().height),
+    }));
+    // A <textarea> cannot split across pages: past a page it ran off and the
+    // next questions printed over it. 8in = 768px; an ordinary size is exact.
+    expect(heights.giant).toBeLessThanOrEqual(768);
+    expect(heights.giant).toBeGreaterThan(700);
+    expect(heights.ordinary).toBe(160);
+});
+
+test('#7 — the worksheet title and its course line stay on one page', async ({ page }) => {
+    const { doc } = pipeline.authored([meta('Heading'), 'Solve $x + 1 = 3$: {{=2}}'].join('\n'), 'regressions/heading.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.emulateMedia({ media: 'print' });
+    expect(await page.locator('.viewer-print-heading').evaluate((el) => getComputedStyle(el).breakInside)).toBe('avoid');
+});
