@@ -1875,18 +1875,23 @@ your answers after this."
 checked the wrong section, or a Chromebook froze mid-answer. Republishing to
 fix one student is the wrong tool by two orders of magnitude.
 
-**What it would take:** a teacher-side RPC that deletes (or supersedes) one
-student's `section_checks` rows for one (version, section), which is the FIRST
-teacher-facing write that destroys student work — so it belongs with the
-check-prune's arming discipline, not beside it. ⚠ Read
-`prune_section_checks`'s entry before designing this; it is the only other
-thing in this repo that deletes student work, and its whole story is about how
+**What it would take:** a teacher-side RPC that records an unlock for one
+student's (version, section). Because the ruling below SUPERSEDES rather than
+deletes, it destroys no student work and sits outside the check-prune's arming
+discipline. ⚠ Still read
+`prune_section_checks`'s entry before designing this; it deletes student
+work, and its whole story is about how
 a "disarmed" mechanism stops being disarmed.
 
 **Owner slice:** teacher grading (the `section_checks`-bound entry near the
-bottom of this file). **Depends on:** a ruling on whether an unlock deletes
-the attempt or records a new one — the analytics rollup reads these rows, and
-"deleted" and "superseded" are different facts to it.
+bottom of this file).
+
+**RULED 2026-12-07 (author, option A): an unlock SUPERSEDES, never deletes.** The
+student's checked `section_checks` rows stay; a new teacher-unlock record (who,
+when) lets them answer that section again; analytics reads the old attempt as
+superseded, not gone (DECISIONS.md → "Activity flow modes"). **Trigger: the
+first activity published with `submissionMode: 'locked'`** (live 2026-12-07: all
+23 published activities are `free`; none has ever been locked).
 
 ## Editor open remainders (moved out of STATE 2026-08-22)
 
@@ -1937,73 +1942,10 @@ Then generalize over `registeredBlockTypes` × the authored fixtures.
 
 **Depends on:** the table block's Slice 1.
 
-## ✅ RENDER DONE 2026-08-21 — the two dead print fields now reach paper; the IMPORT SYNTAX is what remains
+## Per-question writing room in an imported file (closed as C 2026-12-07; wish with a trigger)
 
-**✅ The render half shipped.** `blockStyle` emits `--print-work-space` on the block wrapper, and
-`ViewerContainer` emits `data-grid-lines="true"` on a row whose tri-state resolves on. Four e2e specs
-run green in a real browser (per-problem override with its non-vacuity pair, ruled `on`, ruled
-`inherit`, and the unruled negative). **No print baselines moved** — verified rather than assumed: no
-fixture authors either field, so both features are inert on every baseline.
-
-**⏭ WHAT REMAINS: the import syntax, and it has an open design fork.** `work:` is a clean fence key
-for ```mc / ```match / ```order — but **`fill_in_blank` has no fence.** It is produced by a `{{…}}`
-inside a paragraph, so there is nowhere to hang a key, and it is the most common numbered problem on
-a worksheet. Shipping `work:` on three of the four types would give the format a confusing contract
-("works everywhere except the one you use most"). Candidate shapes, none chosen:
-(a) a trailing `work: 4` line that attaches to the PREVIOUS block — a new grammar concept the format
-does not have; (b) an inline suffix in the blank spec — wrong scope, since workSpace is a block
-property and a paragraph can hold several blanks; (c) leave fill_in_blank to the activity-level ⚙
-default and document the asymmetry. **Decide before building.**
-
-~~The ```columns `ruled` option is independent and has no fork — it can ship on its own.~~ SHIPPED: `options: ruled|unruled` (fenceGrammar.ts, fences/columns.ts, importer tests; markdown-import-format.md).
-
-**⚠ AND A NAMING TRAP WORTH READING BEFORE PROMISING THIS TO ANYONE: `gridLines` is not ruled
-writing lines.** It draws a BOX with dividers between cells — "boxed regions to write in or cut out
-on paper", in the retired renderer's own words. Notebook-style horizontal lines to write ON do not
-exist anywhere in this codebase. If that is what someone asked for, it is a separate (small) print
-treatment — most likely a repeating gradient over the reserved work space — and it needs its own
-authored option, which means a schema change and the usual bundle regeneration.
-
-**The evidence, all verified 2026-08-21 by reading the render path:**
-- **`workSpace` per block** — declared on `fill-in-blank.ts:43`, `ordering.ts:44`, `matching.ts:77`
-  and `multiple-choice.ts`. The print CSS at
-  [viewer.css:1234](packages/viewer/src/styles/viewer.css) *says* "A single problem can override the
-  work space with its own value; that is ordinary custom-property inheritance, not a special case."
-  **Nothing in `blocks/` or `registry/` ever sets `--print-work-space` on a block.** The comment
-  describes behaviour that does not exist (policy P11 — a comment asserting coverage is a claim).
-  What DOES render: the activity-level `print.workSpace` default, and `Column.minHeight`.
-- **`gridLines` per row** — `Row.gridLines` (layout.ts:64), read by the editor Toolbar and
-  round-tripped by serialize. `ViewerContainer.tsx:346` emits `data-row-id`, `data-column-count` and
-  a grid style **and no grid-lines attribute**; no CSS anywhere resolves it. The importer hardcodes
-  `'inherit'` at four sites, so nothing could set it anyway.
-
-**Why this keeps happening — the generalisable part.** Both implementations were the renderer's, and
-died with `packages/renderer` at S9 Drop 4. The schema field and the editor control survived, so the
-contract still reads as honoured. This is the **third** instance this month: `numbered` (fixed by the
-viewer-numbering slice), `LABELED_BLOCK_TYPES`, and now these two. **When a package is deleted, its
-surviving DECLARATIONS need a consumer audit** — and the guard must bind to OUTPUT, because a guard
-comparing two declarations outlives the implementation.
-
-**What it needs (why it is a slice, not a task):**
-1. Viewer: set `--print-work-space` on the block wrapper when a block authors `workSpace` — the same
-   shared wrapper the numbering slice used, so it is declared once rather than per type.
-2. Viewer: emit a row grid-lines attribute + print CSS resolving `'inherit'` against
-   `meta.print.gridLines`, `'on'`/`'off'` overriding.
-3. `printExpectations` rows bound to computed style for both. Note `structure/reserved-work-space`
-   already EXISTS as a bare `{id, rule}` with no `expect` — it is a rule with no test, which is how
-   this stayed invisible.
-4. **Print baselines will move** — a Linux regeneration author station (the V7 precedent).
-5. THEN the import syntax (a `work:` key on the problem fences, ~~a `ruled` option on ```columns~~ (shipped)).
-
-**Do not ship the import syntax first.** A fence key feeding a field nothing renders is exactly the
-trap this entry documents.
-
-**Cost note:** no schema change (both fields exist), so **no bundle regeneration and no Edge Function
-deploy** — sanitize is a strip-list, not an allowlist, so both fields already survive to the student
-surface untouched. It ships via Pages like any SPA change.
-
-**Depends on:** nothing. Surfaced while scoping the print-gap feedback (2026-08-21); the import-syntax
-half was the original ask and is blocked on steps 1–3.
+`work:` has no per-question import syntax: `fill_in_blank` has no fence to hang a key on, and options (a)/(b) are in docs/HISTORY.md → "Closed in TODOS 2026-12-07". Activity-wide `work:` (meta) and the editor's per-question setting cover it today. **Trigger: a catalogue activity needs one question to have different writing room from the rest.**
+⚠ `gridLines` is boxed cells, not ruled writing lines; ruled lines would be a new schema option.
 
 ## Page breaks and keep-together (author feedback #2, 2026-08-21)
 

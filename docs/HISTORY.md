@@ -3438,3 +3438,73 @@ slice landed, so there is a real student surface to measure against. (Guessing
 before it existed is what produced the wrong ruling.) Note the sheet work
 already handled the <480px case; what is left is the DESKTOP default height on
 a short laptop viewport.
+
+**Closed by the author's ruling C** ("Yes, close as C", 2026-12-07). CLOSED 2026-12-07, author ruled C: no per-question import syntax; activity-wide `work:` (meta) and the editor's per-question setting cover it. Reopen trigger below. (Kept in TODOS as "Per-question writing room in an imported file", with the trigger: a catalogue activity needs one question to have different writing room from the rest.) Moved word for word:
+
+### ✅ RENDER DONE 2026-08-21 — the two dead print fields now reach paper; the IMPORT SYNTAX is what remains
+
+**✅ The render half shipped.** `blockStyle` emits `--print-work-space` on the block wrapper, and
+`ViewerContainer` emits `data-grid-lines="true"` on a row whose tri-state resolves on. Four e2e specs
+run green in a real browser (per-problem override with its non-vacuity pair, ruled `on`, ruled
+`inherit`, and the unruled negative). **No print baselines moved** — verified rather than assumed: no
+fixture authors either field, so both features are inert on every baseline.
+
+**⏭ WHAT REMAINS: the import syntax, and it has an open design fork.** `work:` is a clean fence key
+for ```mc / ```match / ```order — but **`fill_in_blank` has no fence.** It is produced by a `{{…}}`
+inside a paragraph, so there is nowhere to hang a key, and it is the most common numbered problem on
+a worksheet. Shipping `work:` on three of the four types would give the format a confusing contract
+("works everywhere except the one you use most"). Candidate shapes, none chosen:
+(a) a trailing `work: 4` line that attaches to the PREVIOUS block — a new grammar concept the format
+does not have; (b) an inline suffix in the blank spec — wrong scope, since workSpace is a block
+property and a paragraph can hold several blanks; (c) leave fill_in_blank to the activity-level ⚙
+default and document the asymmetry. **Decide before building.**
+
+~~The ```columns `ruled` option is independent and has no fork — it can ship on its own.~~ SHIPPED: `options: ruled|unruled` (fenceGrammar.ts, fences/columns.ts, importer tests; markdown-import-format.md).
+
+**⚠ AND A NAMING TRAP WORTH READING BEFORE PROMISING THIS TO ANYONE: `gridLines` is not ruled
+writing lines.** It draws a BOX with dividers between cells — "boxed regions to write in or cut out
+on paper", in the retired renderer's own words. Notebook-style horizontal lines to write ON do not
+exist anywhere in this codebase. If that is what someone asked for, it is a separate (small) print
+treatment — most likely a repeating gradient over the reserved work space — and it needs its own
+authored option, which means a schema change and the usual bundle regeneration.
+
+**The evidence, all verified 2026-08-21 by reading the render path:**
+- **`workSpace` per block** — declared on `fill-in-blank.ts:43`, `ordering.ts:44`, `matching.ts:77`
+  and `multiple-choice.ts`. The print CSS at
+  [viewer.css:1234](packages/viewer/src/styles/viewer.css) *says* "A single problem can override the
+  work space with its own value; that is ordinary custom-property inheritance, not a special case."
+  **Nothing in `blocks/` or `registry/` ever sets `--print-work-space` on a block.** The comment
+  describes behaviour that does not exist (policy P11 — a comment asserting coverage is a claim).
+  What DOES render: the activity-level `print.workSpace` default, and `Column.minHeight`.
+- **`gridLines` per row** — `Row.gridLines` (layout.ts:64), read by the editor Toolbar and
+  round-tripped by serialize. `ViewerContainer.tsx:346` emits `data-row-id`, `data-column-count` and
+  a grid style **and no grid-lines attribute**; no CSS anywhere resolves it. The importer hardcodes
+  `'inherit'` at four sites, so nothing could set it anyway.
+
+**Why this keeps happening — the generalisable part.** Both implementations were the renderer's, and
+died with `packages/renderer` at S9 Drop 4. The schema field and the editor control survived, so the
+contract still reads as honoured. This is the **third** instance this month: `numbered` (fixed by the
+viewer-numbering slice), `LABELED_BLOCK_TYPES`, and now these two. **When a package is deleted, its
+surviving DECLARATIONS need a consumer audit** — and the guard must bind to OUTPUT, because a guard
+comparing two declarations outlives the implementation.
+
+**What it needs (why it is a slice, not a task):**
+1. Viewer: set `--print-work-space` on the block wrapper when a block authors `workSpace` — the same
+   shared wrapper the numbering slice used, so it is declared once rather than per type.
+2. Viewer: emit a row grid-lines attribute + print CSS resolving `'inherit'` against
+   `meta.print.gridLines`, `'on'`/`'off'` overriding.
+3. `printExpectations` rows bound to computed style for both. Note `structure/reserved-work-space`
+   already EXISTS as a bare `{id, rule}` with no `expect` — it is a rule with no test, which is how
+   this stayed invisible.
+4. **Print baselines will move** — a Linux regeneration author station (the V7 precedent).
+5. THEN the import syntax (a `work:` key on the problem fences, ~~a `ruled` option on ```columns~~ (shipped)).
+
+**Do not ship the import syntax first.** A fence key feeding a field nothing renders is exactly the
+trap this entry documents.
+
+**Cost note:** no schema change (both fields exist), so **no bundle regeneration and no Edge Function
+deploy** — sanitize is a strip-list, not an allowlist, so both fields already survive to the student
+surface untouched. It ships via Pages like any SPA change.
+
+**Depends on:** nothing. Surfaced while scoping the print-gap feedback (2026-08-21); the import-syntax
+half was the original ask and is blocked on steps 1–3.

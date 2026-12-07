@@ -110,6 +110,14 @@ and the declarations survived. The slice made three real and deleted two.
   there is. This is why the button reads **"Check and lock" and confirms
   first** (D3), breaking Q4's "Check everywhere" for `locked` alone: the same
   word cannot serve a safe repeatable action and a one-way door.
+- **When a teacher unlock is built, it SUPERSEDES; it never deletes (ruled
+  2026-12-07, option A).** The student's checked `section_checks` rows stay;
+  a new teacher-unlock record (who, when) lets that student answer the
+  section again, and analytics reads the earlier attempt as superseded, not
+  gone. Nothing a student wrote is deleted, so this is outside the prune
+  arming discipline. Unbuilt; the trigger is the first activity published
+  with `submissionMode: 'locked'` (TODOS → "A teacher unlock for `locked`
+  activities").
 - **Solutions reveal per GROUP (OV#14); verdicts do not.** A half-landed group
   would otherwise hand out one section's worked answers while another is still
   editable. Verdicts describe work that DID land, so withholding them would
