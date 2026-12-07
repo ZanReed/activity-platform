@@ -1,0 +1,36 @@
+/* =============================================================================
+   MathBlock.css — display maths on paper (print stress test 2026-12-07, #2)
+   -----------------------------------------------------------------------------
+   Loaded WITH the block's lazy chunk, like PhotoResponse.css: the shell CSS row
+   (scripts/perf-budgets.mjs) has no room, and the block renders nothing before
+   its chunk arrives, so its markup is never up without these rules.
+
+   A display equation wider than the column used to print CUT OFF: the render
+   is a horizontal scroll box on screen (overflow-x: auto), which on paper is a
+   clip. MathBlock records the equation's natural width in ems of its
+   .katex-display (--vw-math-w), and on paper the render becomes a size
+   container whose equation is scaled to fit its width: min(1em, 100cqw / w).
+   An equation that fits keeps 1em exactly; with no measurement the var is
+   invalid, the declaration falls back to inherit, and nothing changes.
+   ============================================================================= */
+
+@media print {
+  .viewer-math-block__render {
+    container-type: inline-size;
+    overflow: visible;
+  }
+
+  .viewer-math-block__render > .katex-display {
+    font-size: min(1em, 100cqw / var(--vw-math-w));
+  }
+}
+
+/* The teacher's on-screen print preview agrees with the paper. */
+:where([data-viewer-mode='print']) .viewer-math-block__render {
+  container-type: inline-size;
+  overflow: visible;
+}
+
+:where([data-viewer-mode='print']) .viewer-math-block__render > .katex-display {
+  font-size: min(1em, 100cqw / var(--vw-math-w));
+}

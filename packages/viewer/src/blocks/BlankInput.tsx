@@ -163,7 +163,9 @@ export function BlankInput({
           aria-readonly="true"
           aria-label={ariaLabel}
           data-answer-key="filled"
-          style={{ display: 'inline-block', minWidth: `${size ?? 20}ch`, overflowWrap: 'anywhere' }}
+          // min(…, 100%): inline, so it outranks the table cell's print rule —
+          // a bare 20ch poked out of a narrow cell (caught by the re-print).
+          style={{ display: 'inline-block', minWidth: `min(${size ?? 20}ch, 100%)`, overflowWrap: 'anywhere' }}
         >
           {value}
         </span>

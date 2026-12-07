@@ -145,3 +145,41 @@ test('#7 — the worksheet title and its course line stay on one page', async ({
     await page.emulateMedia({ media: 'print' });
     expect(await page.locator('.viewer-print-heading').evaluate((el) => getComputedStyle(el).breakInside)).toBe('avoid');
 });
+
+test('#3 — a keyed blank in a narrow table cell stays inside its cell', async ({ page }) => {
+    const md = [meta('Key in a table'), '| x | 1 | 2 | 3 | 4 | 5 |', '|---|---|---|---|---|---|', '| y | {{=5}} | {{=8}} | {{=11}} | {{=14}} | {{=17}} |'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/key-table.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'key' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    const out = await page.evaluate(() =>
+        [...document.querySelectorAll('.viewer-table__cell')].flatMap((cell) => {
+            const c = cell.getBoundingClientRect();
+            return [...cell.querySelectorAll('[data-answer-key]')].map((k) => Math.round(k.getBoundingClientRect().right - c.right));
+        }),
+    );
+    expect(out.length).toBe(5);
+    for (const over of out) expect(over).toBeLessThanOrEqual(0);
+});
+
+test('#2 — a display equation wider than the page is scaled to fit it, not cut', async ({ page }) => {
+    const long = String.raw`$$\left(x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 + x_9 + x_{10}\right)\left(y_1 + y_2 + y_3 + y_4 + y_5 + y_6 + y_7 + y_8 + y_9 + y_{10} + y_{11} + y_{12}\right) = \sum_{i=1}^{10}\sum_{j=1}^{12} x_i y_j$$`;
+    const { doc } = pipeline.authored([meta('Long equation'), 'Expand.', '', long, '', '$$x = 1$$'].join('\n'), 'regressions/long-eq.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'student' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    const fit = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.viewer-math-block__render')].map((r) => {
+            const range = document.createRange();
+            range.selectNodeContents(r.querySelector('.katex-html')!);
+            const content = range.getBoundingClientRect();
+            const box = r.getBoundingClientRect();
+            return { overflow: Math.round(content.right - box.right), fontSize: getComputedStyle(r.querySelector('.katex-display')!).fontSize, base: getComputedStyle(r).fontSize };
+        }),
+    );
+    expect(fit).toHaveLength(2);
+    // The long one shrank to its column; the short one kept its size.
+    expect(fit[0]!.overflow).toBeLessThanOrEqual(1);
+    expect(parseFloat(fit[0]!.fontSize)).toBeLessThan(parseFloat(fit[0]!.base));
+    expect(fit[1]!.fontSize).toBe(fit[1]!.base);
+});

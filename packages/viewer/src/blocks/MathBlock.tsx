@@ -20,7 +20,7 @@
 // =============================================================================
 
 import { keyAsciiToLatex } from '../answer-key/keyLatex.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MathBlock as MathBlockType } from '@activity/schema';
 import { InlineContent } from '../inline/InlineContent.js';
 import { useBlockAnswerKey } from '../answer-key/context.js';
@@ -31,6 +31,7 @@ import { StatePill } from './StatePill.js';
 import { mathPromptsSurface, type MathPromptsSurfaceHandle } from './kitSurfaces.js';
 import { useFollowedBlanks } from './useFollowStored.js';
 import { useKitMountRetry } from './kitMountRetry.js';
+import './MathBlock.css';
 
 export default function MathBlock({
   block,
@@ -89,6 +90,34 @@ export default function MathBlock({
     if (html !== null) return;
     return whenMathReady((render) => setHtml(render(fallbackLatex, true)));
   }, [html, fallbackLatex]);
+
+  // The equation's natural width, in ems of its .katex-display, for the print
+  // rule that scales an over-wide equation to its column (MathBlock.css; print
+  // stress test #2: it printed cut off). Measured on whatever the screen shows
+  // — a width in ems does not depend on the column — and again once web fonts
+  // settle, since they change it.
+  const renderRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = renderRef.current;
+    if (!el) return;
+    let live = true;
+    const measure = () => {
+      const display = el.querySelector<HTMLElement>('.katex-display');
+      const content = el.querySelector('.katex-html');
+      if (!live || !display || !content) return;
+      const range = document.createRange();
+      range.selectNodeContents(content);
+      if (typeof range.getBoundingClientRect !== 'function') return;
+      const width = range.getBoundingClientRect().width;
+      const em = parseFloat(getComputedStyle(display).fontSize);
+      if (width > 0 && em > 0) el.style.setProperty('--vw-math-w', ((width / em) * 1.02).toFixed(3));
+    };
+    measure();
+    void (document as Document & { fonts?: FontFaceSet }).fonts?.ready.then(measure);
+    return () => {
+      live = false;
+    };
+  }, [html, promptsMounted]);
 
   // Gap values seed the fields at mount; the fields own them after that, and
   // a change from outside (server restore, tab hand-back, DoL form start)
@@ -172,6 +201,7 @@ export default function MathBlock({
         <span data-math-pending="true">{fallbackLatex}</span>
       ) : (
         <div
+          ref={renderRef}
           className="viewer-math-block__render"
           data-math="display"
           data-fallback={hasGaps ? 'true' : 'false'}

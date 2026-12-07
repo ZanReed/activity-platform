@@ -21,7 +21,7 @@ Frequency breaks ties.
 | # | Defect | Hurts | How often |
 |---|---|---|---|
 | 1 ✅ | Image answer choices (and any image deep in a long sheet) print **blank** | question unanswerable | any long sheet with images; the stress test itself |
-| 2 | Display maths wider than the page is **cut off** | content lost | any long equation |
+| 2 ✅ | Display maths wider than the page is **cut off** | content lost | any long equation |
 | 3 ✅ | Answer key **truncates** a long blank answer | wrong key | any answer wider than about 12 characters |
 | 4 ✅ | A writing box taller than a page **overprints** the next questions | page unusable | box ≥ about 58rem on Letter |
 | 5 ✅ | In a 3-column row, a faded example or blank line **spills into the next column** | overprint | narrow columns |
@@ -73,6 +73,8 @@ then fetches them), and keep the bounded wait. Optionally also on
 `beforeprint`, which covers Ctrl+P on a page whose images already arrived.
 
 ## 2. Display maths wider than the page is cut off
+
+**FIXED 2026-12-08 — option A:** MathBlock measures each equation's natural width in ems (`--vw-math-w`), and on paper (and in the teacher's preview) the render is a size container whose equation is scaled to fit: `font-size: min(1em, 100cqw / w)`. An equation that fits keeps exactly 1em. The rules ride MathBlock's lazy chunk (`blocks/MathBlock.css`), so the shell stylesheet does not grow, and they work under Ctrl+P too. Guard: `print-regressions.e2e.ts` #2. The re-print also caught a regression from #3 (a keyed blank's inline min-width poking out of a narrow table cell), fixed and guarded.
 
 **Evidence.** PS02's long product prints to y₉ on the student copy and loses
 the rest; the key loses the right-hand side
