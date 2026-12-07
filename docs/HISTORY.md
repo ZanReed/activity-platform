@@ -3592,6 +3592,73 @@ tolerance is the culprit and lowering it (or asserting per-block geometry) is th
 **Depends on:** nothing. Not urgent — numbering itself is guarded by two DOM assertions that no
 tolerance can absorb, which is why the slice shipped without resolving this.
 
+**Closed 2026-12-07: the print-polish batch** (author: "Yes, queue it"; caption alignment ruled "Yes, left-align (A)"; commit "viewer: print polish from the stress test — page 1, figure captions, correspondence letters"). Re-derived on that day's main by printing the stress-test activity (`docs/walkthrough/stress-test.md`, imported through the batch importer's own pipeline and sanitized) to PDF on the student route:
+- **Page 1 was the title alone — reproduced, fixed.** The formula sheet (835px in print) was `break-inside: avoid` and did not fit the 793px left under the title, so it moved whole to page 2, and the heading's `break-after: avoid` took the course line with it. It now starts under the title and continues, its border closed on both pieces (`box-decoration-break: clone`), its title kept with its first line. Pinned by `print-pagination.e2e.ts` → structure/reference-starts-on-page-one (fixed heights, so it holds on macOS and Linux; a built-in control forces the old rule back and must need one more page).
+- **Fig captions sat right-aligned — reproduced, fixed.** A caption was centred on the whole column above a figure drawn at its own width on the left, so "Fig 1" sat off to the picture's right. Left-aligned (the author's option A, reversing the centring 21dce1dc chose for side-by-side rows; DECISIONS never recorded it). Found with it: the caption could end a page with its figure on the next; `breakAfter: avoid` now. Pinned by `print-rules.e2e.ts` → structure/figure-caption-with-picture (computed break, caption text starts within 2px of the picture).
+- **Roman numerals on their own line — reproduced, fixed.** A correspondence bank row was a plain list item whose content is a flex column, so the content always dropped below "i."; the rows join the matching rows' flex rule (a figure target's letter is top-aligned, as in multiple choice). Pinned by the `correspondence/letter-beside-target` roster row. The correspondence print baseline moved (579 → 517px tall: the letters now share their lines), regenerated under emulated x86-64 (`pnpm print:linux -- --amd64`).
+- **~33 pages at `work: 2` — measured, not a fault (closed, author 2026-12-07).** After the fixes the sheet prints 32 Letter pages: 26,932px of content (28.1 pages) plus ~4 pages of page-end space left by blocks kept whole. Of the content, 14 coordinate planes take 6,144px (6.4 pages, ~440px each), the 82 questions' work space 5,248px (5.5 pages; `work: 2 lines` = 4rem = 64px each), the space between problems 3,504px (3.6 pages); the rest is the questions themselves. Every part is an authored or default size, and 82 questions is a long 40-minute sheet: honest writing room, so no default changed.
+
+Each fix was mutation-tested: restoring the old rule turns exactly its own row red. Moved word for word:
+
+### Stress test 2026-11-20 — what the AI route and print got wrong (author: "build it")
+
+A fresh model, given ONLY the "Copy AI prompt" text, wrote an activity using
+every feature ([docs/walkthrough/](docs/walkthrough/)). It was imported in the
+playtest and printed to PDF (worksheet, answer key, greyscale). **Fixed the
+same day:** the prompt's three-backtick outer fence (it swallowed the first
+inner fence, so every AI paste lost its ```meta settings; prompt now asks for
+````markdown and the importer unwraps any 4+ backtick fence), and the Print
+view printing in a 260px strip (the hidden sidebar's grid track; S5.5 T4).
+Everything below is open. **Trigger: the author's ruling on this list** (most
+are prompt wording; the importer/print items are code).
+
+**Silently wrong for students — all 9 FIXED 2026-11-20 (author: "the 9
+student-facing ones"):** table-cell blanks with `|`; repeated match options
+(one card now); data-plot build questions now show "Data: …" (on screen too —
+they never showed the dataset); one-column rows print as block (Chromium's
+paged grid overprinted); seeded `mean`/`min`/`max` keys now evaluate — **this
+was also a live grading bug: every such question graded wrong** (needs the
+`check-activity` redeploy); list spellings kept (`1.50`, new optional
+`list.text`, needs the `get-activity` redeploy); maths in example titles;
+show-only graph `alt:` names the board; editor mounts bail when their
+container is gone (dev-only StrictMode race; prod build had 0 errors).
+**Left from that work — FIXED 2026-11-20:** `median`, `mode`, `sum`, `std`,
+`variance` evaluate (population SD; mode = smallest of ties; the importer warns
+on `mode(<sample>)`); `==` blanks naming a sample grade (the prompt still steers
+statistics to numeric blanks, since `==` evaluates what the student types); the
+calculator and student-side graph mounts handle a container gone mid-load
+(student mounts reject `HostDetachedError`, the viewer stays quiet only when it
+cancelled); multi-column rows print as flex with each column's weight carried
+(`--activity-column-grow`). **The three tiny items — closed 2026-11-21:** answer keys print a seeded value
+to the decimals the author spelled (3 × 1.50 → 4.50, display only; DoL and
+bank maps keep the shortest form); the `mode(<sample>)` check is one shared
+helper (seedRules.ts), and DoL and bank seed fences already REFUSE `sample`,
+now pinned by tests; the "figure row no longer stacks on a wide-margin page"
+item was not real: Chromium evaluates `(max-width: 41rem)` against the whole
+sheet (816px Letter), so that rule never fired on paper before the flex
+change either (measured). **Left, filed with no trigger yet:** stacking
+figure rows on a wide-margin page would need a container query; ~~a `\gap{}`
+answer naming a seed variable gets no warning~~ (FIXED 2026-12-05, re-ruled: seeded gaps
+are supported — a gap's seed names count as used, its braces get no `\seed`
+advice, an undeclared `\seed{b}` still warns; and the two spellings that
+graded every student wrong now bind: `2a` (in blanks too) and `a*p`, which
+the converter stored as U+2217; a multi-letter seed in a gap, which reads as
+separate letters, now warns); ~~the settings drawer does not
+run the `mode(<sample>)` check~~ (FIXED 2026-12-04: SeedVarsPanel warns live); ~~a stored title loses `\$`~~ (FIXED 2026-12-04: a worked/faded example title keeps `\$`, which MathText reads as a dollar, so "Costs \$5, then $x$" no longer pairs `$5, then $`).
+
+**The prompt wording — FIXED 2026-11-20 (author: "fix the prompt-wording
+findings too"):** the prompt is now MARKDOWN_IMPORT_SHARED (embedded verbatim
+by the catalogue prompt) + a teacher-only tail (`unit:`, `minutes:`, never a
+`mis.*` id), so the catalogue builder is no longer taught `unit:`/`minutes:`
+(the test now scans the whole composed prompt) and teachers are no longer
+taught invented ids (the catalogue section teaches the graph and unit-outcome
+binding forms instead). The tables and `feedback: immediate` contradictions
+are gone, and the triage's one-line clarifications (checkpoint placement, unit: order, bins, quartiles and the rest) are in the prompt.
+
+**Print also showed:** page 1 is the title alone (the reference sheet starts
+page 2); ~33 pages for a 40-minute sheet at `work: 2`; Fig captions sit
+right-aligned; roman-numeral labels in a correspondence sit on their own line.
+
 ## Moved out of STATE 2026-12-07 — two closed "nothing owed" deploy records
 
 Moved word for word from STATE.md → "Pending author actions" to keep STATE under its word ceiling.

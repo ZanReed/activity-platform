@@ -210,6 +210,18 @@ export default function DevViewer() {
         blocks: [structuredClone(next.sections[0]?.rows[0]?.columns[0]?.blocks[0])],
       };
     }
+    // `reference=tall` — a sheet taller than the room left under the title on
+    // page 1, but shorter than a page: the case that used to push it whole to
+    // page 2 and leave page 1 holding only the title (stress test 2026-11-20).
+    const tallCount = Math.max(1, Number(params.get('refblocks')) || 20);
+    if (params.get('reference') === 'tall') {
+      next.meta.print = { ...next.meta.print, printReferencePanel: true };
+      const first = next.sections[0]?.rows[0]?.columns[0]?.blocks[0] as Record<string, unknown> | undefined;
+      next.referencePanel = {
+        title: 'Formula sheet',
+        blocks: Array.from({ length: tallCount }, (_, i) => ({ ...structuredClone(first), id: `ref-tall-${i}` })),
+      };
+    }
 
     // A two-column row with authored WEIGHTS, plus a sized block — the layout
     // facts no per-block fixture can express.
@@ -257,6 +269,14 @@ export default function DevViewer() {
             : v;
       copy.rows = fresh(copy.rows) as typeof copy.rows;
       next.sections.push(copy as never);
+    }
+
+    // `figcaption=1` — the first block (a graph_figure under type=graph_figure)
+    // gets an authored caption, so the print lane can check the caption stays
+    // with its picture (stress test 2026-11-20).
+    if (params.get('figcaption') === '1') {
+      const first = next.sections[0]?.rows[0]?.columns[0]?.blocks[0] as Record<string, unknown> | undefined;
+      if (first) first.caption = 'Fig 1';
     }
 
     // ---- The two 2026-08-21 print fields, each of which arrived in the viewer

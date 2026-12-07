@@ -138,7 +138,14 @@ export default function GraphFigure({ block }: BlockComponentProps<GraphFigureBl
         // picture, so it reads before it; inline-styled (ER-9: the shell
         // stylesheet's headroom). Hidden from the accessibility tree because
         // the figure's NAME below already begins with it.
-        <div data-figure-caption="" aria-hidden="true" style={{ fontWeight: 700, textAlign: 'center' }}>
+        // LEFT-aligned (author ruling 2026-12-07, option A; reverses the
+        // centring 21dce1dc chose for side-by-side rows): centred on the full
+        // column above a figure drawn at its own width on the left, "Fig 1"
+        // read as sitting off to the right of its picture (stress test
+        // 2026-11-20). It starts where the picture starts, like "Not to scale"
+        // below it, in a side-by-side row too. breakAfter: never the last
+        // line of a page with its picture on the next.
+        <div data-figure-caption="" aria-hidden="true" style={{ fontWeight: 700, breakAfter: 'avoid' }}>
           {caption}
         </div>
       ) : null}

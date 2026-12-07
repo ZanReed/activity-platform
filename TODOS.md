@@ -143,62 +143,9 @@ one SQL helper returning the family list, at the next migration that restates ei
 
 ## Stress test 2026-11-20 — what the AI route and print got wrong (author: "build it")
 
-A fresh model, given ONLY the "Copy AI prompt" text, wrote an activity using
-every feature ([docs/walkthrough/](docs/walkthrough/)). It was imported in the
-playtest and printed to PDF (worksheet, answer key, greyscale). **Fixed the
-same day:** the prompt's three-backtick outer fence (it swallowed the first
-inner fence, so every AI paste lost its ```meta settings; prompt now asks for
-````markdown and the importer unwraps any 4+ backtick fence), and the Print
-view printing in a 260px strip (the hidden sidebar's grid track; S5.5 T4).
-Everything below is open. **Trigger: the author's ruling on this list** (most
-are prompt wording; the importer/print items are code).
+Closed 2026-12-07 except the line below; the full section is in docs/HISTORY.md → "Closed in TODOS 2026-12-07" (the print-polish batch).
 
-**Silently wrong for students — all 9 FIXED 2026-11-20 (author: "the 9
-student-facing ones"):** table-cell blanks with `|`; repeated match options
-(one card now); data-plot build questions now show "Data: …" (on screen too —
-they never showed the dataset); one-column rows print as block (Chromium's
-paged grid overprinted); seeded `mean`/`min`/`max` keys now evaluate — **this
-was also a live grading bug: every such question graded wrong** (needs the
-`check-activity` redeploy); list spellings kept (`1.50`, new optional
-`list.text`, needs the `get-activity` redeploy); maths in example titles;
-show-only graph `alt:` names the board; editor mounts bail when their
-container is gone (dev-only StrictMode race; prod build had 0 errors).
-**Left from that work — FIXED 2026-11-20:** `median`, `mode`, `sum`, `std`,
-`variance` evaluate (population SD; mode = smallest of ties; the importer warns
-on `mode(<sample>)`); `==` blanks naming a sample grade (the prompt still steers
-statistics to numeric blanks, since `==` evaluates what the student types); the
-calculator and student-side graph mounts handle a container gone mid-load
-(student mounts reject `HostDetachedError`, the viewer stays quiet only when it
-cancelled); multi-column rows print as flex with each column's weight carried
-(`--activity-column-grow`). **The three tiny items — closed 2026-11-21:** answer keys print a seeded value
-to the decimals the author spelled (3 × 1.50 → 4.50, display only; DoL and
-bank maps keep the shortest form); the `mode(<sample>)` check is one shared
-helper (seedRules.ts), and DoL and bank seed fences already REFUSE `sample`,
-now pinned by tests; the "figure row no longer stacks on a wide-margin page"
-item was not real: Chromium evaluates `(max-width: 41rem)` against the whole
-sheet (816px Letter), so that rule never fired on paper before the flex
-change either (measured). **Left, filed with no trigger yet:** stacking
-figure rows on a wide-margin page would need a container query; ~~a `\gap{}`
-answer naming a seed variable gets no warning~~ (FIXED 2026-12-05, re-ruled: seeded gaps
-are supported — a gap's seed names count as used, its braces get no `\seed`
-advice, an undeclared `\seed{b}` still warns; and the two spellings that
-graded every student wrong now bind: `2a` (in blanks too) and `a*p`, which
-the converter stored as U+2217; a multi-letter seed in a gap, which reads as
-separate letters, now warns); ~~the settings drawer does not
-run the `mode(<sample>)` check~~ (FIXED 2026-12-04: SeedVarsPanel warns live); ~~a stored title loses `\$`~~ (FIXED 2026-12-04: a worked/faded example title keeps `\$`, which MathText reads as a dollar, so "Costs \$5, then $x$" no longer pairs `$5, then $`).
-
-**The prompt wording — FIXED 2026-11-20 (author: "fix the prompt-wording
-findings too"):** the prompt is now MARKDOWN_IMPORT_SHARED (embedded verbatim
-by the catalogue prompt) + a teacher-only tail (`unit:`, `minutes:`, never a
-`mis.*` id), so the catalogue builder is no longer taught `unit:`/`minutes:`
-(the test now scans the whole composed prompt) and teachers are no longer
-taught invented ids (the catalogue section teaches the graph and unit-outcome
-binding forms instead). The tables and `feedback: immediate` contradictions
-are gone, and the triage's one-line clarifications (checkpoint placement, unit: order, bins, quartiles and the rest) are in the prompt.
-
-**Print also showed:** page 1 is the title alone (the reference sheet starts
-page 2); ~33 pages for a 40-minute sheet at `work: 2`; Fig captions sit
-right-aligned; roman-numeral labels in a correspondence sit on their own line.
+**Left, filed with no trigger yet:** stacking figure rows on a wide-margin page would need a container query (the 2026-12-07 print fixes did not touch it).
 
 ## GUI gaps — features with no way to insert or manage them in the app (audit + rule, author 2026-11-12)
 

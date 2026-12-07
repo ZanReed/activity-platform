@@ -515,6 +515,12 @@ const TYPE_CHECKS: Partial<Record<BlockType, readonly PrintCheck[]>> = {
       expect: { kind: 'computed', property: 'min-height', oneOf: ['0px', 'auto'] },
     },
     {
+      id: 'correspondence/letter-beside-target',
+      rule: 'Each bank row prints its marker and its text on one line ("i. rises through the origin"), not the marker alone above it (stress test 2026-11-20).',
+      target: '.viewer-correspondence__target',
+      expect: { kind: 'computed', property: 'display', oneOf: ['flex'] },
+    },
+    {
       id: 'correspondence/bank-visible',
       rule: 'Every marked card bank prints so the student can read the options.',
       target: '.viewer-correspondence__bank',
@@ -971,6 +977,14 @@ export const structuralPrintRoster: readonly {
   {
     id: 'structure/section-flow',
     rule: 'Sections flow naturally rather than forcing a page break.',
+  },
+  {
+    id: 'structure/reference-starts-on-page-one',
+    rule: 'A reference sheet taller than the room left under the title starts on page 1 and continues on the next, rather than leaving page 1 holding only the title (stress test 2026-11-20).',
+  },
+  {
+    id: 'structure/figure-caption-with-picture',
+    rule: 'A figure caption ("Fig 1") never ends a page with its picture on the next.',
   },
   {
     id: 'structure/page-break',

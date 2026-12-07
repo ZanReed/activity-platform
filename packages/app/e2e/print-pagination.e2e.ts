@@ -116,6 +116,37 @@ test.describe('pagination — the layer print emulation cannot reach', () => {
         expect(split).toBe(2);
     });
 
+    test('structure/reference-starts-on-page-one — a tall reference sheet starts on page 1', async ({ page }) => {
+        // `reference=tall`: a sheet too tall for the room left on page 1
+        // under the dev harness and the worksheet heading, and shorter than a
+        // page. Kept whole, it was pushed to page 2 and page 1 held only the
+        // title (stress test 2026-11-20); it now starts under the title.
+        //
+        // HEIGHTS ARE FIXED HERE, NOT LEFT TO THE FONT: a first version sized
+        // the sheet by text and passed on macOS but not on Linux, where the
+        // same text sets at other heights. 20 lines of 35px (~750px with the
+        // title) leave ~150px of sheet that cannot fit on page 1; a 420px body
+        // makes the kept-whole page 2 overflow by ~200px, while the shipped
+        // page 2 has ~390px to spare. Every margin is ±100px or more.
+        await page.goto('/dev/viewer?type=paragraph&reference=tall');
+        await expect(page.locator('.viewer-reference-print .viewer-block')).toHaveCount(20);
+        await expect(page.locator('[data-math-pending]')).toHaveCount(0, { timeout: 15_000 });
+        await page.evaluate(() => document.fonts.ready);
+        await page.addStyleTag({
+            content: `@media print {
+                .viewer-reference-print .viewer-block { height: 35px !important; overflow: hidden !important; }
+                .viewer-section { min-height: 420px !important; }
+            }`,
+        });
+        const shipped = pageCount(await page.pdf({ format: 'Letter' }));
+        // Non-vacuity: the same page with the old keep-whole rule forced back
+        // needs a page more, so the fixture really is in the case that matters.
+        await page.addStyleTag({ content: '@media print { .viewer-reference-print { break-inside: avoid !important; } }' });
+        const keptWhole = pageCount(await page.pdf({ format: 'Letter' }));
+        expect(shipped).toBe(2);
+        expect(keptWhole).toBe(3);
+    });
+
     test('the configured paper size changes the page box', async ({ page }) => {
         // A4 is taller and narrower than Letter, so the same content lays out
         // differently. This is the paginated proof of what document/page-size

@@ -1054,7 +1054,8 @@
  * the answer, so it must not move. */
 .viewer-mc__label:has(.viewer-choice-figure),
 .viewer-matching__item-label:has(.viewer-choice-figure),
-.viewer-correspondence__item-label:has(.viewer-choice-figure) {
+.viewer-correspondence__item-label:has(.viewer-choice-figure),
+.viewer-correspondence__target:has(.viewer-choice-figure) {
   align-items: flex-start;
 }
 
@@ -1130,10 +1131,13 @@
   height: 100%;
 }
 
-/* Matching: a lettered bank above, one select per item. */
+/* Matching: a lettered bank above, one select per item. A correspondence's
+   bank rows join it (stress test 2026-11-20, fixed 2026-12-07): as plain list
+   items their flex-column content always dropped below the "i." letter. */
 .viewer-matching__target,
 .viewer-matching__item,
-.viewer-correspondence__item {
+.viewer-correspondence__item,
+.viewer-correspondence__target {
   align-items: center;
   display: flex;
   gap: var(--space-3);
@@ -2188,9 +2192,16 @@
     margin: 0 0 0.6rem;
   }
 
+  /* NOT break-inside: avoid (stress test 2026-11-20, fixed 2026-12-07): a
+     formula sheet taller than what is left under the title was pushed whole
+     to page 2, and the heading's break-after: avoid took the course line
+     with it — page 1 was the title alone. It now starts under the title and
+     continues on the next page, its border closed on both pieces (clone);
+     each block inside still keeps its own break rules, and the title stays
+     with the first. Pinned by print-pagination.e2e.ts. */
   .viewer-reference-print {
     display: block;
-    break-inside: avoid;
+    box-decoration-break: clone;
     border: 1px solid var(--vw-color-ink);
     border-radius: var(--vw-radius-md);
     padding: 0.6rem 0.9rem;
@@ -2198,6 +2209,7 @@
   }
 
   .viewer-reference-print__title {
+    break-after: avoid;
     font-weight: 700;
     margin: 0 0 0.4rem;
   }

@@ -99,11 +99,12 @@ export default function GraphFigureView({
         <NodeViewWrapper className="graph-figure-view" data-block-type="graph_figure">
             {typeof node.attrs.caption === 'string' && node.attrs.caption !== '' && (
                 // The figure's caption (the letter a question names it by),
-                // above the picture as the student sees it.
+                // above the picture as the student sees it: left-aligned,
+                // where the picture starts (author ruling 2026-12-07).
                 <div
                     className="graph-figure-view__caption"
                     contentEditable={false}
-                    style={{ fontWeight: 700, textAlign: 'center', maxWidth: '16rem' }}
+                    style={{ fontWeight: 700, maxWidth: '16rem' }}
                 >
                     {node.attrs.caption as string}
                 </div>

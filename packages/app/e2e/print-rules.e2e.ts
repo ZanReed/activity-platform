@@ -305,6 +305,48 @@ test.describe('structural print rules', () => {
         expect(value).toBe('auto');
     });
 
+    test('correspondence/letter-beside-target — on paper, "i." and its text share a line', async ({ page }) => {
+        // Bound to rendered POSITION, not only to the roster's display:flex
+        // row: each bank letter's top lines up with its own text's top
+        // (stress test 2026-11-20: the text sat on the line below).
+        await page.goto('/dev/viewer?type=correspondence&mode=print');
+        await expect(page.locator('.viewer-correspondence__target').first()).toBeAttached();
+        await page.emulateMedia({ media: 'print' });
+        const rows = await page.evaluate(() =>
+            Array.from(document.querySelectorAll('.viewer-correspondence__target')).map((li) => {
+                const letter = li.querySelector('.viewer-correspondence__letter')!.getBoundingClientRect();
+                const text = li.querySelector('.viewer-correspondence__target-content')!.getBoundingClientRect();
+                return { letterTop: Math.round(letter.top), textTop: Math.round(text.top), textLeft: Math.round(text.left), letterRight: Math.round(letter.right) };
+            }),
+        );
+        expect(rows.length).toBeGreaterThan(1);
+        for (const r of rows) {
+            expect(Math.abs(r.letterTop - r.textTop), JSON.stringify(r)).toBeLessThanOrEqual(6);
+            expect(r.textLeft, JSON.stringify(r)).toBeGreaterThanOrEqual(r.letterRight);
+        }
+    });
+
+    test('structure/figure-caption-with-picture — "Fig 1" never ends a page without its figure', async ({ page }) => {
+        await page.goto('/dev/viewer?type=graph_figure&figcaption=1');
+        const caption = page.locator('[data-figure-caption]').first();
+        await expect(caption).toHaveText('Fig 1');
+        await page.emulateMedia({ media: 'print' });
+        // Bound to the caption's computed style: a break right after it is
+        // avoided, so it moves to the next page with its picture.
+        expect(await caption.evaluate((el) => getComputedStyle(el).breakAfter)).toBe('avoid');
+        // And it starts where the picture starts (author ruling 2026-12-07,
+        // option A): its left edge is the drawn figure's left edge, not a
+        // label centred over the whole column.
+        const lefts = await page.evaluate(() => {
+            const cap = document.querySelector('[data-figure-caption]')!;
+            const range = document.createRange();
+            range.selectNodeContents(cap);
+            const svg = cap.parentElement!.querySelector('.viewer-figure > svg')!;
+            return [Math.round(range.getBoundingClientRect().left), Math.round(svg.getBoundingClientRect().left)];
+        });
+        expect(Math.abs(lefts[0]! - lefts[1]!), `caption text at ${lefts[0]}, picture at ${lefts[1]}`).toBeLessThanOrEqual(2);
+    });
+
     test('structure/page-break — a marked section starts a new page, and only that one', async ({ page }) => {
         await page.goto('/dev/viewer?type=paragraph&pagebreak=1');
         const marked = page.locator('.viewer-section[data-section-id="section-page-break"]');
