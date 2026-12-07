@@ -269,9 +269,36 @@ function inlineMatcher(allowBlanks: boolean): RegExp {
 // block-level mathBlock (rather than an inline mathInline).
 export const SOLE_DISPLAY_RE = new RegExp(`^${MATH_OPEN}(\\d+)${MATH_CLOSE}$`);
 
-// A trailing {checkpoint} marker on a heading promotes it to a checkpoint
-// section break. Case-insensitive, tolerant of surrounding whitespace.
-export const CHECKPOINT_RE = /\s*\{checkpoint(\s+dol)?\}\s*$/i;
+// The heading tag in full (2026-12-07): `{checkpoint}`, `{checkpoint dol}` and
+// `{pagebreak}`, alone or comma-joined in either order — `## Title
+// {checkpoint, pagebreak}`. Any tagged heading opens a section; only
+// `checkpoint` puts a Check there, and `pagebreak` starts it on a new printed
+// page. A brace group holding anything else (an unknown word, a repeat) is not
+// a tag and stays in the heading's text, as an unknown `{…}` always has.
+const HEADING_TAG_RE = /\s*\{([^{}]*)\}\s*$/;
+export interface HeadingTag {
+    title: string;
+    checkpoint: boolean;
+    dol: boolean;
+    pageBreak: boolean;
+}
+export function parseHeadingTag(text: string): HeadingTag | null {
+    const m = HEADING_TAG_RE.exec(text);
+    if (!m) return null;
+    const tag: HeadingTag = { title: text.slice(0, m.index).trim(), checkpoint: false, dol: false, pageBreak: false };
+    for (const raw of m[1]!.split(',')) {
+        const word = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+        if ((word === 'checkpoint' || word === 'checkpoint dol') && !tag.checkpoint) {
+            tag.checkpoint = true;
+            tag.dol = word === 'checkpoint dol';
+        } else if (word === 'pagebreak' && !tag.pageBreak) {
+            tag.pageBreak = true;
+        } else {
+            return null;
+        }
+    }
+    return tag;
+}
 
 // A paragraph whose inline content carries a blank can't be a `paragraph`
 // (blanks live only inside fillInBlank per the schema), so it becomes a
@@ -741,10 +768,10 @@ export function headingLevel(tag: string): 1 | 2 | 3 {
     return 3; // h3–h6 clamp to the editor's deepest level
 }
 
-export function sectionBreakNode(title: string, isCheckpoint: boolean): JSONContent {
+export function sectionBreakNode(title: string, isCheckpoint: boolean, pageBreak = false): JSONContent {
     return {
         type: 'sectionBreak',
-        attrs: { title: title.length > 0 ? title : null, isCheckpoint },
+        attrs: { title: title.length > 0 ? title : null, isCheckpoint, ...(pageBreak ? { pageBreak: true } : {}) },
     };
 }
 

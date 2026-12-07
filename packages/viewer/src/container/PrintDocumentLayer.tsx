@@ -62,7 +62,12 @@ export function PrintPageRule({ print }: PrintDocumentLayerProps): ReactElement 
  */
 export function printVars(print: PrintConfig): CSSProperties {
   return {
-    '--print-columns': print.columns,
+    // Only when it is really more than one. `column-count: 1` is NOT a no-op:
+    // it makes the worksheet a multi-column container, and Chromium does not
+    // break a page inside one, so every `{pagebreak}` printed on the same
+    // sheet (found 2026-12-07 by the PDF page-count row). Unset, viewer.css's
+    // `column-count: var(--print-columns)` falls back to `auto`: no multicol.
+    ...(print.columns > 1 ? { '--print-columns': print.columns } : {}),
     '--print-work-space': `${print.workSpace}rem`,
     '--print-font-size': `${print.fontSize}pt`,
     '--print-problem-spacing': `${print.problemSpacing}rem`,

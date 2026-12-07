@@ -106,6 +106,16 @@ test.describe('pagination — the layer print emulation cannot reach', () => {
         expect(withRules).toBeGreaterThan(withoutRules);
     });
 
+    test('a marked section starts its own printed page (structure/page-break)', async ({ page }) => {
+        // The same two short sections both ways: `pagebreak=copy` adds the
+        // copy UNMARKED, `pagebreak=1` marks it. Both fit one sheet together,
+        // so the only thing that can add a page is the author's break.
+        const together = pageCount(await pdfOf(page, '/dev/viewer?type=paragraph&pagebreak=copy'));
+        const split = pageCount(await pdfOf(page, '/dev/viewer?type=paragraph&pagebreak=1'));
+        expect(together).toBe(1);
+        expect(split).toBe(2);
+    });
+
     test('the configured paper size changes the page box', async ({ page }) => {
         // A4 is taller and narrower than Letter, so the same content lays out
         // differently. This is the paginated proof of what document/page-size

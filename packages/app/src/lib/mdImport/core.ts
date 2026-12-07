@@ -10,7 +10,7 @@ import type { JSONContent } from '@tiptap/react';
 import { parseContentLines, validateSeedReferences } from './fences/sideChannels';
 import { alignsFromTokenTable, escapeBlankPipesOnTableLines, parseTableTokens } from './fences/table';
 import { fenceParser } from './fenceTable';
-import { BLANK_PATTERN, blockFromInline, CHECKPOINT_RE, collectText, extractMath, findInline, headingLevel, inlineSchemaContent, joinWrappedProse, mapInline, maskBlankSpecs, mathAttrs, plainText, protectBlankBodies, rawTextParagraph, restoreBlankSentinels, sectionBreakNode, SOLE_DISPLAY_RE, stripMarkdownFence, textRun } from './inline';
+import { BLANK_PATTERN, blockFromInline, collectText, extractMath, findInline, headingLevel, inlineSchemaContent, joinWrappedProse, mapInline, maskBlankSpecs, mathAttrs, parseHeadingTag, plainText, protectBlankBodies, rawTextParagraph, restoreBlankSentinels, sectionBreakNode, SOLE_DISPLAY_RE, stripMarkdownFence, textRun } from './inline';
 import { attrGet, type Ctx, type GlossaryCtx, type GlossaryImportReport, type GlossaryShadow, type ImportGlossaryEntry, type ImportOptions, type ImportResult, type MarkdownImporter, type MathSpan, type MdToken, nest, type TokNode } from './model';
 
 // =============================================================================
@@ -359,10 +359,10 @@ function tokensToBlocks(
         const token = tokens[t]!;
         if (token.type === 'heading_open') {
             // Track whether the fences that follow sit inside the DoL section:
-            // sections open ONLY at `{checkpoint}` headings, so a plain heading
-            // changes nothing.
-            const cp = CHECKPOINT_RE.exec((tokens[t + 1]?.content ?? '').trim());
-            if (cp) inDol = Boolean(cp[1]);
+            // sections open ONLY at tagged headings (`{checkpoint}`,
+            // `{pagebreak}`), so a plain heading changes nothing.
+            const tag = parseHeadingTag((tokens[t + 1]?.content ?? '').trim());
+            if (tag) inDol = tag.dol;
             continue;
         }
         const info = (token.info ?? '').trim();
@@ -525,12 +525,13 @@ function mapHeading(node: TokNode, ctx: Ctx): JSONContent {
     const inline = findInline(node);
     const plain = inline ? plainText(inline.children ?? []) : '';
 
-    // Trailing {checkpoint} → a checkpoint section break, not a heading block.
-    const cp = CHECKPOINT_RE.exec(plain);
-    if (cp) {
-        const node = sectionBreakNode(plain.replace(CHECKPOINT_RE, '').trim(), true);
+    // A trailing tag ({checkpoint}, {pagebreak}, or both) → a section break,
+    // not a heading block.
+    const tag = parseHeadingTag(plain);
+    if (tag) {
+        const node = sectionBreakNode(tag.title, tag.checkpoint, tag.pageBreak);
         // `{checkpoint dol}` (D65): a pending marker dolImport finalizes.
-        if (cp[1]) node.attrs = { ...node.attrs, dol: { ...DOL_PENDING } };
+        if (tag.dol) node.attrs = { ...node.attrs, dol: { ...DOL_PENDING } };
         return node;
     }
 

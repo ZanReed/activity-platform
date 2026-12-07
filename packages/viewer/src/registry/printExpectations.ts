@@ -972,6 +972,10 @@ export const structuralPrintRoster: readonly {
     id: 'structure/section-flow',
     rule: 'Sections flow naturally rather than forcing a page break.',
   },
+  {
+    id: 'structure/page-break',
+    rule: 'A section the author marked "Start on a new page" (`{pagebreak}`, Section.pageBreak) starts on a new printed page; every other section keeps the natural flow (2026-12-07).',
+  },
 ];
 
 /** Class 3 — DOCUMENT fixtures. These reach STUDENTS today via Ctrl+P on a

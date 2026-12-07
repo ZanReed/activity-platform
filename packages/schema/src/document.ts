@@ -67,6 +67,13 @@ import { Row } from './layout.js';
 //   retake   whether a second attempt is offered, decided at import: the DoL
 //            is seeded, a seed variable reaches the primary block, and some
 //            group it uses has 2+ rows (DL-5, DE-8, DE-13).
+// pageBreak: the section starts on a new printed page (`{pagebreak}` on its
+// heading, or "Start on a new page" on the editor's section break; TODOS "Page
+// breaks and keep-together", option A, 2026-12-07). Print only: the screen
+// ignores it. Optional with NO default, like dol: a default would materialize
+// on every parse→save and trip the batch importer's hand-edit fingerprint.
+// Read by ViewerContainer (data-page-break) → viewer.css's print rule, pinned
+// by print-rules.e2e.ts → structure/page-break.
 export const SectionDol = z.object({
   skills: z.array(z.string().check(z.minLength(1)).check(z.maxLength(120))),
   seed: z.optional(z.object({ tables: z.array(BankValueTable).check(z.minLength(1)) })),
@@ -82,6 +89,7 @@ export interface Section {
   id: string;
   title?: string | undefined;
   isCheckpoint: boolean;
+  pageBreak?: boolean | undefined;
   dol?: SectionDol | undefined;
   rows: Row[];
 }
@@ -89,6 +97,7 @@ export const Section: z.ZodMiniType<Section, unknown> = z.object({
   id: z.guid(),
   title: z.optional(z.string()),
   isCheckpoint: z._default(z.boolean(), false),
+  pageBreak: z.optional(z.boolean()),
   dol: z.optional(SectionDol),
   rows: z.array(Row),
 });
@@ -193,7 +202,8 @@ export type PrintHeader = z.infer<typeof PrintHeader>;
 //                    letter for now (NZ/A4 is a one-line flip later); emitted
 //                    as a LITERAL @page rule, never a CSS var, because @page
 //                    rules cannot reliably read custom properties.
-//   columns        — 1..3. column-count in print; 1 is a no-op (single col).
+//   columns        — 1..3. column-count in print; 1 sets none at all (a
+//                    one-column multicol would swallow page breaks).
 //                    DORMANT: the author-facing control was retired when
 //                    structural authored columns (the Row/Column layout
 //                    primitive) landed — a multi-column row renders consistently

@@ -356,6 +356,10 @@ function sectionFromBreak(node: JSONContent): Section {
     if (typeof rawTitle === 'string' && rawTitle.length > 0) {
         section.title = rawTitle;
     }
+    // Stored only when on (no default in the schema): an absent key and
+    // `false` mean the same thing, and writing `false` everywhere would change
+    // every saved document.
+    if (node.attrs?.pageBreak === true) section.pageBreak = true;
     // The DoL marker (D65): carried verbatim on the break. A PENDING marker
     // (the importer's `{ pending: true }`, left when a paste had no
     // `dol_skills:`) is stored as a DoL with no skills (ruling 2026-11-13), so
@@ -1671,6 +1675,7 @@ function emitSectionsAsTiptapBlocks(sections: Section[]): JSONContent[] {
         const hasMetadata =
         (section.title !== undefined && section.title !== '') ||
         section.isCheckpoint ||
+        section.pageBreak === true ||
         section.dol !== undefined;
         const isFirst = index === 0;
         if (!isFirst || hasMetadata) {
@@ -1694,6 +1699,7 @@ function sectionBreakNode(section: Section): JSONContent {
         attrs: {
             title: section.title ?? null,
             isCheckpoint: section.isCheckpoint,
+            ...(section.pageBreak ? { pageBreak: true } : {}),
             ...(section.dol ? { dol: section.dol } : {}),
         },
     };

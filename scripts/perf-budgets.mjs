@@ -411,8 +411,13 @@ export const SHELL_SPEND = [
         change: 'Review E1 offset (author: "find offsetting savings first"): two modules the shell touched kept lazy-only code in the entry (top-level calls and module-level state are kept as possible side effects, so tree-shaking could not separate the halves). viewer blocks/kitSurfaces.ts split — the five retryable kit loaders and the calculator surface (what kitPreload and ToolCluster need) move to blocks/kitLoaders.ts; the graph/number-line/data-plot/maths-prompt surfaces and their restore code now ride the lazy kit chunks (~-1.5 KB). schema glossary.ts split — term resolution, search, suggestion and cross-links (the glossary dialog\'s and the importer\'s half) move to glossary-tools.ts, a lazy chunk fetched beside the dialog (~-1.25 KB). No journey moved. Measured with the eslint-10 dead-store fixes in the tree (their own effect is chunk-hash churn, +7 B)',
         bytes: -2697,
     },
+    {
+        date: '2026-12-07',
+        change: 'Page breaks (TODOS "Page breaks and keep-together", option A): the section carries data-page-break (never on the first section), and printVars sets --print-columns only above one column, because a one-column multicol print root swallowed every page break. Measured against the recorded baseline, so it includes any in-band drift since 2026-11-29 (review C4 items 1 and 3, calculator T10). Under the 159.9 ceiling; no ruling needed',
+        bytes: 271,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 161036;
+export const SHELL_JS_BASELINE_BYTES = 161307;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**
@@ -452,7 +457,11 @@ export const SHELL_SPEND_BAND_BYTES = 256;
 // measured (17,157 B; main sat at 17,152, exactly the old cap): the print rule
 // that makes a one-column row a block, so a pushed chart no longer has the next
 // section's heading and questions printed over it (stress test 2026-11-20).
-export const SHELL_CSS_GZ_KIB = 16.8;
+// RAISED 16.8 -> 16.85 on 2026-12-07 (author approved, option A), at 17,214
+// B measured with the rule's first form (17,212 B as committed; main sat at
+// 17,203, exactly the old cap): +11 B for the print rule that starts a section
+// the author marked on a new page (`[data-page-break] { break-before: page }`).
+export const SHELL_CSS_GZ_KIB = 16.85;
 
 /**
  * Service-worker precache budgets (S8 ruling D10; TODO ruling D19).

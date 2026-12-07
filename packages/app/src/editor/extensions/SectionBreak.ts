@@ -78,6 +78,13 @@ export const SectionBreak = Node.create<Record<string, never>, SectionBreakStora
                 parseHTML: () => null,
                 renderHTML: () => ({}),
             },
+            // Print only: this section starts on a new page (schema
+            // Section.pageBreak). Declared so Tiptap keeps it across a save.
+            pageBreak: {
+                default: false,
+                parseHTML: (el) => el.getAttribute('data-page-break') === 'true',
+                renderHTML: (attrs) => (attrs.pageBreak ? { 'data-page-break': 'true' } : {}),
+            },
             isCheckpoint: {
                 default: false,
                     parseHTML: (el) => el.getAttribute('data-is-checkpoint') === 'true',

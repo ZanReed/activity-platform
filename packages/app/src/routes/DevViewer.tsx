@@ -232,6 +232,33 @@ export default function DevViewer() {
       ];
     }
 
+    // `pagebreak=1` — a SECOND section, a copy of the first, that starts on a
+    // new printed page (Section.pageBreak). The first section stays unmarked,
+    // so the print lane can tell the forced break from the default flow on
+    // one page. `pagebreak=copy` adds the same copy UNMARKED: the pagination
+    // row's control, so only the break can account for an extra page.
+    const pageBreakParam = params.get('pagebreak');
+    if (pageBreakParam === '1' || pageBreakParam === 'copy') {
+      const first = next.sections[0] as unknown as Record<string, unknown> & { rows: { id: string }[] };
+      const copy = structuredClone(first);
+      copy.id = 'section-page-break';
+      copy.title = 'On a new page';
+      if (pageBreakParam === '1') copy.pageBreak = true;
+      // Fresh ids for every row, column and block: a copy sharing block ids
+      // would alias the original's answers in the store.
+      let n = 0;
+      const fresh = (v: unknown): unknown =>
+        Array.isArray(v)
+          ? v.map(fresh)
+          : v && typeof v === 'object'
+            ? Object.fromEntries(
+                Object.entries(v).map(([k, x]) => [k, k === 'id' && typeof x === 'string' ? `${x}-pb-${(n += 1)}` : fresh(x)]),
+              )
+            : v;
+      copy.rows = fresh(copy.rows) as typeof copy.rows;
+      next.sections.push(copy as never);
+    }
+
     // ---- The two 2026-08-21 print fields, each of which arrived in the viewer
     // as a DEAD DECLARATION (schema + editor, no reader on any surface a
     // student or a printer sees). Both fixtures exist so the print lane can

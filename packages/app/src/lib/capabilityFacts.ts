@@ -42,7 +42,7 @@ import {
     type Block,
 } from '@activity/schema';
 import { BLANK_MODIFIERS, FENCES } from './importFormatRegistry';
-import { CHECKPOINT_RE } from './markdownToTiptap';
+import { parseHeadingTag } from './markdownToTiptap';
 import { DOL_GRAMMAR } from './dolImport';
 import { FORM_GRAMMAR } from './blankSyntax';
 import { BANK_KIND } from './bankImport';
@@ -280,7 +280,7 @@ export function capabilityFactsProblems(): string[] {
             problems.push(`capability '${id}' maps to fence '${join.fence}', which the importer no longer registers.`);
         if (!join.fence && !join.inline && !join.marker && !join.bank)
             problems.push(`capability '${id}' has neither a fence, an inline grammar, a marker nor a file kind — nothing reaches it.`);
-        if (join.marker && !CHECKPOINT_RE.exec(`Title ${join.marker}`)?.[1])
+        if (join.marker && !parseHeadingTag(`Title ${join.marker}`)?.dol)
             problems.push(`capability '${id}' maps to the marker '${join.marker}', which the heading parser no longer reads as a DoL.`);
     }
     const joined = new Set(Object.values(JOIN).map((join) => join.fence));

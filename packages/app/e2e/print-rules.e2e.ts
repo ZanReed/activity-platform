@@ -305,6 +305,20 @@ test.describe('structural print rules', () => {
         expect(value).toBe('auto');
     });
 
+    test('structure/page-break — a marked section starts a new page, and only that one', async ({ page }) => {
+        await page.goto('/dev/viewer?type=paragraph&pagebreak=1');
+        const marked = page.locator('.viewer-section[data-section-id="section-page-break"]');
+        await expect(marked).toBeAttached();
+        await page.emulateMedia({ media: 'print' });
+        const breakOf = (el: Element) => getComputedStyle(el).getPropertyValue('break-before').trim();
+        // Bound to rendered output: the computed break on the section the
+        // author marked, and the default kept on the one they did not.
+        expect(await marked.evaluate(breakOf)).toBe('page');
+        expect(await page.locator('.viewer-section').first().evaluate(breakOf)).toBe('auto');
+        // That it reaches PAPER is print-pagination.e2e.ts's job (a real PDF
+        // page count): "a marked section starts its own printed page".
+    });
+
     test('structure/reserved-work-space — an authored COLUMN floor reaches paper', async ({ page }) => {
         await page.goto('/dev/viewer?type=paragraph&columns=1');
         const narrow = page.locator('.viewer-column').nth(1);

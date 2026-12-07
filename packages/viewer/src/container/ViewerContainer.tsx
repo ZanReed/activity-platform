@@ -759,6 +759,9 @@ export function ViewerContainer({
                 data-section-id={section.id}
                 data-section-phase={status?.phase ?? 'unchecked'}
                 {...(frozen ? { 'data-section-frozen': 'true' } : {})}
+                // Never on the FIRST section: a forced break there would leave
+                // page 1 holding only the name line and the title.
+                {...(section.pageBreak && section.id !== doc.sections[0]?.id ? { 'data-page-break': 'true' } : {})}
                 aria-label={section.title ?? undefined}
               >
                 {section.title ? (

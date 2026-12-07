@@ -2078,6 +2078,13 @@
     padding: 0;
   }
 
+  /* …unless the author asked for one (Section.pageBreak; only a section
+     carries the attribute). Same specificity as the rule above and later, so
+     it wins; the bare attribute saves shell-CSS bytes. */
+  [data-page-break] {
+    break-before: page;
+  }
+
   /* Checkpoints are a SCREEN concept (R1) — the worksheet prints exactly as it
      did before this slice, so the group leaves no rule, band or padding on
      paper. Its footer is already in the never-prints list below. */
@@ -2097,10 +2104,13 @@
      --print-columns is DORMANT plumbing carried over from the renderer: the
      author-facing control was retired when structural authored columns landed,
      but activities saved with columns:2 still print multi-column, and honoring
-     it costs one declaration. */
+     it costs one declaration. No fallback on purpose: unset (one column, see
+     printVars) it computes to `auto`, NOT a one-column multicol container,
+     which would swallow every author page break. A 2- or 3-column sheet is
+     still multicol, so its page breaks do not apply. */
   .viewer {
     font-size: var(--print-font-size, 11pt);
-    column-count: var(--print-columns, 1);
+    column-count: var(--print-columns);
     column-gap: 2rem;
   }
 

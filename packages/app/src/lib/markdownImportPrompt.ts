@@ -724,7 +724,11 @@ export const MARKDOWN_IMPORT_SHARED = [
 /** Lines only a TEACHER's assistant gets. The catalogue builder must not see
  *  them: `unit:` and `minutes:` are set by the chain registry and the approver
  *  there (CLAUDE.md: never teach `unit:` in the catalogue prompt), and
- *  misconception ids come from a registry only the catalogue side has. */
+ *  misconception ids come from a registry only the catalogue side has.
+ *  `{pagebreak}` (2026-12-07) is here too: how a sheet prints is the
+ *  teacher's call, and teaching it to the catalogue builder would be a
+ *  boundary change the curriculum side has not asked for. The importer reads
+ *  it in any file. */
 const TEACHER_ONLY = [
     'FOR YOUR OWN ACTIVITY (in the same ```meta fence, both optional)',
     '- unit: the unit it belongs to, e.g. `unit: Quadratics`.',
@@ -733,6 +737,14 @@ const TEACHER_ONLY = [
     '  you a time; never estimate one.',
     '- Never add a `:: mis.…` id after a mistake message: those ids come from a',
     '  registry you do not have, and an invented one is stored unchecked.',
+    '',
+    'PAGE BREAKS (for printing)',
+    '- End a heading with {pagebreak} to start it on a new printed page:',
+    '  ## Exit ticket {pagebreak}',
+    '  Add a Check there too with {checkpoint, pagebreak}. {pagebreak} alone',
+    '  starts a new part with no Check of its own: its questions are checked',
+    '  at the NEXT {checkpoint} heading. The screen ignores it. On the first',
+    '  heading it does nothing (page 1 starts there anyway).',
 ].join('\n');
 
 /** The last line of every prompt built from the shared rules. */

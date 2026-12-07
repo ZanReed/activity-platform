@@ -175,6 +175,32 @@ describe('the DoL checkbox (D-1, D-2)', () => {
     });
 });
 
+describe('the "Start on a new page" checkbox (page breaks, 2026-12-07)', () => {
+    const MD = ['## One {checkpoint}', 'What is 1 + 1? {{=2}}', '## Two {pagebreak}', 'What is 2 + 2? {{=4}}'].join('\n\n');
+
+    it('shows an imported break as ticked, and ticking another sets it', () => {
+        const editor = editorFor(MD);
+        const [one, two] = breakPositions(editor);
+        render(<SectionBreakView {...viewProps(editor, two!)} />);
+        expect((screen.getByRole('checkbox', { name: /Start on a new page/ }) as HTMLInputElement).checked).toBe(true);
+        cleanup();
+        const update = vi.fn();
+        render(<SectionBreakView {...viewProps(editor, one!, update)} />);
+        const box = screen.getByRole('checkbox', { name: /Start on a new page/ }) as HTMLInputElement;
+        expect(box.checked).toBe(false);
+        fireEvent.click(box);
+        expect(update).toHaveBeenCalledWith({ pageBreak: true });
+        editor.destroy();
+    });
+
+    it('the editor keeps the attribute, so a save stores it on that section only', () => {
+        const editor = editorFor(MD);
+        const sections = tiptapToActivity(editor.getJSON(), META).sections;
+        expect(sections.map((sec) => sec.pageBreak)).toEqual([undefined, true]);
+        editor.destroy();
+    });
+});
+
 describe('DolPanel (D-3, D-6)', () => {
     it('a fresh DoL: pick the first skill, written without blanks', async () => {
         const editor = editorFor(['## Check {checkpoint}', 'What is 2 + 2? {{=4}}'].join('\n\n'));

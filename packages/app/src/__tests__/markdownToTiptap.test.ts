@@ -381,6 +381,40 @@ describe('section breaks', () => {
         ]);
     });
 
+    // {pagebreak} (2026-12-07): alone, or comma-joined with a checkpoint in
+    // either order; anything else in the braces is not a tag.
+    it.each([
+        ['## Exit ticket {pagebreak}', { title: 'Exit ticket', isCheckpoint: false, pageBreak: true }],
+        ['## Exit ticket {checkpoint, pagebreak}', { title: 'Exit ticket', isCheckpoint: true, pageBreak: true }],
+        ['## Exit ticket {PageBreak,checkpoint}', { title: 'Exit ticket', isCheckpoint: true, pageBreak: true }],
+    ])('maps %s to a section break that starts a new page', (md, attrs) => {
+        expect(blocks(md)).toEqual([{ type: 'sectionBreak', attrs }]);
+    });
+
+    it('a DoL heading can start a new page too', () => {
+        const [node] = blocks('## Check {checkpoint dol, pagebreak}');
+        expect(node).toMatchObject({ type: 'sectionBreak', attrs: { isCheckpoint: true, pageBreak: true, dol: { pending: true } } });
+    });
+
+    it.each(['## Sets {a, b}', '## Twice {pagebreak, pagebreak}', '## Odd {pagebreak, later}', '## Empty {}'])(
+        'leaves %s as a heading: not a tag',
+        (md) => {
+            expect(blocks(md)[0]!.type).toBe('heading');
+        },
+    );
+
+    it('a page break survives the save round trip, and an unmarked section stays without the key', () => {
+        const back = roundTrip('## One {checkpoint}\n\nA.\n\n## Two {pagebreak}\n\nB.');
+        const breaks = back.filter((n) => n.type === 'sectionBreak');
+        expect(breaks.map((n) => n.attrs)).toEqual([
+            { title: 'One', isCheckpoint: true },
+            { title: 'Two', isCheckpoint: false, pageBreak: true },
+        ]);
+        const doc = { type: 'doc', content: convert('## One {checkpoint}\n\nA.\n\n## Two {pagebreak}\n\nB.').blocks };
+        const sections = tiptapToActivity(doc, META).sections;
+        expect(sections.map((sec) => 'pageBreak' in sec)).toEqual([false, true]);
+    });
+
     it('leaves a plain heading as a heading (not a section break)', () => {
         expect(blocks('# Plain')[0]!.type).toBe('heading');
     });

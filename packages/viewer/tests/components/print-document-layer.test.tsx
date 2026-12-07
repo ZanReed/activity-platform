@@ -75,9 +75,11 @@ describe('--print-* variables', () => {
     });
   });
 
-  it('carries the schema defaults when nothing was configured', () => {
+  it('carries the schema defaults when nothing was configured — and NO column count', () => {
+    // One column sets no --print-columns at all: `column-count: 1` would make
+    // the sheet a multicol container, and Chromium breaks no page inside one
+    // (structure/page-break; print-pagination.e2e.ts proves it on paper).
     expect(printVars(config())).toEqual({
-      '--print-columns': 1,
       '--print-work-space': '0rem',
       '--print-font-size': '11pt',
       '--print-problem-spacing': '1rem',

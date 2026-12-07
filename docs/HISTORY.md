@@ -3508,3 +3508,34 @@ surface untouched. It ships via Pages like any SPA change.
 
 **Depends on:** nothing. Surfaced while scoping the print-gap feedback (2026-08-21); the import-syntax
 half was the original ask and is blocked on steps 1–3.
+
+**Closed by option A, page break only** (author's "Yes, queue A", 2026-12-07; commit "schema+viewer+editor: a section can start on a new printed page"). `Section.pageBreak` (optional, no default) prints as `break-before: page`; the heading tag reads `{pagebreak}` alone or comma-joined with `{checkpoint}` / `{checkpoint dol}` in either order; the editor's section break has "Start on a new page". Found while proving it on paper: print made every sheet a ONE-column multicol container (`column-count: var(--print-columns, 1)`, with `print.columns` defaulting to 1), and Chromium breaks no page inside one, so the break never reached paper. One column now sets no column count at all. Per-instance keep-together was NOT built; it stays in TODOS as a wish with a trigger. Both server bundles moved: `get-activity` and `check-activity` deploy, hash-verified, BEFORE the push. Moved word for word:
+
+### Page breaks and keep-together (author feedback #2, 2026-08-21)
+
+**What:** No import syntax and no per-instance control to force a page break or
+hold a block together. You cannot put the exit ticket / DoL on its own printed
+page, or stop a worked example splitting across a fold. `{checkpoint}` is a
+SECTION break, not a page break.
+
+**Already investigated (2026-08-21) so the next session does not re-derive it:**
+- `Section` is `{ id, title, isCheckpoint, rows }` (`schema/src/document.ts:35`).
+  **`pageBreak: boolean` is a natural sibling to `isCheckpoint`.**
+- `.viewer-section` already carries an explicit `break-before: auto` with the
+  comment *"explicit: flow naturally, never force a page"* (`viewer.css`) — the
+  one line to flip.
+- The import syntax extends an EXISTING parser feature: the `{checkpoint}`
+  heading tag becomes `## Title {checkpoint, pagebreak}`.
+- **Keep-together is mostly already there** — `break-inside: avoid` is declared
+  per block type on the registry's PrintSpec and asserted by
+  `printExpectations`'s `spec/break-inside` row. What is missing is a
+  per-INSTANCE override, which may not be wanted at all.
+
+**Cost:** a schema change, so **both server bundles regenerate and a
+`get-activity` redeploy is owed** — and note the subtle one: zod `.object()`
+STRIPS unknown keys, so a published document carrying `pageBreak` would LOSE it
+on the read path until the new function is live. That is the migration-before-
+deploy rule wearing a different hat.
+
+**Also needs:** a `structure/page-break` roster entry + e2e (the roster
+cross-check refuses a declared id with no spec), and print baselines may move.

@@ -68,5 +68,5 @@
 export type { ImportResult, ImportGlossaryEntry, ImportOptions, GlossaryReference, GlossaryShadow, GlossaryImportReport, ImportedMeta, MarkdownImporter } from './mdImport/model';
 export { getMarkdownImporter, getGlossaryFileParser } from './mdImport/core';
 export type { ParsedGlossaryEntry, ParsedGlossaryFile, GlossaryFileParser } from './mdImport/core';
-export { CHECKPOINT_RE } from './mdImport/inline';
+export { parseHeadingTag } from './mdImport/inline';
 export { numberLineTolerance } from './mdImport/fences/plots';

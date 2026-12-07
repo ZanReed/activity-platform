@@ -31,6 +31,8 @@ The importer is deterministic, additive, and never destructive: anything it does
 | a paragraph containing `{{…}}` | a **fill-in-the-blank problem block** |
 | a list whose items contain `{{…}}` | **one problem block per item** |
 | `## Topic {checkpoint}` | a **checkpoint section break** titled "Topic" |
+| `## Topic {pagebreak}` | a **section break** titled "Topic" that starts on a **new printed page** (no Check of its own: its questions are checked at the next `{checkpoint}`; ignored on the first section) |
+| `## Topic {checkpoint, pagebreak}` | both: a checkpoint section that starts on a new printed page (either order; `{checkpoint dol, pagebreak}` works too). The editor's section break has the same switch: **Start on a new page** |
 | a ` ```graph ` fenced block | a **coordinate-plane question** — plot a point, graph a line or inequality, shade a region (see below) |
 | a ` ```figure ` fenced block | a **labelled geometry figure**: named points, polygons, angle marks, equal-side ticks, parallel arrows, side labels; "Not to scale" by default (see below) |
 | a ` ```chart ` fenced block | a **statistics chart** of category data: a bar chart, clustered or stacked bars, or a time-series line. Display only; a hidden data table carries the numbers for screen readers |
@@ -831,6 +833,14 @@ FOR YOUR OWN ACTIVITY (in the same ```meta fence, both optional)
   you a time; never estimate one.
 - Never add a `:: mis.…` id after a mistake message: those ids come from a
   registry you do not have, and an invented one is stored unchecked.
+
+PAGE BREAKS (for printing)
+- End a heading with {pagebreak} to start it on a new printed page:
+  ## Exit ticket {pagebreak}
+  Add a Check there too with {checkpoint, pagebreak}. {pagebreak} alone
+  starts a new part with no Check of its own: its questions are checked
+  at the NEXT {checkpoint} heading. The screen ignores it. On the first
+  heading it does nothing (page 1 starts there anyway).
 
 When I describe the activity I want, reply with only that single code block.
 ```

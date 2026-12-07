@@ -137,6 +137,19 @@ export function SectionBreakView({
         />
         <span>DoL</span>
         </label>
+        <label
+        className="section-break__checkpoint-label"
+        title="On paper, this section starts at the top of a new page."
+        >
+        <input
+        type="checkbox"
+        checked={node.attrs.pageBreak === true}
+        onChange={(e) => updateAttributes({ pageBreak: e.target.checked })}
+        onKeyDown={(e) => e.stopPropagation()}
+        disabled={!isEditable}
+        />
+        <span>Start on a new page</span>
+        </label>
         </div>
         {/* D-7: what "Check here" does, on screen (touch has no hover). */}
         {isCheckpoint && !isDol && (
