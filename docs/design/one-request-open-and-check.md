@@ -1,6 +1,6 @@
 # One request to open, one request to check a group (efficiency audit items 5 and 6)
 
-> **Doc status (checked 2026-12-07): PARTLY SHIPPED.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Slice 1 (item 5, opening) is LIVE:** `870e6423`, get-activity v70 hash-verified, pushed, CI green at `1fc46f04`. Still owed: the Auckland timing and the O5 removal trigger. **Slice 2 (item 6, checking) is BUILT (`6daec7c1`) and its function is DEPLOYED and hash-verified (2026-12-07); the client is not pushed yet** (see "As built — slice 2" at the end).
+> **Doc status (checked 2026-12-07): SHIPPED.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Both slices are LIVE:** slice 1 (opening, `870e6423`, get-activity v70) and slice 2 (checking, `6daec7c1`, check-activity v77). Both functions are hash-verified, and the live app's bundle carries both clients. Both were proven end to end in a real browser on 2026-12-07 (see "End-to-end proof" at the end). Still open: a timing from Auckland against live, and the O5 trigger that removes the old read modes.
 
 **What this reverses, if ruled as recommended:**
 
@@ -334,3 +334,22 @@ These rows were not mutation-tested, because they run against the deployed-style
 - **Code:** downloaded from a temp folder holding only `config.toml`. The deployed `_shared/grading-server.bundle.js` is byte-identical to `6daec7c1`'s (sha256 `973dac8d0646cd718ac4b6875cc1c28cf420bd65973315da2554dc17303b4325`), and `index.ts` and `cors.ts` are identical. The markers are present: `dol_not_batchable`, the 1 MB read cap, and page breaks' `pageBreak`.
 - **Live probe:** an empty batch sent with the public anon key answers `400 {code: 'bad_batch', mode: 'batch'}`. Only the new code says that, and nothing is written.
 - **Ready to push.** After the push: one check-activity request per checkpoint in DevTools, and the function's run time on a large group.
+
+---
+
+## End-to-end proof — both slices, 2026-12-07
+
+**The live app carries both clients.** The pushed bundle at `activity-platform.pages.dev` (`/assets/index-O61Hplyy.js`) contains `have_version`, `mode:"batch"` and `checkSections`, and both functions are hash-verified (above). No real student traffic had arrived since the push, so the behaviour was proven in a real browser on **`pnpm playtest`**: the same code, against the seeded local stack, with its real local get-activity and check-activity. gstack's headless browser played as a student ("Fay Student"), and these are its network log and database reads:
+
+| step | requests to the functions | result |
+|---|---|---|
+| first open of an activity without a DoL | one `get-activity …&open=1` | the document, 10,978 B |
+| reload (the device holds the copy) | one `get-activity …&open=1&have_version=…&have_rev=1.2.2.9-7ca49671` | **228 B, `unchanged`**; the device copy was shown |
+| reload of an activity WITH a DoL | one `open=1`, with no `have_*` | the full document again, by design (O4) |
+| "Check these 2 sections" | **one** `POST check-activity` | both sections `checked`; `section_checks` holds two rows, attempt 1 each |
+
+**Two things the log shows that are not defects:**
+- **The doubled first request.** On a direct load, each `get-activity` call sometimes appears twice. That is React's StrictMode, which `packages/app/src/main.tsx` turns on: in the DEVELOPMENT build it runs every effect twice on purpose. A production build runs it once.
+- **The `meta=1` lookup on every direct load.** Each direct page load also asks for the anonymous title lookup (`meta=1`), even when signed in. That was true before this work, so it's not part of either slice. It's worth a look if opens are ever slimmed further.
+
+**Still open:** a before-and-after timing from Auckland against live (DevTools on a real first open). The function logs will also show each slice's shape on the first real student use: `open=1` requests, and one check-activity POST per group.

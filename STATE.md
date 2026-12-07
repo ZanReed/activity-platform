@@ -22,9 +22,7 @@ Author-only: pushes, deploys, migrations.
 
 **Page breaks (3c026404) LIVE 2026-12-07:** pushed, CI green at `1fc46f04`; get-activity v70 and check-activity v76 hash-verified, flags match `config.toml`. Nothing owed.
 
-**One request to open (item 5, slice 1) LIVE 2026-12-07** (pushed, CI green at `1fc46f04`; get-activity v70 hash-verified). **Owed:** time a first open from Auckland in DevTools (2 requests + 2 preflights → 1 + 1). The O5 trigger later removes the old modes. [Doc](docs/design/one-request-open-and-check.md).
-
-**One request per check group (item 6, slice 2) — check-activity v77 DEPLOYED and hash-verified 2026-12-07. Ready to push**; then one check-activity request per checkpoint in DevTools. [Doc](docs/design/one-request-open-and-check.md) → "As built — slice 2".
+**Items 5 + 6 (one request to open; one per check group) LIVE 2026-12-07:** get-activity v70 + check-activity v77 hash-verified, pushed, CI green at `6daec7c1`; both proven end to end in playtest (open = 1 request, reopen = 228 B `unchanged`, a 2-section group = 1 POST). Owed: a first-open timing from Auckland against live; the O5 trigger removes the old read modes. [Doc](docs/design/one-request-open-and-check.md).
 
 **Calculator T10 built, local** (64% → 55% of a Chromebook screen); no deploy.
 
