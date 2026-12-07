@@ -586,8 +586,8 @@ Report: `docs/reviews/2026-10-efficiency-audit.md` on [PR #3](https://github.com
    - **(c) FILED, with a trigger: judge once per request in the practice reads.** After 0065 each call is per-student and cheap, but one practice entry still calls `fact_sprint_log` 3–4 times (via `fact_sprint_build` → families and state, state → families, start → families; 0050:448/549/552/893) and the teacher overview still runs families once per student (linear now: 244 ms at 60 × 15). The fix is one judged CTE / log passed down and the overview built in one grouped pass — a rewrite of most of 0050/0051 that verify-0050 holds tightly. **Trigger:** a measured practice entry over ~100 ms or an overview over ~1 s on live data (re-run the 0065 seeded timing against the class size of the day), or a teacher reporting a slow number-facts page.
 3. **#9 Reopening an activity re-downloads a document the device holds** — BUILT 2026-10-18 (decisions 1–8): resolve + content carry `serve_rev` (server/serveRev.ts: API + schema + SERVE_TRANSFORM_REV + SANITIZER_REV); a reopen reuses the per-student device copy only on an exact (version, serve_rev) match; the content URL carries `&serve_rev=`, closing the appendix's HTTP-cache key gap. Live once `get-activity` is redeployed. Shell +0.2 KiB → 156.6; the author accepted it and retired the 156.5 stop line (limit = the 158 cap). Was OPEN, needs a design pass. Skip `fetchContent` when the resolved version matches the saved copy (`readClient.ts:192-212`, `saveCachedDocument`). Open questions: a saved copy outlives a `SANITIZER_REV` bump (so does today's year-long browser cache — the appendix's content-cache-key item, same question); seeded activities are `no-store` on purpose for shared devices.
 4. **#14 Serial round trips in the Edge Functions, no region pin** — region pin BUILT 2026-10-18 (decisions 1–8); the restore `Promise.all` DROPPED. Measured from Auckland: unpinned functions run in Sydney (`ap-southeast-2`) against the Ohio DB (`us-east-2`), ~200 ms per serial DB call; pinned, the browser crosses once and DB calls are local — break-even at one call, ~400 ms saved per check (3 calls). With the pin the `Promise.all` would save ~2 ms, not worth a speculative read in the authorization-ordered handler. Built: `FUNCTION_REGION` + `edgeFunctionUrl()` (`lib/edgeFunctions.ts`, `?forceFunctionRegion=us-east-2`, no CORS change) at all four call sites; `readClient` accepts a base URL with a query; guards `edgeFunctionUrls.test.ts` (sweep + builder) and the restore e2e row, both mutation-tested. Fable review: no P0/P1; applied M1 (the sweep also refuses `supabase.functions`), L2 (whitespace-tolerant sweep) and L5 (the pin can't be overridden). **Not run:** the integration lane, because local `supabase functions serve` hung at setup on 2026-10-19. The hosted handlers already answer pinned requests (a live 404 from get-activity with the pin), so run the lane once the local edge runtime starts. App-only, so no deploy. **LOG-VERIFIED 2026-11-12:** the live site's student calls on 2026-11-09 (a signed-in student account, iPhones in Auckland and Wellington) were 10 of 10 pinned (`?forceFunctionRegion=us-east-2`), every one answered `x-sb-edge-region: us-east-2` from `us-east-2.edge-runtime.supabase.com`, all 200. Nothing unpinned in that window. Record: DECISIONS.md → "Edge Functions pinned to the database region".
-5. **Challenge: merge resolve + content into one conditional GET** — OPEN, reverses DECISIONS "Read API S2". One fewer invocation + preflight per first open; most of the reopen win is available from item 3 without it.
-6. **Challenge: batch a grouped check into one request** — OPEN, reverses flow-modes 3A/8A. Mostly invocation cost under scale, not felt by a student. ~~Doc drift either way: flow-modes R1 says "sequenced", `store.ts:527-537` runs in parallel.~~ FIXED 2026-12-04 (the doc now says parallel, `Promise.all` in `checkGroup`).
+5. **Challenge: merge resolve + content into one conditional GET** — DESIGN PASS 2026-12-07 ([one-request-open-and-check.md](docs/design/one-request-open-and-check.md), O1–O6; the author chose to build it now), awaiting rulings. Reverses DECISIONS "Read API S2". One fewer invocation + preflight per first open; most of the reopen win is available from item 3 without it.
+6. **Challenge: batch a grouped check into one request** — DESIGN PASS 2026-12-07 (same doc, B1–B7), awaiting rulings. Reverses flow-modes 3A/8A. Mostly invocation cost under scale, not felt by a student. ~~Doc drift either way: flow-modes R1 says "sequenced", `store.ts:527-537` runs in parallel.~~ FIXED 2026-12-04 (the doc now says parallel, `Promise.all` in `checkGroup`).
 7. **#11 (second half) nightly recompute re-aggregates 30 days of every active version** — OPEN. Narrowing it must re-check verify-0036 §G / OV-6 (the width also covers the late-commit window). Own careful arc.
 8. **Below the line** — OPEN, small: inline source maps are 77% of both server bundles (dropping them means re-baselining the bundle caps in `perf-budgets.mjs`); ~~`ActivityEditor` re-renders the whole route per keystroke (~0.5–1 ms prod; `taxonomy={{…}}` defeats `memo`)~~ FIXED 2026-12-04 (`ConfigDrawer` is `memo`'d; its `onClose`, `taxonomy` and `activityTime` props are stable); `list_bank` detoasts each version 3× (0056).
 9. **Appendix items** — OPEN: ~~any signed-in user can force the ~820 ms timezone fallback with a junk `PATCH /rest/v1/users`~~ CLOSED by 0100 (no client UPDATE on `users`); DECISIONS contradicts itself on isolate reuse (a module-scope `BOOT_ID` log would settle it, and it sizes items 4 and 6); the check-latency ruling's numbers predate the 2.95 MB grading bundle; ~~`strandedNotice` (`StudentViewer.tsx:288`) is never reset~~ FIXED 2026-12-04 (cleared when the load effect re-runs; `StudentViewer.test.tsx` pins it).
@@ -1947,34 +1947,10 @@ Then generalize over `registeredBlockTypes` × the authored fixtures.
 `work:` has no per-question import syntax: `fill_in_blank` has no fence to hang a key on, and options (a)/(b) are in docs/HISTORY.md → "Closed in TODOS 2026-12-07". Activity-wide `work:` (meta) and the editor's per-question setting cover it today. **Trigger: a catalogue activity needs one question to have different writing room from the rest.**
 ⚠ `gridLines` is boxed cells, not ruled writing lines; ruled lines would be a new schema option.
 
-## Page breaks and keep-together (author feedback #2, 2026-08-21)
+## Per-instance keep-together (the half of "Page breaks and keep-together" option A left out, 2026-12-07)
 
-**What:** No import syntax and no per-instance control to force a page break or
-hold a block together. You cannot put the exit ticket / DoL on its own printed
-page, or stop a worked example splitting across a fold. `{checkpoint}` is a
-SECTION break, not a page break.
-
-**Already investigated (2026-08-21) so the next session does not re-derive it:**
-- `Section` is `{ id, title, isCheckpoint, rows }` (`schema/src/document.ts:35`).
-  **`pageBreak: boolean` is a natural sibling to `isCheckpoint`.**
-- `.viewer-section` already carries an explicit `break-before: auto` with the
-  comment *"explicit: flow naturally, never force a page"* (`viewer.css`) — the
-  one line to flip.
-- The import syntax extends an EXISTING parser feature: the `{checkpoint}`
-  heading tag becomes `## Title {checkpoint, pagebreak}`.
-- **Keep-together is mostly already there** — `break-inside: avoid` is declared
-  per block type on the registry's PrintSpec and asserted by
-  `printExpectations`'s `spec/break-inside` row. What is missing is a
-  per-INSTANCE override, which may not be wanted at all.
-
-**Cost:** a schema change, so **both server bundles regenerate and a
-`get-activity` redeploy is owed** — and note the subtle one: zod `.object()`
-STRIPS unknown keys, so a published document carrying `pageBreak` would LOSE it
-on the read path until the new function is live. That is the migration-before-
-deploy rule wearing a different hat.
-
-**Also needs:** a `structure/page-break` roster entry + e2e (the roster
-cross-check refuses a declared id with no spec), and print baselines may move.
+Page breaks shipped (`{pagebreak}`, "Start on a new page"; docs/HISTORY.md → "Closed in TODOS 2026-12-07"). Holding ONE block together beyond its type's `break-inside: avoid` was left out on purpose. **Trigger: a teacher reports a block split across two printed pages.**
+Also open: a sheet that sets print columns 2–3 is still a multicol container in print, and Chromium breaks no page inside one, so its page breaks do not apply. **Trigger: the first activity that sets print columns > 1 and needs a page break.**
 
 ## Per-term definition printing (author feedback #6, 2026-08-21)
 
@@ -2966,7 +2942,7 @@ Filed by the curriculum builder with the v1 glossary (`glossary.md`, curriculum 
 
 **Gaps, each with its trigger:**
 - **The assessment KIND** (their (a)): no `type:`/`role:` value fits. **✅ LIVE 2026-10-07 (`ead5c005`, pushed, both redeploys hash-verified, letter B-112). RULED YES by the author (C-86, 2026-10-07): new `activityType` values `quiz` and `exam`** (document field, `type:` already imported, prints its label; no migration), not `chain_role` and not `role:`. Their D51 ruling 12 records that no file is imported with them before they ship. Build = schema enum + importer `metaEnum` list + `activityTypeLabel` + drawer select + format doc/prompts (prompt:catalogue, capability facts unaffected). **Trigger: before the first assessment file is drafted.**
-- **Form label on EVERY page** (today once, in the heading) and more than 4 forms if their `forms` value exceeds 4; **a cover page**; **marks beside each item** (no per-item marks field exists; only rubric maxPoints); **a page break before the calculator section** (= TODOS "Page breaks and keep-together", designed, unbuilt). **Trigger: the first drafted quiz or exam.** One design pass for all four.
+- **Form label on EVERY page** (today once, in the heading) and more than 4 forms if their `forms` value exceeds 4; **a cover page**; **marks beside each item** (no per-item marks field exists; only rubric maxPoints); **a page break before the calculator section** (built 2026-12-07: `{pagebreak}` on its heading; only the quiz's own wiring is left). **Trigger: the first drafted quiz or exam.** One design pass for all four.
 - ~~**Hidden until released** (ask 2)~~ **REPLACED (C-86, D51 ruling 12): assessments are printed from the draft and never published or shared; OV-9 stands. A gate is needed only for on-screen testing, which D51 does not design.** Original reading: CONFLICTS with OV-9 "share = discovery, published = open" (`packages/app/src/lib/classActivities.ts:4-7`): any signed-in student can open any published activity by id. A print-only assessment needs no student access at all (print reads the draft), so the zero-build answer is "never publish or share it". A real gate is a security design + author ruling. **Trigger: an assessment that students must take on screen.**
 - **Scan grading** (ask 5): `docs/design/photo-grading.md` (design only, 2026-06-16; its pipeline references are stale since S9, re-derive per P10). **Trigger: the author asks.**
 - **Per-student practice record by skill** (ask 6): nothing built (number-facts has its own, RP-4). Needs skill-tagged practice, i.e. §17 banks + mixed practice. **Trigger: mixed practice's gate.**
