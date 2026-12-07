@@ -1063,8 +1063,11 @@ ${chromeVarBlock(GK_CHROME_DARK)}
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.3rem;
 }
 /* ---- Graphing layout (Stage 4): expression list | board, two columns ---- */
+/* Height (T10, 2026-12-07): the smaller of 26rem and 55% of the viewport,
+   never below the 20rem floor. A Chromebook's ~650px viewport opens it at
+   55% instead of 64%; from a 756px viewport up it is the old 26rem. */
 .gk-cal[data-mode='graphing'] {
-  width: 30rem; height: 26rem;
+  width: 30rem; height: clamp(20rem, 55vh, 26rem);
   /* Native drag-resize (bottom-right handle) — an enhancement, never a
      prerequisite: the default size is fully usable. JSXGraph's own
      ResizeObserver re-fits the board as the graph cell grows. */

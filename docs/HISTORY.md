@@ -3414,3 +3414,27 @@ absence of an UPDATE policy is what makes objects overwrite-proof today (DECISIO
 posture first and adding a progress bar second.
 
 **Context:** surfaced by /plan-eng-review 2026-07-31 (outside-voice finding 7, TODO ask 2).
+
+## Closed in TODOS 2026-12-07
+
+**Closed by T10 option A** (author's "Yes, build A", 2026-12-07; commit "graph-kit: the graphing calculator opens shorter on a short screen (T10)"). The graphing panel's default height is now `clamp(20rem, 55vh, 26rem)`: measured in Chromium at a Chromebook's 1366×650 viewport it opens at 357.5px (55% of the screen) instead of 416px (64%); at 1366×500 it stops at the 20rem floor (320px); at 1280×800 it is still 416px. Width stays 30rem; a size dragged this session is inline style and still wins; the ≤480px bottom sheet is untouched. The `@container gkcal (max-width: 23rem)` rule named below was KEPT: it is reachable after all, because the sheet sets `min-width: 0` and spans the viewport, so a 360px phone's panel is 22.5rem. Proven by `e2e/calculator-tool.e2e.ts` → "the default height on a short screen (T10)" (mutation-tested: red at the fixed 26rem, and red on the remount row without the remembered-height restore). Found while proving it, not fixed: MathLive's keyboard fills the panel at any height and its bottom row overhangs the panel's edge by 2px of a 42px key (the same at the old 26rem). Moved word for word:
+
+### Measure the calculator's default size against a real viewport (2026-08-23) — CLOSED 2026-12-07
+
+The successor to a ruling that was wrong. The design review measured "two open
+panels occlude 68% of a Chromebook viewport" and concluded only one tool may be
+open at a time. **The 68% is the calculator ALONE** (640 − 206 = 434 ≈ its own
+418px + margin) — closing a second panel recovers nothing. The lever is SIZE,
+not count.
+
+The kit declares 30rem × 26rem for graphing (min 24rem × 20rem). On a 640px
+viewport that is roughly two thirds of the screen. Worth knowing: the kit
+already carries `@container gkcal (max-width: 23rem)` (`calculator.ts:944`)
+which **can never fire** while `min-width: 24rem` stands — compaction machinery
+that exists and is unreachable.
+
+**Depends on:** nothing any more — ✅ **UNBLOCKED 2026-08-23**, the calculator
+slice landed, so there is a real student surface to measure against. (Guessing
+before it existed is what produced the wrong ruling.) Note the sheet work
+already handled the <480px case; what is left is the DESKTOP default height on
+a short laptop viewport.

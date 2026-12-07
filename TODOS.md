@@ -1744,26 +1744,6 @@ interaction must keep both properties or the letters stop matching the bank.
 **Depends on:** the choice-figures slice landing first (it makes the case
 concrete and adds the fixtures a drag interaction would need to test against).
 
-## Measure the calculator's default size against a real viewport (2026-08-23)
-
-The successor to a ruling that was wrong. The design review measured "two open
-panels occlude 68% of a Chromebook viewport" and concluded only one tool may be
-open at a time. **The 68% is the calculator ALONE** (640 − 206 = 434 ≈ its own
-418px + margin) — closing a second panel recovers nothing. The lever is SIZE,
-not count.
-
-The kit declares 30rem × 26rem for graphing (min 24rem × 20rem). On a 640px
-viewport that is roughly two thirds of the screen. Worth knowing: the kit
-already carries `@container gkcal (max-width: 23rem)` (`calculator.ts:944`)
-which **can never fire** while `min-width: 24rem` stands — compaction machinery
-that exists and is unreachable.
-
-**Depends on:** nothing any more — ✅ **UNBLOCKED 2026-08-23**, the calculator
-slice landed, so there is a real student surface to measure against. (Guessing
-before it existed is what produced the wrong ruling.) Note the sheet work
-already handled the <480px case; what is left is the DESKTOP default height on
-a short laptop viewport.
-
 ## ~~verify-0036's behavioural matrix is a 3.5-hour-a-day flake on live~~ ✅ FIXED 2026-08-24
 
 *Closed part moved to docs/HISTORY.md → "Moved out of TODOS.md 2026-11-30" (same heading). What is still open:*

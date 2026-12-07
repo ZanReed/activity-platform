@@ -1,6 +1,6 @@
 # The floating tool cluster — the calculator and the reference panel come back
 
-> **Doc status (checked 2026-11-30): SHIPPED.** Built 2026-08-23; T10 was deferred. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+> **Doc status (checked 2026-12-07): SHIPPED.** Built 2026-08-23; T10 built 2026-12-07 (the graphing default height is `clamp(20rem, 55vh, 26rem)`). Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
 
 **Status:** ✅ **BUILT 2026-08-23 — T1–T9 + T11 shipped, T10 deferred. See AS-BUILT at the end.** *(Was: PLAN — REVISED 2026-08-23 after a completed eng review + outside voice; SCOPE CUT to the calculator; C6 and C12 REVERTED.)*
 
@@ -347,9 +347,11 @@ Both are now ruled (C7b, C15) and tasked.
   as live) and `printExpectations.ts:843` ("the screen tool never prints").
   ⚠ **Do NOT rewrite DECISIONS.md:193-195** — the earlier plan would have, on a
   misreading. The convention stands.
-- [ ] **T10 (P3, NOT DONE — still open)** — measure the calculator's default 26rem height against a
+- [x] **T10 (P3, DONE 2026-12-07, option A)** — measure the calculator's default 26rem height against a
   640px viewport and rule on a smaller default. This is the actual occlusion
-  lever C6 mistook for a panel-count problem.
+  lever C6 mistook for a panel-count problem. *Built:* the default is now the
+  smaller of 26rem and 55vh, floored at 20rem — 416px → 357.5px (64% → 55%) at
+  a 1366×650 Chromebook viewport, unchanged from a 756px viewport up.
 
 - [x] **T11 (P2)** — **graph-kit** — cross-row definitions, MINIMUM: in
   `expression-list.ts` classify slider rows first, then retry the calculation

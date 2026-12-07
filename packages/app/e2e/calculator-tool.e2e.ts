@@ -154,6 +154,99 @@ test.describe('the narrow-screen sheet (C8)', () => {
   });
 });
 
+test.describe('the default height on a short screen (T10)', () => {
+  // A Chromebook's 1366×768 screen leaves a ~650px viewport once the browser's
+  // own chrome is drawn. The fixed 26rem (416px) default covered 64% of that;
+  // the default is now the smaller of 26rem and 55vh, floored at 20rem, so a
+  // short screen opens it shorter and a tall one is unchanged. A size the
+  // student dragged this session is restored as inline style and still wins.
+  const measure = async (page: Page) =>
+    page.locator(PANEL).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, height: r.height, vh: window.innerHeight };
+    });
+
+  /** The panel works at the height it opened at: the maths keypad (MathLive's
+   * keyboard, opened by the row's ⌨ button) shows every key inside the panel
+   * (which clips with overflow: hidden) and the viewport, the board keeps a
+   * real height, and an equation typed into the list plots on it.
+   * Allowed: at most 3px of a key cut off. MathLive's keyboard fills the panel
+   * at ANY height and its bottom row overhangs the edge by 2px of a 42px key —
+   * measured the same at the old 26rem, so it is not this change's (noted in
+   * HISTORY's T10 entry). Polled: the keyboard slides in over 0.28s, and a
+   * read mid-slide sees keys lower than they land. */
+  async function expectUsable(page: Page, label: string): Promise<void> {
+    const panel = page.locator(PANEL);
+    await panel.locator('.gk-exprrow-kb').first().click();
+    await expect(panel.locator('.ML__keyboard')).toBeVisible();
+    const keys = () =>
+      panel.evaluate((el) => {
+        const p = el.getBoundingClientRect();
+        const caps = Array.from(el.querySelectorAll('.ML__keyboard .MLK__keycap'))
+          .map((k) => k.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0);
+        const cut = (r: DOMRect) =>
+          r.height - (Math.min(r.bottom, p.bottom, window.innerHeight) - Math.max(r.top, p.top, 0));
+        return {
+          total: caps.length,
+          clipped: caps.filter((r) => cut(r) > 3).length,
+          minHeight: Math.round(Math.min(...caps.map((r) => r.height))),
+        };
+      });
+    await expect.poll(async () => (await keys()).clipped, { message: `${label}: keypad keys cut off` }).toBe(0);
+    const k = await keys();
+    console.log(`T10 ${label} keypad: ${JSON.stringify(k)}`);
+    expect(k.total).toBeGreaterThan(10);
+    expect(k.minHeight).toBeGreaterThanOrEqual(30);
+    await panel.locator('.gk-exprrow-kb').first().click();
+    await expect(panel.locator('.ML__keyboard')).toBeHidden();
+    const board = (await panel.locator('.gk-cal-graph').boundingBox())!;
+    expect(board.height).toBeGreaterThan(200);
+    await typeRow(page, 0, 'y=x');
+    await expect.poll(() => plottedCurves(page)).toBe(1);
+  }
+
+  test('a Chromebook-height viewport opens it shorter, and it still works', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 650 });
+    const panel = await openCalculator(page, 'graphing');
+    await expect(panel).toHaveAttribute('data-sheet', 'off');
+    const m = await measure(page);
+    console.log(`T10 1366×650: panel ${m.height}px = ${Math.round((m.height / m.vh) * 100)}% of the viewport`);
+    expect(m.height).toBeCloseTo(0.55 * 650, 0); // 357.5, not 416
+    expect(m.top).toBeGreaterThanOrEqual(0);
+    expect(m.bottom).toBeLessThanOrEqual(650);
+    await expectUsable(page, '1366×650');
+  });
+
+  test('a very short viewport stops at the 20rem floor, and it still works', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 500 });
+    await openCalculator(page, 'graphing');
+    const m = await measure(page);
+    console.log(`T10 1366×500: panel ${m.height}px = ${Math.round((m.height / m.vh) * 100)}% of the viewport`);
+    expect(m.height).toBe(320); // 20rem, not 55vh = 275
+    expect(m.bottom).toBeLessThanOrEqual(500);
+    await expectUsable(page, '1366×500');
+  });
+
+  test('a tall viewport keeps the 26rem default, and a dragged size survives a remount', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const panel = await openCalculator(page, 'graphing');
+    const m = await measure(page);
+    console.log(`T10 1280×800: panel ${m.height}px = ${Math.round((m.height / m.vh) * 100)}% of the viewport`);
+    expect(m.height).toBe(416);
+    // The native resize handle writes inline height. Remount through the dev
+    // page's mode switch: destroy() records it, the next mount restores it.
+    await panel.evaluate((el) => { (el as HTMLElement).style.height = '500px'; });
+    // The dev page's own select (the panel's angle-mode button also matches "Mode").
+    const devMode = page.locator('select').filter({ has: page.locator('option[value="graphing"]') });
+    await devMode.selectOption('scientific');
+    await expect(page.locator(`${PANEL}[data-mode='scientific']`)).toBeVisible();
+    await devMode.selectOption('graphing');
+    await expect(page.locator(`${PANEL}[data-mode='graphing']`)).toBeVisible();
+    await expect.poll(async () => (await measure(page)).height).toBe(500);
+  });
+});
+
 test.describe('dark chrome (C14)', () => {
   test('renders a dark panel for a dark-mode student', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
