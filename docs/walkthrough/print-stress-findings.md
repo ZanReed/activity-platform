@@ -117,7 +117,7 @@ wraps or grows, so anything wider than the field is cut.
 
 ## 4. A writing box taller than a page overprints the next questions
 
-**FIXED 2026-12-08 — option B, not the recommended A, and why:** a printed writing box is capped at 8in (`min(<n>rem, 8in)`, set in `container/layoutStyles.ts` where the size is emitted, so the shell stylesheet does not grow). Under one page on either paper at margins up to 1in, so it can never overprint; a box split across two sheets (option A) is arguably worse to write in than one page-high box. Ordinary sizes are emitted exactly as before. Guard: `print-regressions.e2e.ts` #4. PS11 went from 12 pages to 7, no overprint.
+**FIXED 2026-12-08 — option B, not the recommended A (author agreed 2026-12-08), and why:** a printed writing box is capped at 8in (`min(<n>rem, 8in)`, set in `container/layoutStyles.ts` where the size is emitted, so the shell stylesheet does not grow). Under one page on either paper at margins up to 1in, so it can never overprint; a box split across two sheets (option A) is arguably worse to write in than one page-high box. Ordinary sizes are emitted exactly as before. Guard: `print-regressions.e2e.ts` #4. PS11 went from 12 pages to 7, no overprint.
 
 **Evidence.** PS11: an essay box set to 75rem runs onto the next page and is
 drawn over the following self-explanation prompt, its box and the next row
