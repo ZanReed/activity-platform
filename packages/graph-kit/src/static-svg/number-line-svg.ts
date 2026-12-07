@@ -55,6 +55,16 @@ function tickPositions(config: NumberLineConfig): number[] {
   return out;
 }
 
+/** How many ticks apart the labels go: 1, 2, 5 or 10 — the first that leaves
+ *  room for the widest label (13px type, ~0.6em a glyph, 6px apart). */
+function labelEvery(labeled: readonly number[], px: (v: number) => number): number {
+  if (labeled.length < 2) return 1;
+  const spacing = Math.abs(px(labeled[1]!) - px(labeled[0]!));
+  const widest = Math.max(...labeled.map((v) => fmt(v).length)) * 13 * 0.6 + 6;
+  for (const k of [1, 2, 5, 10]) if (spacing * k >= widest) return k;
+  return 10;
+}
+
 function renderAxisAndTicks(
   config: NumberLineConfig,
   px: (v: number) => number,
@@ -86,12 +96,17 @@ function renderAxisAndTicks(
     if (m) out += `<g stroke="${AXIS_COLOR}" stroke-width="1">${m}</g>`;
   }
 
-  // Labeled ticks + numeric labels below the axis.
+  // Labeled ticks + numeric labels below the axis. Every tick is drawn; when
+  // the labels would collide, only every 2nd, 5th or 10th is written — a
+  // −100…100 axis in steps of 5 printed its labels as one smear (print stress
+  // test 2026-12-07, #9). The steps a teacher counts in stay readable.
+  const every = labelEvery(labeled, px);
   let ticks = '';
   let labels = '';
-  for (const v of labeled) {
+  for (const [i, v] of labeled.entries()) {
     const x = px(v);
     ticks += `<line x1="${x}" y1="${AXIS_Y - TICK}" x2="${x}" y2="${AXIS_Y + TICK}"/>`;
+    if (i % every !== 0) continue;
     labels +=
       `<text x="${x}" y="${AXIS_Y + TICK + 14}" text-anchor="middle"` +
       ` fill="${LABEL_COLOR}" font-size="13" font-family="inherit">${escape(fmt(v))}</text>`;

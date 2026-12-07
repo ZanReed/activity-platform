@@ -183,3 +183,30 @@ test('#2 — a display equation wider than the page is scaled to fit it, not cut
     expect(parseFloat(fit[0]!.fontSize)).toBeLessThan(parseFloat(fit[0]!.base));
     expect(fit[1]!.fontSize).toBe(fit[1]!.base);
 });
+
+test('#13 — an empty in-equation gap leaves room to write a number', async ({ page }) => {
+    const { doc } = pipeline.authored([meta('Gap room'), 'Complete the step.', '', '$$4x = \\gap{20}$$'].join('\n'), 'regressions/gap-room.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.emulateMedia({ media: 'print' });
+    const box = await page.locator('[data-block-type="math_block"] .katex .fbox').first().evaluate((el) => {
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        const r = el.getBoundingClientRect();
+        return { wide: r.width / size, tall: r.height / size };
+    });
+    // At least two ems wide and most of a line tall: `\square` was under one
+    // em, and a phantom with no height drew a slot too shallow to write in.
+    expect(box.wide).toBeGreaterThan(2);
+    expect(box.tall).toBeGreaterThan(0.7);
+});
+
+test('#19 — a header row repeats on every page a long table runs onto', async ({ page }) => {
+    const rows = Array.from({ length: 8 }, (_, i) => `| ${i + 1} | ${(i + 1) ** 2} |`);
+    const { doc } = pipeline.authored([meta('Table header'), '| n | n squared |', '|---|---|', ...rows].join('\n'), 'regressions/table-header.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    // The browser repeats a <thead> on each printed page; a header row inside
+    // <tbody> printed once. Bound to the DOM the print engine reads.
+    const head = page.locator('.viewer-table__grid > thead > tr');
+    await expect(head).toHaveCount(1);
+    await expect(head.locator('th').first()).toHaveText('n');
+    await expect(page.locator('.viewer-table__grid > tbody > tr')).toHaveCount(8);
+});

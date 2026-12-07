@@ -19,7 +19,7 @@
 // prose blank.
 // =============================================================================
 
-import { keyAsciiToLatex } from '../answer-key/keyLatex.js';
+import { EMPTY_GAP_LATEX, keyAsciiToLatex } from '../answer-key/keyLatex.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MathBlock as MathBlockType } from '@activity/schema';
 import { InlineContent } from '../inline/InlineContent.js';
@@ -52,7 +52,7 @@ export default function MathBlock({
   // KaTeX cannot parse `\placeholder[id]{}` — it renders a red error. The
   // fallback must be a READABLE equation with empty boxes, since its whole job
   // is to be what a student sees when MathLive never arrives (and what they
-  // answer on paper). Swap the markers for \square before rendering.
+  // answer on paper). Swap the markers for an empty box (EMPTY_GAP_LATEX) first.
   //
   // With a teacher answer key, each marker takes its ANSWER instead — boxed, so
   // the key shows both the value and where the gap was. This is a deliberate
@@ -79,7 +79,7 @@ export default function MathBlock({
       // mode — the first correct Linux baseline run is what surfaced it.
       // keyAsciiToLatex: the stored answer is ascii, so `\frac{20}{2}`
       // printed as "(20)/(2)" until 2026-12-08 (print stress test #15).
-      return answer ? `\\boxed{${keyAsciiToLatex(answer)}}` : '{\\square}';
+      return answer ? `\\boxed{${keyAsciiToLatex(answer)}}` : EMPTY_GAP_LATEX;
     },
   );
   const [html, setHtml] = useState<string | null>(() => {

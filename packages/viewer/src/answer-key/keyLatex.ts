@@ -63,6 +63,13 @@ export function keyAsciiToLatex(ascii: string): string {
   return out;
 }
 
+/** An EMPTY gap in a static equation — what a student writes in on paper.
+ *  A box about four digits wide: `\square` was one character, too small to
+ *  write `20` in by hand (print stress test 2026-12-07, #13). Braced so a
+ *  following term cannot glue onto the command. Not sized to the answer: that
+ *  would tell the student how long it is. */
+export const EMPTY_GAP_LATEX = '{\\boxed{\\phantom{0000}}}';
+
 /** A typed-equation key (`y = x^2 - 6x + 7`, graph-kit's formatModel) as
  *  plain text with real superscripts and a minus sign: it prints on a line
  *  of its own, where KaTeX would be a lazy chunk for one equation. */

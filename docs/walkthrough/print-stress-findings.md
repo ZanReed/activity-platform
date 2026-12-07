@@ -28,17 +28,17 @@ Frequency breaks ties.
 | 6 ✅ | A multi-section check group prints a **black rule and screen padding** down every page | looks broken | every activity whose checkpoint covers 2+ sections |
 | 7 ◐ | A tall first question: **title alone on page 1**, heading split, prompt apart from its box | wasted page; prompt separated | tall first block |
 | 8 ✅ | A figure's "Not to scale" caption **stranded** on the next page | separated caption | figure at a page foot |
-| 9 | Chart category labels and number-line tick labels **overprint each other** | unreadable axis | 8+ categories; wide ranges |
+| 9 ✅ | Chart category labels and number-line tick labels **overprint each other** | unreadable axis | 8+ categories; wide ranges |
 | 10 ✅ | A glossary image taller than a page **overprints** the next entry | overprint | rare |
 | 11 | A keep-whole block taller than a page is **pushed to a new page first** | near-empty page | tall matching / objectives / examples |
 | 12 ✅ | A correspondence bank **spreads over three pages**; its column label is stranded | hard to answer | 4+ items with figures |
-| 13 | In-equation gaps print as **one-character boxes** | no room to write | every `\gap{}` |
+| 13 ✅ | In-equation gaps print as **one-character boxes** | no room to write | every `\gap{}` |
 | 14 ✅ | The teacher print route keeps its **0.25in screen padding** | margins not as set | every teacher print |
 | 15 ◐ | Answer-key **formatting**: raw `(20)/(2)`, `73.91666666666667`, ASCII equation | key hard to read | fractions in gaps, seeded means, typed equations |
-| 16 | Empty `{pagebreak}` sections and a teacher-guide tail print **near-empty pages** | wasted paper | author input |
+| 16 ◐ | Empty `{pagebreak}` sections and a teacher-guide tail print **near-empty pages** | wasted paper | author input |
 | 17 | `print.columns: 2` (dormant) **swallows every page break** | breaks ignored | old activities only |
 | 18 | Large print (16pt) **does not scale** figures, graphs or labels | small figures | large-print sheets |
-| 19 | A table taller than a page **does not repeat its header row** | minor | tall tables |
+| 19 ✅ | A table taller than a page **does not repeat its header row** | minor | tall tables |
 
 ---
 
@@ -213,6 +213,8 @@ on `.viewer-image__caption` in print.
 
 ## 9. Chart and number-line labels overprint
 
+**FIXED 2026-12-08:** chart category labels wrap to what their slot holds (up to three lines) and, only when one word is still wider than the slot, shrink together down to 7px — never rotated (N4). A number line labels every 2nd, 5th or 10th tick when every one would collide; every tick is still drawn. Guard: graph-kit `print-labels.test.ts` (measures label extents in the SVG; red on the old renderers).
+
 **Evidence.** 12 categories of ≤20 characters (the importer's own limits)
 print on top of each other
 ([09a](print-stress-evidence/09a-chart-category-labels-overprint.png)); a
@@ -273,6 +275,8 @@ items (the rows the student writes on) should print before the bank.
 
 ## 13. In-equation gaps print as one-character boxes
 
+**FIXED 2026-12-08 — fixed width, not sized to the answer:** an empty gap prints as `\boxed{\phantom{0000}}` (`EMPTY_GAP_LATEX`, shared by block and inline gaps): about four digits wide and a digit tall. Sizing it to the answer would tell the student its length. Guard: `print-regressions.e2e.ts` #13. The `math_block` and `worked_example` print baselines were regenerated on x86-64 for it.
+
 **Evidence.** `\gap{123456789012345}` prints a box one character wide on the
 student copy ([13](print-stress-evidence/13-gap-boxes-one-character-wide.png));
 the key's box grows to fit. The stress test's `4x = □` is the everyday case.
@@ -310,6 +314,8 @@ print the authored form.
 
 ## 16. Near-empty pages from author input
 
+**PARTLY FIXED 2026-12-08:** the importer warns about a `{pagebreak}` section with nothing in it (it still imports: the author may mean it). Guard: `markdownToTiptap.test.ts`. The teacher-guide tail page is unchanged.
+
 Empty `{pagebreak}` sections print one heading per page (PS04 pages 2, 8, 9);
 a teacher guide that overflows by one bullet costs a page (PS13 page 3).
 **Fix:** an importer warning for a `{pagebreak}` section with no content;
@@ -327,6 +333,8 @@ PS07 (A4, 16pt): text grows, graphs, figures and their labels stay the same
 size. **Fix:** a ruling on whether `fontSize` should scale figure caps. Low.
 
 ## 19. A tall table does not repeat its header
+
+**FIXED 2026-12-08:** an authored header row renders in `<thead>`, which the browser repeats on every page a long table runs onto. Guard: `print-regressions.e2e.ts` #19.
 
 PS01's 40-row table continues on page 6 without its header row. **Fix:** emit
 the header row as `<thead>` (Chromium repeats it). Low.

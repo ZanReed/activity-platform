@@ -108,8 +108,8 @@ export default function Table({
       data-phase={phase}
     >
       <table className="viewer-table__grid">
-        <tbody>
-          {block.rows.map((row, rowIndex) => {
+        {(() => {
+          const rowEls = block.rows.map((row, rowIndex) => {
             const isHeaderRow = block.headerRow && rowIndex === 0;
             return (
               <tr key={row.id} className="viewer-table__row">
@@ -202,8 +202,20 @@ export default function Table({
                 })}
               </tr>
             );
-          })}
-        </tbody>
+          });
+          // An authored header row goes in <thead>, which the browser repeats
+          // at the top of every printed page a long table runs onto — in
+          // <tbody> it printed once and the continuation had no headings
+          // (print stress test 2026-12-07, #19). Same cells, same scopes.
+          return block.headerRow && rowEls.length > 1 ? (
+            <>
+              <thead>{rowEls[0]}</thead>
+              <tbody>{rowEls.slice(1)}</tbody>
+            </>
+          ) : (
+            <tbody>{rowEls}</tbody>
+          );
+        })()}
       </table>
     </div>
   );

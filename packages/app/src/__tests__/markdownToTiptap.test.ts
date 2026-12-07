@@ -391,6 +391,16 @@ describe('section breaks', () => {
         expect(blocks(md)).toEqual([{ type: 'sectionBreak', attrs }]);
     });
 
+    it('warns when a page-break section has nothing in it (print stress test #16)', () => {
+        const empty = convert('Intro.\n\n## Part B {pagebreak}\n\n## Part C {pagebreak}\n\nC.\n\n## Last {pagebreak}');
+        const warned = empty.warnings.filter((w) => /starts a new printed page but has nothing in it/.test(w));
+        expect(warned).toEqual([
+            '“Part B” starts a new printed page but has nothing in it, so it prints as a page holding only its heading.',
+            '“Last” starts a new printed page but has nothing in it, so it prints as a page holding only its heading.',
+        ]);
+        expect(convert('## Part B {pagebreak}\n\nB.').warnings.some((w) => /nothing in it/.test(w))).toBe(false);
+    });
+
     it('a DoL heading can start a new page too', () => {
         const [node] = blocks('## Check {checkpoint dol, pagebreak}');
         expect(node).toMatchObject({ type: 'sectionBreak', attrs: { isCheckpoint: true, pageBreak: true, dol: { pending: true } } });

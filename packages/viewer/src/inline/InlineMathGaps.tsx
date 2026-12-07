@@ -12,6 +12,7 @@
 
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AnswerKeyContext } from '../answer-key/context.js';
+import { EMPTY_GAP_LATEX, keyAsciiToLatex } from '../answer-key/keyLatex.js';
 import { mathPromptsSurface } from '../blocks/kitSurfaces.js';
 import { useFollowedBlanks } from '../blocks/useFollowStored.js';
 import { useKitMountRetry } from '../blocks/kitMountRetry.js';
@@ -22,11 +23,11 @@ import { InlineContent, InlineMath } from './InlineContent.js';
 /**
  * KaTeX can't parse a gap marker: an empty box reads, a red error doesn't. On a
  * teacher's key each marker takes its answer, boxed, as MathBlock does. Braced
- * so a following term can't glue onto `\\square`.
+ * so a following term can't glue on (EMPTY_GAP_LATEX).
  */
 const staticLatex = (latex: string, answers: Record<string, string>) =>
   latex.replace(/\\placeholder\[([^\]]*)\]\{[^}]*\}/g, (_m, id: string) =>
-    answers[id] ? `\\boxed{${answers[id]}}` : '{\\square}',
+    answers[id] ? `\\boxed{${keyAsciiToLatex(answers[id])}}` : EMPTY_GAP_LATEX,
   );
 
 export default function InlineMathGaps({ node }: { node: Record<string, unknown> }) {

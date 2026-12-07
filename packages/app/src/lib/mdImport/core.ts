@@ -384,6 +384,7 @@ function tokensToBlocks(
     }
     if (options?.glossary) glossaryPrePass(tokens, ctx, options.glossary);
     const blocks = mapBlocks(nest(tokens), ctx);
+    warnEmptyPageBreaks(blocks, ctx);
     let dolProblems: string[] = [];
     if (!ctx.bankSection) {
         for (const p of finalizeVideos(blocks, ctx.meta?.activityType, ctx.meta?.submissionMode, [ctx.refPanelBlocks, ctx.teacherGuideBlocks ?? []])) {
@@ -519,6 +520,19 @@ function mapBlock(node: TokNode, ctx: Ctx): JSONContent[] {
         default:
             return [];
     }
+}
+
+/** A `{pagebreak}` section with nothing in it prints as a page holding only
+ *  its heading (print stress test 2026-12-07, #16): three back to back cost
+ *  three sheets. Warned, never refused — the author may mean it. */
+function warnEmptyPageBreaks(blocks: readonly JSONContent[], ctx: Ctx): void {
+    blocks.forEach((node, i) => {
+        if (node.type !== 'sectionBreak' || node.attrs?.pageBreak !== true) return;
+        const next = blocks[i + 1];
+        if (next !== undefined && next.type !== 'sectionBreak') return;
+        const title = typeof node.attrs?.title === 'string' ? `“${node.attrs.title}”` : 'A section';
+        ctx.warnings.add(`${title} starts a new printed page but has nothing in it, so it prints as a page holding only its heading.`);
+    });
 }
 
 function mapHeading(node: TokNode, ctx: Ctx): JSONContent {

@@ -76,22 +76,42 @@ export function formatChartValue(n: number): string {
   return (rounded < 0 ? '-' : '') + grouped + (frac ? `.${frac}` : '');
 }
 
-/** Wrap a category label to at most two lines of about CHART_LABEL_WRAP. */
-export function wrapChartLabel(label: string): string[] {
+/** Wrap a category label to at most `maxLines` lines of about `width`
+ *  characters (default two of CHART_LABEL_WRAP); the last line takes the rest. */
+export function wrapChartLabel(label: string, width = CHART_LABEL_WRAP, maxLines = 2): string[] {
   const words = label.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [''];
   const lines: string[] = [];
   let line = '';
   for (const word of words) {
     if (line === '') line = word;
-    else if ((line + ' ' + word).length <= CHART_LABEL_WRAP || lines.length >= 1) line += ' ' + word;
+    else if ((line + ' ' + word).length <= width || lines.length >= maxLines - 1) line += ' ' + word;
     else {
       lines.push(line);
       line = word;
     }
   }
   lines.push(line);
-  return lines.slice(0, 2);
+  return lines.slice(0, maxLines);
+}
+
+/** Average glyph width as a share of the font size, for fitting labels. */
+const CHAR_EM = 0.56;
+const LABEL_SIZE = 12;
+
+/** Category labels sized to their slot (print stress test 2026-12-07, #9):
+ *  twelve labels of up to 20 characters — inside the importer's limits —
+ *  printed on top of each other. Wrap to what the slot holds (up to three
+ *  lines), and only if a single word is still wider than the slot, shrink
+ *  every label to fit it, down to 7px. Never rotated (N4). */
+function fitCategoryLabels(cats: readonly string[], slot: number): { lines: string[][]; size: number } {
+  const budget = Math.max(4, Math.floor((slot * 0.92) / (LABEL_SIZE * CHAR_EM)));
+  const width = Math.min(CHART_LABEL_WRAP, budget);
+  const lines = cats.map((c) => wrapChartLabel(c, width, budget < CHART_LABEL_WRAP ? 3 : 2));
+  const longest = Math.max(...lines.flat().map((l) => l.length));
+  const needed = longest * LABEL_SIZE * CHAR_EM;
+  const size = needed > slot * 0.92 ? Math.max(7, Math.floor(((LABEL_SIZE * slot * 0.92) / needed) * 10) / 10) : LABEL_SIZE;
+  return { lines, size };
 }
 
 /** The largest value the axis has to reach: a stack's total, else a value. */
@@ -213,8 +233,10 @@ export function renderChartSvg(spec: ChartSpec, uid: string): string {
 
   const { yMax, yStep } = chartAxis(spec);
   const named = series.some((s) => s.name);
-  const labelLines = cats.map(wrapChartLabel);
+  const fitted = fitCategoryLabels(cats, (WIDTH - LEFT - RIGHT) / cats.length);
+  const labelLines = fitted.lines;
   const labelRows = Math.max(...labelLines.map((l) => l.length));
+  const labelLineH = Math.round((LINE_H * fitted.size) / LABEL_SIZE);
 
   // ---- vertical layout: title, legend, y label, plot, labels, x label -------
   let y = 4;
@@ -312,10 +334,13 @@ export function renderChartSvg(spec: ChartSpec, uid: string): string {
   let catLabels = '';
   labelLines.forEach((lines, c) => {
     lines.forEach((line, k) => {
-      catLabels += text(cx(c), base + 16 + k * LINE_H, line, { role: 'category' });
+      catLabels += text(cx(c), base + 16 + k * labelLineH, line, {
+        role: 'category',
+        ...(fitted.size !== LABEL_SIZE ? { size: fitted.size } : {}),
+      });
     });
   });
-  let bottom = base + 16 + (labelRows - 1) * LINE_H + 6;
+  let bottom = base + 16 + (labelRows - 1) * labelLineH + 6;
   let foot = '';
   if (spec.xLabel) {
     bottom += 16;

@@ -692,7 +692,7 @@ const SUPPRESSED: Partial<Record<BlockType, Readonly<Record<string, string>>>> =
   },
   math_block: {
     'blanks/bare-underline':
-      'A math gap is rendered MATH, not an input: in print it is a KaTeX \\square inside the equation, which is the writing affordance. There is no input element to neutralise.',
+      'A math gap is rendered MATH, not an input: in print it is an empty KaTeX box inside the equation (EMPTY_GAP_LATEX), which is the writing affordance. There is no input element to neutralise.',
     'blanks/no-verdict-fill':
       'Same: no input element exists to carry a verdict fill in print.',
     'blanks/hint-affordances-hidden':
