@@ -18789,13 +18789,30 @@ function resolveSeededEntry(entry, answerType, values) {
   }
   return bound;
 }
-function displaySeededEntry(entry, answerType, values) {
+function displaySeededEntry(entry, answerType, values, tolerance) {
   const resolved = resolveSeededEntry(entry, answerType, values);
   if (resolved === entry) return resolved;
   if (answerType !== "math" || /^-?\d[\d.]*(?:e[+-]?\d+)?$/.test(resolved)) {
-    return displayNumber(resolved, spelledPlaces(entry, values));
+    return toTolerance(displayNumber(resolved, spelledPlaces(entry, values)), tolerance);
+  }
+  if (/^[\d.\s+\-*()]+$/.test(resolved) && freeVariables(resolved).length === 0) {
+    const v = compileFunction(resolved)?.(0);
+    if (v !== void 0 && Number.isFinite(v)) return toTolerance(displayNumber(String(v), spelledPlaces(entry, values)), tolerance);
   }
   return displayFormKey(resolved) ?? resolved;
+}
+function toTolerance(shown, tolerance) {
+  if (tolerance === void 0 || !(tolerance > 0) || tolerance > 1 || /e/i.test(shown)) return shown;
+  const exp = -Math.log10(tolerance);
+  if (Math.abs(exp - Math.round(exp)) > 1e-9) return shown;
+  const places = Math.round(exp);
+  const n = Number(shown);
+  if (!Number.isFinite(n)) return shown;
+  const dot = shown.indexOf(".");
+  const has = dot < 0 ? 0 : shown.length - dot - 1;
+  if (has <= places) return shown;
+  const out = n.toFixed(places);
+  return /^-0(?:\.0+)?$/.test(out) ? out.slice(1) : out;
 }
 var NAME_RE2 = /(?<![a-zA-Z0-9_])[a-z][a-z0-9_]*/g;
 function spelledPlaces(entry, values) {
@@ -19384,7 +19401,7 @@ function answersOf(slot) {
     for (const key of keys) {
       const authored = key.answers[0];
       if (authored === void 0) continue;
-      const answer = displaySeededEntry(authored, key.answerType, slot.values);
+      const answer = displaySeededEntry(authored, key.answerType, slot.values, key.tolerance > 0 ? key.tolerance : void 0);
       blanks[key.id] = { answer, ...key.unit ? { unit: key.unit } : {} };
     }
   }

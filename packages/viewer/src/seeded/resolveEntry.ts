@@ -61,21 +61,54 @@ export function resolveSeededEntry(
  * resolved entry, and for a SEEDED math entry the folded form a worksheet
  * writes — `(6)*((3)*x-(2))` → `6(3x - 2)`, `((4)*(3))ab` → `12ab`. The one
  * function every display surface uses (print answer key, practice's released
- * answer), so they cannot differ. An unseeded entry is shown as authored.
+ * answer), both passing the blank's tolerance, so they cannot differ. An
+ * unseeded entry is shown as authored.
  */
 export function displaySeededEntry(
   entry: string,
   answerType: 'text' | 'numeric' | 'math',
   values: SeedValues,
+  tolerance?: number,
 ): string {
   const resolved = resolveSeededEntry(entry, answerType, values);
   if (resolved === entry) return resolved;
   // A math entry that resolved to a plain number (a sample aggregate) reads
   // like a numeric key: float noise trimmed.
   if (answerType !== 'math' || /^-?\d[\d.]*(?:e[+-]?\d+)?$/.test(resolved)) {
-    return displayNumber(resolved, spelledPlaces(entry, values));
+    return toTolerance(displayNumber(resolved, spelledPlaces(entry, values)), tolerance);
+  }
+  // …and so does a math entry that bound to plain ARITHMETIC (`\gap{a*p}` →
+  // `(6)*(1.75)`): it is a number, so it shows like the blank beside it —
+  // "10.50", not "10.5" (print stress test 2026-12-07, #15). Only digits,
+  // points, + - * and brackets: a fraction, root, power or pi keeps its
+  // folded form — `1/3` must never become 0.333…, which a form-graded blank
+  // would not accept back (Fable review 2026-12-08).
+  if (/^[\d.\s+\-*()]+$/.test(resolved) && freeVariables(resolved).length === 0) {
+    const v = compileFunction(resolved)?.(0);
+    if (v !== undefined && Number.isFinite(v)) return toTolerance(displayNumber(String(v), spelledPlaces(entry, values)), tolerance);
   }
   return displayFormKey(resolved) ?? resolved;
+}
+
+/** A key shown to the blank's accepted tolerance (author ruling 2026-12-08,
+ *  print stress #15): a seeded mean of 73.91666666666667 with ±0.01 prints
+ *  "73.92" — a teacher marks to the tolerance, not to fifteen digits. Only a
+ *  tolerance of 1, 0.1, 0.01, … trims (±0.25 or ±2 would show a value the
+ *  grader's band does not centre on; Fable review), only ever trims, and
+ *  never prints "-0.00". With no tolerance the exact value stands; the grader
+ *  always compares the untrimmed resolveSeededEntry form, so no mark moves. */
+function toTolerance(shown: string, tolerance: number | undefined): string {
+  if (tolerance === undefined || !(tolerance > 0) || tolerance > 1 || /e/i.test(shown)) return shown;
+  const exp = -Math.log10(tolerance);
+  if (Math.abs(exp - Math.round(exp)) > 1e-9) return shown;
+  const places = Math.round(exp);
+  const n = Number(shown);
+  if (!Number.isFinite(n)) return shown;
+  const dot = shown.indexOf('.');
+  const has = dot < 0 ? 0 : shown.length - dot - 1;
+  if (has <= places) return shown;
+  const out = n.toFixed(places);
+  return /^-0(?:\.0+)?$/.test(out) ? out.slice(1) : out;
 }
 
 // The expression grammar's bare identifier — the same pattern bindSeedNames

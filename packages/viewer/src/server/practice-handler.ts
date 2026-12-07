@@ -383,7 +383,9 @@ function answersOf(slot: Slot): PracticeAnswers {
       // `(6)*((3)*x-(2))`. The same function print uses. A bank row's
       // values carry no list spellings, so a released number shows its
       // shortest form ("4.5"), never print's padded "4.50" (seedPlaces).
-      const answer = displaySeededEntry(authored, key.answerType, slot.values);
+      // The blank's tolerance trims the shown number exactly as the print
+      // key does (print stress #15), so the two surfaces still agree.
+      const answer = displaySeededEntry(authored, key.answerType, slot.values, key.tolerance > 0 ? key.tolerance : undefined);
       blanks[key.id] = { answer, ...(key.unit ? { unit: key.unit } : {}) };
     }
   }

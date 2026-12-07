@@ -56,3 +56,27 @@ describe('keyEquationText', () => {
     expect(keyEquationText('y = x^25')).toBe('y = x^25');
   });
 });
+
+// #15 (author ruling 2026-12-08): a transform-curve key in the form a
+// transformation question is written in.
+import { extractBlockAnswerKey } from '../src/answer-key/extract.js';
+
+describe('a transform-curve key prints a tidy quadratic in vertex form', () => {
+  const block = (model: Record<string, unknown>) =>
+    ({
+      id: 'g1',
+      type: 'interactive_graph',
+      prompt: [],
+      interaction: { type: 'transform_curve', models: [model], requireEquation: true },
+    }) as never;
+
+  it.each([
+    [{ family: 'quadratic', a: 1, b: -6, c: 7 }, 'y = (x - 3)^2 - 2'],
+    [{ family: 'quadratic', a: 1, b: 0, c: -4 }, 'y = x^2 - 4'],
+    [{ family: 'quadratic', a: -2, b: -8, c: -5 }, 'y = -2(x + 2)^2 + 3'],
+    [{ family: 'quadratic', a: 1, b: 2, c: 1 }, 'y = (x + 1)^2'],
+    [{ family: 'quadratic', a: 3, b: 1, c: 0 }, 'y = 3x^2 + x'],
+  ])('%j → %s', (model, text) => {
+    expect(extractBlockAnswerKey(block(model)).graphEquation).toBe(text);
+  });
+});

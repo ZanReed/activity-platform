@@ -89,6 +89,8 @@ test('#12 — a correspondence column label stays with its cards', async ({ page
     const headers = page.locator('.viewer-correspondence__bank-header');
     await expect(headers).toHaveCount(2);
     expect(await headers.evaluateAll((els) => els.map((el) => getComputedStyle(el).breakAfter))).toEqual(['avoid', 'avoid']);
+    // …and the question itself stays with what follows it (2026-12-08).
+    expect(await page.locator('.viewer-correspondence__prompt').evaluate((el) => getComputedStyle(el).breakAfter)).toBe('avoid');
 });
 
 test('#14 — the teacher print route adds no padding inside the teacher margins', async ({ page }) => {
@@ -133,9 +135,10 @@ test('#4 — a writing box sized past a page is capped under one page', async ({
         ordinary: Math.round(document.querySelector('.viewer-short-answer__input')!.getBoundingClientRect().height),
     }));
     // A <textarea> cannot split across pages: past a page it ran off and the
-    // next questions printed over it. 8in = 768px; an ordinary size is exact.
-    expect(heights.giant).toBeLessThanOrEqual(768);
-    expect(heights.giant).toBeGreaterThan(700);
+    // next questions printed over it. 7in = 672px (#7: fits under the
+    // heading on page 1 with its prompt); an ordinary size is exact.
+    expect(heights.giant).toBeLessThanOrEqual(672);
+    expect(heights.giant).toBeGreaterThan(620);
     expect(heights.ordinary).toBe(160);
 });
 
@@ -252,4 +255,31 @@ test('#11 — tall content that splits anyway may split between its rows', async
     // A column of graph ITEMS may split like a figure bank; plain matching
     // still keeps whole; every objective and item row stays whole.
     expect(breaks).toEqual({ objectives: 'auto', objectiveItem: 'avoid', matching: ['auto', 'avoid'] });
+});
+
+test('#1 — images far down the page load by themselves once it settles, so Ctrl+P finds them', async ({ page }) => {
+    const filler = Array.from({ length: 40 }, (_, i) => `Paragraph ${i + 1} pushes the pictures far below the first screen.`).join('\n\n');
+    const md = [meta('Far images'), filler, '', '```mc', 'prompt: Which picture?', '( ) ![one](https://placehold.co/120x90?text=one)', '(x) ![two](https://placehold.co/120x90?text=two)', '```', '', '![A far picture](https://placehold.co/300x200?text=far)'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/far-images.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'student' });
+    // No scrolling and no Print button: what Ctrl+P would get.
+    const imgs = page.locator('.viewer img');
+    await expect(imgs).toHaveCount(3);
+    await expect
+        .poll(() => imgs.evaluateAll((els) => els.map((el) => { const i = el as HTMLImageElement; return i.complete && i.naturalWidth > 0; })), { timeout: 15_000 })
+        .toEqual([true, true, true]);
+    expect(await imgs.evaluateAll((els) => els.map((el) => (el as HTMLImageElement).loading))).toEqual(['eager', 'eager', 'eager']);
+});
+
+test('#6 — a body picture taller than a page is capped so it fits under the title', async ({ page }) => {
+    const md = [meta('Tall picture'), 'Look at the picture.', '', '![A tall picture](https://placehold.co/400x1400?text=tall)'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/tall-picture.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.emulateMedia({ media: 'print' });
+    const img = page.locator('.viewer-image__img');
+    await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).complete)).toBe(true);
+    // 6in = 576px, and the width follows so the picture is not squashed.
+    const box = await img.evaluate((el) => { const r = el.getBoundingClientRect(); return { h: Math.round(r.height), ratio: r.width / r.height }; });
+    expect(box.h).toBeLessThanOrEqual(576);
+    expect(Math.abs(box.ratio - 400 / 1400)).toBeLessThan(0.02);
 });

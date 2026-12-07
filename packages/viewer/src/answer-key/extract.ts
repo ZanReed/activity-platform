@@ -144,7 +144,7 @@ function extractByType(block: Block): BlockAnswerKey {
         block.interaction.requireEquation !== false
           ? block.interaction.models[0]
           : undefined;
-      const equationKey = target ? { graphEquation: formatModel(target) } : {};
+      const equationKey = target ? { graphEquation: keyModelText(target) } : {};
       // noSolutionCorrect draws NOTHING on purpose (the stored key is a decoy).
       // Flagged so the key can say "no solution" instead of printing a blank
       // grid a teacher cannot distinguish from a missing answer.
@@ -187,6 +187,28 @@ function extractByType(block: Block): BlockAnswerKey {
     default:
       return {};
   }
+}
+
+/** A transform-curve key as a teacher writes it. These questions are about
+ *  SHIFTS, so a quadratic whose shift is a tidy number prints in vertex form —
+ *  `y = (x - 3)^2 - 2`, the form the author wrote — rather than the expanded
+ *  `y = x^2 - 6x + 7` the document stores (print stress test 2026-12-07, #15;
+ *  the authored text itself is not kept, only the coefficients). Equivalent
+ *  either way: the key is never less correct, only easier to mark against. */
+function keyModelText(model: Parameters<typeof formatModel>[0]): string {
+  if (model.family === 'quadratic' && model.a !== 0) {
+    const tidy = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-9;
+    const num = (n: number) => String(Number(n.toFixed(6)));
+    const h = -model.b / (2 * model.a);
+    const k = model.c - (model.b * model.b) / (4 * model.a);
+    if (tidy(h) && tidy(k)) {
+      const lead = model.a === 1 ? '' : model.a === -1 ? '-' : num(model.a);
+      const square = h === 0 ? 'x^2' : `(x ${h > 0 ? '-' : '+'} ${num(Math.abs(h))})^2`;
+      const shift = Math.abs(k) < 1e-12 ? '' : ` ${k > 0 ? '+' : '-'} ${num(Math.abs(k))}`;
+      return `y = ${lead}${square}${shift}`;
+    }
+  }
+  return formatModel(model);
 }
 
 /**

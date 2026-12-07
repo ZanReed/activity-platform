@@ -61,6 +61,7 @@ import { useState } from 'react';
 import { renderGraphSvg } from '@activity/graph-kit/static-svg';
 import { VISUALLY_HIDDEN } from './canvasChrome.js';
 import type { ChoiceFigureHolder } from './figureSlot.js';
+import { useImageLoading } from '../print/idleEager.js';
 
 type GraphArgs = Parameters<typeof renderGraphSvg>;
 
@@ -108,6 +109,8 @@ export function ChoiceFigure({
   // the image branch uses rather than rendering a blank.
   const svg = graph ? drawGraph(graph, `${blockId}-${owner.id}`) : '';
   const [imageFailed, setImageFailed] = useState(false);
+  // Lazy until the page settles, then eager, so Ctrl+P finds it (#1).
+  const loading = useImageLoading();
 
   if (!image && !graph) return null;
 
@@ -136,7 +139,7 @@ export function ChoiceFigure({
             // doctrine). It is wrong when the figure IS the choice — that
             // renders a control with no accessible name at all.
             alt={isSoleContent ? image.alt || `Choice ${letterLabel ?? ''}`.trim() : image.alt}
-            loading="lazy"
+            loading={loading}
             decoding="async"
             onError={() => setImageFailed(true)}
           />

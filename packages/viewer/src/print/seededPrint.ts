@@ -50,7 +50,8 @@ function walk(node: unknown, values: SeedValues): unknown {
         : 'text';
     return {
       ...obj,
-      answer: resolveSeededEntry(obj.answer, answerType, values),
+      // The tolerance only trims what the KEY shows (print stress #15).
+      answer: resolveSeededEntry(obj.answer, answerType, values, typeof obj.tolerance === 'number' ? obj.tolerance : undefined),
       ...(obj.acceptableAnswers !== undefined
         ? { acceptableAnswers: resolveList(obj.acceptableAnswers, answerType, values) }
         : {}),
@@ -75,7 +76,7 @@ function walk(node: unknown, values: SeedValues): unknown {
       prompts: (obj.prompts as Array<Record<string, unknown>>).map((p) => ({
         ...p,
         ...(typeof p.answer === 'string'
-          ? { answer: resolveSeededEntry(p.answer, 'math', values) }
+          ? { answer: resolveSeededEntry(p.answer, 'math', values, typeof p.tolerance === 'number' ? p.tolerance : undefined) }
           : {}),
         ...(p.acceptableAnswers !== undefined
           ? { acceptableAnswers: resolveList(p.acceptableAnswers, 'math', values) }

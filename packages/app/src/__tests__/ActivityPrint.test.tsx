@@ -561,7 +561,10 @@ describe('seeded aggregates + list spellings on the print surface (2026-11-20)',
             document.querySelectorAll<HTMLElement>('[data-answer-key="filled"]'),
         ).map((el) => el.textContent ?? '');
         const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
-        expect(keyed).toContain(String(Number(mean.toPrecision(10))));
+        // Shown to the blank's ±0.01 since 2026-12-08 (print stress #15): two
+        // places when the exact mean needs more, the exact value otherwise.
+        const shown = String(mean).split('.')[1]?.length ?? 0;
+        expect(keyed).toContain(shown > 2 ? mean.toFixed(2) : String(mean));
         expect(keyed).toContain(String(Math.max(...scores) - Math.min(...scores)));
         expect(keyed.some((k) => /mean|max|\[/.test(k))).toBe(false);
     });

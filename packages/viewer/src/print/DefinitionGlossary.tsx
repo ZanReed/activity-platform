@@ -27,6 +27,7 @@ import { InlineContent } from '../inline/InlineContent.js';
 import { residentMathRenderer, whenMathReady } from '../inline/math.js';
 import GraphFigure from '../blocks/GraphFigure.js';
 import type { GlossaryEntry } from './definitions.js';
+import { useImageLoading } from './idleEager.js';
 
 /** Display math inside an entry. Same lazy-KaTeX seam every other math surface
  * uses (D14), with the resident renderer taken synchronously when one is
@@ -58,6 +59,12 @@ function GlossaryMath({ latex }: { latex: string }): ReactElement {
 
 /** One list, possibly nested. Lists are the only recursive shape in the
  * definition alphabet. */
+/** Its own component so the loading hook is not called inside a switch. */
+function GlossaryImage({ src, alt }: { src: string; alt: string }): ReactElement {
+  const loading = useImageLoading();
+  return <img className="viewer-glossary__image" src={src} alt={alt} loading={loading} />;
+}
+
 function GlossaryList({
   block,
 }: {
@@ -116,14 +123,7 @@ function GlossaryBlock({
       return <GlossaryMath latex={block.latex} />;
 
     case 'image':
-      return (
-        <img
-          className="viewer-glossary__image"
-          src={block.src}
-          alt={block.alt}
-          loading="lazy"
-        />
-      );
+      return <GlossaryImage src={block.src} alt={block.alt} />;
 
     case 'bullet_list':
     case 'ordered_list':

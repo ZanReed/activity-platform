@@ -157,3 +157,61 @@ describe('a list stored WITHOUT spellings (the importer’s shape) still fixes i
     expect(displaySeededEntry('x*3', 'numeric', values([x]))).toBe('0.3');
   });
 });
+
+// Print stress test 2026-12-07, #15 (author ruling 2026-12-08).
+describe('the key shows a seeded number to the blank’s tolerance, and a gap like a blank', () => {
+  const S: SeedVar = { name: 's', spec: { kind: 'list', values: [7] } };
+  const T: SeedVar = { name: 't', spec: { kind: 'list', values: [3] } };
+
+  it('rounds to the tolerance’s places: 7/3 with ±0.01 → "2.33"', () => {
+    expect(displaySeededEntry('s/t', 'numeric', values([S, T]), 0.01)).toBe('2.33');
+    expect(displaySeededEntry('s/t', 'numeric', values([S, T]), 0.001)).toBe('2.333');
+  });
+
+  it('never rounds without a tolerance, and never pads to one', () => {
+    expect(displaySeededEntry('s/t', 'numeric', values([S, T]))).toBe('2.33333333333333');
+    expect(displaySeededEntry('s+t', 'numeric', values([S, T]), 0.01)).toBe('10');
+  });
+
+  it('a math gap with no symbol left shows like the blank beside it: a*p → "4.50"', () => {
+    expect(displaySeededEntry('a*p', 'math', values([A3, P150]))).toBe('4.50');
+  });
+
+  it('a math entry that keeps a symbol still shows its folded form', () => {
+    // A symbol keeps it an expression ("3x"), never a rounded number.
+    expect(displaySeededEntry('a*x', 'math', values([A3]), 0.01)).toContain('x');
+  });
+
+  it('the grader’s form is untouched', () => {
+    expect(resolveSeededEntry('s/t', 'numeric', values([S, T]))).not.toBe('2.33');
+  });
+});
+
+// Fable review 2026-12-08 of the #15 display.
+describe('what the key display must never do', () => {
+  const ONE: SeedVar = { name: 'a', spec: { kind: 'list', values: [1] } };
+  const THREE: SeedVar = { name: 'b', spec: { kind: 'list', values: [3] } };
+  const TWO: SeedVar = { name: 'c', spec: { kind: 'list', values: [2] } };
+  const Q: SeedVar = { name: 'q', spec: { kind: 'list', values: [-0.004] } };
+
+  it.each([
+    ['a/b', [ONE, THREE]],
+    ['sqrt(c)', [TWO]],
+    ['c*pi', [TWO]],
+    ['c^b', [TWO, THREE]],
+  ] as const)('a math %s keeps its exact form, never a decimal', (entry, vars) => {
+    expect(displaySeededEntry(entry, 'math', values([...vars]))).not.toMatch(/^-?\d+\.\d{4,}$/);
+  });
+
+  it('a tolerance that is not 1, 0.1, 0.01 … does not trim', () => {
+    const S: SeedVar = { name: 's', spec: { kind: 'list', values: [13] } };
+    const T: SeedVar = { name: 't', spec: { kind: 'list', values: [4] } };
+    expect(displaySeededEntry('s/t', 'numeric', values([S, T]), 0.25)).toBe('3.25');
+    expect(displaySeededEntry('s/t', 'numeric', values([S, T]), 2)).toBe('3.25');
+  });
+
+  it('never prints a negative zero', () => {
+    expect(displaySeededEntry('q', 'numeric', values([Q]), 0.01)).toBe('0.00');
+  });
+});
+

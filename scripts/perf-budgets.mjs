@@ -450,8 +450,13 @@ export const SHELL_SPEND = [
         change: 'One request per check group (efficiency audit item 6, docs/design/one-request-open-and-check.md B1–B7): the store splits a check into fireSection / withCheckSuccess / withCheckFailure and checkGroup batches the ready members (photo members queued, chunks of 20, one store update, the press-time requests singly for an older server); httpCheckService.checkSections with the marker-gated fallback and per-entry error typing. Measured against the recorded baseline. Under the 159.9 ceiling (about 1 KiB left); no ruling needed',
         bytes: 875,
     },
+    {
+        date: '2026-12-08',
+        change: 'Print stress test fixes of 2026-12-08 together (docs/walkthrough/print-stress-findings.md): measured +409 B over the 2026-12-07 baseline once the idle-time eager image hook (#1, print/idleEager.ts in Image / ChoiceFigure / glossary) landed; the earlier commits of the day each stayed inside the band. Not attributed module by module.',
+        bytes: 409,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 162739;
+export const SHELL_JS_BASELINE_BYTES = 163148;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**
@@ -506,7 +511,11 @@ export const SHELL_SPEND_BAND_BYTES = 256;
 // (11 B under): retiring the worksheet-wide print column count (stress test
 // #17) took back 20 of the 51 B the overnight fixes added, enough to fit the
 // old cap again. The raise above is undone.
-export const SHELL_CSS_GZ_KIB = 16.85;
+// RAISED 16.85 -> 16.9 on 2026-12-08 (author approved), at 17,265 B measured
+// (+11 B over): the print-stress residual fixes — a matching / correspondence
+// prompt kept with its bank, and a body picture capped at 6in on paper
+// (sharing the glossary picture's rule).
+export const SHELL_CSS_GZ_KIB = 16.9;
 
 /**
  * Service-worker precache budgets (S8 ruling D10; TODO ruling D19).

@@ -2290,11 +2290,14 @@
     list-style: decimal outside;
   }
 
-  .viewer-glossary__image {
+  .viewer-glossary__image,
+  [data-cropped='false'] > .viewer-image__img {
     max-width: 100%;
     /* A picture taller than a page cannot split, so it ran off its page and
        printed under the next entry (stress test 2026-12-07, #10). 6in fits
-       the content box of either paper size at any margin up to 1in. */
+       the content box of either paper size at any margin up to 1in. A body
+       image joined 2026-12-08: a tall one was pushed off page 1 whole and
+       left it nearly empty. Not a cropped one, whose window sizes it. */
     max-height: 6in;
   }
 
@@ -2392,9 +2395,12 @@
   }
 
   /* Headings are never stranded at a page bottom (PrintSpec.keepWithNext). */
-  /* The correspondence bank label ("Graph") joined 2026-12-08: a figure bank
-     may split, and it split right after its label (print stress test #12). */
+  /* The correspondence bank label ("Graph") and the matching/correspondence
+     prompts joined 2026-12-08: a figure bank may split, and the page broke
+     right after its label, or after the question (print stress test #12). */
   .viewer-correspondence__bank-header,
+  .viewer-correspondence__prompt,
+  .viewer-matching__prompt,
   .viewer-heading,
   .viewer-section__title,
   .viewer-objectives__title,

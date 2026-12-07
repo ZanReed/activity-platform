@@ -16,8 +16,11 @@
 import type { ImageBlock } from '@activity/schema';
 import type { BlockComponentProps } from '../registry/types.js';
 import { cropWindowStyles } from './cropWindow.js';
+import { useImageLoading } from '../print/idleEager.js';
 
 export default function Image({ block }: BlockComponentProps<ImageBlock>) {
+  // Lazy until the page settles, then eager, so Ctrl+P finds it (#1).
+  const loading = useImageLoading();
   // An unfilled placeholder (src '') never reaches here on a served page:
   // sanitize drops it. If one does, draw nothing rather than a broken image.
   if (block.src.trim() === '') return null;
@@ -30,7 +33,7 @@ export default function Image({ block }: BlockComponentProps<ImageBlock>) {
       src={block.src}
       alt={block.alt}
       style={crop?.img}
-      loading="lazy"
+      loading={loading}
     />
   );
 

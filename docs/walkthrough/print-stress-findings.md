@@ -412,3 +412,20 @@ Total pages 285 → 278 (PS11 12 → 7, PS12 6 → 4). The one blank page is PS1
 - *Low, fixed:* a display equation hidden when first measured is measured again on `beforeprint`.
 - *Low, left:* a keyed blank's line is as wide as its answer, not the blank; the ≤480px check-group padding still applies to a phone-width print preview.
 
+## The residuals (ruled and built 2026-12-08)
+
+| Residual | Decision | Built | Guard |
+|---|---|---|---|
+| Ctrl+P prints far-down images blank | load every image eagerly once the page is idle | `print/idleEager.ts` (`useImageLoading` in Image, ChoiceFigure, the glossary); `beforeprint` flips it too | `print-regressions.e2e.ts` #1 — no scroll, no Print button |
+| #7 a near-page box under the title splits from its prompt | cap a printed box at 7in, not 8 | `layoutStyles.ts` `MAX_BOX_REM = 42` | #4 (now ≤ 672px) |
+| #12 a prompt ends a page with its bank on the next | keep matching/correspondence prompts with what follows; the bank stays before the items | `viewer.css` break-after list | #12 |
+| #15a the unrounded seeded mean | show the key to the blank's tolerance (±0.01 → 2 places); exact without one; never pads; grading untouched — reverses the "key prints the exact value" decision | `resolveEntry.ts` `toTolerance` | `seeded-display-places.test.ts` |
+| #15b the expanded typed-equation key | the authored text is not stored, so a quadratic with a tidy shift prints in vertex form, `y = (x − 3)² − 2` | `extract.ts` `keyModelText` | `keyLatex.test.ts` |
+| #15c `10.5` in a gap vs `10.50` in a blank | a seeded maths entry with no symbol left shows as a number, like a blank | `resolveEntry.ts` | `seeded-display-places.test.ts` |
+| #16 teacher-guide tail page | **left as is** (author agreed): the guide's own page is on purpose | — | — |
+| a picture taller than a page leaves page 1 empty | cap a printed body picture at 6in (not a cropped one) | `viewer.css`, sharing the glossary picture's rule | #6 |
+
+Costs: shell CSS cap 16.85 → 16.9 KiB again (author approved); shell JS spend ledger +409 B for all of 2026-12-08's shell changes.
+
+**Fable review of the residual fixes (2026-12-08), acted on before commit:** a maths key that bound to `1/3`, `sqrt(2)` or `2pi` would have shown as a decimal (now only plain arithmetic shows as a number); tolerance rounding trims only for 1, 0.1, 0.01 … and never prints `-0.00`; practice's released answer passes the same tolerance as print; an image mounted on a later page waits for its own idle moment. (A centring rule for capped pictures was tried and removed: printed pictures sit at the left, and the `image` print baseline caught it moving them all.) Guards in `seeded-display-places.test.ts`.
+
