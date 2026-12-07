@@ -469,8 +469,9 @@ describe('seeded values on the print surface (wishlist #6, R9/D6)', () => {
         // inputs, or this assertion is vacuous (mutation-caught: dropping the
         // key resolution left both textContent checks green).
         const keyed = Array.from(
-            document.querySelectorAll<HTMLInputElement>('input[data-answer-key="filled"]'),
-        ).map((el) => el.value);
+            // The key prints its answer as text since 2026-12-08 (print stress #3).
+            document.querySelectorAll<HTMLElement>('[data-answer-key="filled"]'),
+        ).map((el) => el.textContent ?? '');
         expect(keyed).toContain(String(2 * v1));
         expect(keyed).not.toContain('2*a');
 
@@ -553,11 +554,12 @@ describe('seeded aggregates + list spellings on the print surface (2026-11-20)',
 
         screen.getByLabelText(/show answers/i).click();
         await waitFor(() =>
-            expect(document.querySelectorAll('input[data-answer-key="filled"]').length).toBeGreaterThan(0),
+            expect(document.querySelectorAll('[data-answer-key="filled"]').length).toBeGreaterThan(0),
         );
         const keyed = Array.from(
-            document.querySelectorAll<HTMLInputElement>('input[data-answer-key="filled"]'),
-        ).map((el) => el.value);
+            // The key prints its answer as text since 2026-12-08 (print stress #3).
+            document.querySelectorAll<HTMLElement>('[data-answer-key="filled"]'),
+        ).map((el) => el.textContent ?? '');
         const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
         expect(keyed).toContain(String(Number(mean.toPrecision(10))));
         expect(keyed).toContain(String(Math.max(...scores) - Math.min(...scores)));

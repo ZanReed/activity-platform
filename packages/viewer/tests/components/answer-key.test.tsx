@@ -156,10 +156,14 @@ describe('with an answer key', () => {
       answers,
     );
 
-    const input = container.querySelector<HTMLInputElement>('.viewer-blank__input');
-    expect(input?.value).toBe('3'); // canonical, not the '3.0' alternate
-    expect(input?.readOnly).toBe(true);
-    expect(input?.getAttribute('data-answer-key')).toBe('filled');
+    // Printed as TEXT, not in an input (stress test #3: an input cut a long
+    // answer at its edge). Read-only to assistive tech, and nothing to type in.
+    const key = container.querySelector<HTMLElement>('.viewer-blank__input');
+    expect(key?.tagName).toBe('SPAN');
+    expect(key?.textContent).toBe('3'); // canonical, not the '3.0' alternate
+    expect(key?.getAttribute('aria-readonly')).toBe('true');
+    expect(key?.getAttribute('data-answer-key')).toBe('filled');
+    expect(container.querySelector('input.viewer-blank__input')).toBeNull();
   });
 
   it('multiple_choice marks exactly the correct choice', () => {

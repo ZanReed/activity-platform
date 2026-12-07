@@ -29,6 +29,7 @@
 // because reading coordinates off the grid is the skill being assessed.
 // =============================================================================
 
+import { keyEquationText } from '../answer-key/keyLatex.js';
 import { useEffect, useRef, useState } from 'react';
 import { KitUnavailable, useKitMountRetry } from './kitMountRetry.js';
 import type { InteractiveGraphBlock } from '@activity/schema';
@@ -334,7 +335,7 @@ export default function InteractiveGraph({
         >
           {answerKey?.graphEquation ? (
             <span className="viewer-graph__equation-key">
-              {answerKey.graphEquation}
+              {keyEquationText(answerKey.graphEquation)}
             </span>
           ) : (
             <>

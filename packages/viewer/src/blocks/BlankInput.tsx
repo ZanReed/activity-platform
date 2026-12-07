@@ -149,6 +149,28 @@ export function BlankInput({
   // Only an editable blank ever opens (onFocus), so open alone gates the tray.
   const Tray = open ? trayModule?.SuperscriptTray : undefined;
 
+  // The ANSWER KEY prints its answer as text, not in an <input>: an input
+  // never wraps or grows, so a long answer was cut at the field's edge
+  // ("photosynthesisandchemo…") and the key was wrong on paper (print stress
+  // test 2026-12-07, #3). Same class, so it keeps every underline rule; it
+  // starts at the field's own width and wraps past the line.
+  if (answerKeyFilled) {
+    return (
+      <span className="viewer-blank__field" ref={fieldRef}>
+        <span
+          className="viewer-blank__input"
+          role="textbox"
+          aria-readonly="true"
+          aria-label={ariaLabel}
+          data-answer-key="filled"
+          style={{ display: 'inline-block', minWidth: `${size ?? 20}ch`, overflowWrap: 'anywhere' }}
+        >
+          {value}
+        </span>
+      </span>
+    );
+  }
+
   return (
     <span className="viewer-blank__field" ref={fieldRef} onFocus={onFocus} onBlur={onBlur}>
       <input
@@ -168,7 +190,6 @@ export function BlankInput({
         readOnly={readOnly}
         aria-label={ariaLabel}
         {...(editable ? { 'aria-describedby': hintId } : {})}
-        {...(answerKeyFilled ? { 'data-answer-key': 'filled' } : {})}
         size={size}
         {...(verdict ? { 'data-verdict': verdict, 'aria-invalid': verdict === 'incorrect' } : {})}
         onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value)}

@@ -100,3 +100,25 @@ test('#14 — the teacher print route adds no padding inside the teacher margins
     await page.emulateMedia({ media: 'print' });
     expect(await main.evaluate((el) => { const cs = getComputedStyle(el); return [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft]; })).toEqual(['0px', '0px', '0px', '0px']);
 });
+
+test('#3 — the answer key prints a long blank answer in full', async ({ page }) => {
+    const answer = 'the quick brown fox jumps over the lazy dog and keeps running across the whole page';
+    const { doc } = pipeline.authored([meta('Long key'), `A long answer on a short line: {{${answer}}}`].join('\n'), 'regressions/long-key.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'key' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    const key = page.locator('.viewer-blank__input[data-answer-key]');
+    await expect(key).toHaveCount(1);
+    // Bound to what is VISIBLE: the whole text, and nothing scrolled out of
+    // its box (an <input> reported the right .value while printing 22 letters).
+    expect(await key.evaluate((el) => ({ text: el.textContent, clipped: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 }))).toEqual({ text: answer, clipped: false });
+});
+
+test('#15 — the answer key typesets a fraction gap answer', async ({ page }) => {
+    const md = [meta('Fraction gap'), 'Complete the step.', '', '$$x = \\gap{\\frac{20}{2}}$$'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/fraction-gap.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'key' });
+    const block = page.locator('[data-block-type="math_block"]').first();
+    await expect(block.locator('.katex .mfrac')).toHaveCount(1);
+    expect(await block.innerText()).not.toContain('/');
+});

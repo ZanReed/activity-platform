@@ -45,10 +45,11 @@ function keyFor(type: BlockType) {
 test.describe('answer key — every gradable type puts its answer on the page', () => {
     test('fill_in_blank: the canonical answer is on the line', async ({ page }) => {
         await loadViewerKey(page, 'fill_in_blank');
+        // The key prints as text (stress test #3), so read what is ON the page.
         const values = await page
             .locator('.viewer-blank__input')
             .evaluateAll((els) =>
-                els.map((el) => (el as HTMLInputElement).value).filter(Boolean),
+                els.map((el) => el.textContent ?? '').filter(Boolean),
             );
 
         // The canonical answer, not an acceptable alternate: the fixture blank

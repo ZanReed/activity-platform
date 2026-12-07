@@ -22,7 +22,7 @@ Frequency breaks ties.
 |---|---|---|---|
 | 1 ✅ | Image answer choices (and any image deep in a long sheet) print **blank** | question unanswerable | any long sheet with images; the stress test itself |
 | 2 | Display maths wider than the page is **cut off** | content lost | any long equation |
-| 3 | Answer key **truncates** a long blank answer | wrong key | any answer wider than about 12 characters |
+| 3 ✅ | Answer key **truncates** a long blank answer | wrong key | any answer wider than about 12 characters |
 | 4 | A writing box taller than a page **overprints** the next questions | page unusable | box ≥ about 58rem on Letter |
 | 5 ✅ | In a 3-column row, a faded example or blank line **spills into the next column** | overprint | narrow columns |
 | 6 ✅ | A multi-section check group prints a **black rule and screen padding** down every page | looks broken | every activity whose checkpoint covers 2+ sections |
@@ -34,7 +34,7 @@ Frequency breaks ties.
 | 12 ✅ | A correspondence bank **spreads over three pages**; its column label is stranded | hard to answer | 4+ items with figures |
 | 13 | In-equation gaps print as **one-character boxes** | no room to write | every `\gap{}` |
 | 14 ✅ | The teacher print route keeps its **0.25in screen padding** | margins not as set | every teacher print |
-| 15 | Answer-key **formatting**: raw `(20)/(2)`, `73.91666666666667`, ASCII equation | key hard to read | fractions in gaps, seeded means, typed equations |
+| 15 ◐ | Answer-key **formatting**: raw `(20)/(2)`, `73.91666666666667`, ASCII equation | key hard to read | fractions in gaps, seeded means, typed equations |
 | 16 | Empty `{pagebreak}` sections and a teacher-guide tail print **near-empty pages** | wasted paper | author input |
 | 17 | `print.columns: 2` (dormant) **swallows every page break** | breaks ignored | old activities only |
 | 18 | Large print (16pt) **does not scale** figures, graphs or labels | small figures | large-print sheets |
@@ -94,6 +94,8 @@ paper.
   the paper. Not recommended.
 
 ## 3. The answer key truncates long blank answers
+
+**FIXED 2026-12-08:** a keyed blank prints its answer as text (a `span` with the same class, `role=textbox`, `aria-readonly`), which wraps; the input stays for every other case. Guard: `print-regressions.e2e.ts` #3 (red on the old code: the input reported the right value and printed 22 letters).
 
 **Evidence.** "photosynthesisandchemo|" in PS02's key
 ([05](print-stress-evidence/05-key-truncates-long-blank-answer.png)); "the
@@ -288,6 +290,8 @@ not `main`.
 **Fix.** `.activity-print { padding: 0 }` in print (`activityPrint.css`).
 
 ## 15. Answer-key formatting
+
+**PARTLY FIXED 2026-12-08:** gap answers go through `keyAsciiToLatex` (fractions, roots, products), so `\frac{20}{2}` prints as a fraction; a typed-equation key prints `y = x² − 6x + 7` (`keyEquationText`). Guards: `keyLatex.test.ts`, `print-regressions.e2e.ts` #15. **Left for a ruling:** the unrounded seeded mean is deliberate (`seeded/resolveEntry.ts` → `displayNumber`: "a key sheet prints the exact answer"); showing it to the blank's tolerance (`73.92`) would change that decision. The key still prints the model's expanded form, not the authored one, and `10.5` vs `10.50` between a gap and a blank is unchanged.
 
 - A gap answer `\frac{20}{2}` prints as `(20)/(2)` (PS08 key #5).
 - A seeded mean prints `73.91666666666667` (PS09 key #2).

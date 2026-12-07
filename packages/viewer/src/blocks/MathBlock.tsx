@@ -19,6 +19,7 @@
 // prose blank.
 // =============================================================================
 
+import { keyAsciiToLatex } from '../answer-key/keyLatex.js';
 import { useEffect, useRef, useState } from 'react';
 import type { MathBlock as MathBlockType } from '@activity/schema';
 import { InlineContent } from '../inline/InlineContent.js';
@@ -57,7 +58,8 @@ export default function MathBlock({
   // VIEWER-ONLY improvement (recorded in ANSWER_KEY_COVERAGE): the renderer
   // never passed showAnswers down to a math block at all, so a gap-bearing
   // equation — a graded question — printed a key with nothing in it. The stored
-  // answer is ascii by MA-D3, which is why it can go straight into KaTeX.
+  // answer is ascii by MA-D3; keyAsciiToLatex turns its fractions, roots and
+  // products into LaTeX for KaTeX.
   const answerKey = useBlockAnswerKey(block.id);
   const gapAnswers = answerKey?.mathGaps;
   const fallbackLatex = block.latex.replace(
@@ -74,7 +76,9 @@ export default function MathBlock({
       // Pre-existing since S3 and invisible until S5.5, because on screen
       // MathLive covers this fallback and nothing had ever screenshotted print
       // mode — the first correct Linux baseline run is what surfaced it.
-      return answer ? `\\boxed{${answer}}` : '{\\square}';
+      // keyAsciiToLatex: the stored answer is ascii, so `\frac{20}{2}`
+      // printed as "(20)/(2)" until 2026-12-08 (print stress test #15).
+      return answer ? `\\boxed{${keyAsciiToLatex(answer)}}` : '{\\square}';
     },
   );
   const [html, setHtml] = useState<string | null>(() => {
