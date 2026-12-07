@@ -34,7 +34,9 @@ import {
   type GraphWork,
   type PhotoRef,
   hasLocalPhotos,
+  MAX_BATCH_SECTIONS,
   type ReleasedBlockFeedback,
+  type SectionCheckResult,
   type SectionResponses,
 } from '../check/wire.js';
 import type { CheckErrorKind } from '../client/httpCheckService.js';
@@ -171,6 +173,15 @@ export interface ViewerStore {
    * each `checkSection` runs before any await, so every member reaches
    * 'checking' in the same commit batch — which is what makes the `locked`
    * freeze happen at PRESS rather than at fire (OV#19).
+   *
+   * AMENDED 2026-12-07 (efficiency audit item 6, design B1–B7): when the check
+   * service can batch, the READY members (two or more; no photo still
+   * uploading, no DoL) go as ONE request, chunks of MAX_BATCH_SECTIONS, and
+   * every result lands in one update. Each member still runs checkSection's
+   * own before and after steps (fireSection / withCheckSuccess /
+   * withCheckFailure), so keys, the queue and the fingerprint are unchanged,
+   * and an older server ('unsupported') gets the same members singly, same
+   * keys.
    *
    * Fires exactly the sections it is GIVEN. Retry passes only the unlanded
    * members (`groupStatus().unlanded`); a deliberate re-check in `free` mode
@@ -358,6 +369,242 @@ export function createViewerStore(options: ViewerStoreOptions): ViewerStore {
     commit({ ...state, responses: { ...state.responses, [category]: write(current) } });
   }
 
+  /** What a fired check carries from before its request to after it. */
+  interface FiredCheck {
+    request: CheckRequest;
+    keyedResponses: SectionResponses;
+    answersChangedWhileQueued: boolean;
+  }
+
+  /**
+   * THE BEFORE-THE-REQUEST HALF OF A CHECK, shared by a single check and every
+   * member of a batch (item 6): the key, the fire-time snapshot, the photo
+   * wait, and the 'checking' + in-flight commit. Returns null when the section
+   * joined the queue behind a photo still uploading (it never fires now).
+   */
+  function fireSection(sectionId: string, items: SectionItemIds): FiredCheck | null {
+    // IDEMPOTENCY KEY LIFECYCLE (S4-B2). A key is minted when a check first
+    // fires and KEPT until that check succeeds, so a retry after a lost
+    // response replays the recorded attempt instead of minting a second one.
+    // Once a check succeeds the key is cleared, so a deliberate RE-check gets
+    // a fresh key — which is correct: re-checking is meant to create a new
+    // attempt, and only the failed-and-retried case should collapse.
+    //
+    // Without this, the 3-4 s cold start measured on Edge is enough for a
+    // student to give up and press Check again, and the teacher would see two
+    // attempts for one piece of work.
+    const idempotencyKey = state.inFlight[sectionId]?.checkId ?? newCheckId();
+
+    // Fire-time snapshot (2.2A): built synchronously from CURRENT values.
+    const firedResponses: SectionResponses = {
+      blanks: pick(state.responses.blanks, items.blanks),
+      choices: pick(state.responses.choices, items.choices),
+      matches: pick(state.responses.matches, items.matches),
+      correspondences: pick(
+        state.responses.correspondences,
+        items.correspondences,
+      ),
+      orderings: pick(state.responses.orderings, items.orderings),
+      freeText: pick(state.responses.freeText, items.freeText),
+      graphs: pick(state.responses.graphs, items.graphs),
+      // Ids only: `local` and `key` are the device's business.
+      photos: Object.fromEntries(
+        Object.entries(pick(state.responses.photos, items.photos)).map(([id, refs]) => [
+          id,
+          refs.map((r) => ({ id: r.id })),
+        ]),
+      ),
+    };
+    // A PHOTO STILL WAITING TO UPLOAD IS A DELAY, LIKE OFFLINE (slice 2b).
+    // The check never goes without it: on a locked, quiz or DoL section a
+    // photo that missed its check could never be handed in. The check joins
+    // the queue exactly as an offline one does, and the queue fires it once
+    // the uploader has swapped every waiting photo for a server id. The
+    // fingerprint is taken from the full refs (by `key`), so the swap is not
+    // read as the student changing their answer.
+    // The answers as the drift check compares them: photos with their keys.
+    const keyedResponses: SectionResponses = {
+      ...firedResponses,
+      photos: pick(state.responses.photos, items.photos),
+    };
+    if (hasLocalPhotos(state.responses.photos, items.photos)) {
+      commit({
+        ...state,
+        sections: { ...state.sections, [sectionId]: { phase: 'pending' } },
+        pending: {
+          ...state.pending,
+          [sectionId]: state.pending[sectionId] ?? {
+            fingerprint: fingerprintResponses(keyedResponses),
+          },
+        },
+      });
+      return null;
+    }
+
+    const request: CheckRequest = {
+      wireVersion: CHECK_WIRE_VERSION,
+      activityId: state.activityId,
+      versionId: state.versionId,
+      sectionId,
+      idempotencyKey,
+      responses: firedResponses,
+      ...(items.dolForm !== undefined ? { form: items.dolForm } : {}),
+    };
+    // The key and what it was fired against are recorded BEFORE the await:
+    // if the tab dies mid-request, the buffer already holds enough to make
+    // the next attempt a replay rather than a second attempt.
+    commit({
+      ...state,
+      sections: { ...state.sections, [sectionId]: { phase: 'checking' } },
+      inFlight: {
+        ...state.inFlight,
+        [sectionId]: {
+          checkId: idempotencyKey,
+          fingerprint: fingerprintResponses(keyedResponses),
+        },
+      },
+    });
+    // Was this section waiting in the queue? If so, compare what we are
+    // about to send against what the student had when they pressed Check —
+    // that difference is the whole basis of the 2.2A notice.
+    const queued = state.pending[sectionId];
+    const answersChangedWhileQueued =
+      queued !== undefined &&
+      queued.fingerprint !== fingerprintResponses(keyedResponses);
+    return { request, keyedResponses, answersChangedWhileQueued };
+  }
+
+  /** The state after a check of this section SUCCEEDED (pure: the caller
+   *  commits, once per check or once per batch). */
+  function withCheckSuccess(
+    s: ViewerStoreState,
+    sectionId: string,
+    result: SectionCheckResult,
+    fired: FiredCheck,
+  ): ViewerStoreState {
+    const { answersChangedWhileQueued } = fired;
+    const remainingInFlight = { ...s.inFlight };
+    delete remainingInFlight[sectionId];
+    const remainingPending = { ...s.pending };
+    delete remainingPending[sectionId];
+    // The stale-version advisory rides the successful response; it never
+    // turns a good check into a failure.
+    const advisory = (result as { currentVersionId?: string })
+      .currentVersionId;
+    return {
+      ...s,
+      ...(advisory && advisory !== s.versionId
+        ? { newerVersionId: advisory }
+        : {}),
+      sections: {
+        ...s.sections,
+        [sectionId]: {
+          phase: 'checked',
+          result,
+          ...(answersChangedWhileQueued
+            ? { answersChangedWhileQueued: true }
+            : {}),
+        },
+      },
+      // Success clears the key: the next Check is a NEW attempt, which is
+      // what re-checking means. Only the failed-and-retried case collapses.
+      inFlight: remainingInFlight,
+      // ...and it leaves the queue: this check happened.
+      pending: remainingPending,
+    };
+  }
+
+  /** The state after a check of this section FAILED (pure, like the above). */
+  function withCheckFailure(
+    s: ViewerStoreState,
+    sectionId: string,
+    err: unknown,
+    fired: FiredCheck,
+  ): ViewerStoreState {
+    const { keyedResponses } = fired;
+    // Responses are untouched — only the section status records the
+    // failure (2.1A "Couldn't check — try again", non-blaming). The key is
+    // deliberately NOT cleared: the next attempt is a retry of this check.
+    const kind = (err as { kind?: CheckErrorKind }).kind;
+    if (!kind) {
+      // An untyped failure is not a check outcome — it is a BUG in the
+      // service or the store, and this catch is about to dress it up as a
+      // friendly "couldn't check". Log it so it stays findable; without
+      // this, a TypeError in the client is indistinguishable from the
+      // server being down. (Learned the hard way: a missing import in a
+      // test surfaced only as "the banner didn't render".)
+      console.error('[viewer] check failed with an untyped error', err);
+    }
+
+    // OFFLINE IS NOT A FAILURE, IT IS A DELAY (TV3-A). The request never
+    // reached the server, so there is nothing to report and nothing for
+    // the student to fix — the check joins the queue and fires on its own
+    // when the network returns. Every other failure IS a failure the
+    // student should see, with the 2.1A retry affordance.
+    //
+    // The fingerprint recorded here is what they had WHEN THEY PRESSED
+    // CHECK. It is not re-taken later: the whole point is to notice that
+    // the answers moved between then and the eventual fire.
+    if (kind === 'offline') {
+      return {
+        ...s,
+        sections: { ...s.sections, [sectionId]: { phase: 'pending' } },
+        pending: {
+          ...s.pending,
+          [sectionId]:
+            s.pending[sectionId] ??
+            { fingerprint: fingerprintResponses(keyedResponses) },
+        },
+      };
+    }
+
+    // B4: the server refused the KEY itself (a key minted before the
+    // server required UUIDs, persisted mid-flight). Keeping it would make
+    // every later Check of this section resend it and fail the same way,
+    // across reloads; dropping it lets the next Check mint a fresh one.
+    const refusedKey = (err as { code?: string }).code === 'bad_idempotency_key';
+    return {
+      ...s,
+      sections: {
+        ...s.sections,
+        [sectionId]: {
+          phase: 'error',
+          message: err instanceof Error ? err.message : 'Check failed',
+          ...(kind ? { kind } : {}),
+        },
+      },
+      ...(refusedKey
+        ? {
+            inFlight: (() => {
+              const next = { ...s.inFlight };
+              delete next[sectionId];
+              return next;
+            })(),
+          }
+        : {}),
+      // A reachable-but-failing server means this check is NOT queued:
+      // retrying forever against a 500 would spin, and 2.1A gives the
+      // student an explicit Retry instead. Dropping the queue entry is how
+      // a section stops claiming it will check itself later.
+      pending: (() => {
+        const next = { ...s.pending };
+        delete next[sectionId];
+        return next;
+      })(),
+    };
+  }
+
+  /** A check of these items may have made released feedback stale. */
+  function touchesReleasedFeedback(items: SectionItemIds): boolean {
+    // Released feedback carries the server's `stale` flag: the graded
+    // answer (text, or the ordered photo ids) compared with the LATEST check's.
+    // A re-check that sent an answer with feedback on it can change that, so
+    // read it again (one RPC, and only then). Without this the card kept
+    // "Reviewed" and dropped its "you've revised" note until a reload (playtest
+    // sweep 2026-11-12). Photos too (0096, MS-18).
+    return [...(items.freeText ?? []), ...(items.photos ?? [])].some((id) => state.releasedFeedback[id]);
+  }
+
   // Named rather than returned inline so `checkGroup` can compose
   // `checkSection` without `this` — a destructured `const { checkGroup } =
   // store` would otherwise lose its receiver and throw.
@@ -435,208 +682,17 @@ export function createViewerStore(options: ViewerStoreOptions): ViewerStore {
     },
 
     async checkSection(sectionId, items) {
-      // IDEMPOTENCY KEY LIFECYCLE (S4-B2). A key is minted when a check first
-      // fires and KEPT until that check succeeds, so a retry after a lost
-      // response replays the recorded attempt instead of minting a second one.
-      // Once a check succeeds the key is cleared, so a deliberate RE-check gets
-      // a fresh key — which is correct: re-checking is meant to create a new
-      // attempt, and only the failed-and-retried case should collapse.
-      //
-      // Without this, the 3-4 s cold start measured on Edge is enough for a
-      // student to give up and press Check again, and the teacher would see two
-      // attempts for one piece of work.
-      const idempotencyKey = state.inFlight[sectionId]?.checkId ?? newCheckId();
-
-      // Fire-time snapshot (2.2A): built synchronously from CURRENT values.
-      const firedResponses: SectionResponses = {
-        blanks: pick(state.responses.blanks, items.blanks),
-        choices: pick(state.responses.choices, items.choices),
-        matches: pick(state.responses.matches, items.matches),
-        correspondences: pick(
-          state.responses.correspondences,
-          items.correspondences,
-        ),
-        orderings: pick(state.responses.orderings, items.orderings),
-        freeText: pick(state.responses.freeText, items.freeText),
-        graphs: pick(state.responses.graphs, items.graphs),
-        // Ids only: `local` and `key` are the device's business.
-        photos: Object.fromEntries(
-          Object.entries(pick(state.responses.photos, items.photos)).map(([id, refs]) => [
-            id,
-            refs.map((r) => ({ id: r.id })),
-          ]),
-        ),
-      };
-      // A PHOTO STILL WAITING TO UPLOAD IS A DELAY, LIKE OFFLINE (slice 2b).
-      // The check never goes without it: on a locked, quiz or DoL section a
-      // photo that missed its check could never be handed in. The check joins
-      // the queue exactly as an offline one does, and the queue fires it once
-      // the uploader has swapped every waiting photo for a server id. The
-      // fingerprint is taken from the full refs (by `key`), so the swap is not
-      // read as the student changing their answer.
-      // The answers as the drift check compares them: photos with their keys.
-      const keyedResponses: SectionResponses = {
-        ...firedResponses,
-        photos: pick(state.responses.photos, items.photos),
-      };
-      if (hasLocalPhotos(state.responses.photos, items.photos)) {
-        commit({
-          ...state,
-          sections: { ...state.sections, [sectionId]: { phase: 'pending' } },
-          pending: {
-            ...state.pending,
-            [sectionId]: state.pending[sectionId] ?? {
-              fingerprint: fingerprintResponses(keyedResponses),
-            },
-          },
-        });
+      const fired = fireSection(sectionId, items);
+      if (!fired) return;
+      let result: SectionCheckResult;
+      try {
+        result = await checkService.checkSection(fired.request);
+      } catch (err) {
+        commit(withCheckFailure(state, sectionId, err, fired));
         return;
       }
-
-      const request: CheckRequest = {
-        wireVersion: CHECK_WIRE_VERSION,
-        activityId: state.activityId,
-        versionId: state.versionId,
-        sectionId,
-        idempotencyKey,
-        responses: firedResponses,
-        ...(items.dolForm !== undefined ? { form: items.dolForm } : {}),
-      };
-      // The key and what it was fired against are recorded BEFORE the await:
-      // if the tab dies mid-request, the buffer already holds enough to make
-      // the next attempt a replay rather than a second attempt.
-      commit({
-        ...state,
-        sections: { ...state.sections, [sectionId]: { phase: 'checking' } },
-        inFlight: {
-          ...state.inFlight,
-          [sectionId]: {
-            checkId: idempotencyKey,
-            fingerprint: fingerprintResponses(keyedResponses),
-          },
-        },
-      });
-      // Was this section waiting in the queue? If so, compare what we are
-      // about to send against what the student had when they pressed Check —
-      // that difference is the whole basis of the 2.2A notice.
-      const queued = state.pending[sectionId];
-      const answersChangedWhileQueued =
-        queued !== undefined &&
-        queued.fingerprint !== fingerprintResponses(keyedResponses);
-
-      try {
-        const result = await checkService.checkSection(request);
-        const remainingInFlight = { ...state.inFlight };
-        delete remainingInFlight[sectionId];
-        const remainingPending = { ...state.pending };
-        delete remainingPending[sectionId];
-        // The stale-version advisory rides the successful response; it never
-        // turns a good check into a failure.
-        const advisory = (result as { currentVersionId?: string })
-          .currentVersionId;
-        commit({
-          ...state,
-          ...(advisory && advisory !== state.versionId
-            ? { newerVersionId: advisory }
-            : {}),
-          sections: {
-            ...state.sections,
-            [sectionId]: {
-              phase: 'checked',
-              result,
-              ...(answersChangedWhileQueued
-                ? { answersChangedWhileQueued: true }
-                : {}),
-            },
-          },
-          // Success clears the key: the next Check is a NEW attempt, which is
-          // what re-checking means. Only the failed-and-retried case collapses.
-          inFlight: remainingInFlight,
-          // ...and it leaves the queue: this check happened.
-          pending: remainingPending,
-        });
-        // Released feedback carries the server's `stale` flag: the graded
-        // answer (text, or the ordered photo ids) compared with the LATEST check's. A re-check that sent an answer with
-        // feedback on it can change that, so read it again (one RPC, and only
-        // then). Without this the card kept "Reviewed" and dropped its
-        // "you've revised" note until a reload (playtest sweep 2026-11-12).
-        // Photos too (0096, MS-18): new photos make a graded photo answer stale.
-        if ([...(items.freeText ?? []), ...(items.photos ?? [])].some((id) => state.releasedFeedback[id])) {
-          void store.loadReleasedFeedback();
-        }
-      } catch (err) {
-        // Responses are untouched — only the section status records the
-        // failure (2.1A "Couldn't check — try again", non-blaming). The key is
-        // deliberately NOT cleared: the next attempt is a retry of this check.
-        const kind = (err as { kind?: CheckErrorKind }).kind;
-        if (!kind) {
-          // An untyped failure is not a check outcome — it is a BUG in the
-          // service or the store, and this catch is about to dress it up as a
-          // friendly "couldn't check". Log it so it stays findable; without
-          // this, a TypeError in the client is indistinguishable from the
-          // server being down. (Learned the hard way: a missing import in a
-          // test surfaced only as "the banner didn't render".)
-          console.error('[viewer] check failed with an untyped error', err);
-        }
-
-        // OFFLINE IS NOT A FAILURE, IT IS A DELAY (TV3-A). The request never
-        // reached the server, so there is nothing to report and nothing for
-        // the student to fix — the check joins the queue and fires on its own
-        // when the network returns. Every other failure IS a failure the
-        // student should see, with the 2.1A retry affordance.
-        //
-        // The fingerprint recorded here is what they had WHEN THEY PRESSED
-        // CHECK. It is not re-taken later: the whole point is to notice that
-        // the answers moved between then and the eventual fire.
-        if (kind === 'offline') {
-          commit({
-            ...state,
-            sections: { ...state.sections, [sectionId]: { phase: 'pending' } },
-            pending: {
-              ...state.pending,
-              [sectionId]:
-                state.pending[sectionId] ??
-                { fingerprint: fingerprintResponses(keyedResponses) },
-            },
-          });
-          return;
-        }
-
-        // B4: the server refused the KEY itself (a key minted before the
-        // server required UUIDs, persisted mid-flight). Keeping it would make
-        // every later Check of this section resend it and fail the same way,
-        // across reloads; dropping it lets the next Check mint a fresh one.
-        const refusedKey = (err as { code?: string }).code === 'bad_idempotency_key';
-        commit({
-          ...state,
-          sections: {
-            ...state.sections,
-            [sectionId]: {
-              phase: 'error',
-              message: err instanceof Error ? err.message : 'Check failed',
-              ...(kind ? { kind } : {}),
-            },
-          },
-          ...(refusedKey
-            ? {
-                inFlight: (() => {
-                  const next = { ...state.inFlight };
-                  delete next[sectionId];
-                  return next;
-                })(),
-              }
-            : {}),
-          // A reachable-but-failing server means this check is NOT queued:
-          // retrying forever against a 500 would spin, and 2.1A gives the
-          // student an explicit Retry instead. Dropping the queue entry is how
-          // a section stops claiming it will check itself later.
-          pending: (() => {
-            const next = { ...state.pending };
-            delete next[sectionId];
-            return next;
-          })(),
-        });
-      }
+      commit(withCheckSuccess(state, sectionId, result, fired));
+      if (touchesReleasedFeedback(items)) void store.loadReleasedFeedback();
     },
 
     startDolForm(sectionId, items) {
@@ -667,16 +723,124 @@ export function createViewerStore(options: ViewerStoreOptions): ViewerStore {
     },
 
     async checkGroup(sectionIds, itemsBySection) {
-      // Promise.all over the SAME per-section path: no second code path for
-      // grouped checks means idempotency keys, the offline queue, the 2.2A
-      // fingerprint and the shortfall roster all behave identically whether a
-      // section was checked alone or as a group member. `checkSection` never
-      // rejects, so this never rejects either.
-      await Promise.all(
-        sectionIds.map((sectionId) =>
-          store.checkSection(sectionId, itemsBySection[sectionId] ?? {}),
-        ),
-      );
+      // ONE REQUEST FOR THE GROUP (efficiency audit item 6; design B1–B7,
+      // docs/design/one-request-open-and-check.md). Every member goes through
+      // the SAME before and after steps a single check does (fireSection,
+      // withCheckSuccess / withCheckFailure), so idempotency keys, the offline
+      // queue, the 2.2A fingerprint and the shortfall roster behave exactly as
+      // for a section checked alone. Only the request is shared.
+      //
+      // Sorted first, exactly as checkSection would one by one: a member whose
+      // photo is still uploading joins the queue (never fired now — on a
+      // locked section a photo that missed its check could never be handed
+      // in). A DoL member (only ever a group of its own, DE-2) and any group
+      // the service cannot batch go as single checks, as before.
+      const batchable = !!checkService.checkSections &&
+        !sectionIds.some((id) => itemsBySection[id]?.dolForm !== undefined);
+      // NOTHING IS AWAITED before every member has its status (OV#19): each
+      // checkSection / fireSection below commits synchronously before its own
+      // first await, so a `locked` group freezes at PRESS, as it always has.
+      const ready: string[] = [];
+      const queued: Promise<void>[] = [];
+      for (const id of sectionIds) {
+        if (hasLocalPhotos(state.responses.photos, itemsBySection[id]?.photos)) {
+          queued.push(store.checkSection(id, itemsBySection[id] ?? {}));
+        } else {
+          ready.push(id);
+        }
+      }
+      if (!batchable || ready.length < 2) {
+        // checkSection never rejects, so this never rejects either.
+        await Promise.all([...queued, ...ready.map((id) => store.checkSection(id, itemsBySection[id] ?? {}))]);
+        return;
+      }
+
+      // Chunks of MAX_BATCH_SECTIONS (B4); a lone leftover goes singly.
+      const chunks: string[][] = [];
+      for (let i = 0; i < ready.length; i += MAX_BATCH_SECTIONS) {
+        chunks.push(ready.slice(i, i + MAX_BATCH_SECTIONS));
+      }
+      await Promise.all([
+        ...queued,
+        ...chunks.map(async (chunk) => {
+          if (chunk.length < 2) {
+            await Promise.all(chunk.map((id) => store.checkSection(id, itemsBySection[id] ?? {})));
+            return;
+          }
+          const fired = new Map<string, FiredCheck>();
+          for (const id of chunk) {
+            const f = fireSection(id, itemsBySection[id] ?? {});
+            if (f) fired.set(id, f);
+          }
+          const members = [...fired.keys()];
+          type Outcome = { sectionId: string; result: SectionCheckResult } | { sectionId: string; error: unknown };
+          // The SAME requests singly — the answers fired at PRESS, the same
+          // keys — for an older server ('unsupported', B5/B6) or a chunk that
+          // shrank below two (a member queued behind a photo meanwhile).
+          const singly = (): Promise<Outcome[]> =>
+            Promise.all(
+              members.map(async (id): Promise<Outcome> => {
+                try {
+                  return { sectionId: id, result: await checkService.checkSection(fired.get(id)!.request) };
+                } catch (error) {
+                  return { sectionId: id, error };
+                }
+              }),
+            );
+          let outcomes: Outcome[];
+          if (members.length < 2) {
+            outcomes = await singly();
+          } else {
+            try {
+              const outcome = await checkService.checkSections!({
+                wireVersion: CHECK_WIRE_VERSION,
+                mode: 'batch',
+                activityId: state.activityId,
+                versionId: state.versionId,
+                checks: members.map((id) => {
+                  const r = fired.get(id)!.request;
+                  return { sectionId: id, idempotencyKey: r.idempotencyKey!, responses: r.responses };
+                }),
+              });
+              outcomes = outcome.kind === 'unsupported' ? await singly() : outcome.results;
+            } catch (err) {
+              // A whole-request failure (offline, signed out, …): every member
+              // takes it.
+              outcomes = members.map((id) => ({ sectionId: id, error: err }));
+            }
+          }
+          // Every result in ONE update: the group never shows half-landed
+          // states in between (OV#14's group-scoped reveal reads the whole).
+          let next = state;
+          let feedbackTouched = false;
+          const answered = new Set<string>();
+          for (const r of outcomes) {
+            const f = fired.get(r.sectionId);
+            if (!f || answered.has(r.sectionId)) continue;
+            answered.add(r.sectionId);
+            if ('result' in r) {
+              next = withCheckSuccess(next, r.sectionId, r.result, f);
+              if (touchesReleasedFeedback(itemsBySection[r.sectionId] ?? {})) feedbackTouched = true;
+            } else {
+              next = withCheckFailure(next, r.sectionId, r.error, f);
+            }
+          }
+          // A member the server did not answer for is a failure we can see,
+          // never a section stuck in 'checking'.
+          for (const id of members) {
+            if (!answered.has(id)) {
+              next = withCheckFailure(
+                next,
+                id,
+                Object.assign(new Error('The server did not answer for this part.'), { kind: 'unknown' }),
+                fired.get(id)!,
+              );
+            }
+          }
+          commit(next);
+          if (feedbackTouched) void store.loadReleasedFeedback();
+        }),
+      ]);
     },
 
     recordShortfall(sectionId, crashedBlockIds) {

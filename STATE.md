@@ -22,7 +22,9 @@ Author-only: pushes, deploys, migrations.
 
 **Page breaks (3c026404) LIVE 2026-12-07:** pushed, CI green at `1fc46f04`; get-activity v70 and check-activity v76 hash-verified, flags match `config.toml`. Nothing owed.
 
-**One request to open (item 5, slice 1) LIVE 2026-12-07** (pushed, CI green at `1fc46f04`; get-activity v70 hash-verified). **Owed:** time a first open from Auckland in DevTools (2 requests + 2 preflights → 1 + 1). The O5 trigger later removes the old modes. Slice 2 (batch checks) is ruled, not built. [Doc](docs/design/one-request-open-and-check.md).
+**One request to open (item 5, slice 1) LIVE 2026-12-07** (pushed, CI green at `1fc46f04`; get-activity v70 hash-verified). **Owed:** time a first open from Auckland in DevTools (2 requests + 2 preflights → 1 + 1). The O5 trigger later removes the old modes. [Doc](docs/design/one-request-open-and-check.md).
+
+**One request per check group (item 6, slice 2) built 2026-12-07, local — `pnpm deploy:check` BEFORE push** → hash-verify (marker `dol_not_batchable`) → push → one check-activity request per checkpoint in DevTools. Shell 158.9/159.9 KiB. Integration lane green again (15/15). [Doc](docs/design/one-request-open-and-check.md) → "As built — slice 2".
 
 **Calculator T10 built, local** (64% → 55% of a Chromebook screen); no deploy.
 

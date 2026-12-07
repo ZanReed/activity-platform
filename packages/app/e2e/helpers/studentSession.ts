@@ -144,6 +144,10 @@ export interface ActivityApiOptions {
    * so no spec meets an unanswered request and the restore-failed banner.
    */
   serverRemembers?: boolean;
+  /** Answer a grouped check as a check-activity from BEFORE batch does (400
+   * bad_section_id, no batch marker), so the client's fallback to single
+   * checks can be proved (item 6, B5/B6). */
+  olderServer?: boolean;
 }
 
 /** Buffer + document keys this student has on the device, newest scan. */
@@ -201,8 +205,14 @@ export async function seedForeignWork(
  * which is the entire point of a failure-matrix harness.
  */
 export interface ActivityApi {
-  /** Requests seen, newest last. Lets a spec assert "exactly one attempt". */
+  /** Section checks seen, newest last — one per section, whether it went
+   * alone or inside a batch (those carry `viaBatch: true`). Lets a spec assert
+   * "exactly one attempt". */
   readonly checkRequests: unknown[];
+  /** Grouped-check HTTP requests seen (item 6). */
+  readonly batchRequests: unknown[];
+  /** Batches refused as an older server would (the `olderServer` option). */
+  readonly olderServerRefusals: number;
   /** D64: a clip's pause checks. Never counted as checks. */
   readonly pauseRequests: unknown[];
   readonly pauseHeaders: Record<string, string>[];
@@ -246,6 +256,8 @@ export async function stubActivityApi(
     offline: false,
     failStatus: null as number | null,
     checkRequests: [] as unknown[],
+    batchRequests: [] as unknown[],
+    olderServerRefusals: 0,
     restoreRequests: [] as unknown[],
     pauseRequests: [] as unknown[],
     pauseHeaders: [] as Record<string, string>[],
@@ -381,6 +393,78 @@ export async function stubActivityApi(
         });
         return;
       }
+      // One section's verdict — the SAME logic for a single check and for
+      // every entry of a batch, so the two modes cannot drift apart. Verdict
+      // for every id the client actually sent, so the response keys match the
+      // request the way the real grader's do.
+      const gradeOne = (section: { sectionId: string; responses?: Record<string, Record<string, unknown>> }) => {
+        const items: Record<string, { verdict: string; feedback?: unknown[] }> = {};
+        for (const category of Object.values(section.responses ?? {})) {
+          for (const itemId of Object.keys(category)) {
+            const feedback = options.check?.feedback?.[itemId];
+            items[itemId] = {
+              verdict: options.check?.verdicts?.[itemId] ?? 'correct',
+              ...(feedback ? { feedback } : {}),
+            };
+          }
+        }
+        const result = {
+          // Imported, never retyped (A16/P2): a hand-copied wire version makes a
+          // future bump fail e2e with a confusing symptom instead of a clear one.
+          wireVersion: CHECK_WIRE_VERSION,
+          sectionId: section.sectionId,
+          items,
+          solutions: options.check?.solutions ?? {},
+        };
+        if (options.serverRemembers) {
+          state.remembered.set(section.sectionId, { responses: section.responses ?? {}, result });
+        }
+        return result;
+      };
+
+      // A GROUPED CHECK (item 6). Each entry is recorded in `checkRequests`
+      // as the single check it replaces, so "exactly one attempt" rows keep
+      // their meaning; `batchRequests` counts the HTTP requests.
+      if (body.mode === 'batch') {
+        const batch = body as unknown as {
+          activityId: string;
+          versionId: string;
+          checks: Array<{ sectionId: string; idempotencyKey: string; responses?: Record<string, Record<string, unknown>> }>;
+        };
+        if (options.olderServer) {
+          // What a check-activity from before batch says (pinned by the
+          // handler test "what an OLDER server says"): no batch marker.
+          state.olderServerRefusals += 1;
+          await route.fulfill({ status: 400, json: { error: 'sectionId is required', details: { code: 'bad_section_id' } } });
+          return;
+        }
+        state.batchRequests.push(body);
+        for (const c of batch.checks) {
+          state.checkRequests.push({
+            wireVersion: CHECK_WIRE_VERSION,
+            ...c,
+            activityId: batch.activityId,
+            versionId: batch.versionId,
+            viaBatch: true,
+          });
+        }
+        if (state.failStatus !== null) {
+          await route.fulfill({
+            status: state.failStatus,
+            json: { error: 'e2e-induced failure', details: { mode: 'batch' } },
+          });
+          return;
+        }
+        await route.fulfill({
+          json: {
+            wireVersion: CHECK_WIRE_VERSION,
+            mode: 'batch',
+            results: batch.checks.map((c) => ({ sectionId: c.sectionId, ok: true, result: gradeOne(c) })),
+          },
+        });
+        return;
+      }
+
       state.checkRequests.push(body);
 
       if (state.failStatus !== null) {
@@ -391,30 +475,7 @@ export async function stubActivityApi(
         return;
       }
 
-      // Verdict for every id the client actually sent, so the response keys
-      // match the request the way the real grader's do.
-      const items: Record<string, { verdict: string; feedback?: unknown[] }> = {};
-      for (const category of Object.values(body.responses ?? {})) {
-        for (const itemId of Object.keys(category)) {
-          const feedback = options.check?.feedback?.[itemId];
-          items[itemId] = {
-            verdict: options.check?.verdicts?.[itemId] ?? 'correct',
-            ...(feedback ? { feedback } : {}),
-          };
-        }
-      }
-      const result = {
-        // Imported, never retyped (A16/P2): a hand-copied wire version makes a
-        // future bump fail e2e with a confusing symptom instead of a clear one.
-        wireVersion: CHECK_WIRE_VERSION,
-        sectionId: body.sectionId,
-        items,
-        solutions: options.check?.solutions ?? {},
-      };
-      if (options.serverRemembers) {
-        state.remembered.set(body.sectionId, { responses: body.responses ?? {}, result });
-      }
-      await route.fulfill({ json: result });
+      await route.fulfill({ json: gradeOne(body) });
     },
   );
 
@@ -429,6 +490,12 @@ export async function stubActivityApi(
   return {
     get checkRequests() {
       return state.checkRequests;
+    },
+    get batchRequests() {
+      return state.batchRequests;
+    },
+    get olderServerRefusals() {
+      return state.olderServerRefusals;
     },
     get pauseRequests() {
       return state.pauseRequests;

@@ -19,6 +19,9 @@
 // =============================================================================
 
 import type {
+  BatchCheckOutcome,
+  BatchCheckRequest,
+  BatchCheckResult,
   RestoreRequest,
   RestoreResult,
   CheckRequest,
@@ -193,7 +196,22 @@ interface ErrorBody {
   error?: string;
   message?: string;
   code?: string;
-  details?: { code?: string };
+  details?: { code?: string; mode?: string };
+}
+
+/**
+ * Did an OLDER server (one without batch mode) refuse this batch? B6: a 400
+ * or 413 WITHOUT the batch handler's `details.mode: 'batch'` marker. An older
+ * check-activity reads a batch body as a single check missing its sectionId
+ * (400 bad_section_id), or refuses its size before reading it (413). Every
+ * whole-batch refusal the new server sends AFTER reading the body carries the
+ * marker, so a genuine refusal (an out-of-date tab, a malformed batch) is never
+ * mistaken for one. Its one unmarked refusal is the pre-parse 413 for a body
+ * over 1 MB: falling back to singles is the right answer to that too (each
+ * section then goes under its own 256 KB cap).
+ */
+export function isOlderServerRefusal(status: number, body: ErrorBody): boolean {
+  return (status === 400 || status === 413) && body.details?.mode !== 'batch';
 }
 
 /** Map an HTTP failure onto the taxonomy. The server's `code` is authoritative
@@ -270,6 +288,28 @@ export function createHttpCheckService(
 ): CheckService {
   const doFetch = options.fetchImpl ?? fetch;
 
+  /** POST, returning the response for the caller to read (the batch path
+   * needs a refusal's body before deciding it is an error). Throws only for
+   * no session or no network, like `post`. */
+  async function send(url: string, body: unknown): Promise<Response> {
+    const token = await options.getAccessToken();
+    if (!token) {
+      throw new CheckError('unauthenticated', 'Not signed in');
+    }
+    try {
+      return await doFetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      throw new CheckError('offline', 'Could not reach the server.');
+    }
+  }
+
   async function post(url: string, body: unknown): Promise<unknown> {
     const token = await options.getAccessToken();
     if (!token) {
@@ -320,6 +360,54 @@ export function createHttpCheckService(
         );
       }
       return data;
+    },
+
+    /**
+     * A grouped check in ONE request (item 6). Each section's failure comes
+     * back typed exactly as a single check's would (checkErrorFor on the
+     * entry's own status and code). A whole-request failure THROWS, like
+     * checkSection. An older server's refusal is 'unsupported' (B6), never an
+     * error: the store then sends the same sections singly, with the same keys.
+     */
+    async checkSections(request: BatchCheckRequest): Promise<BatchCheckOutcome> {
+      const response = await send(options.checkUrl, request);
+      let parsed: unknown = null;
+      try {
+        parsed = await response.json();
+      } catch {
+        // Read below as an unreadable response.
+      }
+      if (!response.ok) {
+        const body = (parsed ?? {}) as ErrorBody;
+        if (isOlderServerRefusal(response.status, body)) return { kind: 'unsupported' };
+        throw checkErrorFor(response.status, body);
+      }
+      if (parsed === null || typeof parsed !== 'object') {
+        throw new CheckError('unknown', 'The server sent a response we could not read.');
+      }
+      const data = parsed as BatchCheckResult;
+      if (data.wireVersion !== CHECK_WIRE_VERSION) {
+        throw new CheckError('stale_client', 'This page is out of date. Reload to keep checking.');
+      }
+      if (data.mode !== 'batch' || !Array.isArray(data.results)) {
+        throw new CheckError('unknown', 'The server sent a response we could not read.');
+      }
+      return {
+        kind: 'results',
+        results: data.results.map((r) =>
+          r.ok && r.result !== null && typeof r.result === 'object'
+            ? { sectionId: r.sectionId, result: r.result }
+            : r.ok
+              ? {
+                  sectionId: r.sectionId,
+                  error: new CheckError('unknown', 'The server sent a response we could not read.'),
+                }
+            : {
+                sectionId: r.sectionId,
+                error: checkErrorFor(r.status, { error: r.message, details: { code: r.code } }),
+              },
+        ),
+      };
     },
 
     /** Restore (S3): the same endpoint, `mode: 'restore'`. Throws a

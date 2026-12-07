@@ -541,6 +541,60 @@ export interface ReleasedFeedbackResult {
   blocks: Record<string, ReleasedBlockFeedback>;
 }
 
+// ---- A grouped check in one request (efficiency audit item 6) --------------
+// docs/design/one-request-open-and-check.md, B1–B7 (ruled 2026-12-07). A check
+// GROUP of two or more ready sections goes to check-activity as ONE request;
+// the server authorizes and reads the document once, then grades and records
+// each section on its own (record_check per section, P2A). A lone section, the
+// offline queue, a section whose photo is still uploading and the DoL (always
+// its own group) keep the single CheckRequest. ADDITIVE: no wire bump (B7).
+
+/** Most sections one batch carries (B4); the client splits a bigger group. */
+export const MAX_BATCH_SECTIONS = 20;
+
+/** One section of a batch: a CheckRequest without the shared fields. No
+ *  `form`: a DoL is never batched. */
+export interface BatchCheckEntry {
+  sectionId: string;
+  idempotencyKey: string;
+  responses: SectionResponses;
+}
+
+export interface BatchCheckRequest {
+  wireVersion: typeof CHECK_WIRE_VERSION;
+  mode: 'batch';
+  activityId: string;
+  versionId: string;
+  checks: BatchCheckEntry[];
+}
+
+/** One section's outcome on the wire: exactly the single-check reply, or the
+ *  status and code a single check would have failed with. */
+export type BatchEntryResult =
+  | { sectionId: string; ok: true; result: SectionCheckResult }
+  | { sectionId: string; ok: false; status: number; code: string; message: string };
+
+export interface BatchCheckResult {
+  wireVersion: typeof CHECK_WIRE_VERSION;
+  mode: 'batch';
+  /** In request order. */
+  results: BatchEntryResult[];
+}
+
+/** What the client port hands the store: per-section results with failures
+ *  already typed (a CheckError, read by `kind`/`code` like a thrown one), or
+ *  'unsupported' — a server older than batch, so the store falls back to
+ *  single checks (B5/B6). */
+export type BatchCheckOutcome =
+  | { kind: 'unsupported' }
+  | {
+      kind: 'results';
+      results: Array<
+        | { sectionId: string; result: SectionCheckResult }
+        | { sectionId: string; error: Error & { kind?: string; code?: string } }
+      >;
+    };
+
 // ---- The port ---------------------------------------------------------------
 
 /** The seam between the viewer store and grading. S3: ./mock.ts. S4: the real
@@ -552,4 +606,8 @@ export interface CheckService {
    * and the mock leave it out, and the store treats its absence as "nothing to
    * restore". */
   restoreChecked?(request: RestoreRequest): Promise<RestoreResult>;
+  /** Optional: a grouped check in one request (item 6). Throws a typed error
+   * for a whole-request failure (offline, signed out, …), exactly as
+   * checkSection does. Absent (the mock, previews) ⇒ the store sends singles. */
+  checkSections?(request: BatchCheckRequest): Promise<BatchCheckOutcome>;
 }

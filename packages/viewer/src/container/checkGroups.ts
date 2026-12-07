@@ -123,8 +123,10 @@ export function sectionsInGroup(groups: CheckGroup[]): Record<string, string[]> 
  * What the group's Check button and status line report.
  *
  * 'partial' is the one phase a SECTION never has: some members landed and some
- * did not, with nothing in flight (3A's fan-out made visible). It carries its
- * own copy and its own Retry, which re-fires only the unlanded members.
+ * did not, with nothing in flight (3A's fan-out made visible; still true since
+ * item 6 batches a group, because a batch returns a result PER section). It
+ * carries its own copy and its own Retry, which re-fires only the unlanded
+ * members.
  */
 export type GroupPhase =
   | 'unchecked'

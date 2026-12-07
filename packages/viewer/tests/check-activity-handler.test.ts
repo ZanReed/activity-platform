@@ -1262,3 +1262,252 @@ describe('B4 — what a check row can hold', () => {
     expect(res.status).toBe(200);
   });
 });
+
+// =============================================================================
+// A GROUPED CHECK IN ONE REQUEST (efficiency audit item 6, B1–B7). One
+// authorization, one document read, then each section through the SAME
+// grade-and-record step a single check uses, in document order, each its own
+// record_check. Per-section results; only an envelope error fails the request,
+// and every whole-request refusal says details.mode 'batch' (the client's
+// fallback reads its ABSENCE as "an older server").
+// =============================================================================
+describe('batch mode (item 6)', () => {
+  // The authored fixture has two sections; a third, empty one makes the
+  // three-way rows possible without inventing block ids.
+  const doc3 = structuredClone(doc) as unknown as { sections: Array<Record<string, unknown>> };
+  doc3.sections.push({ ...doc3.sections[1], id: '66666666-6666-4666-8666-666666666666', title: 'Third', rows: [] });
+  const ids = doc3.sections.map((s) => s.id as string);
+  const harness3 = (over: Partial<CheckActivityDb> = {}) =>
+    harness({ readVersion: async () => ({ data: { content: doc3 }, error: null }), ...over });
+  const key = (n: number) => `55555555-5555-4555-8555-${String(n).padStart(12, '0')}`;
+  const entry = (sid: string, n: number, over: Record<string, unknown> = {}) => ({
+    sectionId: sid,
+    idempotencyKey: key(n),
+    responses: { blanks: {} },
+    ...over,
+  });
+  const batch = (checks: unknown[], over: Record<string, unknown> = {}) => ({
+    wireVersion: CHECK_WIRE_VERSION,
+    mode: 'batch',
+    activityId: ACTIVITY,
+    versionId: VERSION,
+    checks,
+    ...over,
+  });
+  type BatchBody = {
+    mode?: string;
+    results: Array<{ sectionId: string; ok: boolean; status?: number; code?: string; result?: Record<string, unknown> }>;
+    details?: { code?: string; mode?: string };
+  };
+
+  it('the fixture has the three sections these rows need', () => {
+    expect(ids.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('authorizes and reads ONCE, records each section, and fails a section alone', async () => {
+    let auths = 0;
+    let reads = 0;
+    const h = harness({
+      versionForCheck: async () => {
+        auths += 1;
+        return { data: { version_id: VERSION, version_num: 1, is_current: true, current_version_id: VERSION }, error: null };
+      },
+      readVersion: async () => {
+        reads += 1;
+        return { data: { content: doc3 }, error: null };
+      },
+      recordCheck: async (args) => {
+        if (args.sectionId === ids[1]) return { data: null, error: { message: 'section_locked' } };
+        if (args.sectionId === ids[2]) return { data: null, error: { message: 'rate_limited: check rate ceiling reached' } };
+        return { data: { check_id: 'c1', attempt_number: 3, verdicts: null, replayed: false }, error: null };
+      },
+    });
+    const res = await h.handler(
+      post(batch([entry(ids[0]!, 1), entry(ids[1]!, 2), entry(ids[2]!, 3), entry('extra', 4, { idempotencyKey: 'not-a-uuid' })])),
+    );
+    expect(res.status).toBe(200);
+    const b = (await res.json()) as BatchBody;
+    expect(b.mode).toBe('batch');
+    expect(auths).toBe(1);
+    expect(reads).toBe(1);
+    // In REQUEST order, each with what a single check would have said.
+    expect(b.results.map((r) => [r.sectionId, r.ok, r.status ?? 200, r.code ?? ''])).toEqual([
+      [ids[0], true, 200, ''],
+      [ids[1], false, 409, 'section_locked'],
+      [ids[2], false, 429, 'rate_limited'],
+      ['extra', false, 400, 'bad_idempotency_key'],
+    ]);
+    // The attempt number is the DATABASE's, per section — never the client's.
+    expect(b.results[0]!.result!.attemptNumber).toBe(3);
+  });
+
+  it('a batch entry\'s result is byte-identical to the single check of the same request (one path)', async () => {
+    const single = await (await harness().handler(post(validBody({ sectionId: ids[0], idempotencyKey: key(1) })))).json();
+    const viaBatch = (await (await harness().handler(post(batch([entry(ids[0]!, 1), entry(ids[1]!, 2)])))).json()) as BatchBody;
+    expect(viaBatch.results[0]!.result).toEqual(single);
+  });
+
+  it('records in DOCUMENT order whatever the request order', async () => {
+    const h = harness3();
+    await h.handler(post(batch([entry(ids[2]!, 3), entry(ids[0]!, 1), entry(ids[1]!, 2)])));
+    expect(h.recorded().map((r) => (r as { sectionId: string }).sectionId)).toEqual([ids[0], ids[1], ids[2]]);
+  });
+
+  it('a retried batch replays what landed and records only what did not (keys per section)', async () => {
+    const landed = new Map<string, number>([[key(1), 1]]);
+    const sent: string[] = [];
+    let next = 1;
+    const h = harness({
+      recordCheck: async (args) => {
+        const k = args.idempotencyKey!;
+        sent.push(k);
+        if (landed.has(k)) {
+          return { data: { check_id: 'c', attempt_number: landed.get(k)!, verdicts: null, replayed: true }, error: null };
+        }
+        next += 1;
+        landed.set(k, next);
+        return { data: { check_id: 'c', attempt_number: next, verdicts: null, replayed: false }, error: null };
+      },
+    });
+    const b = (await (await h.handler(post(batch([entry(ids[0]!, 1), entry(ids[1]!, 2)])))).json()) as BatchBody;
+    expect(b.results.map((r) => r.result!.attemptNumber)).toEqual([1, 2]);
+    // Every section went to record_check WITH its own key: the replay is the database's.
+    expect(sent).toEqual([key(1), key(2)]);
+  });
+
+  it('one section that fails to GRADE fails alone; the others land', async () => {
+    const real = await vi.importActual<typeof import('../src/server/grading/index.js')>('../src/server/grading/index.js');
+    gradingOverride.gradeSection = (...args: never[]) => {
+      const a = args[0] as unknown as { sectionId: string };
+      if (a.sectionId === ids[1]) throw new Error('grader bug');
+      return (real.gradeSection as (...x: never[]) => unknown)(...args);
+    };
+    try {
+      const h = harness3();
+      const b = (await (await h.handler(post(batch([entry(ids[0]!, 1), entry(ids[1]!, 2), entry(ids[2]!, 3)])))).json()) as BatchBody;
+      expect(b.results.map((r) => [r.ok, r.code ?? ''])).toEqual([
+        [true, ''],
+        [false, 'grading_failed'],
+        [true, ''],
+      ]);
+      expect(h.recorded()).toHaveLength(2);
+    } finally {
+      gradingOverride.gradeSection = null;
+    }
+  });
+
+  it('envelope errors fail the request and SAY batch (what the fallback reads)', async () => {
+    const cases: Array<[unknown, string]> = [
+      [batch([entry(ids[0]!, 1)]), 'bad_batch'], // one section is a single check
+      [batch(Array.from({ length: 21 }, (_, i) => entry(`s${i}`, i))), 'bad_batch'],
+      [batch([entry(ids[0]!, 1), entry(ids[0]!, 2)]), 'duplicate_entry'],
+      [batch([entry(ids[0]!, 1), entry(ids[1]!, 1)]), 'duplicate_entry'],
+      [batch([entry(ids[0]!, 1), entry(ids[1]!, 2)], { wireVersion: 999 }), 'wire_version_mismatch'],
+    ];
+    for (const [body, code] of cases) {
+      const h = harness();
+      const res = await h.handler(post(body));
+      expect(res.status, code).toBe(400);
+      expect(((await res.json()) as BatchBody).details, code).toEqual({ code, mode: 'batch' });
+      expect(h.authorizationRan(), code).toBe(false);
+    }
+  });
+
+  it('a failure common to every section (not available) fails the request, saying batch', async () => {
+    const h = harness({ versionForCheck: async () => ({ data: null, error: null }) });
+    const res = await h.handler(post(batch([entry(ids[0]!, 1), entry(ids[1]!, 2)])));
+    expect(res.status).toBe(404);
+    expect(((await res.json()) as BatchBody).details?.mode).toBe('batch');
+    expect(h.documentWasRead()).toBe(false);
+  });
+
+  it('a DoL form is never batched: that entry is refused, the rest land', async () => {
+    const h = harness();
+    const b = (await (await h.handler(post(batch([entry(ids[0]!, 1), entry(ids[1]!, 2, { form: 1 })])))).json()) as BatchBody;
+    expect(b.results.map((r) => [r.ok, r.code ?? ''])).toEqual([[true, ''], [false, 'dol_not_batchable']]);
+  });
+
+  it('what an OLDER server says to a batch body: 400 bad_section_id, no batch marker (pins B6)', () => {
+    const v = validateCheckRequest(batch([entry(ids[0]!, 1), entry(ids[1]!, 2)]));
+    expect(v.ok).toBe(false);
+    expect(!v.ok && v.failure.code).toBe('bad_section_id');
+  });
+
+  it('size: a batch may exceed 256 KB in total; one entry may not; a single check still may not', async () => {
+    // Two free-text answers of 75,000 characters each: under the 100,000 a
+    // single answer may be, ~150 KB per entry, ~300 KB per batch. (Fable
+    // review: one 150,000-character answer made this row pass for the wrong
+    // reason — free_text_too_long, not the size cap.)
+    const pad = (n: number) => ({ blanks: {}, freeText: { x: 'a'.repeat(n / 2), y: 'b'.repeat(n / 2) } });
+    const big = await harness().handler(
+      post(batch([entry(ids[0]!, 1, { responses: pad(150_000) }), entry(ids[1]!, 2, { responses: pad(150_000) })])),
+    );
+    expect(big.status).toBe(200); // ~300 KB in total, each entry under 256 KB
+    const b = (await big.json()) as BatchBody;
+    expect(b.results.map((r) => [r.ok, r.code ?? ''])).toEqual([[true, ''], [true, '']]);
+
+    const one = (await (
+      await harness().handler(post(batch([entry(ids[0]!, 1, { responses: pad(MAX_BODY_BYTES) }), entry(ids[1]!, 2)])))
+    ).json()) as BatchBody;
+    expect(one.results[0]).toMatchObject({ ok: false, status: 413, code: 'too_large' });
+
+    const single = await harness().handler(post(validBody({ responses: pad(300_000) })));
+    expect(single.status).toBe(413);
+    // Every other mode keeps its 256 KB cap too.
+    const restore = await harness().handler(
+      post({ mode: 'restore', wireVersion: CHECK_WIRE_VERSION, activityId: ACTIVITY, versionId: VERSION, sectionIds: [], pad: 'x'.repeat(300_000) }),
+    );
+    expect(restore.status).toBe(413);
+    // Over the 1 MB read cap: refused before parsing, so WITHOUT the batch
+    // marker — the client then sends singles, each under its own cap.
+    const huge = await harness().handler(post(batch([entry(ids[0]!, 1, { junk: 'x'.repeat(1_100_000) }), entry(ids[1]!, 2)])));
+    expect(huge.status).toBe(413);
+    expect(((await huge.json()) as BatchBody).details?.mode).toBeUndefined();
+  });
+
+  it('an unknown section, or a record that THROWS, fails that entry alone', async () => {
+    const h = harness({
+      recordCheck: async (args) => {
+        if (args.sectionId === ids[1]) throw new Error('connection reset');
+        return { data: { check_id: 'c', attempt_number: 1, verdicts: null, replayed: false }, error: null };
+      },
+    });
+    const unknown = '77777777-7777-4777-8777-777777777777';
+    const b = (await (await h.handler(post(batch([entry(ids[0]!, 1), entry(ids[1]!, 2), entry(unknown, 3)])))).json()) as BatchBody;
+    expect(b.results.map((r) => [r.sectionId, r.ok, r.code ?? ''])).toEqual([
+      [ids[0], true, ''],
+      [ids[1], false, 'internal'],
+      [unknown, false, 'unknown_section'],
+    ]);
+  });
+
+  it('a replay returns the ORIGINAL verdicts, per section (two posts, same keys)', async () => {
+    const stored = new Map<string, { attempt: number; verdicts: unknown }>();
+    let attempts = 0;
+    const h = harness({
+      recordCheck: async (args) => {
+        const k = args.idempotencyKey!;
+        const hit = stored.get(k);
+        if (hit) return { data: { check_id: 'c', attempt_number: hit.attempt, verdicts: hit.verdicts, replayed: true }, error: null };
+        attempts += 1;
+        stored.set(k, { attempt: attempts, verdicts: { stored: { verdict: 'incorrect' } } });
+        return { data: { check_id: 'c', attempt_number: attempts, verdicts: null, replayed: false }, error: null };
+      },
+    });
+    const body = batch([entry(ids[0]!, 1), entry(ids[1]!, 2)]);
+    const first = (await (await h.handler(post(body))).json()) as BatchBody;
+    const again = (await (await h.handler(post(body))).json()) as BatchBody;
+    expect(again.results.map((r) => r.result!.attemptNumber)).toEqual(first.results.map((r) => r.result!.attemptNumber));
+    expect(again.results.map((r) => r.result!.items)).toEqual([
+      { stored: { verdict: 'incorrect' } },
+      { stored: { verdict: 'incorrect' } },
+    ]);
+    expect(attempts).toBe(2); // two sections, one attempt each — the retry added none
+  });
+
+  it('the stale-version advisory rides EACH result, as on a single check', async () => {
+    const h = harness({}, { isCurrent: false });
+    const b = (await (await h.handler(post(batch([entry(ids[0]!, 1), entry(ids[1]!, 2)])))).json()) as BatchBody;
+    expect(b.results.map((r) => r.result!.currentVersionId)).toEqual([OTHER_VERSION, OTHER_VERSION]);
+  });
+});

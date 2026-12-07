@@ -30,7 +30,9 @@
 import { UpgradeError, upgradeActivityDocument } from '@activity/schema';
 import {
   CHECK_WIRE_VERSION,
+  MAX_BATCH_SECTIONS,
   emptySectionResponses,
+  type BatchEntryResult,
   type CheckRequest,
   type RestoredSection,
   type RestoreRequest,
@@ -63,6 +65,12 @@ import { createVideoPauseHandler, type VideoPauseDb } from './video-pause-handle
  * huge body is never materialized into objects — by a counting reader, not the
  * client's `content-length` (B4: a chunked body has none). */
 export const MAX_BODY_BYTES = 256 * 1024;
+
+/** A grouped check (item 6, B4) carries up to MAX_BATCH_SECTIONS sections, so
+ * its body may be larger: this is the ceiling read before parsing, for every
+ * request. After parsing, every OTHER mode is held to MAX_BODY_BYTES as before,
+ * and each batch entry is held to MAX_BODY_BYTES measured as its own JSON. */
+export const MAX_BATCH_BODY_BYTES = 1024 * 1024;
 
 /** Most points (or parts) one graph answer may carry. A box plot has five
  * handles and a dot plot one per value; a drawn curve sends tens. */
@@ -205,6 +213,12 @@ export interface DolStateRow {
   retake_open: boolean;
   passed: boolean;
 }
+
+/** What one section's grade-and-record step produced (single check or one
+ *  batch entry). */
+export type SectionOutcome =
+  | { ok: true; body: Record<string, unknown> }
+  | { ok: false; status: number; message: string; details?: Record<string, unknown> };
 
 /** One stored check, as restore reads it back. */
 export interface OwnCheckRow {
@@ -787,10 +801,10 @@ export function createCheckActivityHandler(
     // Size ceiling before parsing: a huge body must never become objects. The
     // header is the cheap early refusal; the counting reader is the bound (B4).
     const declared = Number(req.headers.get('content-length') ?? '0');
-    if (declared > MAX_BODY_BYTES) {
+    if (declared > MAX_BATCH_BODY_BYTES) {
       return cors.errorResponse(req, 413, 'Request too large');
     }
-    const bytes = await readCappedBody(req, MAX_BODY_BYTES);
+    const bytes = await readCappedBody(req, MAX_BATCH_BODY_BYTES);
     if (bytes === 'too_big') {
       return cors.errorResponse(req, 413, 'Request too large');
     }
@@ -802,6 +816,14 @@ export function createCheckActivityHandler(
       return cors.errorResponse(req, 400, 'Body must be valid JSON', {
         code: 'malformed_body',
       });
+    }
+
+    // A GROUPED CHECK (item 6): the only mode allowed past MAX_BODY_BYTES.
+    const isBatch =
+      body !== null && typeof body === 'object' && (body as { mode?: unknown }).mode === 'batch';
+    if (isBatch) return handleBatch(req, authHeader, body);
+    if (bytes.byteLength > MAX_BODY_BYTES) {
+      return cors.errorResponse(req, 413, 'Request too large');
     }
 
     // RESTORE (S3): a different request shape on the same endpoint. It runs the
@@ -844,7 +866,6 @@ export function createCheckActivityHandler(
       });
     }
     const request = validated.request;
-    const idempotencyKey = request.idempotencyKey ?? null;
 
     // ---- The authorization chain, as the CALLER ---------------------------
     const {
@@ -890,6 +911,194 @@ export function createCheckActivityHandler(
       throw err;
     }
 
+    const outcome = await gradeAndRecord({ request, studentId, upgraded, version });
+    return outcome.ok
+      ? cors.jsonResponse(req, outcome.body)
+      : cors.errorResponse(req, outcome.status, outcome.message, outcome.details);
+  }
+
+  /**
+   * A GROUPED CHECK IN ONE REQUEST (efficiency audit item 6; design B1–B7,
+   * docs/design/one-request-open-and-check.md). The security order is the
+   * single check's: envelope → the authorization chain ONCE, as the caller →
+   * the raw document ONCE → then each section through gradeAndRecord, in
+   * DOCUMENT order, each its own record_check transaction (P2A). One section's
+   * failure is that entry's `ok: false`; only an envelope error or a failure
+   * common to every section fails the request, and every such refusal says
+   * `details.mode: 'batch'` — what the client's fallback reads (B6): a refusal
+   * WITHOUT it is an older server that does not know batches.
+   */
+  async function handleBatch(req: Request, authHeader: string, body: unknown): Promise<Response> {
+    const refuse = (status: number, message: string, code?: string) =>
+      cors.errorResponse(req, status, message, { ...(code ? { code } : {}), mode: 'batch' });
+    const b = body as Record<string, unknown>;
+    if (b.wireVersion !== CHECK_WIRE_VERSION) {
+      return refuse(
+        400,
+        `Unsupported wire version ${String(b.wireVersion)}; expected ${CHECK_WIRE_VERSION}`,
+        'wire_version_mismatch',
+      );
+    }
+    if (typeof b.activityId !== 'string' || !UUID_RE.test(b.activityId)) {
+      return refuse(400, 'activityId must be a UUID', 'bad_activity_id');
+    }
+    if (typeof b.versionId !== 'string' || !UUID_RE.test(b.versionId)) {
+      return refuse(400, 'versionId must be a UUID', 'bad_version_id');
+    }
+    const checks = b.checks;
+    if (!Array.isArray(checks) || checks.length < 2 || checks.length > MAX_BATCH_SECTIONS) {
+      return refuse(400, `A batch carries 2 to ${MAX_BATCH_SECTIONS} sections`, 'bad_batch');
+    }
+    const sectionIds = new Set<string>();
+    const keys = new Set<string>();
+    for (const entry of checks) {
+      if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+        return refuse(400, 'Every batch entry must be an object', 'bad_batch');
+      }
+      const e = entry as Record<string, unknown>;
+      if (typeof e.sectionId !== 'string' || e.sectionId.length === 0) {
+        return refuse(400, 'Every batch entry names a section', 'bad_batch');
+      }
+      if (sectionIds.has(e.sectionId) || (typeof e.idempotencyKey === 'string' && keys.has(e.idempotencyKey))) {
+        return refuse(400, 'A section or key appears twice in one batch', 'duplicate_entry');
+      }
+      sectionIds.add(e.sectionId);
+      if (typeof e.idempotencyKey === 'string') keys.add(e.idempotencyKey);
+    }
+
+    // Each entry through the single check's own validator. A bad entry fails
+    // ALONE, so the store can drop that one refused key (B4 of the code
+    // review) while the other sections go ahead.
+    type Entry = { index: number; sectionId: string } & (
+      | { request: CheckRequest }
+      | { failed: BatchEntryResult }
+    );
+    const entries: Entry[] = (checks as Array<Record<string, unknown>>).map((e, index) => {
+      const sectionId = e.sectionId as string;
+      const failed = (status: number, code: string, message: string): Entry => ({
+        index,
+        sectionId,
+        failed: { sectionId, ok: false, status, code, message },
+      });
+      if (new TextEncoder().encode(JSON.stringify(e)).byteLength > MAX_BODY_BYTES) {
+        return failed(413, 'too_large', 'Request too large');
+      }
+      if (e.form !== undefined) {
+        // No DoL in a batch (B1): its form and allowance belong to it alone.
+        return failed(400, 'dol_not_batchable', 'The DoL is checked on its own');
+      }
+      const v = validateCheckRequest({
+        wireVersion: CHECK_WIRE_VERSION,
+        activityId: b.activityId,
+        versionId: b.versionId,
+        sectionId,
+        idempotencyKey: e.idempotencyKey,
+        responses: e.responses,
+      });
+      return v.ok
+        ? { index, sectionId, request: v.request }
+        : failed(400, v.failure.code, v.failure.message);
+    });
+
+    // ---- The authorization chain, ONCE, as the CALLER ----------------------
+    const {
+      data: version,
+      error: authError,
+      status: authHttpStatus,
+    } = await db.versionForCheck(authHeader, b.activityId, b.versionId);
+    if (authError) {
+      const failure = rpcFailure('check-activity batch', authError, authHttpStatus);
+      return refuse(failure.status, failure.message);
+    }
+    if (!version) return refuse(404, 'Not available');
+    const studentId = jwtSub(authHeader);
+    if (!studentId) {
+      console.error('[check-activity] authorized batch carried no sub claim');
+      return refuse(500, 'Could not identify the student');
+    }
+
+    // ---- The RAW document, ONCE (service role, only now) --------------------
+    const { data: versionRow, error: readError } = await db.readVersion(b.versionId);
+    if (readError || !versionRow) {
+      console.error('[check-activity] batch version read failed:', readError);
+      return refuse(500, 'Could not load the activity');
+    }
+    let upgraded: ReturnType<typeof upgradeActivityDocument>;
+    try {
+      upgraded = upgradeActivityDocument(versionRow.content);
+    } catch (err) {
+      if (err instanceof UpgradeError) {
+        console.error('[check-activity] batch upgrade failed:', err);
+        return refuse(500, 'Could not load the activity', 'upgrade_failed');
+      }
+      throw err;
+    }
+    const dolId = findDolSection(upgraded.doc)?.id;
+    const order = new Map(
+      ((upgraded.doc as { sections?: Array<{ id?: unknown }> }).sections ?? []).map((sec, i) => [sec.id, i]),
+    );
+
+    // ---- Each section, in DOCUMENT order ------------------------------------
+    const results: BatchEntryResult[] = new Array(entries.length);
+    const runnable = entries
+      .filter((e): e is Entry & { request: CheckRequest } => 'request' in e)
+      .sort((x, y) => (order.get(x.sectionId) ?? Infinity) - (order.get(y.sectionId) ?? Infinity));
+    for (const e of entries) if ('failed' in e) results[e.index] = e.failed;
+    for (const e of runnable) {
+      if (e.sectionId === dolId) {
+        results[e.index] = {
+          sectionId: e.sectionId,
+          ok: false,
+          status: 400,
+          code: 'dol_not_batchable',
+          message: 'The DoL is checked on its own',
+        };
+        continue;
+      }
+      let outcome: SectionOutcome;
+      try {
+        outcome = await gradeAndRecord({ request: e.request, studentId, upgraded, version });
+      } catch (err) {
+        // The single check's last line of defence, per section: one section's
+        // unexpected throw must not cost the others their verdicts.
+        console.error('[check-activity] batch section threw', e.sectionId, err);
+        outcome = { ok: false, status: 500, message: 'Could not check this section', details: { code: 'internal' } };
+      }
+      results[e.index] = outcome.ok
+        ? { sectionId: e.sectionId, ok: true, result: outcome.body as unknown as SectionCheckResult }
+        : {
+            sectionId: e.sectionId,
+            ok: false,
+            status: outcome.status,
+            code: typeof outcome.details?.code === 'string' ? outcome.details.code : '',
+            message: outcome.message,
+          };
+    }
+    return cors.jsonResponse(req, { wireVersion: CHECK_WIRE_VERSION, mode: 'batch', results });
+  }
+
+  /**
+   * ONE SECTION, GRADED AND RECORDED — the step a single check and every entry
+   * of a batch share (item 6, B1–B3), so there is no second grading path. It
+   * runs only AFTER the authorization chain passed and the raw document was
+   * read, both by the caller. Its result is exactly the single-check reply, or
+   * the status, message and code a single check fails with.
+   */
+  async function gradeAndRecord(args: {
+    request: CheckRequest;
+    studentId: string;
+    upgraded: ReturnType<typeof upgradeActivityDocument>;
+    version: VersionForCheckRow;
+  }): Promise<SectionOutcome> {
+    const { request, studentId, upgraded, version } = args;
+    const idempotencyKey = request.idempotencyKey ?? null;
+    const fail = (status: number, message: string, details?: Record<string, unknown>): SectionOutcome => ({
+      ok: false,
+      status,
+      message,
+      ...(details ? { details } : {}),
+    });
+    const ok = (body: Record<string, unknown>): SectionOutcome => ({ ok: true, body });
     // ---- Seeded values (wishlist #6) ---------------------------------------
     // Re-derive from the SAME serveSeed symbol the read path substituted with
     // (the two-spellings rule), then grade the SUBSTITUTED document: the
@@ -933,12 +1142,12 @@ export function createCheckActivityHandler(
       if (err instanceof SectionNotFoundError) {
         // The client asked about a section this version does not have — a
         // stale tab or a bad payload, not a grading failure.
-        return cors.errorResponse(req, 400, 'Unknown section', {
+        return fail(400, 'Unknown section', {
           code: 'unknown_section',
         });
       }
       if (err instanceof PhotosMismatchError) {
-        return cors.errorResponse(req, 400, 'These photos don’t match this section', {
+        return fail(400, 'These photos don’t match this section', {
           code: 'bad_photos',
         });
       }
@@ -959,7 +1168,7 @@ export function createCheckActivityHandler(
             problems: err.problems,
           }),
         );
-        return cors.errorResponse(req, 500, 'This activity’s content is broken', {
+        return fail(500, 'This activity’s content is broken', {
           code: 'malformed_document',
         });
       }
@@ -977,7 +1186,7 @@ export function createCheckActivityHandler(
         }),
         err,
       );
-      return cors.errorResponse(req, 500, 'Could not check this section', {
+      return fail(500, 'Could not check this section', {
         code: 'grading_failed',
       });
     }
@@ -1026,19 +1235,19 @@ export function createCheckActivityHandler(
       // the teacher — so a retry can never succeed. It is also the ONLY way a
       // second device (or a cleared buffer) discovers a lock it never saw.
       if (msg.includes('section_locked')) {
-        return cors.errorResponse(req, 409, 'This section is already checked and locked', {
+        return fail(409, 'This section is already checked and locked', {
           code: 'section_locked',
         });
       }
       if (msg.includes('rate_limited')) {
-        return cors.errorResponse(req, 429, 'Too many checks — slow down', {
+        return fail(429, 'Too many checks — slow down', {
           code: 'rate_limited',
         });
       }
       // D65: the page is a form behind (another device took the attempt, or
       // the retake opened since) — reload it; and the retake is not open yet.
       if (msg.includes('dol_form_stale')) {
-        return cors.errorResponse(req, 409, 'This check has changed — reload the page', {
+        return fail(409, 'This check has changed — reload the page', {
           code: 'dol_form_stale',
         });
       }
@@ -1048,22 +1257,22 @@ export function createCheckActivityHandler(
       // this is a broken or hand-built client). photo_not_yours / bad_photos:
       // tampering, or a client bug — never a retry.
       if (msg.includes('photos_off')) {
-        return cors.errorResponse(req, 409, 'Photo answers are turned off', {
+        return fail(409, 'Photo answers are turned off', {
           code: 'photos_off',
         });
       }
       if (msg.includes('photo_not_uploaded')) {
-        return cors.errorResponse(req, 409, 'A photo hasn’t finished uploading', {
+        return fail(409, 'A photo hasn’t finished uploading', {
           code: 'photo_not_uploaded',
         });
       }
       if (msg.includes('photo_not_yours') || msg.includes('bad_photos')) {
-        return cors.errorResponse(req, 400, 'These photos can’t be handed in here', {
+        return fail(400, 'These photos can’t be handed in here', {
           code: 'bad_photos',
         });
       }
       if (msg.includes('dol_retake_not_yet')) {
-        return cors.errorResponse(req, 409, 'Your retake isn’t open yet', {
+        return fail(409, 'Your retake isn’t open yet', {
           code: 'dol_retake_not_yet',
         });
       }
@@ -1071,7 +1280,7 @@ export function createCheckActivityHandler(
       // gets a complete check. Returning verdicts we failed to record would
       // make the screen and the teacher's view disagree.
       console.error('[check-activity] record_check failed:', recordError);
-      return cors.errorResponse(req, 500, 'Could not save this check', {
+      return fail(500, 'Could not save this check', {
         code: 'record_failed',
       });
     }
@@ -1107,7 +1316,7 @@ export function createCheckActivityHandler(
     const attempts = recorded?.attempt_number ?? form;
     const passed = recorded?.dol_passed === true;
     const dolState = isDol ? { attempts, allowance, passed } : undefined;
-    return cors.jsonResponse(req, {
+    return ok({
       ...result,
       ...(dolState ? { dol: dolState, solutions: withholdSolutions(dolState) ? {} : result.solutions } : {}),
       items: itemsOut,

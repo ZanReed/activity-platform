@@ -625,6 +625,14 @@ own `WARM TIMING` line as the client-side view; expect it to read slightly
 higher. Both are in the same place, which is why the ruling did not need to pick
 between them.
 
+## One request per check group (2026-12-07, efficiency audit item 6; reverses flow-modes 3A/8A)
+
+**Ruled by the author (B1–B7, all as recommended), built and recorded in [one-request-open-and-check.md](design/one-request-open-and-check.md).** A check group of two or more ready sections goes to check-activity as ONE `mode: 'batch'` request.
+- **The server's order stays the single check's:** the authorization chain once as the caller, the raw document once, then each section through the shared `gradeAndRecord` in document order, with `record_check` per section (P2A). So `attempt_number` is still derived by the database per section, each section keeps its own idempotency key and replays on a retry, and the 60-a-minute ceiling counts per section. No migration.
+- **Per-section results;** only an envelope error or a failure common to every section fails the request, and those refusals carry `details.mode: 'batch'`. The client falls back to single checks, using the press-time requests and the same keys, on a 400/413 WITHOUT that marker (an older server).
+- **Why it was reversed:** the author chose to build it while there is time to test, not mid-year. For the student's wait it is about neutral; it cuts function invocations and authorization/document reads from N to 1 per press. It's not built for speed.
+- **Proof:** handler, client and store rows mutation-tested; e2e stub rows (one request; older-server fallback) mutation-tested; integration rows on the real local stack (per-section attempts and replay, locked re-press, the ceiling firing inside a batch at production values).
+
 ## Edge Functions pinned to the database region (2026-10-18, efficiency audit #14)
 
 **Ruling (author, option A):** every Edge Function call the app makes runs in `us-east-2`, the database's region, through one builder (`edgeFunctionUrl` in `packages/app/src/lib/edgeFunctions.ts`, which adds `?forceFunctionRegion=us-east-2`). The restore `Promise.all` the audit proposed was DROPPED.

@@ -1073,3 +1073,150 @@ test('number facts: what the server computes is what the teacher sees (open → 
   }, closed.probe.keep_until);
   await expect(page.getByTestId('ft-keep-until')).toContainText(keepText);
 });
+
+// ---- A grouped check in ONE request (efficiency audit item 6, B2–B4) --------
+// The real check-activity and the real record_check, at PRODUCTION values (P3):
+// the 60-a-minute ceiling is not lowered for the test.
+
+/** A published activity of `n` sections, one blank each (answer '4'). */
+async function publishSections(n: number, meta: Record<string, unknown> = {}) {
+  const doc = createEmptyDocument({ title: `Integration batch ${n}` }) as unknown as {
+    meta: Record<string, unknown>;
+    sections: Array<Record<string, unknown>>;
+  };
+  const first = doc.sections[0]!;
+  doc.sections = Array.from({ length: n }, (_, i) => {
+    const blank = createFillInBlankBlock();
+    blank.content = [{ type: 'text', text: 'x = ', marks: [] }, createBlankToken('4')];
+    return {
+      ...first,
+      id: crypto.randomUUID(),
+      title: `Part ${i + 1}`,
+      rows: [{ id: crypto.randomUUID(), gridLines: 'inherit', columns: [{ id: crypto.randomUUID(), blocks: [blank] }] }],
+    };
+  });
+  doc.meta = { ...doc.meta, ...meta };
+  const parsed = ActivityDocument.parse(doc);
+  const { data: inserted, error } = await teacher.client
+    .from('activities')
+    .insert({ owner_id: teacher.session.user.id, title: `Integration batch ${n}`, slug: `integration-batch-${n}-${Date.now()}`, draft_content: parsed })
+    .select('id')
+    .single();
+  if (error) throw new Error(error.message);
+  const id = (inserted as { id: string }).id;
+  const { error: pubErr } = await teacher.client.rpc('publish_activity', { p_activity_id: id });
+  if (pubErr) throw new Error(pubErr.message);
+  const { data: row } = await teacher.client.from('activities').select('current_version_id').eq('id', id).single();
+  const sections = parsed.sections.map((sec) => ({
+    id: sec.id,
+    blankId: (sec.rows[0]!.columns[0]!.blocks[0] as { id: string }).id,
+  }));
+  return { activityId: id, versionId: (row as { current_version_id: string }).current_version_id, sections };
+}
+
+type BatchReply = {
+  mode?: string;
+  results: Array<{ sectionId: string; ok: boolean; status?: number; code?: string; result?: { attemptNumber?: number } }>;
+};
+
+async function postCheck(body: unknown): Promise<Response> {
+  return fetch(`${LOCAL_SUPABASE_URL}/functions/v1/check-activity`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${student.session.access_token}`,
+      apikey: LOCAL_ANON_KEY,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+function batchOf(a: { activityId: string; versionId: string }, entries: Array<{ id: string; blankId: string; key: string }>) {
+  return {
+    wireVersion: CHECK_WIRE_VERSION,
+    mode: 'batch',
+    activityId: a.activityId,
+    versionId: a.versionId,
+    checks: entries.map((e) => ({ sectionId: e.id, idempotencyKey: e.key, responses: { blanks: { [e.blankId]: '4' } } })),
+  };
+}
+
+/** This student's checks in the last minute — what record_check's ceiling counts. */
+async function recentChecks(): Promise<number> {
+  const { count } = await student.client
+    .from('section_checks')
+    .select('id', { count: 'exact', head: true })
+    .eq('student_id', student.session.user.id)
+    .gt('created_at', new Date(Date.now() - 60_000).toISOString());
+  return count ?? 0;
+}
+
+test('a check group in ONE request: every section recorded once, per-section attempts; a retry replays', async () => {
+  const a = await publishSections(3);
+  const entries = a.sections.map((sec) => ({ ...sec, key: crypto.randomUUID() }));
+  const res = await postCheck(batchOf(a, entries));
+  expect(res.status).toBe(200); // non-vacuity: the real function knows batches
+  const first = (await res.json()) as BatchReply;
+  expect(first.mode).toBe('batch');
+  expect(first.results.map((r) => r.ok)).toEqual([true, true, true]);
+  expect(first.results.map((r) => r.result?.attemptNumber)).toEqual([1, 1, 1]);
+
+  // The same keys again (a lost reply, retried): a REPLAY, never a second row.
+  const again = (await (await postCheck(batchOf(a, entries))).json()) as BatchReply;
+  expect(again.results.map((r) => r.result?.attemptNumber)).toEqual([1, 1, 1]);
+  const { count } = await student.client
+    .from('section_checks')
+    .select('id', { count: 'exact', head: true })
+    .eq('activity_version_id', a.versionId);
+  expect(count).toBe(3);
+});
+
+test('a LOCKED group pressed again: every section refused on its own; the original keys still replay', async () => {
+  const a = await publishSections(2, { submissionMode: 'locked' });
+  const entries = a.sections.map((sec) => ({ ...sec, key: crypto.randomUUID() }));
+  expect(((await (await postCheck(batchOf(a, entries))).json()) as BatchReply).results.every((r) => r.ok)).toBe(true);
+  const fresh = a.sections.map((sec) => ({ ...sec, key: crypto.randomUUID() }));
+  const second = (await (await postCheck(batchOf(a, fresh))).json()) as BatchReply;
+  expect(second.results.map((r) => [r.ok, r.status, r.code])).toEqual([
+    [false, 409, 'section_locked'],
+    [false, 409, 'section_locked'],
+  ]);
+  const replay = (await (await postCheck(batchOf(a, entries))).json()) as BatchReply;
+  expect(replay.results.every((r) => r.ok)).toBe(true); // a lost-reply retry replays, never 409s
+});
+
+test('LIVENESS (P3): the 60-a-minute ceiling fires INSIDE a batch at production values — earlier sections land, later ones 429, nothing recorded for them', async () => {
+  test.setTimeout(150_000);
+  const a = await publishSections(20);
+  // Let the minute drain until there is room for the batch to straddle the ceiling.
+  for (let i = 0; i < 70 && (await recentChecks()) > 45; i++) await new Promise((r) => setTimeout(r, 1000));
+  // Bring the count to 50 with single checks (the same section, fresh keys).
+  const one = a.sections[0]!;
+  for (let n = await recentChecks(); n < 50; n++) {
+    const r = await postCheck({
+      wireVersion: CHECK_WIRE_VERSION,
+      activityId: a.activityId,
+      versionId: a.versionId,
+      sectionId: one.id,
+      idempotencyKey: crypto.randomUUID(),
+      responses: { blanks: { [one.blankId]: '4' } },
+    });
+    expect(r.status).toBe(200);
+  }
+  const res = await postCheck(batchOf(a, a.sections.map((sec) => ({ ...sec, key: crypto.randomUUID() }))));
+  expect(res.status).toBe(200); // the ceiling is per section, never a whole-request 429
+  const b = (await res.json()) as BatchReply;
+  const oks = b.results.map((r) => r.ok);
+  const firstRefused = oks.indexOf(false);
+  expect(firstRefused).toBeGreaterThan(0); // some landed (non-vacuity)
+  expect(oks.slice(firstRefused).every((x) => !x)).toBe(true); // then every later one refused, in document order
+  for (const r of b.results.slice(firstRefused)) expect([r.status, r.code]).toEqual([429, 'rate_limited']);
+  // Nothing was recorded for a refused section.
+  const refusedIds = b.results.slice(firstRefused).map((r) => r.sectionId).filter((id) => id !== one.id);
+  const { count } = await student.client
+    .from('section_checks')
+    .select('id', { count: 'exact', head: true })
+    .eq('activity_version_id', a.versionId)
+    .in('section_id', refusedIds);
+  expect(count).toBe(0);
+});

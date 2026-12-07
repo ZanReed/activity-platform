@@ -26,6 +26,7 @@ import {
 import { createViewerStore } from '../src/store/store.js';
 import {
   CHECK_WIRE_VERSION,
+  type BatchCheckRequest,
   type CheckRequest,
   type CheckService,
   type SectionCheckResult,
@@ -449,5 +450,102 @@ describe('fetchReleasedFeedback', () => {
     expect(result.blocks.b1?.criteria).toEqual([]);
     expect(result.blocks.b1?.stale).toBe(true);
     expect(result.blocks.b1?.hasGrader).toBe(false);
+  });
+});
+
+// =============================================================================
+// checkSections — a grouped check in one request (item 6, B5/B6). An older
+// server's refusal is 'unsupported' (the store then sends singles); the new
+// server marks every whole-batch refusal `details.mode: 'batch'`, so a real
+// refusal is never mistaken for an older server.
+// =============================================================================
+describe('checkSections (item 6)', () => {
+  const batchReq: BatchCheckRequest = {
+    wireVersion: CHECK_WIRE_VERSION,
+    mode: 'batch',
+    activityId: ACTIVITY,
+    versionId: VERSION,
+    checks: [
+      { sectionId: 's1', idempotencyKey: 'k1', responses: {} as never },
+      { sectionId: 's2', idempotencyKey: 'k2', responses: {} as never },
+    ],
+  };
+  const service = (status: number, body: unknown) =>
+    createHttpCheckService({
+      checkUrl: 'https://edge.test/check-activity',
+      getAccessToken: () => 'tok',
+      fetchImpl: (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch,
+    });
+
+  it('an older server (400 bad_section_id or 413, no batch marker) is UNSUPPORTED, not an error', async () => {
+    for (const [status, body] of [
+      [400, { error: 'sectionId is required', details: { code: 'bad_section_id' } }],
+      [413, { error: 'Request too large' }],
+    ] as const) {
+      await expect(service(status, body).checkSections!(batchReq)).resolves.toEqual({ kind: 'unsupported' });
+    }
+  });
+
+  it('a refusal the batch handler MARKED is a real error, typed (never a fallback)', async () => {
+    await expect(
+      service(400, { error: 'x', details: { code: 'wire_version_mismatch', mode: 'batch' } }).checkSections!(batchReq),
+    ).rejects.toMatchObject({ kind: 'stale_client' });
+    await expect(
+      service(400, { error: 'x', details: { code: 'duplicate_entry', mode: 'batch' } }).checkSections!(batchReq),
+    ).rejects.toMatchObject({ kind: 'unknown' });
+  });
+
+  it('other whole-request failures throw as a single check would', async () => {
+    await expect(service(401, { error: 'x' }).checkSections!(batchReq)).rejects.toMatchObject({ kind: 'unauthenticated' });
+    await expect(service(500, { error: 'x', details: { mode: 'batch' } }).checkSections!(batchReq)).rejects.toMatchObject({
+      kind: 'server_error',
+    });
+    const offline = createHttpCheckService({
+      checkUrl: 'https://edge.test/check-activity',
+      getAccessToken: () => 'tok',
+      fetchImpl: (async () => {
+        throw new TypeError('Failed to fetch');
+      }) as unknown as typeof fetch,
+    });
+    await expect(offline.checkSections!(batchReq)).rejects.toMatchObject({ kind: 'offline' });
+  });
+
+  it('per-section results: successes pass through, failures typed from their own status and code', async () => {
+    const out = await service(200, {
+      wireVersion: CHECK_WIRE_VERSION,
+      mode: 'batch',
+      results: [
+        { sectionId: 's1', ok: true, result: okResult({ sectionId: 's1' }) },
+        { sectionId: 's2', ok: false, status: 409, code: 'section_locked', message: 'locked' },
+      ],
+    }).checkSections!(batchReq);
+    expect(out.kind).toBe('results');
+    const results = out.kind === 'results' ? out.results : [];
+    expect(results[0]).toMatchObject({ sectionId: 's1', result: { sectionId: 's1' } });
+    expect(results[1]).toMatchObject({ sectionId: 's2', error: { kind: 'locked', code: 'section_locked' } });
+  });
+
+  it('an entry marked ok with no result is that entry\'s error, never a crash', async () => {
+    const out = await service(200, {
+      wireVersion: CHECK_WIRE_VERSION,
+      mode: 'batch',
+      results: [{ sectionId: 's1', ok: true }],
+    }).checkSections!(batchReq);
+    expect(out.kind === 'results' && out.results[0]).toMatchObject({ sectionId: 's1', error: { kind: 'unknown' } });
+  });
+
+  it('a 200 we cannot read is "unknown", never "this page is out of date"', async () => {
+    const svc = createHttpCheckService({
+      checkUrl: 'https://edge.test/check-activity',
+      getAccessToken: () => 'tok',
+      fetchImpl: (async () => new Response('<html>oops</html>', { status: 200 })) as unknown as typeof fetch,
+    });
+    await expect(svc.checkSections!(batchReq)).rejects.toMatchObject({ kind: 'unknown' });
+  });
+
+  it('a 200 that is not a batch reply is an error, not a silent success', async () => {
+    await expect(
+      service(200, { wireVersion: CHECK_WIRE_VERSION, sectionId: 's1', items: {} }).checkSections!(batchReq),
+    ).rejects.toMatchObject({ kind: 'unknown' });
   });
 });

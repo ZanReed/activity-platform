@@ -1,6 +1,6 @@
 # One request to open, one request to check a group (efficiency audit items 5 and 6)
 
-> **Doc status (checked 2026-12-07): PARTLY SHIPPED.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Slice 1 (item 5, opening) is LIVE:** `870e6423`, get-activity v70 hash-verified, pushed, CI green at `1fc46f04` (see "As built — slice 1" at the end). Still owed: the Auckland timing and the O5 removal trigger. Slice 2 (item 6, checking) is not built.
+> **Doc status (checked 2026-12-07): PARTLY SHIPPED.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Slice 1 (item 5, opening) is LIVE:** `870e6423`, get-activity v70 hash-verified, pushed, CI green at `1fc46f04`. Still owed: the Auckland timing and the O5 removal trigger. **Slice 2 (item 6, checking) is BUILT and committed but NOT LIVE**: `pnpm deploy:check` and a hash proof come before the push (see "As built — slice 2" at the end).
 
 **What this reverses, if ruled as recommended:**
 
@@ -277,3 +277,54 @@ Plus: the `open` document is byte-identical to CONTENT's apart from `kind` (hand
 - **Code:** the source was downloaded from a temp folder holding only `config.toml`. The deployed `_shared/viewer-server.bundle.js` is byte-identical to `870e6423`'s (sha256 `45c8d5004baee0e037e90253bdbed74c16892af3eae17e6838256b8ae198963d`), and `index.ts`, `deno.json` and `_shared/cors.ts` are identical too. The markers are present: `kind: "unchanged"`, `have_version`, `open=1 takes no version_id`, and page breaks' `pageBreak`.
 - **check-activity (for page breaks `3c026404`, same push):** deployed by the author the same day. v76, `verify_jwt: true`; its grading bundle is byte-identical to the repo's (sha256 `65d428df4e99f1542efd996a3cc43dac35a0477b774f9e9ab0cfab85d34f30da`), and `index.ts` and `cors.ts` are identical.
 - **Pushed 2026-12-07; CI green at `1fc46f04`.** Still owed: the before-and-after timing from Auckland.
+
+---
+
+## As built — slice 2 (item 6, checking), 2026-12-07
+
+**Built as ruled (B1–B7), with the design-review fixes.**
+
+- **Server** (`check-activity-handler.ts`): today's grade-and-record code was moved, unchanged, into `gradeAndRecord`. The single check and every batch entry call it; the only edits are `return fail(…)` and `return ok(…)` in place of building the HTTP response. `handleBatch` works in this order:
+  1. It checks the envelope: wire version, ids, 2–20 entries, no repeated section or key. A refusal says `details.mode: 'batch'`.
+  2. It checks each entry with the single validator; a bad entry, a refused key or a `form` fails alone.
+  3. It runs the authorization chain ONCE, as the caller, then reads and upgrades the raw document ONCE.
+  4. It grades and records each section in document order, through `gradeAndRecord`. A section that throws becomes that entry's `internal`, and the DoL section's id is refused alone.
+
+  Bodies are read up to `MAX_BATCH_BODY_BYTES` (1 MB). Every other mode is held to 256 KB after parsing, and each entry to 256 KB. A body over 1 MB is refused before it is read, so that refusal is unmarked and the client sends singles, which is also right.
+- **Client:** `httpCheckService.checkSections` returns per-entry results, with failures typed by `checkErrorFor`. A 400 or 413 without the marker is `unsupported`. An entry marked ok with no result is an error, and an unreadable 200 is `unknown`. The store splits a check into `fireSection`, `withCheckSuccess` and `withCheckFailure`; the single path is the same steps in the same order. `checkGroup` sorts the members (photo still uploading → `checkSection`, so it queues), with no await before every member has its status (OV#19). It batches the ready members in chunks of 20, and a chunk of one goes singly. Every result lands in ONE commit, and released feedback is re-read at most once. On `unsupported`, it sends the **press-time** requests singly with the same keys; that was a Fable finding, since the first draft re-snapshotted the answers.
+- **E2E stub:** its batch branch grades with the same `gradeOne` as its single branch. Each entry is recorded in `checkRequests` as the single check it replaces (so the existing "exactly one attempt" rows keep their meaning), plus `batchRequests`. The `olderServer` option answers as a pre-batch server does.
+
+**Guards, each mutation-tested (red when broken, green restored):**
+
+| rule | test | mutation |
+|---|---|---|
+| one store update per batch | store "never a half-landed group" | commit per result |
+| the fallback reuses the keys | store "OLDER server … SAME keys" | clear the in-flight keys first |
+| the fallback sends the press-time answers | store "answers fired at PRESS" | fall back through `checkSection` |
+| a photo member is never batched | store "photo … queued" | drop the photo partition |
+| the fallback needs the missing marker | client "a refusal the batch handler MARKED" | ignore the marker |
+| one failure doesn't fail the batch | handler "fails a section alone" | refuse the batch on a section failure |
+| document order | handler "DOCUMENT order" | drop the sort |
+| whole-batch refusals are marked | handler "envelope errors … SAY batch" | drop the marker |
+| one request per group (e2e) | `student/batch-check.e2e.ts` row 1 | never batch |
+| the older-server fallback (e2e) | `student/batch-check.e2e.ts` row 2 | never treat a refusal as an older server |
+
+Plus: a batch result is byte-identical to the single check's reply (handler); a replay returns the original verdicts across two posts; the stale-version advisory rides each result; an unknown section and a throwing record fail alone; the size caps (a real two-answer pad: the first draft of that row passed for the wrong reason, `free_text_too_long`, Fable finding); the DoL section id refused without a `form` (dol.test).
+
+**Integration lane (real local stack, production values), first green run since it hung on 2026-10-19: 15/15.** The new rows:
+- a 3-section batch records three rows with per-section attempt numbers, and the same keys replay;
+- a locked group pressed again is refused per section, while the original keys still replay;
+- **LIVENESS (P3):** the 60-a-minute ceiling fires INSIDE a batch. The earlier sections land, the later ones get 429 in document order, and nothing is recorded for them.
+
+These rows were not mutation-tested, because they run against the deployed-style local functions. Their non-vacuity is asserted in-row: some sections landed and some were refused.
+
+**Fable review of the code (2026-12-07):** no P0/P1. Applied: the size row, the DoL section-id row, the missing handler rows, the two-post replay, the press-time fallback, the photo partition without an await, a shrunken chunk sent singly, malformed-entry and unreadable-200 handling, the unmarked 1 MB refusal noted and pinned, and the stale comments and docs. Noted, not changed: a rate-limited student still causes up to 20 gradings per request before `record_check` refuses (grading runs first, as on the single path). That is worth watching beside the live run-time measurement.
+
+**Shell:** +875 B gz, 158.9 of 159.9 KiB (spend row recorded; about 1 KiB left under the ceiling).
+
+**Owed to go live (author), in this order (OV-7):**
+1. `pnpm deploy:check`.
+2. Prove the flag: `verify_jwt: true`.
+3. Prove the code: hash the grading bundle, and grep for the marker `dol_not_batchable`.
+4. Push.
+5. Measure from Auckland: a checkpoint of several sections should show one check-activity request in DevTools instead of one per section. Also time the function's run on the largest group in the stress fixture.

@@ -421,8 +421,13 @@ export const SHELL_SPEND = [
         change: 'One request to open (efficiency audit item 5, docs/design/one-request-open-and-check.md O1–O6): readClient.load sends one `open` request naming the device copy (openableCachedDocument: newest by save time, never a DoL copy, findDolSection now in the shell), distrusts an "unchanged" it did not ask about, and KEEPS the old resolve + content path as the fallback for a server older than `open` (removed with the old modes on the O5 trigger). Measured against the recorded baseline. Under the 159.9 ceiling; no ruling needed',
         bytes: 557,
     },
+    {
+        date: '2026-12-07',
+        change: 'One request per check group (efficiency audit item 6, docs/design/one-request-open-and-check.md B1–B7): the store splits a check into fireSection / withCheckSuccess / withCheckFailure and checkGroup batches the ready members (photo members queued, chunks of 20, one store update, the press-time requests singly for an older server); httpCheckService.checkSections with the marker-gated fallback and per-entry error typing. Measured against the recorded baseline. Under the 159.9 ceiling (about 1 KiB left); no ruling needed',
+        bytes: 875,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 161864;
+export const SHELL_JS_BASELINE_BYTES = 162739;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**

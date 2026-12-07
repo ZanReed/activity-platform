@@ -67,7 +67,7 @@ author accepted both. Net: the slice got SMALLER and more honest.
 Superseded review rulings, kept so nobody re-derives them: **1A, 2A, 4A**.
 Standing: **3A** (client composes N RPCs), **5A** (fold over DocumentIndex),
 **6A** (schema comment rewritten), **7A**, **8A** (fan-out accepted; panel
-figure renamed "section checks").
+figure renamed "section checks"). *(3A and 8A REVERSED 2026-12-07 by efficiency item 6: one batch request per group, still one `record_check` per section; the "section checks" figure still counts sections.)*
 
 ## The rulings (as reviewed)
 
@@ -104,6 +104,8 @@ parallel — `Promise.all` in the viewer store's `checkGroup` (corrected
 2026-12-04; this line said "sequenced") — with one combined status line). `section_checks` is unchanged. Whether the
 server should instead accept a span is an eng-review question, not a
 blocker.
+
+*(AMENDED 2026-12-07 — efficiency audit item 6, [one-request-open-and-check.md](one-request-open-and-check.md) B1–B7, ruled by the author: the server now accepts the group. A group of two or more ready members goes as ONE `mode: 'batch'` request; the server authorizes and reads once, then records each section in its own `record_check` (P2A stands) and answers per section, so 'partial' and its Retry are unchanged. A lone section, the offline queue, a photo still uploading and the DoL still go singly.)*
 
 ### R2 — `submissionMode` collapses to two real behaviours
 

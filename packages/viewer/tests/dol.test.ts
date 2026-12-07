@@ -204,6 +204,33 @@ function checkHarness(record: { attempt_number: number; dol_passed: boolean } | 
   return { handler, calls };
 }
 
+describe('a grouped check never carries the DoL (item 6, B1)', () => {
+  it('the DoL section in a batch — even without a form — is refused on its own and never recorded', async () => {
+    const h = checkHarness({ attempt_number: 1, dol_passed: false });
+    const res = await h.handler(new Request('https://edge.test/check-activity', {
+      method: 'POST',
+      headers: { Authorization: jwt('student-1') },
+      body: JSON.stringify({
+        wireVersion: CHECK_WIRE_VERSION,
+        mode: 'batch',
+        activityId: ACTIVITY,
+        versionId: VERSION,
+        checks: [
+          { sectionId: LESSON, idempotencyKey: crypto.randomUUID(), responses: emptySectionResponses() },
+          { sectionId: DOL, idempotencyKey: crypto.randomUUID(), responses: emptySectionResponses() },
+        ],
+      }),
+    }));
+    expect(res.status).toBe(200);
+    const b = (await res.json()) as { results: Array<{ sectionId: string; ok: boolean; code?: string }> };
+    expect(b.results.map((r) => [r.sectionId, r.ok, r.code ?? ''])).toEqual([
+      [LESSON, true, ''],
+      [DOL, false, 'dol_not_batchable'],
+    ]);
+    expect(h.calls.map((c) => c.sectionId)).toEqual([LESSON]);
+  });
+});
+
 function formValues(form: number, sub = 'student-1') {
   return deriveDolValues({ seed: { tables: [TABLE] } }, serveSeed(VERSION, sub), form) as { a: number; k: number };
 }
