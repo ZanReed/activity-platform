@@ -1,6 +1,6 @@
 # One request to open, one request to check a group (efficiency audit items 5 and 6)
 
-> **Doc status (checked 2026-12-07): RULED, NOT BUILT.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Slice 1 (item 5, opening) is BUILT and committed but NOT LIVE**: `get-activity` must be deployed and hash-verified before the client is pushed (see "As built — slice 1" at the end). Slice 2 (item 6, checking) is not built.
+> **Doc status (checked 2026-12-07): RULED, NOT BUILT.** All 14 decisions RULED as recommended by the author on 2026-12-07. **Slice 1 (item 5, opening) is BUILT (`870e6423`) and its function is DEPLOYED and hash-verified (2026-12-07); the client is not pushed yet** (see "As built — slice 1" at the end). Slice 2 (item 6, checking) is not built.
 
 **What this reverses, if ruled as recommended:**
 
@@ -271,3 +271,8 @@ Plus: the `open` document is byte-identical to CONTENT's apart from `kind` (hand
 3. Prove the code: hash the deployed `_shared/viewer-server.bundle.js` against the repo's (from a temp folder holding only `config.toml`), and grep for the marker `kind: "unchanged"`.
 4. Push.
 5. Measure before and after from Auckland: in DevTools, a first open of a fresh activity should go from 2 requests + 2 preflights to 1 + 1.
+
+**Deploy record (2026-12-07):** the author ran `pnpm deploy:get-activity`.
+- **Flag:** `list_edge_functions` shows get-activity v70 with `verify_jwt: false`; the other three functions match `config.toml`.
+- **Code:** the source was downloaded from a temp folder holding only `config.toml`. The deployed `_shared/viewer-server.bundle.js` is byte-identical to `870e6423`'s (sha256 `45c8d5004baee0e037e90253bdbed74c16892af3eae17e6838256b8ae198963d`), and `index.ts`, `deno.json` and `_shared/cors.ts` are identical too. The markers are present: `kind: "unchanged"`, `have_version`, `open=1 takes no version_id`, and page breaks' `pageBreak`.
+- **Still owed before the push:** `pnpm deploy:check` for the page-break commit `3c026404`, which goes out in the same push. Then the before-and-after timing from Auckland.
