@@ -339,6 +339,8 @@ test('F5 — a key in a narrow table cell keeps each answer whole', async ({ pag
             return { text: el.textContent, lines: Math.round(el.getBoundingClientRect().height / lh) };
         }),
     );
+    // The shrink was decided on (R5-1 moved the decision to print time).
+    await expect(page.locator('.viewer-table[data-print-fit]')).toHaveCount(1);
     expect(keys.map((k) => k.text)).toEqual(['11', '14', '17', '31.4']);
     for (const k of keys) expect(k.lines, k.text ?? '').toBeLessThanOrEqual(1);
     expect(await columnSpills(page)).toEqual([]);
@@ -400,11 +402,19 @@ test('F10 — picture choices in a third-width column stay big enough to read', 
     await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
     await page.setViewportSize({ width: 720, height: 960 });
     await page.emulateMedia({ media: 'print' });
-    const widths = await page.locator('.viewer-choice-figure').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
-    expect(widths).toHaveLength(6);
-    // One column in a third-width row: each picture most of the column's
-    // width (two columns printed them about 28px wide).
-    for (const w of widths) expect(w).toBeGreaterThan(90);
+    const boxes = await page.locator('.viewer-choice-figure').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ w: Math.round(r.width), x: Math.round(r.left) })));
+    expect(boxes).toHaveLength(6);
+    // Two to a row (fifth run, R5-3: one to a row ran onto a second page),
+    // each picture most of its card's width (the old two-column card, letter
+    // beside it, printed them about 28px wide).
+    expect(new Set(boxes.map((b) => b.x)).size).toBe(2);
+    for (const b of boxes) expect(b.w).toBeGreaterThan(60);
+    // A narrow card stacks its letter above the picture.
+    const dirs = await page.locator('.viewer-mc__label').evaluateAll((els) => els.map((el) => getComputedStyle(el).flexDirection));
+    expect(new Set(dirs)).toEqual(new Set(['column']));
+    // …and the whole question is short enough to keep on one page.
+    const h = await page.locator('[data-block-type="multiple_choice"]').first().evaluate((el) => el.getBoundingClientRect().height);
+    expect(h).toBeLessThan(600);
 });
 
 /** Text (any glyph run) or box that ends past its own column's right edge. */
@@ -541,4 +551,77 @@ test('F13 — number line, dot plot and chart labels print readably in a 4-colum
     );
     expect(sizes.map((s) => s.kind).sort()).toEqual(['chart-paper', 'data-plot-paper', 'number-line-paper']);
     for (const s of sizes) expect(s.px, JSON.stringify(s)).toBeGreaterThanOrEqual(8);
+});
+
+// ---- Fifth print stress run (2026-12-08) -----------------------------------
+
+test('R5-1 — a table no type size can fit keeps the word-breaking layout, inside its column and the page', async ({ page }) => {
+    const squares = ['| n | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|', '| n² | {{1}} | {{4}} | {{9}} | {{16}} | {{25}} | {{36}} | {{49}} | {{64}} | {{81}} | {{100}} | {{121}} | {{144}} |'];
+    const md = [
+        meta('Tables that cannot fit'),
+        '# Third {checkpoint}',
+        '',
+        ...squares,
+        '',
+        'Solve $x + 1 = 2$: {{=1}}',
+        '',
+        'Solve $x + 2 = 4$: {{=2}}',
+        '',
+        '# Whole {checkpoint}',
+        '',
+        '| Word | Meaning |',
+        '|---|---|',
+        '| Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft | {{a company}} |',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/tables-cannot-fit.md', { columnize: [{ section: 'Third', n: 3 }] });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('[data-column-count="3"]')).toHaveCount(1);
+    const over = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.viewer-table__grid')].map((t) => {
+            const col = t.closest('.viewer-column') ?? document.querySelector('.viewer')!;
+            return Math.round(Math.max(t.getBoundingClientRect().right - col.getBoundingClientRect().right, t.getBoundingClientRect().right - window.innerWidth));
+        }),
+    );
+    expect(over).toHaveLength(2);
+    for (const o of over) expect(o).toBeLessThanOrEqual(1);
+    // Decided, not merely never measured: the 13-column table in a third of
+    // the row cannot fit at 6pt, so it keeps the breaking layout; the one
+    // long word fits the full width at a smaller size, so that one shrinks.
+    await expect(page.locator('[data-column-count="3"] .viewer-table')).not.toHaveAttribute('data-print-fit', 'true');
+    await expect(page.locator('[data-column-count="1"] .viewer-table, .viewer-row:not([data-column-count="3"]) .viewer-table')).toHaveAttribute('data-print-fit', 'true');
+});
+
+test('R5-2 — a row of figures is kept on one page; a row with text in it is not', async ({ page }) => {
+    // Paged layout is not observable here (print-pagination.e2e.ts header);
+    // the harness re-run shows the row whole on paper. This pins the rule's
+    // reach: every all-figure row, and no row that holds text.
+    const fig = (cap: string) => ['figure: ' + cap, 'alt: A triangle', 'point (0,0) "P"', 'point (4,0) "Q"', 'point (2,3) "R"', 'polygon P Q R'].join('\n');
+    const md = [
+        meta('Figure rows'),
+        '```columns',
+        fig('A'),
+        '---',
+        fig('B'),
+        '---',
+        fig('C'),
+        '```',
+        '',
+        '```columns',
+        fig('D'),
+        '---',
+        'Some words beside the figure.',
+        '```',
+    ].join('\n');
+    // A column holding TWO figures does not qualify: print draws a figure row
+    // as one unbreakable piece, which must stay shorter than a page.
+    const { doc } = pipeline.authored(md, 'regressions/figure-rows.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.emulateMedia({ media: 'print' });
+    // Drawn as one unbreakable piece (inline-level): Chrome still split a
+    // flex row with break-inside: avoid when it followed a heading.
+    const rows = await page.locator('.viewer-row:has(.viewer-figure-wrap)').evaluateAll((els) => els.map((el) => getComputedStyle(el).display));
+    expect(rows[0]).toBe('inline-grid');
+    expect(rows[1]).not.toBe('inline-grid');
 });

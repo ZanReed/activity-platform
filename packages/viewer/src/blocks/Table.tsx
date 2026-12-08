@@ -37,6 +37,10 @@ import { blankInputSize } from './blankSize.js';
 import { BlankInput } from './BlankInput.js';
 import { useLayoutEffect, useRef } from 'react';
 
+/** The narrowest printable width the print settings allow: A4 (8.27in) less
+ *  1.25in margins each side, in CSS px. */
+const NARROWEST_PAGE_PX = (8.27 - 2.5) * 96;
+
 /** Plain text of a cell's inline content — the accessible name a header cell
  *  lends to the cells it heads. Math and blanks contribute nothing readable, so
  *  they are skipped rather than stringified into noise.
@@ -112,60 +116,74 @@ export default function Table({
     const grid = root?.querySelector<HTMLTableElement>('.viewer-table__grid');
     if (!root || !grid) return;
     let live = true;
-    const measure = () => {
+    const printMedia = window.matchMedia?.('print');
+    // Decided when printing starts. Under PRINT STYLES (the print media
+    // change) the paper's own padding, blank minimums and column width are
+    // what count; at beforeprint (the only hook some browsers run) screen
+    // styles still apply, so print's widths are forced for the measure. A
+    // measure taken on screen and kept missed print-only widths, and auto
+    // layout with no size that fits ran a 13-column table or an unbroken word
+    // past the page (fifth print stress run, R5-1). Undecided, the print rule
+    // keeps the fixed, word-breaking layout, which always stays in its column.
+    const decide = (underPrint: boolean) => {
       if (!live) return;
-      // Width as a straight line in the font size: k px per px of type plus a
-      // fixed b (borders, anything in px). Measured at two sizes, unbroken
-      // (min-content, auto layout) and with PRINT's em padding, so print can
-      // solve for the size that fits exactly (viewer.css).
-      const cells = [...grid.querySelectorAll<HTMLElement>('.viewer-table__cell')];
-      // Screen-only parts never print, so they must not widen the measure
-      // (a checked cell's state pill; the blank's screen minimum width).
-      const pills = [...grid.querySelectorAll<HTMLElement>('.viewer-state-pill')];
-      const savedPills = pills.map((c) => c.style.display);
+      const cells = underPrint ? [] : [...grid.querySelectorAll<HTMLElement>('.viewer-table__cell')];
+      const blanks = underPrint ? [] : [...grid.querySelectorAll<HTMLElement>('.viewer-blank__input')];
+      const pills = underPrint ? [] : [...grid.querySelectorAll<HTMLElement>('.viewer-state-pill')];
+      const saved = [...cells, ...blanks, ...pills].map((el) => el.getAttribute('style'));
+      for (const c of cells) c.style.padding = '0.4em 0.5em';
+      for (const c of blanks) {
+        c.style.padding = '0 0.15em';
+        c.style.minWidth = '8ch';
+      }
       for (const c of pills) c.style.display = 'none';
-      const blanks = [...grid.querySelectorAll<HTMLElement>('.viewer-blank__input')];
-      const saved = cells.map((c) => c.style.padding);
-      const savedBlanks = blanks.map((c) => c.style.padding);
-      for (const c of blanks) c.style.padding = '0 0.15em';
       const prev = [grid.style.width, grid.style.tableLayout, grid.style.maxWidth, grid.style.fontSize];
       grid.style.width = 'min-content';
       grid.style.tableLayout = 'auto';
       grid.style.maxWidth = 'none';
-      for (const c of cells) c.style.padding = '0.4em 0.5em';
       const at = (px: number) => {
         grid.style.fontSize = `${px}px`;
         return grid.getBoundingClientRect().width;
       };
+      // Width as a straight line in the font size: k px per px of type plus
+      // a fixed b (borders, anything in px), measured at two sizes, unbroken.
       const w10 = at(10);
       const w20 = at(20);
-      cells.forEach((c, n) => (c.style.padding = saved[n] ?? ''));
-      blanks.forEach((c, n) => (c.style.padding = savedBlanks[n] ?? ''));
-      pills.forEach((c, n) => (c.style.display = savedPills[n] ?? ''));
       [grid.style.width, grid.style.tableLayout, grid.style.maxWidth, grid.style.fontSize] = prev as [string, string, string, string];
+      [...cells, ...blanks, ...pills].forEach((el, n) => {
+        const was = saved[n];
+        if (was === null || was === undefined) el.removeAttribute('style');
+        else el.setAttribute('style', was);
+      });
       const k = (w20 - w10) / 10;
-      const b = w10 - 10 * k;
-      // A table not laid out (display:none: a closed section) measures 0.
-      // Without a measure the print rule keeps the old fixed layout, which
-      // at least stays inside its column (data-print-fit; Fable review).
-      if (k > 0) {
+      const b = Math.max(0, w10 - 10 * k) + 2;
+      // The column's width ON PAPER, conservatively: the layout may still be
+      // at the window's width, so scale the column by the narrowest printable
+      // page the settings allow (A4 at 1.25in margins, ~554px) over the
+      // sheet's width now. An under-estimate only keeps the safe layout.
+      const sheet = root.closest('.viewer')?.clientWidth ?? root.clientWidth;
+      const column = root.clientWidth * Math.min(1, NARROWEST_PAGE_PX / Math.max(1, sheet));
+      // Below 8px (6pt) it does not shrink at all — the fixed layout breaks
+      // the words instead.
+      const fitPx = k > 0 ? (column - b) / k : 0;
+      if (fitPx >= 8) {
         root.style.setProperty('--print-table-k', k.toFixed(4));
-        root.style.setProperty('--print-table-b', `${Math.max(0, b + 2).toFixed(1)}px`);
+        root.style.setProperty('--print-table-b', `${b.toFixed(1)}px`);
         root.dataset.printFit = 'true';
+      } else {
+        delete root.dataset.printFit;
       }
     };
-    measure();
-    void (document as Document & { fonts?: FontFaceSet }).fonts?.ready.then(measure);
-    // beforeprint fires while screen styles still apply; the print media
-    // change fires under print styles, where a section hidden on screen but
-    // shown on paper is laid out and can be measured.
-    const printMedia = window.matchMedia?.('print');
-    const onMedia = (e: MediaQueryListEvent) => { if (e.matches) measure(); };
-    window.addEventListener('beforeprint', measure);
+    if (printMedia?.matches) decide(true);
+    const onBefore = () => decide(false);
+    const onMedia = (e: MediaQueryListEvent) => {
+      if (e.matches) decide(true);
+    };
+    window.addEventListener('beforeprint', onBefore);
     printMedia?.addEventListener?.('change', onMedia);
     return () => {
       live = false;
-      window.removeEventListener('beforeprint', measure);
+      window.removeEventListener('beforeprint', onBefore);
       printMedia?.removeEventListener?.('change', onMedia);
     };
   }, [block]);

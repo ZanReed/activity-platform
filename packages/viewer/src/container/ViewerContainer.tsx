@@ -402,6 +402,18 @@ function checkButtonLabel(sectionCount: number, locked: boolean): string {
   return sectionCount > 1 ? `${verb} these ${sectionCount} sections` : verb;
 }
 
+/** Two or more columns, each holding exactly ONE figure (graph figure,
+ *  picture or chart): side-by-side figures and figure choices. Each is capped
+ *  on paper, so such a row is always shorter than a page — which matters,
+ *  because print draws it as one unbreakable piece (two stacked 6in pictures
+ *  would be cut off: Fable review). */
+function isFigureRow(columns: readonly { blocks: readonly { type: string }[] }[]): boolean {
+  return (
+    columns.length > 1 &&
+    columns.every((c) => c.blocks.length === 1 && ['graph_figure', 'image', 'chart'].includes(c.blocks[0]!.type))
+  );
+}
+
 export function ViewerContainer({
   document: doc,
   store,
@@ -800,6 +812,9 @@ export function ViewerContainer({
                       {...(resolveGridLines(row.gridLines, print.gridLines)
                         ? { 'data-grid-lines': 'true' }
                         : {})}
+                      // A row of nothing but figures is kept on one page in
+                      // print (viewer.css, fifth print stress run R5-2).
+                      {...(isFigureRow(row.columns) ? { 'data-figure-row': 'true' } : {})}
                       style={rowStyle(row.columns)}
                     >
                       {row.columns.map((column) => (

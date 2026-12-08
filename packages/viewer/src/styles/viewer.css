@@ -1147,6 +1147,26 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9rem, calc(50% - var(--space-3)))), 1fr));
 }
 
+/* On paper (and the teacher's preview of it), pictures (not graphs) stay two
+   to a row down to 5rem cards: one to a row, six picture choices in a
+   third-width column ran onto a second page with choice F alone (fifth print
+   stress run, R5-3). A graph keeps the 9rem floor — a slope cannot be read in
+   a smaller cell (A10). The screen keeps its own rules (phones one across).
+   The paper rule is in the print block, its preview twin with the others. */
+/* A narrow card puts its letter above the picture, so the picture keeps the
+   card's whole width instead of losing the letter's column. */
+.viewer-mc__choices[data-figure-layout='grid'] .viewer-mc__choice {
+  container-type: inline-size;
+}
+
+@container (max-width: 9rem) {
+  .viewer-mc__choices[data-figure-layout='grid'] .viewer-mc__label {
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+  }
+}
+
 .viewer-mc__choices[data-figure-layout='grid'] .viewer-mc__choice + .viewer-mc__choice {
   margin-top: 0;
 }
@@ -2007,6 +2027,11 @@
   display: inline;
 }
 
+/* Picture choices two to a row, as on paper (R5-3). */
+:where([data-viewer-mode='print']) .viewer-mc__choices[data-figure-layout='grid']:not(:has([data-choice-figure='graph'])) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(5rem, calc(50% - var(--space-3)))), 1fr));
+}
+
 /* The preview twin of the print reset on the check group (@media print
    below): the teacher's print preview must not bracket a several-section
    group that paper leaves bare (the screen rule is :where()'d to 0). */
@@ -2072,6 +2097,32 @@
      after the flex one. */
   [data-column-count] {
     display: flex;
+  }
+
+  /* A row of nothing but figures (side-by-side figures, figure choices A–D)
+     stays on one page: split at a page break, its letters and one figure
+     stayed behind while the rest and a caption moved on (fifth print stress
+     run, R5-2). Inside a row Chrome ignores each figure's own avoid. Only
+     all-figure rows (ViewerContainer's isFigureRow): figures are capped, so
+     such a row is always shorter than a page and is never pushed on to leave
+     one empty. */
+  /* Picture choices two to a row on paper (R5-3; the preview twin is with
+     the choice grid's screen rules). */
+  .viewer-mc__choices[data-figure-layout='grid']:not(:has([data-choice-figure='graph'])) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(5rem, calc(50% - var(--space-3)))), 1fr));
+  }
+
+  .viewer-row[data-figure-row] {
+    /* Inline-level, so Chrome treats it as one unbreakable piece and moves it
+       whole: a flex or grid row with break-inside: avoid was still split when
+       it came straight after a heading (the heading's keep-with-next and the
+       row's avoid cannot both hold, and Chrome broke the row). Known limit:
+       in that case the heading can be left at the foot of the page above. */
+    display: inline-grid;
+    gap: var(--space-5);
+    grid-template-columns: var(--activity-columns-template, 1fr);
+    vertical-align: top;
+    width: 100%;
   }
 
   .viewer-column {
@@ -2499,6 +2550,8 @@
   }
 
   [data-print-fit] > .viewer-table__grid {
+    /* Table.tsx sets data-print-fit only when the fitting size is 6pt or
+       more (R5-1); the max() is a second floor, not the decision. */
     font-size: max(6pt, min(1em, (100cqw - var(--print-table-b)) / var(--print-table-k)));
     table-layout: auto;
   }

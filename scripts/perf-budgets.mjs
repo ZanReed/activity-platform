@@ -305,8 +305,9 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // 164,732 B, for Fable print batches 1–2 (F11–F22); 160.9 -> 161.0 the same
 // day (same ruling) at ~164,804 B for the three rulings (F12b histogram scale,
 // F13 label width), inside the ledger's ±256 B band; the author kept it
-// when asked ("Keep both raises", 2026-12-08).
-export const SHELL_JS_GZ_KIB = 161.0;
+// when asked ("Keep both raises", 2026-12-08). 161.0 -> 161.2 the same day
+// (the standing overhead ruling) at 164,990 B for the fifth run's R5-1/R5-2.
+export const SHELL_JS_GZ_KIB = 161.2;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -479,8 +480,13 @@ export const SHELL_SPEND = [
         change: 'Fable print batches 1–2: graph-kit figure label box (F11), chart title wrap / hyphen breaks / staggered labels / value-label thinning (F15), data-plot tick thinning (F12), faded-example step numbering (F21), the "Answer key" label (F22); the key-maths typesetting (F20) is its own lazy chunk',
         bytes: 574,
     },
+    {
+        date: '2026-12-08',
+        change: 'Fifth print stress run R5-1/R5-2 (and the F12b/F13 rulings since the last row): tables decide their print shrink under print styles with a beforeprint fallback; ViewerContainer marks figure-only rows',
+        bytes: 258,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 164732;
+export const SHELL_JS_BASELINE_BYTES = 164990;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**
@@ -545,8 +551,10 @@ export const SHELL_SPEND_BAND_BYTES = 256;
 // wraps (F9), picture choices drop to one column when narrow (F10). 17.0 ->
 // 17.1 the same day (same ruling): print blanks never wider than their column,
 // columns and ordering text wrap long words, figures capped at 6in (F14, F16,
-// F17), faded-example asides unnumbered (F21).
-export const SHELL_CSS_GZ_KIB = 17.1;
+// F17), faded-example asides unnumbered (F21). 17.1 -> 17.2 the same day
+// (same ruling): the fifth run's fixes — a figure row kept whole (R5-2),
+// picture choices two to a row with the letter above (R5-3).
+export const SHELL_CSS_GZ_KIB = 17.2;
 
 /**
  * Service-worker precache budgets (S8 ruling D10; TODO ruling D19).
