@@ -1916,6 +1916,12 @@
   display: block;
 }
 
+/* A drawing with a print twin (a chart in a narrow column, F13): the twin
+   prints, the screen copy does not. */
+:where([data-viewer-mode='print']) [data-screen-svg] {
+  display: none;
+}
+
 /* On the SCREEN preview there is no page break to see, so the teacher guide
    gets a visible end instead (on paper, break-after: page does the job). */
 @media screen {
@@ -2780,6 +2786,10 @@
 
   [data-print-svg] {
     display: block;
+  }
+
+  [data-screen-svg] {
+    display: none;
   }
 
   [data-block-type='interactive_graph'] [data-print-svg],

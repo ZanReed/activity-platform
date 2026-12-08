@@ -12,9 +12,15 @@
 // and JS-off browsers work (same contract as renderGraphSvg).
 // =============================================================================
 import type { NumberLineConfig, NumberLineInterval } from '@activity/schema';
+import { drawingWidth } from './label-width.js';
 import { attr, escape } from './html.js';
 
-const WIDTH = 500;
+/** The default viewBox width; a narrower one is set per render (`opts.width`)
+ *  so a drawing printed small keeps readable labels: its text is in viewBox
+ *  units, so a narrower box draws it larger on paper (Fable print stress pass
+ *  F13). Rendering is synchronous, so the value never leaks between calls. */
+const BASE_WIDTH = 500;
+let WIDTH = BASE_WIDTH;
 const HEIGHT = 90;
 const MIN_MARGIN = 24; // px inset on each end so end-arrows + edge labels fit
 /** The inset for THIS line: wide enough for half its widest end label, so an
@@ -68,13 +74,15 @@ function tickPositions(config: NumberLineConfig): number[] {
 function labelEvery(labeled: readonly number[], px: (v: number) => number, step: number): (v: number) => boolean {
   // Digits ~0.56em; a minus sign or point ~0.35em.
   const width = (v: number) => [...fmt(v)].reduce((w, c) => w + (/[\d]/.test(c) ? 0.56 : 0.35), 0) * 13;
-  for (const k of [1, 2, 5, 10]) {
+  // Up to every 100th: a line drawn narrow (F13) can need more than every
+  // 10th (a 0…100 line in a quarter column smeared: Fable review).
+  for (const k of [1, 2, 5, 10, 20, 50, 100]) {
     const on = (v: number) => Math.round(v / step) % k === 0;
     const shown = labeled.filter(on);
     const fits = shown.every((v, i) => i === 0 || px(v) - px(shown[i - 1]!) - (width(v) + width(shown[i - 1]!)) / 2 >= 4);
     if (fits) return on;
   }
-  return (v) => Math.round(v / step) % 10 === 0;
+  return (v) => Math.round(v / step) % 100 === 0;
 }
 
 function renderAxisAndTicks(
@@ -175,7 +183,9 @@ export function renderNumberLineSvg(
   config: NumberLineConfig,
   marks: NumberLineMark[],
   uid: string,
+  opts: { width?: number } = {},
 ): string {
+  WIDTH = drawingWidth(opts.width, BASE_WIDTH);
   if (!(config.max > config.min)) return '';
   const endLabel = (v: number) => [...fmt(v)].reduce((w, c) => w + (/\d/.test(c) ? 0.56 : 0.35), 0) * 13;
   // Every labeled tick, not only min and max: a last tick just inside max

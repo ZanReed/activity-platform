@@ -20,7 +20,8 @@
 // The `display` variant renders a static chart and takes no input.
 // =============================================================================
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { ColumnShareContext, printedColumnPx } from '../container/layoutStyles.js';
 import { KitUnavailable, useKitMountRetry } from './kitMountRetry.js';
 import type { DataPlotBlock } from '@activity/schema';
 import { InlineContent } from '../inline/InlineContent.js';
@@ -37,7 +38,7 @@ import { useFollowStored } from './useFollowStored.js';
 import type { BlockComponentProps } from '../registry/types.js';
 import { StatePill } from './StatePill.js';
 import { dataPlotSurface, type DataPlotSurfaceHandle } from './kitSurfaces.js';
-import { renderDataPlotSvg } from '@activity/graph-kit/static-svg';
+import { labelFitWidth, renderDataPlotSvg } from '@activity/graph-kit/static-svg';
 import { PrintTwin } from './printTwin.js';
 import { CANVAS_HOST_STYLE, VISUALLY_HIDDEN } from './canvasChrome.js';
 import { useBlockAnswerKey } from '../answer-key/context.js';
@@ -59,6 +60,7 @@ export default function DataPlot({
   mode = 'screen',
 }: BlockComponentProps<DataPlotBlock>) {
   const { store } = useViewer();
+  const share = useContext(ColumnShareContext);
   // A locked section freezes its board too (see SectionFrozenContext). The ref
   // is for the mount below, whose handle arrives after this render.
   const frozen = useSectionFrozen();
@@ -206,6 +208,9 @@ export default function DataPlot({
               ? [...answerValues]
               : [],
           block.id,
+          // Its labels stay ~7pt however narrow the column (F13): the print
+          // cap is 3.5in (viewer.css).
+          { width: labelFitWidth(Math.min(336, printedColumnPx(share))) },
         )}
       />
 

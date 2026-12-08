@@ -495,3 +495,50 @@ test('F17 — a tall, thin figure is capped at 6in on paper', async ({ page }) =
     expect(h).toBeGreaterThan(100);
     expect(h).toBeLessThanOrEqual(6 * 96 + 1);
 });
+
+test('F13 — number line, dot plot and chart labels print readably in a 4-column row', async ({ page }) => {
+    const md = [
+        meta('Four plots'),
+        '# Four plots {checkpoint}',
+        '',
+        '```numberline',
+        'prompt: Graph $x \\ge 3$.',
+        'answer: x >= 3',
+        'axis: -10..10 step 1',
+        '```',
+        '',
+        '```dataplot',
+        'prompt: Make a dot plot of the data.',
+        'data: 3, 5, 5, 6, 8, 8, 8, 9, 12, 12, 15',
+        'answer: dotplot',
+        '```',
+        '',
+        '```chart',
+        'type: bar',
+        'title: How we get to school',
+        'categories: Mon, Tue, Wed, Thu, Fri',
+        'series: 12, 7, 15, 9, 4',
+        '```',
+        '',
+        'Solve $x + 7 = 15$: {{=8}}',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/four-plots.md', { columnize: [{ section: 'Four plots', n: 4 }] });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('[data-column-count="4"]')).toHaveCount(1);
+    // The size a label actually prints at: its font size in viewBox units
+    // times the drawing's scale on the page. About 3pt (4px) before the fix.
+    const sizes = await page.evaluate(() =>
+        [...document.querySelectorAll<SVGSVGElement>('.number-line-paper, .data-plot-paper, .chart-paper')]
+            .filter((svg) => svg.getBoundingClientRect().width > 0)
+            .map((svg) => {
+                const vb = Number(svg.getAttribute('viewBox')!.split(' ')[2]);
+                const scale = svg.getBoundingClientRect().width / vb;
+                const smallest = Math.min(...[...svg.querySelectorAll('text')].map((t) => Number(t.getAttribute('font-size') ?? 12)));
+                return { kind: svg.getAttribute("class"), px: smallest * scale, vb, w: svg.getBoundingClientRect().width, fonts: [...new Set([...svg.querySelectorAll("text")].map((t) => t.getAttribute("font-size")))].join(",") };
+            }),
+    );
+    expect(sizes.map((s) => s.kind).sort()).toEqual(['chart-paper', 'data-plot-paper', 'number-line-paper']);
+    for (const s of sizes) expect(s.px, JSON.stringify(s)).toBeGreaterThanOrEqual(8);
+});

@@ -34,9 +34,10 @@
 // presentational, which would hide the table from the reader it exists for.
 // =============================================================================
 
-import type { CSSProperties } from 'react';
+import { useContext, type CSSProperties } from 'react';
+import { ColumnShareContext, printedColumnPx } from '../container/layoutStyles.js';
 import { chartIsDrawable, type ChartBlock } from '@activity/schema';
-import { formatChartValue, renderChartSvg } from '@activity/graph-kit/chart-svg';
+import { formatChartValue, labelFitWidth, renderChartSvg } from '@activity/graph-kit/chart-svg';
 import type { BlockComponentProps } from '../registry/types.js';
 import { VISUALLY_HIDDEN } from './canvasChrome.js';
 
@@ -50,6 +51,14 @@ export default function Chart({ block }: BlockComponentProps<ChartBlock>) {
   } as CSSProperties;
 
   const svg = chartIsDrawable(block) ? renderChartSvg(block, block.id) : '';
+  // On PAPER its labels stay ~7pt however narrow its column (F13): an unsized
+  // chart prints at most 5.5in, a sized one fills its share of the column. A
+  // narrower drawing is a print-only twin, so the screen (where a narrow row
+  // stacks to full width) keeps the full-size chart (Fable review).
+  const share = useContext(ColumnShareContext) * (block.width ?? 1);
+  const printedPx = sized ? printedColumnPx(share) : Math.min(528, printedColumnPx(share));
+  const printWidth = labelFitWidth(printedPx);
+  const printSvg = svg !== '' && printWidth < 500 ? renderChartSvg(block, `${block.id}-p`, { width: printWidth }) : '';
   if (svg === '') {
     return (
       <figure
@@ -73,10 +82,14 @@ export default function Chart({ block }: BlockComponentProps<ChartBlock>) {
         className="viewer-figure"
         role="img"
         aria-label={alt || title || 'Chart'}
-        // The ONE dangerouslySetInnerHTML in this block. Input is always
-        // renderChartSvg output, which escapes every authored string.
+        {...(printSvg ? { 'data-screen-svg': 'true' } : {})}
+        // Input is always renderChartSvg output, which escapes every authored
+        // string (both twins).
         dangerouslySetInnerHTML={{ __html: svg }}
       />
+      {printSvg ? (
+        <div className="viewer-figure" data-print-svg="true" aria-hidden="true" dangerouslySetInnerHTML={{ __html: printSvg }} />
+      ) : null}
       <table data-chart-table="" style={VISUALLY_HIDDEN}>
         {title ? <caption>{title}</caption> : null}
         <thead>

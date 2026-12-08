@@ -150,3 +150,27 @@ describe('chart — data the engine cannot draw', () => {
     expect(root.querySelector('svg')).toBeNull();
   });
 });
+
+// Fable print stress pass F13 (author ruling 2026-12-08): a chart in a
+// quarter-width column draws in a narrower viewBox, so its labels print at a
+// readable size instead of about 3pt.
+import { ColumnShareContext } from '../../src/container/layoutStyles.js';
+
+describe('a chart in a narrow column keeps readable labels', () => {
+  const vbW = (el: Element | null) => Number(el!.getAttribute('viewBox')!.split(' ')[2]);
+
+  it('full width has one 500-unit chart; a quarter column adds a narrower PRINT twin', () => {
+    const wide = render(<Chart block={BASE as never} mode="print" />);
+    expect(wide.container.querySelectorAll('svg')).toHaveLength(1);
+    expect(vbW(wide.container.querySelector('svg'))).toBe(500);
+    const narrow = render(
+      <ColumnShareContext.Provider value={0.25}>
+        <Chart block={BASE as never} mode="print" />
+      </ColumnShareContext.Provider>,
+    );
+    // The screen keeps the full-size chart (a narrow row stacks to full
+    // width on a phone); only the paper twin narrows.
+    expect(vbW(narrow.container.querySelector('[data-screen-svg] svg'))).toBe(500);
+    expect(vbW(narrow.container.querySelector('[data-print-svg] svg'))).toBeLessThan(200);
+  });
+});

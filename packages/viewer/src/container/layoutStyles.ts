@@ -214,3 +214,16 @@ export function columnShare(
 }
 
 export const ColumnShareContext = createContext(1);
+
+/** The printable width (CSS px) a column's share is taken of, for sizing a
+ *  drawing's labels to print readably (Fable print stress pass F13): Letter
+ *  at the default 0.5in margins. An estimate — A4 or wider margins print a
+ *  little smaller, which the label floor absorbs. */
+export const PRINT_COLUMN_PX = 720;
+
+/** About how wide a block in a column of `share` prints: its share of the
+ *  page, less the question-number gutter (2.5rem) and its part of the column
+ *  gaps. A quarter column measured 117px against a bare 180 (F13's guard). */
+export function printedColumnPx(share: number): number {
+  return Math.max(80, share * PRINT_COLUMN_PX - 56);
+}

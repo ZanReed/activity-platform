@@ -43,3 +43,4 @@ export {
   fiveNumberSummary,
 } from './static-svg/data-plot-svg.js';
 export { escape, attr } from './static-svg/html.js';
+export { labelFitWidth } from './static-svg/label-width.js';

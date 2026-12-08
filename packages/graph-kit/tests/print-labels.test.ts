@@ -244,3 +244,92 @@ describe('F12 — data-plot tick labels never smear', () => {
     expect(ls.length).toBeGreaterThan(4);
   });
 });
+
+describe('F13 — a drawing printed small keeps readable labels (a narrower viewBox)', () => {
+  const vbW = (svg: string) => Number(/viewBox="0 0 ([\d.]+)/.exec(svg)![1]);
+
+  it('labelFitWidth: full width stays 500, a quarter column narrows the box', async () => {
+    const { labelFitWidth } = await import('../src/static-svg/label-width.js');
+    expect(labelFitWidth(720)).toBe(500);
+    expect(labelFitWidth(180)).toBe(232);
+    expect(labelFitWidth(124)).toBe(159);
+    expect(labelFitWidth(50)).toBe(150);
+  });
+
+  it('every renderer draws at the asked width, and its labels still do not collide', async () => {
+    const { renderDataPlotSvg } = await import('../src/static-svg/data-plot-svg.js');
+    const nl = renderNumberLineSvg({ min: -10, max: 10, tickStep: 1, minorTicksPerStep: 0 } as never, [], 'n', { width: 160 });
+    const dp = renderDataPlotSvg({ min: 0, max: 20, tickStep: 1, minorTicksPerStep: 0 } as never, 'dotplot' as never, [3, 4, 4, 9], 'd', { width: 160 });
+    const ch = renderChartSvg({ chart: 'bar', title: 'How we get to school', categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], series: [{ values: [12, 7, 15, 9, 11] }] }, 'c', { width: 160 });
+    for (const svg of [nl, dp, ch]) {
+      expect(vbW(svg)).toBe(160);
+      expect(collisions(labels(svg).filter((l) => l.text.trim() !== ''), 0.56)).toEqual([]);
+    }
+    // And with no width the default stands, byte for byte.
+    expect(vbW(renderNumberLineSvg({ min: 0, max: 10, tickStep: 1, minorTicksPerStep: 0 } as never, [], 'n'))).toBe(500);
+  });
+});
+
+describe('F12b — a histogram prints its frequency scale', () => {
+  it('the tallest bar reads its count off the scale; a dot plot has none', async () => {
+    const { renderDataPlotSvg } = await import('../src/static-svg/data-plot-svg.js');
+    const config = { min: 0, max: 30, tickStep: 10, minorTicksPerStep: 0, binWidth: 10 } as never;
+    const values = [1, 2, 3, 11, 12, 13, 14, 15, 21, 22];
+    const svg = renderDataPlotSvg(config, 'histogram' as never, values, 'h');
+    const scale = [...svg.matchAll(/<text x="[^"]*" y="([^"]*)"[^>]*data-frequency=""[^>]*>(\d+)<\/text>/g)].map((m) => ({ y: Number(m[1]), n: Number(m[2]) }));
+    expect(scale.map((l) => l.n)).toContain(0);
+    expect(scale.map((l) => l.n)).toContain(5);
+    const tops = [...svg.matchAll(/<rect x="[^"]*" y="([^"]*)"/g)].map((m) => Number(m[1]));
+    const five = scale.find((l) => l.n === 5)!;
+    expect(Math.abs(five.y - 4 - Math.min(...tops))).toBeLessThan(0.5);
+    expect(renderDataPlotSvg(config, 'dotplot' as never, values, 'd')).not.toContain('data-frequency');
+  });
+});
+
+describe('F13 review — narrow drawings keep everything inside', () => {
+  it('a 160-wide chart wraps its legend, y label and x label inside the drawing', () => {
+    const svg = renderChartSvg(
+      {
+        chart: 'clustered',
+        title: 'How we get to school',
+        yLabel: 'Number of students in each class',
+        xLabel: 'Day of the school week, Monday to Friday',
+        categories: ['Mon', 'Tue', 'Wed'],
+        series: [
+          { name: 'Walked the whole way', values: [12, 7, 15] },
+          { name: 'Bus', values: [4, 6, 3] },
+        ],
+      },
+      'n',
+      { width: 160 },
+    );
+    for (const l of labels(svg)) {
+      if (!['legend', 'ylabel', 'xlabel', 'title'].includes((l as { role?: string }).role ?? '')) continue;
+      const anchor = new RegExp(`<text x="${l.x}" y="${l.y}" text-anchor="(start|middle|end)"`).exec(svg)?.[1] ?? 'middle';
+      const w = l.text.length * l.size * 0.56;
+      const left = anchor === 'start' ? l.x : anchor === 'end' ? l.x - w : l.x - w / 2;
+      expect(left, l.text).toBeGreaterThanOrEqual(-1);
+      expect(left + w, l.text).toBeLessThanOrEqual(161);
+    }
+  });
+
+  it('a 0…100 number line drawn narrow still labels without collisions', () => {
+    const svg = renderNumberLineSvg({ min: 0, max: 100, tickStep: 1, minorTicksPerStep: 0 } as never, [], 'n', { width: 160 });
+    expect(collisions(labels(svg).map((l) => ({ ...l, size: 13 })), 0.56)).toEqual([]);
+  });
+
+  it('dots on neighbouring values never merge when drawn narrow', async () => {
+    const { renderDataPlotSvg } = await import('../src/static-svg/data-plot-svg.js');
+    const svg = renderDataPlotSvg({ min: 0, max: 20, tickStep: 1, minorTicksPerStep: 0 } as never, 'dotplot' as never, [3, 4, 5, 5, 6], 'd', { width: 160 });
+    const dots = [...svg.matchAll(/<circle cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]), r: Number(m[3]) }));
+    const base = dots.filter((d) => d.y === Math.max(...dots.map((e) => e.y))).sort((a, b) => a.x - b.x);
+    for (let i = 1; i < base.length; i++) expect(base[i]!.x - base[i - 1]!.x).toBeGreaterThanOrEqual(base[i]!.r + base[i - 1]!.r);
+  });
+
+  it('a pinned maximum below the tallest bar never lets the bar pass its scale', async () => {
+    const { renderDataPlotSvg } = await import('../src/static-svg/data-plot-svg.js');
+    const svg = renderDataPlotSvg({ min: 0, max: 30, tickStep: 10, minorTicksPerStep: 0, binWidth: 10, maxFrequency: 2 } as never, 'histogram' as never, [11, 12, 13, 14, 15], 'h');
+    const tops = [...svg.matchAll(/<rect x="[^"]*" y="([^"]*)"/g)].map((m) => Number(m[1]));
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(17.5);
+  });
+});

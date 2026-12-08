@@ -20,7 +20,8 @@
 // on InteractiveGraph; see that file's header.
 // =============================================================================
 
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { ColumnShareContext, printedColumnPx } from '../container/layoutStyles.js';
 import { KitUnavailable, useKitMountRetry } from './kitMountRetry.js';
 import type { NumberLineBlock } from '@activity/schema';
 import { InlineContent } from '../inline/InlineContent.js';
@@ -37,7 +38,7 @@ import { useFollowStored } from './useFollowStored.js';
 import type { BlockComponentProps } from '../registry/types.js';
 import { StatePill } from './StatePill.js';
 import { numberLineSurface, type NumberLineSurfaceHandle } from './kitSurfaces.js';
-import { renderNumberLineSvg } from '@activity/graph-kit/static-svg';
+import { labelFitWidth, renderNumberLineSvg } from '@activity/graph-kit/static-svg';
 import { PrintTwin } from './printTwin.js';
 import { CANVAS_HOST_STYLE, VISUALLY_HIDDEN } from './canvasChrome.js';
 import { useBlockAnswerKey } from '../answer-key/context.js';
@@ -47,6 +48,7 @@ export default function NumberLine({
   mode = 'screen',
 }: BlockComponentProps<NumberLineBlock>) {
   const { store } = useViewer();
+  const share = useContext(ColumnShareContext);
   // A locked section freezes its board too (see SectionFrozenContext). The ref
   // is for the mount below, whose handle arrives after this render.
   const frozen = useSectionFrozen();
@@ -182,6 +184,9 @@ export default function NumberLine({
           block.config,
           answerMarks ? [...answerMarks] : [],
           block.id,
+          // Its labels stay ~7pt however narrow the column (F13): the print
+          // cap is 5in (viewer.css).
+          { width: labelFitWidth(Math.min(480, printedColumnPx(share))) },
         )}
       />
 

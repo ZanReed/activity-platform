@@ -20,7 +20,7 @@ only: ranking is the author's.
 
 ## Fable print pass leftovers (filed 2026-12-08)
 
-[Findings](docs/walkthrough/print-stress-findings.md), Fable pass. **Awaiting the author's ruling:** F12b — histograms print no frequency scale, so the key shows bar shapes without counts (adding one changes the screen too); F13 — number-line, dot-plot and chart labels about 3pt in 3–4 column rows (recommended: a minimum printed label size); F18 — right-to-left text prints scrambled (`dir="auto"`; recommended trigger: the first right-to-left activity). **Filed with triggers:** F17b — angle labels round one point collide and arcs merge (trigger: an angles activity that hits it); F22b — a heading sits ~5px under the content above, problem spacing 0 still leaves ~34px, a reference-box graph touches its text, the key keeps full work space, an empty blank is 8ch on the student's print and 20ch on the teacher's (trigger: a teacher notices one).
+[Findings](docs/walkthrough/print-stress-findings.md), Fable pass. **Filed with triggers:** F18 — right-to-left text prints scrambled, on screen too (fix: `dir="auto"` on text blocks; author ruling 2026-12-08, trigger: the first right-to-left activity); F17b — angle labels round one point collide and arcs merge (trigger: an angles activity that hits it); F22b — a heading sits ~5px under the content above, problem spacing 0 still leaves ~34px, a reference-box graph touches its text, the key keeps full work space, an empty blank is 8ch on the student's print and 20ch on the teacher's (trigger: a teacher notices one).
 
 ## Large print does not enlarge figures (print stress test #18, filed 2026-12-08)
 

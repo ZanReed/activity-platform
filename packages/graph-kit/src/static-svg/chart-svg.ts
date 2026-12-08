@@ -28,6 +28,8 @@
 //   * category labels wrap to at most two lines and are never rotated (N4).
 // =============================================================================
 import { DRAWABLE_PALETTE } from '../drawable-palette.js';
+import { drawingWidth } from './label-width.js';
+export { labelFitWidth } from './label-width.js';
 import { attr, escape } from './html.js';
 
 /** The structural shape this renderer reads — a ChartBlock, minus zod. */
@@ -42,7 +44,12 @@ export interface ChartSpec {
   yStep?: number | undefined;
 }
 
-const WIDTH = 500;
+/** The default viewBox width; a narrower one is set per render (`opts.width`)
+ *  so a drawing printed small keeps readable labels: its text is in viewBox
+ *  units, so a narrower box draws it larger on paper (Fable print stress pass
+ *  F13). Rendering is synchronous, so the value never leaks between calls. */
+const BASE_WIDTH = 500;
+let WIDTH = BASE_WIDTH;
 const PLOT_H = 180;
 const MIN_LEFT = 46; // room for the value labels at least
 const RIGHT = 12;
@@ -239,7 +246,8 @@ function text(
  * shows its "unavailable" state, exactly as renderGraphSvg's callers do.
  * `uid` keeps pattern ids unique when several charts share a page.
  */
-export function renderChartSvg(spec: ChartSpec, uid: string): string {
+export function renderChartSvg(spec: ChartSpec, uid: string, opts: { width?: number } = {}): string {
+  WIDTH = drawingWidth(opts.width, BASE_WIDTH);
   const cats = spec.categories;
   const series = spec.series;
   if (cats.length === 0 || series.length === 0) return '';
@@ -280,9 +288,13 @@ export function renderChartSvg(spec: ChartSpec, uid: string): string {
     // Swatch + name per series, wrapped onto rows by an estimated text width.
     let x = LEFT;
     y += 12;
+    // A name wider than the whole legend row wraps (a chart drawn narrow, F13:
+    // long series names ran off the drawing — Fable review).
+    const nameRoom = WIDTH - RIGHT - LEFT - 20;
     for (let i = 0; i < series.length; i++) {
       const name = series[i]!.name ?? `Series ${i + 1}`;
-      const w = 22 + name.length * 6.6 + 14;
+      const nameLines = name.length * 6.6 > nameRoom ? wrapChartLabel(name, Math.max(4, Math.floor(nameRoom / 6.6)), 3) : [name];
+      const w = 22 + Math.max(...nameLines.map((l) => l.length)) * 6.6 + 14;
       if (x + w > WIDTH - RIGHT && x > LEFT) {
         x = LEFT;
         y += 18;
@@ -296,15 +308,25 @@ export function renderChartSvg(spec: ChartSpec, uid: string): string {
             marker(i, x + 8, y - 4, color).replace('data-point=""', 'data-legend-point=""')
           : `<path data-legend="" d="M${x} ${y - 10}h14v12h-14z" fill="${seriesFill(uid, i)}"` +
             ` style="stroke:${INK}" stroke-width="1"/>`;
-      head += text(x + 20, y, name, { anchor: 'start', role: 'legend' });
+      nameLines.forEach((line, k) => {
+        head += text(x + 20, y + k * 14, line, { anchor: 'start', role: 'legend' });
+      });
       x += w;
+      if (nameLines.length > 1) {
+        // A wrapped entry takes its rows to itself.
+        y += (nameLines.length - 1) * 14;
+        x = WIDTH;
+      }
     }
     y += 8;
   }
   if (spec.yLabel) {
     // Horizontal, above the axis: rotated text is a reading load at Y7 (N4).
-    y += 12;
-    head += text(4, y, spec.yLabel, { anchor: 'start', role: 'ylabel' });
+    // Wrapped to the drawing when it is wider (F13's narrow charts).
+    wrapChartLabel(spec.yLabel, Math.max(4, Math.floor((WIDTH - 8) / (12 * CHAR_EM))), 4).forEach((line, k) => {
+      y += k === 0 ? 12 : 14;
+      head += text(4, y, line, { anchor: 'start', role: 'ylabel' });
+    });
     y += 4;
   }
   const top = y + 10;
@@ -379,8 +401,14 @@ export function renderChartSvg(spec: ChartSpec, uid: string): string {
   let bottom = base + 16 + (labelRows - 1) * labelLineH + 6;
   let foot = '';
   if (spec.xLabel) {
-    bottom += 16;
-    foot = text(LEFT + plotW / 2, bottom, spec.xLabel, { role: 'xlabel' });
+    const xLines = wrapChartLabel(spec.xLabel, Math.max(4, Math.floor((WIDTH - 8) / (12 * CHAR_EM))), 4);
+    // Centred under the plot, unless wrapped: then under the whole drawing,
+    // so no line can run off its side.
+    const xc = xLines.length > 1 || spec.xLabel.length * 12 * CHAR_EM > 2 * Math.min(LEFT + plotW / 2, WIDTH - LEFT - plotW / 2) ? WIDTH / 2 : LEFT + plotW / 2;
+    xLines.forEach((line, k) => {
+      bottom += k === 0 ? 16 : 14;
+      foot += text(xc, bottom, line, { role: 'xlabel' });
+    });
     bottom += 4;
   }
   const height = Math.ceil(bottom + 4);

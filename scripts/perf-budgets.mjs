@@ -302,8 +302,10 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // the fixes from their review — graph-kit's label fitting (chart, number
 // line, graph axes) and the table's measured shrink-to-fit, all in the
 // shell's static closure. 160.4 -> 160.9 the same day (same ruling) at
-// 164,732 B, for Fable print batches 1–2 (F11–F22).
-export const SHELL_JS_GZ_KIB = 160.9;
+// 164,732 B, for Fable print batches 1–2 (F11–F22); 160.9 -> 161.0 the same
+// day (same ruling) at ~164,804 B for the three rulings (F12b histogram scale,
+// F13 label width), inside the ledger's ±256 B band.
+export const SHELL_JS_GZ_KIB = 161.0;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -1056,7 +1058,8 @@ export const TEACHER_JOURNEYS = [
         // review C10's shared lib/dates.ts chunk. Measured 39.3.
         // 39.4 → 39.6 (2026-12-08, author: "allow for any overhead
         // increase"): the Fable print stress fixes in its shared chunks.
-        maxGzKiB: 39.6,
+        // 39.6 → 39.8 the same day (same ruling): F13's column-width helper.
+        maxGzKiB: 39.8,
         forbid: ['prosemirror', 'mathlive', 'mathjs'],
         why: 'A dashboard, as for responses.',
     },

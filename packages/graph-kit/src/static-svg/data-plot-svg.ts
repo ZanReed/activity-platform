@@ -13,9 +13,15 @@
 // functions of the values, so there is no separately-drawn answer to drift.
 // =============================================================================
 import type { DataPlotConfig, DataPlotChart } from '@activity/schema';
+import { drawingWidth } from './label-width.js';
 import { attr, escape } from './html.js';
 
-const WIDTH = 500;
+/** The default viewBox width; a narrower one is set per render (`opts.width`)
+ *  so a drawing printed small keeps readable labels: its text is in viewBox
+ *  units, so a narrower box draws it larger on paper (Fable print stress pass
+ *  F13). Rendering is synchronous, so the value never leaks between calls. */
+const BASE_WIDTH = 500;
+let WIDTH = BASE_WIDTH;
 const HEIGHT = 200;
 const MARGIN = 28; // px inset on each end so end labels fit
 const AXIS_Y = 168; // baseline y of the axis (plot area is above it)
@@ -41,6 +47,7 @@ const AXIS_COLOR = 'var(--gk-board-axis,#64748b)';
 const LABEL_COLOR = 'var(--gk-board-label,#475569)';
 const INK = 'var(--gk-board-ink,#1e293b)';
 const FILL = '#93c5fd'; // bars / box fill (light blue, prints as mid-gray)
+const GRID = 'var(--gk-board-grid,#e2e8f0)';
 const DOT_R = 6;
 
 function fmt(n: number): string {
@@ -189,17 +196,23 @@ function renderDotplot(
 ): string {
   const stacks = dotCounts(values);
   const tallest = stacks.reduce((m, s) => Math.max(m, s.count), 0);
-  const cap = config.maxFrequency ?? tallest;
+  // Never below the tallest stack: a smaller pinned maximum ran dots off the top.
+  const cap = Math.max(config.maxFrequency ?? 0, tallest);
   const plotH = AXIS_Y - TOP_PAD;
+  // A dot no wider than the gap to the next stack: drawn narrow (F13), two
+  // neighbouring values' 6-unit dots merged (Fable review).
+  const xs = stacks.map((st) => px(st.value)).sort((a, b) => a - b);
+  const gap = xs.reduce((g, x, i) => (i === 0 ? g : Math.min(g, x - xs[i - 1]!)), Infinity);
+  const r = Math.max(2, Math.min(DOT_R, gap / 2 - 0.5));
   // Vertical spacing per dot: fit the tallest stack (or the cap) in the plot
   // area, but never larger than a comfortable 2*radius+pad.
-  const spacing = Math.min(2 * DOT_R + 3, cap > 0 ? plotH / cap : plotH);
+  const spacing = Math.min(2 * r + 3, cap > 0 ? plotH / cap : plotH);
   let out = '';
   for (const { value, count } of stacks) {
     const x = px(value);
     for (let k = 0; k < count; k++) {
-      const cy = AXIS_Y - DOT_R - k * spacing;
-      out += `<circle cx="${x}" cy="${cy}" r="${DOT_R}" fill="${FILL}" style="stroke:${INK}" stroke-width="1.5"/>`;
+      const cy = AXIS_Y - r - k * spacing;
+      out += `<circle cx="${x}" cy="${cy}" r="${r}" fill="${FILL}" style="stroke:${INK}" stroke-width="1.5"/>`;
     }
   }
   return out;
@@ -212,7 +225,8 @@ function renderHistogram(
 ): string {
   const bins = histogramBins(values, config);
   const tallest = bins.reduce((m, b) => Math.max(m, b.count), 0);
-  const cap = config.maxFrequency ?? tallest;
+  // Never below the tallest bar, or the bar runs past its scale (Fable review).
+  const cap = Math.max(config.maxFrequency ?? 0, tallest);
   const plotH = AXIS_Y - TOP_PAD;
   let out = '';
   for (const { x0, x1, count } of bins) {
@@ -225,6 +239,33 @@ function renderHistogram(
       ` fill="${FILL}" style="stroke:${INK}" stroke-width="1.5"/>`;
   }
   return out;
+}
+
+/** A histogram's frequency scale, on the left margin like the live board's
+ *  (data-plot-board.ts): without it the printed key showed bar SHAPES but no
+ *  counts, so it could not be marked (Fable print stress pass F12; author
+ *  ruling 2026-12-08). Every count gets a faint gridline while they stand at
+ *  least 6px apart; labels every 1, 2, 5, 10 … counts, 15px apart. */
+function renderFrequencyScale(cap: number): string {
+  const plotH = AXIS_Y - TOP_PAD;
+  const unit = plotH / cap;
+  const every = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((e) => e * unit >= 15) ?? 1000;
+  const lineEvery = unit >= 6 ? 1 : every;
+  let grid = '';
+  let labels = '';
+  for (let f = 1; f <= cap; f++) {
+    const y = Math.round((AXIS_Y - f * unit) * 10) / 10;
+    if (f % lineEvery === 0) grid += `<line x1="${MARGIN - 4}" y1="${y}" x2="${WIDTH - MARGIN}" y2="${y}"/>`;
+    if (f % every === 0) {
+      labels +=
+        `<text x="${MARGIN - 8}" y="${y + 4}" text-anchor="end" data-frequency=""` +
+        ` style="fill:${LABEL_COLOR}" font-size="11" font-family="inherit">${f}</text>`;
+    }
+  }
+  labels +=
+    `<text x="${MARGIN - 8}" y="${AXIS_Y + 4}" text-anchor="end" data-frequency=""` +
+    ` style="fill:${LABEL_COLOR}" font-size="11" font-family="inherit">0</text>`;
+  return `<g style="stroke:${GRID}" stroke-width="1">${grid}</g>` + labels;
 }
 
 function renderBoxplot(
@@ -263,12 +304,21 @@ export function renderDataPlotSvg(
   chart: DataPlotChart,
   values: number[],
   uid: string,
+  opts: { width?: number } = {},
 ): string {
+  WIDTH = drawingWidth(opts.width, BASE_WIDTH);
   if (!(config.max > config.min)) return '';
   const px = scaler(config);
   let plot = '';
+  // The scale goes on whenever there is a height to read: the data's tallest
+  // bin, or the author's pinned maximum (which a blank build question uses).
+  if (chart === 'histogram') {
+    const tallest = values.length > 0 ? histogramBins(values, config).reduce((m, b) => Math.max(m, b.count), 0) : 0;
+    const cap = Math.max(config.maxFrequency ?? 0, tallest);
+    if (cap > 0) plot += renderFrequencyScale(cap);
+  }
   if (values.length > 0) {
-    plot =
+    plot +=
       chart === 'histogram'
         ? renderHistogram(values, config, px)
         : chart === 'boxplot'
