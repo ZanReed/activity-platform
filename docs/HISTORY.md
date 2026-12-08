@@ -3689,3 +3689,31 @@ fixed, `container/answered.ts` calls `graphWorkTouched`; A7 closed
 2026-11-29), and all of B is ✔. C–E: each item's status is in the log
 (✔ marks and dated build notes). Its section G is a suggested order
 only: ranking is the author's.
+
+### Shared data loading (review C5) — RULED 2026-11-27 (yes to all 11); slices 1 and 4 LIVE, slices 2 and 3 BUILT
+
+*Closed 2026-12-09 (author: "Yes, move it"): slices 1 and 4 live, 2 and 3 built; the last owed item, one real failure read back from live `client_errors`, was done 2026-12-09. What stays is standing guidance: the `FLAG_CEILING` ratchet in `loadRatchet.test.ts` drops as screens move onto `useLoad`, and the reorder Watch.*
+
+Design and rulings: [shared-data-loading.md](docs/design/shared-data-loading.md). Slice 1
+(`useLoad` + `LoadStatus`, the progress pages on it) and slice 4 (the teacher-only error log,
+0107) are built. Left, each with its trigger:
+- ~~Apply 0107 live, then push~~ — DONE 2026-11-27 (the UI reached `main` minutes before 0107
+  was applied; reports in that window were swallowed 404s). `verify-0107` 5/5 and
+  `verify-cron-jobs` 5/5 live. ~~Still owed: one real failure on a teacher screen, read back
+  from `client_errors`~~ — DONE 2026-12-09 (P3 liveness): the author blocked the Classes list
+  read (`/rest/v1/classes?select=…`) in DevTools on the live site; one row arrived — `load_failed`,
+  `/classes`, source `classes`, "TypeError: Failed to fetch", build `03b67add4e4a`, the author's
+  teacher account. Four blocked reads in a minute made one row: the client's once-a-minute
+  throttle held the other three, as designed.
+- ~~Slice 2 — lists remember and refresh~~ — BUILT 2026-11-27 (our own hook kept over SWR;
+  Activities, Classes, Bank + the 7 class-list screens; flag ratchet at 46). Remaining screens
+  move onto `useLoad` when next touched; lower `FLAG_CEILING` in `loadRatchet.test.ts` each time.
+  **Watch:** the re-read on arrival can reorder Activities ~300 ms after a back-navigation (the
+  remembered list, then the fresh one by `updated_at`); accepted by decision 5, revisit if a
+  teacher misclicks a row because of it.
+- ~~Slice 3 — the ~80 silent catches~~ — BUILT 2026-11-27 (35 teacher reads report via
+  `leaveOut`; 61 silent, each with its reason; ratchet in `loadRatchet.test.ts`). The student-screen
+  row there is a written list of 9 files (P4: derive it from `clientErrors.test.tsx`'s
+  `NOT_TEACHER` roster if it ever drifts).
+- **Reading the log:** one saved query for now (newest first, grouped by route + source). A
+  small panel only if the query gets read weekly.
