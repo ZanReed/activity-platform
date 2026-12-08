@@ -14,7 +14,17 @@ describe('keyAsciiToLatex', () => {
     ['3*4', '3 \\times 4'],
     ['6(3x-2)', '6(3x-2)'],
     ['12ab', '12ab'],
-    ['x^2+1', 'x^2+1'],
+    ['x^2+1', 'x^{2}+1'],
+    // Fable print stress pass F20: mixed numbers and multi-digit powers.
+    ['1(7)/(12)', '1\\frac{7}{12}'],
+    ['-1(7)/(12)', '-1\\frac{7}{12}'],
+    ['x^10', 'x^{10}'],
+    ['x^(n+1)', 'x^{n+1}'],
+    ['e^-2', 'e^{-2}'],
+    ['e^-x', 'e^{-x}'],
+    ['x^sqrt(2)', 'x^{\\sqrt{2}}'],
+    ['x^2y', 'x^{2}y'],
+    ['sqrt((a^2+b^2)/(c^2+d^2))', '\\sqrt{\\frac{a^{2}+b^{2}}{c^{2}+d^{2}}}'],
     ['10.5', '10.5'],
     ['', ''],
   ])('%s → %s', (ascii, latex) => {
@@ -34,6 +44,9 @@ describe('keyAsciiToLatex', () => {
     'log _2(8)/3',
     'x_1/2',
     '3/4x',
+    'x(7)/(12)',
+    '2(x)/(3)',
+    '1(7)/(12)x',
   ])('leaves %s unconverted (a fraction there would change its meaning)', (ascii) => {
     expect(keyAsciiToLatex(ascii)).not.toContain('\\frac');
   });

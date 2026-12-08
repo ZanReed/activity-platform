@@ -163,3 +163,84 @@ describe('F4 — graph axis labels', () => {
     expect(labels(svg).length).toBeGreaterThan(0);
   });
 });
+
+describe('F11 — a small figure keeps every label inside its drawing', () => {
+  it('a long side label at the quarter-row scale is not cut at the edge', async () => {
+    const { fitFigureWindow } = await import('../src/static-svg/graph-svg.js');
+    const drawables = [
+      { kind: 'polygon', vertices: [[0, 0], [12.5, 0], [12.5, 6.25], [0, 6.25]] },
+      { kind: 'side_label', from: [0, 0], to: [12.5, 0], text: '12.5 cm long' },
+      { kind: 'side_label', from: [12.5, 0], to: [12.5, 6.25], text: '6.25 cm' },
+      { kind: 'side_label', from: [0, 6.25], to: [0, 0], text: '4 cm' },
+    ] as never[];
+    const axis = fitFigureWindow(drawables as never)!;
+    const svg = renderGraphSvg(axis, drawables as never, 'f11', undefined, { plane: false, labelScale: 1.75, tickLabels: false });
+    const [vx, vy, vw, vh] = /viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number) as [number, number, number, number];
+    const texts = [...svg.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)];
+    expect(texts.length).toBeGreaterThanOrEqual(3);
+    for (const m of texts) {
+      const a = (n: string) => new RegExp(`(?:^|\\s)${n}="([^"]*)"`).exec(m[1]!)?.[1];
+      const x = Number(a('x'));
+      const fs = Number(a('font-size'));
+      const w = m[2]!.length * 0.56 * fs;
+      const anchor = a('text-anchor') ?? 'start';
+      const left = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
+      expect(left, m[2]).toBeGreaterThanOrEqual(vx);
+      expect(left + w, m[2]).toBeLessThanOrEqual(vx + vw);
+      // The glyphs, not the baseline: ascenders above it, descenders below.
+      const central = a('dominant-baseline') === 'central';
+      const top = Number(a('y')) - (central ? fs / 2 : 0.8 * fs);
+      expect(top, m[2]).toBeGreaterThanOrEqual(vy);
+      expect(top + fs, m[2]).toBeLessThanOrEqual(vy + vh);
+    }
+  });
+});
+
+describe('F15 — chart titles and dense axes', () => {
+  const regions = ['Northland Region', 'Auckland Region', 'Waikato Region', 'Bay of Plenty', 'Gisborne District', "Hawke's Bay Region", 'Taranaki Region', 'Manawatu-Whanganui', 'Wellington Region', 'Tasman and Nelson', 'Canterbury Region', 'Otago and Southland'];
+  const big = (k: number) => regions.map((_, i) => (i + 1) * 41000 * k);
+
+  it('a long title wraps inside the drawing', () => {
+    const title = 'Twelve categories and four series, clustered, with a title long enough that it has to wrap onto a second line on Letter paper';
+    const svg = renderChartSvg({ chart: 'bar', title, categories: ['A', 'B'], series: [{ values: [1, 2] }] }, 't');
+    const lines = labels(svg, 'title');
+    expect(lines.length).toBeGreaterThan(1);
+    for (const l of lines) {
+      const w = l.text.length * l.size * 0.6;
+      expect(l.x - w / 2, l.text).toBeGreaterThanOrEqual(0);
+      expect(l.x + w / 2, l.text).toBeLessThanOrEqual(500);
+    }
+    expect(lines.map((l) => l.text).join(' ')).toBe(title);
+  });
+
+  it('twelve stacked categories with big values do not overprint', () => {
+    const svg = renderChartSvg({ chart: 'stacked', categories: regions, series: [1, 2, 3, 4].map((k) => ({ name: `S${k}`, values: big(k) })) }, 's');
+    expect(collisions(labels(svg, 'category'), 0.56)).toEqual([]);
+  });
+
+  it('a hyphen the author spaced keeps its spaces; a joined one may break', () => {
+    const svg = renderChartSvg({ chart: 'bar', categories: ['Yr 1 - 2', 'Manawatu-Whanganui', 'C'], series: [{ values: [1, 2, 3] }] }, 'h');
+    const text = labels(svg, 'category').map((l) => l.text).join(' ');
+    expect(text).toContain('Yr 1 - 2'); // collapsed to "Yr 1 -2" before the fix
+    expect(text).not.toContain(' -2');
+    expect(text).not.toContain('\u0001');
+  });
+
+  it('a value axis with many steps labels a readable subset', () => {
+    const svg = renderChartSvg({ chart: 'bar', categories: ['Red', 'Blue', 'Green'], series: [{ values: [29, 17, 30] }], yMax: 30, yStep: 2 }, 'v');
+    const ys = labels(svg, 'value').map((l) => l.y).sort((a, b) => a - b);
+    for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(14);
+    expect(labels(svg, 'value').map((l) => l.text)).toContain('0');
+  });
+});
+
+describe('F12 — data-plot tick labels never smear', () => {
+  it('a 0…100 axis in steps of 2 labels a readable subset, counted from 0', async () => {
+    const { renderDataPlotSvg } = await import('../src/static-svg/data-plot-svg.js');
+    const svg = renderDataPlotSvg({ min: 0, max: 100, tickStep: 2, minorTicksPerStep: 0 } as never, 'dotplot' as never, [4, 8, 8, 50], 'f12');
+    const ls = labels(svg).map((l) => ({ ...l, size: 12 }));
+    expect(collisions(ls, 0.56)).toEqual([]);
+    expect(ls.map((l) => l.text)).toContain('0');
+    expect(ls.length).toBeGreaterThan(4);
+  });
+});

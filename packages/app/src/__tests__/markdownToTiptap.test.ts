@@ -3631,10 +3631,49 @@ describe('```columns ruled/unruled option (2026-08-21)', () => {
         expect(warnings.join(' ')).toMatch(/unknown option/i);
     });
 
+    it('options: written ABOVE figure: still makes a figure column and rules the row (Fable F19)', () => {
+        // It printed the figure's source as paragraphs ("figure: A", "point …").
+        const md = '```columns\noptions: ruled\nfigure: A\nalt: A triangle\npoint (0,0) "P"\npoint (4,0) "Q"\npoint (4,4) "R"\npolygon P Q R\n---\nText\n```';
+        const [row] = blocks(md);
+        expect(row!.attrs?.gridLines).toBe('on');
+        expect(row!.content![0]!.content![0]!.type).toBe('graphFigure');
+        expect(JSON.stringify(row)).not.toContain('figure: A');
+    });
+
     it('the ruled row survives the schema round trip', () => {
         const md = '```columns\noptions: ruled\nLeft\n---\nRight\n```';
         const [row] = roundTrip(md);
         expect(row!.attrs?.gridLines).toBe('on');
+    });
+});
+
+describe('syntax that would print as written is named on import (Fable print stress F19)', () => {
+    const seed = '```seed\na: int 2..9\nb: int 11..99\nc: int 2..7\nd: int 1..7\n```\n\n';
+
+    it('an image-only ordering item warns that it imports empty', () => {
+        const { warnings } = convert('```order\nprompt: Order.\n1. ![one](https://example.com/1.png)\n2. Second\n```');
+        expect(warnings.join(' ')).toMatch(/Ordering block: item .* imports EMPTY/);
+    });
+
+    it('a text ordering item does not', () => {
+        const { warnings } = convert('```order\nprompt: Order.\n1. First\n2. Second\n```');
+        expect(warnings.join(' ')).not.toMatch(/imports EMPTY/);
+    });
+
+    it('\\seed{expression} warns: the macro takes a name', () => {
+        const { warnings } = convert(seed + 'Simplify $\\seed{c}x + \\seed{d}x = \\seed{c+d}x$ with {a}{b}.');
+        expect(warnings.join(' ')).toMatch(/\\seed\{c\+d\} — \\seed takes one variable name/);
+        expect(warnings.join(' ')).not.toMatch(/\\seed\{c\} —/);
+    });
+
+    it('a {{=…}} blank inside a multiple-choice choice warns that it prints as written', () => {
+        const { warnings } = convert(seed + '```mc\nprompt: What is {a} times {b}? $\\seed{c}\\seed{d}$\n(x) {{=a*b}}\n( ) 12\n```');
+        expect(warnings.join(' ')).toMatch(/“\{\{=a\*b\}\}” will print as written/);
+    });
+
+    it('a real fill-in blank does not', () => {
+        const { warnings } = convert(seed + 'Total {a}{b}$\\seed{c}\\seed{d}$: {{=a*b}}');
+        expect(warnings.join(' ')).not.toMatch(/will print as written/);
     });
 });
 

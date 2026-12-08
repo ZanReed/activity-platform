@@ -600,7 +600,15 @@ export function parseOrderFence(src: string, ctx: Ctx): JSONContent | null {
 
         const body = line.replace(/^(?:\d+[.)]|-)\s+/, '').trim();
         if (!body) return fail('an item line needs text');
-        items.push({ id: crypto.randomUUID(), content: schemaInlineContent(body, ctx) });
+        const content = schemaInlineContent(body, ctx);
+        // An image-only item: images are not read inside an item, so it would
+        // import, and print, as an empty box (Fable print stress pass F19).
+        if (content.length === 0) {
+            ctx.warnings.add(
+                `Ordering block: item “${body.length > 60 ? body.slice(0, 57) + '…' : body}” has no text left — images are not read in ordering items, so it imports EMPTY. Describe the picture in words.`,
+            );
+        }
+        items.push({ id: crypto.randomUUID(), content });
     }
 
     if (items.length < 2) return fail('needs at least two item lines');

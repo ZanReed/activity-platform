@@ -55,11 +55,30 @@ export function parseColumnsFence(src: string, ctx: Ctx): JSONContent | null {
     };
     let figureColumns = 0;
     const captions: string[] = [];
+    const applyOptions = (value: string): void => {
+        const { words, unknown } = readOptions(value, FENCE_GRAMMAR.columns.options);
+        for (const opt of unknown)
+            ctx.warnings.add(
+                `Columns block: unknown option “${opt}” (use ruled or unruled) — ignored.`,
+            );
+        for (const opt of words) {
+            if (opt === 'ruled') gridLines = 'on';
+            else if (opt === 'unruled') gridLines = 'off';
+        }
+    };
     const columns: JSONContent[] = segments.map((lines) => {
-        const first = lines.findIndex((l) => l.trim() !== '');
+        // The first line that is not blank and not the row's `options:` line:
+        // `options: ruled` written ABOVE `figure:` is still the row's option
+        // and still a figure column — read as text, the figure printed its own
+        // source (Fable print stress pass F19).
+        const isOptions = (l: string) => matchDirective(l.trim(), FENCE_GRAMMAR.columns)?.key === 'options';
+        const first = lines.findIndex((l) => l.trim() !== '' && !isOptions(l));
         const firstKey = first === -1 ? null : matchDirective(lines[first]!.trim(), FENCE_GRAMMAR.columns);
         const marker = firstKey?.key === 'figure' ? firstKey : null;
         if (marker) {
+            for (const line of lines.slice(0, first)) {
+                if (isOptions(line)) applyOptions(matchDirective(line.trim(), FENCE_GRAMMAR.columns)!.value);
+            }
             figureColumns++;
             // `figure: A` — the text after the colon is the figure's CAPTION
             // (side-by-side figures, 2026-10-04; confirmed by the curriculum
@@ -110,15 +129,7 @@ export function parseColumnsFence(src: string, ctx: Ctx): JSONContent | null {
                 text.push(rawLine);
                 continue;
             }
-            const { words, unknown } = readOptions(directive.value, FENCE_GRAMMAR.columns.options);
-            for (const opt of unknown)
-                ctx.warnings.add(
-                    `Columns block: unknown option “${opt}” (use ruled or unruled) — ignored.`,
-                );
-            for (const opt of words) {
-                if (opt === 'ruled') gridLines = 'on';
-                else if (opt === 'unruled') gridLines = 'off';
-            }
+            applyOptions(directive.value);
         }
         // Column.blocks is the FULL Block union, so a column takes the same
         // body grammar an example does — lists, headings and images included.

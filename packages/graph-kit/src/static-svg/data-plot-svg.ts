@@ -160,11 +160,20 @@ function renderAxisAndTicks(
     if (m) out += `<g style="stroke:${AXIS_COLOR}" stroke-width="1">${m}</g>`;
   }
 
+  // Every tick drawn, but labelled on every 1st, 2nd, 5th, 10th … step
+  // counted from 0, the first that leaves 4px between neighbouring labels at
+  // 12px: a 0…100 axis in steps of 2 smeared into one grey bar (#9's thinning
+  // never reached this renderer: Fable print stress pass F12).
+  const width = (v: number) => [...fmt(v)].reduce((w, c) => w + (/\d/.test(c) ? 0.56 : 0.35), 0) * 12;
+  const shown = (every: number) => labeled.filter((v) => Math.round(v / step) % every === 0);
+  const fits = (vs: number[]) => vs.every((v, i) => i === 0 || px(v) - px(vs[i - 1]!) - (width(v) + width(vs[i - 1]!)) / 2 >= 4);
+  const every = [1, 2, 5, 10, 20, 50, 100].find((e) => fits(shown(e))) ?? 100;
   let ticks = '';
   let labels = '';
   for (const v of labeled) {
     const x = px(v);
     ticks += `<line x1="${x}" y1="${AXIS_Y - TICK}" x2="${x}" y2="${AXIS_Y + TICK}"/>`;
+    if (Math.round(v / step) % every !== 0) continue;
     labels +=
       `<text x="${x}" y="${AXIS_Y + TICK + 14}" text-anchor="middle"` +
       ` style="fill:${LABEL_COLOR}" font-size="12" font-family="inherit">${escape(fmt(v))}</text>`;

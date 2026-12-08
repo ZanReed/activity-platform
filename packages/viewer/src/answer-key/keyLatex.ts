@@ -45,8 +45,9 @@ const OPEN_BEFORE = /[+\-*=(,]/;
 const CLOSED_AFTER = /[\s+\-*=),]/;
 
 /** ascii-math → LaTeX for the shapes an answer key prints: fractions
- *  (`(a)/(b)`, `3/4`), roots (`sqrt(x)`) and products (`*`). Anything it is
- *  not sure of stays as written. */
+ *  (`(a)/(b)`, `3/4`), mixed numbers (`1(7)/(12)`), roots (`sqrt(x)`), powers
+ *  (`x^10`, `x^(n+1)`) and products (`*`). Anything it is not sure of stays
+ *  as written. */
 export function keyAsciiToLatex(ascii: string): string {
   const s = ascii.trim();
   let out = '';
@@ -62,6 +63,39 @@ export function keyAsciiToLatex(ascii: string): string {
       if (right && (after === undefined || CLOSED_AFTER.test(after))) {
         out += `\\frac{${left[0]}}{${right[0]}}`;
         i = right[1];
+        continue;
+      }
+    }
+    // A MIXED NUMBER: a whole number written right against a bracketed
+    // fraction of two whole numbers — `1(7)/(12)` is how `1\frac{7}{12}` is
+    // stored (Fable print stress pass F20). Only that exact shape: digits that
+    // stand alone, then `(int)/(int)` closed off, so nothing else rebinds.
+    if (left && s[i] === '(' && /\d/.test(s[i - 1] ?? '') && /^\d+$/.test(left[0]) && s[left[1]] === '/') {
+      const digits = /\d+$/.exec(s.slice(0, i))![0];
+      const lead = s[i - digits.length - 1];
+      const right = s[left[1] + 1] === '(' ? operand(s, left[1] + 1) : null;
+      const after = right ? s[right[1]] : undefined;
+      if ((lead === undefined || OPEN_BEFORE.test(lead) || /\s/.test(lead)) && right && /^\d+$/.test(right[0]) && (after === undefined || CLOSED_AFTER.test(after))) {
+        out += `\\frac{${left[0]}}{${right[0]}}`;
+        i = right[1];
+        continue;
+      }
+    }
+    // A power's exponent braced: `x^10` is x to the TEN in ascii-math, which
+    // LaTeX would read as x¹ then 0; `x^(n+1)` is the whole group.
+    if (s[i] === '^') {
+      // A bracket group or a root is the whole exponent (`x^sqrt(2)` lost its
+      // root to the one-letter rule: Fable review); `x^-y` is x to the −y.
+      const exp = s[i + 1] === '(' || s.startsWith('sqrt(', i + 1) ? operand(s, i + 1) : null;
+      const run = exp ? null : /^-?\d+(?:\.\d+)?|^-?[a-zA-Z]/.exec(s.slice(i + 1));
+      if (exp) {
+        out += `^{${exp[0]}}`;
+        i = exp[1];
+        continue;
+      }
+      if (run) {
+        out += `^{${run[0]}}`;
+        i += 1 + run[0].length;
         continue;
       }
     }

@@ -7,7 +7,7 @@ import { tiptapToDefinitionContent } from '../serialize';
 import { finalizeVideos } from '../videoImport';
 import { type DefinitionBlock, termKey } from '@activity/schema';
 import type { JSONContent } from '@tiptap/react';
-import { parseContentLines, validateSeedReferences } from './fences/sideChannels';
+import { parseContentLines, validateSeedReferences, warnLiteralSeedSyntax } from './fences/sideChannels';
 import { alignsFromTokenTable, escapeBlankPipesOnTableLines, parseTableTokens } from './fences/table';
 import { fenceParser } from './fenceTable';
 import { BLANK_PATTERN, blockFromInline, collectText, extractMath, findInline, headingLevel, inlineSchemaContent, joinWrappedProse, mapInline, maskBlankSpecs, mathAttrs, parseHeadingTag, plainText, protectBlankBodies, rawTextParagraph, restoreBlankSentinels, sectionBreakNode, SOLE_DISPLAY_RE, stripMarkdownFence, textRun } from './inline';
@@ -408,6 +408,7 @@ function tokensToBlocks(
             ? [...blocks.slice(0, dol.dolRange[0]), ...blocks.slice(dol.dolRange[1])]
             : blocks;
         validateSeedReferences(scoped, ctx);
+        warnLiteralSeedSyntax(blocks, ctx);
     }
     const result: ImportResult = { blocks, warnings: [...ctx.warnings] };
     if (dolProblems.length > 0) result.dolProblems = dolProblems;

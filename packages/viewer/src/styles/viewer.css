@@ -813,6 +813,10 @@
   list-style: decimal outside;
 }
 
+.viewer-faded-example__step--aside {
+  list-style-type: none;
+}
+
 .viewer-faded-example__step + .viewer-faded-example__step,
 .viewer-objectives__item + .viewer-objectives__item {
   margin-top: var(--space-2);
@@ -1221,6 +1225,13 @@
   padding: var(--space-1) var(--space-2);
 }
 
+/* Ordering: numbered rows with move controls. The text may shrink and wrap
+   inside its flex row, or it crosses the item's border in a 4-column row
+   (Fable print stress pass F14). */
+.viewer-ordering__content {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
 /* Ordering: numbered rows with move controls. */
 .viewer-ordering__item {
   align-items: center;
@@ -2059,6 +2070,9 @@
 
   .viewer-column {
     flex: var(--activity-column-grow, 1) 1 0;
+    /* A word longer than a narrow column wraps instead of running past the
+       page edge ("supercalifrag…" in a 6-column row: Fable F16). */
+    overflow-wrap: break-word;
   }
 
   [data-column-count='1'] {
@@ -2437,7 +2451,9 @@
     border: none !important;
     border-bottom: 1px solid var(--vw-color-ink) !important;
     border-radius: 0;
-    min-width: 8ch;
+    /* min(), because min-width outranks max-width: a bare 8ch pushed the line
+       through a narrow column's border (Fable print stress pass F14/F16). */
+    min-width: min(8ch, 100%);
     padding: 0 var(--space-1);
   }
 
@@ -2666,6 +2682,12 @@
   .viewer-figure > svg,
   .viewer-figure--unavailable {
     max-width: min(100%, var(--vw-figure-cap-standalone-print));
+  }
+
+  /* A tall, thin figure is capped like a picture (6in), so its caption stays
+     on its page rather than following it alone (Fable print stress pass F17). */
+  .viewer-figure > svg {
+    max-height: 6in;
   }
 
   /* A2/A10: the paper cap on a choice figure. Without it four 400px-square

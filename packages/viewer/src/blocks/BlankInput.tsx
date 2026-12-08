@@ -27,9 +27,12 @@
 // every blank needs on first paint.
 // =============================================================================
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 import type { ItemVerdict } from '../check/wire.js';
+
+// A teacher's key only (Fable print F20): its own chunk, out of the shell.
+const KeyMath = lazy(() => import('../answer-key/KeyMath.js'));
 
 type TrayModule = typeof import('./SuperscriptTray.js');
 
@@ -63,6 +66,9 @@ export interface BlankInputProps {
   size: number | undefined;
   verdict?: ItemVerdict | undefined;
   answerKeyFilled: boolean;
+  /** A maths answer (`answerType: 'math'`, the `{{==…}}` blank): the key
+   *  typesets it instead of printing its stored ascii (Fable print F20). */
+  mathKey?: boolean;
   onChange: (value: string) => void;
 }
 
@@ -74,6 +80,7 @@ export function BlankInput({
   size,
   verdict,
   answerKeyFilled,
+  mathKey = false,
   onChange,
 }: BlankInputProps) {
   const fieldRef = useRef<HTMLSpanElement>(null);
@@ -169,7 +176,13 @@ export function BlankInput({
           // until "11" splits into "1 / 1" (Fable print stress pass F5).
           style={{ display: 'inline-block', minWidth: `min(${size ?? 20}ch, 100%)`, overflowWrap: 'break-word' }}
         >
-          {value}
+          {mathKey && value ? (
+            <Suspense fallback={value}>
+              <KeyMath value={value} />
+            </Suspense>
+          ) : (
+            value
+          )}
         </span>
       </span>
     );

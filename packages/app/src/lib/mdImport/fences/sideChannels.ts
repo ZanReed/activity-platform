@@ -7,7 +7,7 @@ import { everyKeyHandled, matchDirective, type ReaderKey } from '../directives';
 import { FENCE_GRAMMAR, readerKeys } from '../fenceGrammar';
 import { normalizeTags } from '../../normalizeTags';
 import { asPedagogicalRole } from '../../pedagogicalRole';
-import { listSpecFromText, modeOfSampleNames, modeOfSampleWarning, seedReferenceFindings, type SeedVarProblem, seedVarProblems } from '../../seedRules';
+import { listSpecFromText, literalSeedSyntax, modeOfSampleNames, modeOfSampleWarning, seedReferenceFindings, type SeedVarProblem, seedVarProblems } from '../../seedRules';
 import { tiptapToDefinitionContent } from '../../serialize';
 import { parseWorkSpace } from '../../workSpaceUnits';
 import { ACTIVITY_TYPES, type SeedVarSpec, type SeedVar as SeedVarType } from '@activity/schema';
@@ -395,6 +395,23 @@ export function parseSeedFence(src: string, ctx: Ctx): void {
     if (vars.length > 0) {
         meta.seedVars = vars;
         ctx.meta = meta;
+    }
+}
+
+// Seed and blank syntax that would print as written, whatever any fence
+// declares (Fable print stress pass F19). Over the WHOLE body, DoL section
+// included: its own seed fence does not make `\seed{c+d}` a name.
+export function warnLiteralSeedSyntax(blocks: JSONContent[], ctx: Ctx): void {
+    const literal = literalSeedSyntax(blocks);
+    for (const expr of literal.seedExpressions) {
+        ctx.warnings.add(
+            `Seed: \\seed{${expr}} — \\seed takes one variable name, so this prints as red source. Declare the value in the \`\`\`seed fence (\`name: = ${expr}\`) and write \\seed{name}.`,
+        );
+    }
+    for (const blank of literal.literalBlanks) {
+        ctx.warnings.add(
+            `“${blank}” will print as written: answer blanks work only in fill-in text, not in a choice, prompt or list. For a computed value, declare it in the \`\`\`seed fence (\`name: = expression\`) and write {name}.`,
+        );
     }
 }
 

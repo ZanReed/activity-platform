@@ -19,12 +19,16 @@ import type { BlockComponentProps } from '../registry/types.js';
 import { ChildBlocks } from './ChildBlocks.js';
 import { MathText } from '../inline/MathText.js';
 
+/** Children that are not steps of the working: they take no step number. */
+const NOT_A_STEP: ReadonlySet<string> = new Set(['heading', 'bullet_list', 'ordered_list', 'image', 'graph_figure', 'video']);
+
 export default function FadedWorkedExample({
   block,
   mode = 'screen',
 }: BlockComponentProps<FadedWorkedExampleBlock>) {
   const titleId = useId();
   const steps = block.content;
+  let n = 0;
 
   return (
     <section
@@ -39,11 +43,26 @@ export default function FadedWorkedExample({
 
       {block.showStepLabels ? (
         <ol className="viewer-faded-example__steps">
-          {steps.map((step) => (
-            <li key={(step as { id: string }).id} className="viewer-faded-example__step">
-              <ChildBlocks blocks={[step]} mode={mode} />
-            </li>
-          ))}
+          {steps.map((step) => {
+            const id = (step as { id: string }).id;
+            // Only a STEP takes a number. A heading, a list or a picture
+            // between steps used to be numbered as one ("1. Part one", "8. 1.
+            // A step": Fable print stress pass F21); it sits in the list
+            // unnumbered, and each step carries its own number as `value`.
+            if (NOT_A_STEP.has(step.type)) {
+              return (
+                <li key={id} className="viewer-faded-example__step viewer-faded-example__step--aside">
+                  <ChildBlocks blocks={[step]} mode={mode} />
+                </li>
+              );
+            }
+            n += 1;
+            return (
+              <li key={id} className="viewer-faded-example__step" value={n}>
+                <ChildBlocks blocks={[step]} mode={mode} />
+              </li>
+            );
+          })}
         </ol>
       ) : (
         <div className="viewer-faded-example__body">

@@ -118,6 +118,7 @@ export default function FillInBlank({
                   readOnly={mode === 'print' || keyAnswer !== undefined}
                   ariaLabel={ariaLabel}
                   answerKeyFilled={keyAnswer !== undefined}
+                  mathKey={blank.answerType === 'math'}
                   size={blankInputSize(blank, mode, value)}
                   verdict={result?.verdict}
                   onChange={(next) => store.setBlank(blank.id, next)}

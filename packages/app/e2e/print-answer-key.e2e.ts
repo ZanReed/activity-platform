@@ -205,6 +205,24 @@ test.describe('printed versions carry a label (S5.5 T9)', () => {
     });
 });
 
+test.describe('the key says it is the key (Fable print stress F22)', () => {
+    test('a key is labelled "Answer key", alone or beside its version; a sheet is not', async ({ page }) => {
+        // A key looked like the student's sheet with ink on it: a teacher
+        // holding both could hand out the wrong one.
+        await page.goto('/dev/viewer?type=ALL&answers=1');
+        await page.emulateMedia({ media: 'print' });
+        await expect(page.locator('[data-print-answer-key]')).toHaveText('Answer key');
+
+        await page.goto('/dev/viewer?type=ALL&answers=1&version=2');
+        await page.emulateMedia({ media: 'print' });
+        await expect(page.locator('.viewer-print-heading__version')).toHaveText('Version B · Answer key');
+
+        await page.goto('/dev/viewer?type=ALL&version=2');
+        await page.emulateMedia({ media: 'print' });
+        await expect(page.locator('[data-print-answer-key]')).toHaveCount(0);
+    });
+});
+
 test.describe('answer key — the negative direction', () => {
     test('no key requested, nothing marked anywhere', async ({ page }) => {
         // The half that ships broken. Every surface above is asserted with the

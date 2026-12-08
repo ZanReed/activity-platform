@@ -936,6 +936,33 @@ export function fitFigureWindow(drawables: readonly Drawable[]): AxisConfig | nu
   };
 }
 
+/** The viewBox that holds [0,W]×[0,H] AND every <text> in `svg`, by the
+ *  usual glyph estimate (~0.56em a character, a 1em line). */
+function labelBox(svg: string, W: number, H: number): { x: number; y: number; w: number; h: number } {
+  let x0 = 0;
+  let y0 = 0;
+  let x1 = W;
+  let y1 = H;
+  for (const m of svg.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)) {
+    const a = (name: string) => new RegExp(`(?:^|\\s)${name}="([^"]*)"`).exec(m[1]!)?.[1];
+    const x = Number(a('x'));
+    const y = Number(a('y'));
+    const fs = Number(a('font-size') ?? 13);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(fs)) continue;
+    const text = m[2]!.replace(/&[a-z]+;|&#\d+;/g, 'x');
+    const w = text.length * 0.56 * fs;
+    const anchor = a('text-anchor') ?? 'start';
+    const left = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
+    const central = a('dominant-baseline') === 'central';
+    const top = central ? y - fs / 2 : y - 0.8 * fs;
+    x0 = Math.min(x0, left - 2);
+    x1 = Math.max(x1, left + w + 2);
+    y0 = Math.min(y0, top - 2);
+    y1 = Math.max(y1, top + fs + 2);
+  }
+  return { x: round1(x0), y: round1(y0), w: round1(x1 - x0), h: round1(y1 - y0) };
+}
+
 // ---- entry --------------------------------------------------------------------
 
 /**
@@ -1001,8 +1028,14 @@ export function renderGraphSvg(
     )
     .join('');
 
+  // A plane-less figure's labels may run past its box: the fit leaves a
+  // fixed margin, and a long side label ("12.5 cm long") drawn 1.75× in a
+  // quarter-row choice outgrew it and was cut ("4 cm" printed "cm": Fable
+  // print stress pass F11). The box grows to every label's estimated extent;
+  // a figure whose labels fit is unchanged, byte for byte.
+  const box = plane ? { x: 0, y: 0, w: p.W, h: p.H } : labelBox(content, p.W, p.H);
   return (
-    `<svg class="graph-paper" viewBox="0 0 ${p.W} ${p.H}"` +
+    `<svg class="graph-paper" viewBox="${box.x} ${box.y} ${box.w} ${box.h}"` +
     // How many authored drawables this figure carries, declared on the element
     // itself. The S5 print-parity gate reads it to tell the two cases apart
     // without inspecting geometry: a QUESTION prints empty axes for the student
@@ -1013,7 +1046,7 @@ export function renderGraphSvg(
     ` data-drawables="${drawables.length}"` +
     ' xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
     '<defs>' +
-    `<clipPath id="${attr(clipId)}"><rect x="0" y="0" width="${p.W}" height="${p.H}"/></clipPath>` +
+    `<clipPath id="${attr(clipId)}"><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}"/></clipPath>` +
     markers +
     '</defs>' +
     `<g clip-path="url(#${attr(clipId)})">` +

@@ -227,6 +227,40 @@ export function seedReferenceFindings(
 }
 
 /**
+ * Seed and blank syntax that reached the body as LITERAL text, so it prints
+ * as written (Fable print stress pass F19): `\seed{c+d}` — the macro takes a
+ * NAME, so KaTeX prints it as red source — and `{{=a*b}}` somewhere blanks are
+ * not read (a multiple-choice choice, a prompt), which prints the braces.
+ * Neither depends on what the seed fence declares.
+ */
+export function literalSeedSyntax(body: unknown): { seedExpressions: string[]; literalBlanks: string[] } {
+    const seedExpressions = new Set<string>();
+    const literalBlanks = new Set<string>();
+    const visit = (node: unknown): void => {
+        if (Array.isArray(node)) {
+            node.forEach(visit);
+            return;
+        }
+        if (node === null || typeof node !== 'object') return;
+        const obj = node as Record<string, unknown>;
+        if (typeof obj.latex === 'string') {
+            for (const m of obj.latex.matchAll(/\\seed\{([^}]*)\}/g)) {
+                if (!/^[a-z][a-z0-9_]*$/.test(m[1]!.trim())) seedExpressions.add(m[1]!);
+            }
+        }
+        // Not an empty `{{}}` (documented as ignored), and not text in a code
+        // mark, where an author is quoting the syntax rather than using it.
+        const marks = Array.isArray(obj.marks) ? (obj.marks as Array<{ type?: unknown }>) : [];
+        if (obj.type === 'text' && typeof obj.text === 'string' && !marks.some((m) => m?.type === 'code')) {
+            for (const m of obj.text.matchAll(/\{\{[^{}]*\S[^{}]*\}\}/g)) literalBlanks.add(m[0]);
+        }
+        for (const v of Object.values(obj)) visit(v);
+    };
+    visit(body);
+    return { seedExpressions: [...seedExpressions], literalBlanks: [...literalBlanks] };
+}
+
+/**
  * An editor document's top-level content, minus any DoL section that carries
  * its own seed (its names are checked against ITS tables, as the importer does).
  */

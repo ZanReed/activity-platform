@@ -406,3 +406,92 @@ test('F10 — picture choices in a third-width column stay big enough to read', 
     // width (two columns printed them about 28px wide).
     for (const w of widths) expect(w).toBeGreaterThan(90);
 });
+
+/** Text (any glyph run) or box that ends past its own column's right edge. */
+async function pastColumn(page: import('@playwright/test').Page): Promise<string[]> {
+    return page.evaluate(() => {
+        const out: string[] = [];
+        for (const col of document.querySelectorAll<HTMLElement>('.viewer-column')) {
+            const right = col.getBoundingClientRect().right + 1;
+            const walker = document.createTreeWalker(col, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                if (!n.textContent?.trim() || n.parentElement?.closest('.katex-mathml, .viewer-visually-hidden, svg')) continue;
+                const r = document.createRange();
+                r.selectNodeContents(n);
+                for (const rect of r.getClientRects()) if (rect.width > 0 && rect.right > right) out.push(`text "${n.textContent.trim().slice(0, 20)}" +${Math.round(rect.right - right)}px`);
+            }
+            for (const el of col.querySelectorAll<HTMLElement>('.viewer-blank__input, .viewer-ordering__item')) {
+                const r = el.getBoundingClientRect();
+                if (r.width > 0 && r.right > right) out.push(`${el.className.split(' ')[0]} +${Math.round(r.right - right)}px`);
+            }
+        }
+        return out;
+    });
+}
+
+test('F14 — ordering text and a faded blank stay inside a 4-column row', async ({ page }) => {
+    const md = [
+        meta('Four up'),
+        '# Four up {checkpoint}',
+        '',
+        '```order',
+        'prompt: Order the steps.',
+        '1. Substituting the coefficient',
+        '2. Simplifying expressions',
+        '3. Rearranging everything',
+        '```',
+        '',
+        '```faded',
+        'title: Solve',
+        'Divide by 5: x = {{=5}}',
+        '```',
+        '',
+        'Solve $x + 7 = 15$: {{=8}}',
+        '',
+        'Solve $x + 2 = 5$: {{=3}}',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/four-up.md', { columnize: [{ section: 'Four up', n: 4 }] });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('[data-column-count="4"]')).toHaveCount(1);
+    expect(await pastColumn(page)).toEqual([]);
+});
+
+test('F16 — a long word in a 6-column row wraps instead of running off the page', async ({ page }) => {
+    const md = [
+        meta('Six up'),
+        '# Six up {checkpoint}',
+        '',
+        ...['One', 'Two', 'Three', 'Four', 'Five'].flatMap((w) => [`${w} $1 + 1$: {{=2}}`, '']),
+        'Spell supercalifragilisticexpialidocious: {{supercalifragilisticexpialidocious}}',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/six-up.md', { columnize: [{ section: 'Six up', n: 6 }] });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('[data-column-count="6"]')).toHaveCount(1);
+    expect(await pastColumn(page)).toEqual([]);
+});
+
+test('F17 — a tall, thin figure is capped at 6in on paper', async ({ page }) => {
+    const md = [
+        meta('Tall figure'),
+        '```figure',
+        'caption: A',
+        'alt: A tall thin rectangle',
+        'point (0,0) "P"',
+        'point (1,0) "Q"',
+        'point (1,12) "R"',
+        'point (0,12) "S"',
+        'polygon P Q R S',
+        '```',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/tall-figure.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    const h = await page.locator('.viewer-figure > svg').first().evaluate((el) => el.getBoundingClientRect().height);
+    expect(h).toBeGreaterThan(100);
+    expect(h).toBeLessThanOrEqual(6 * 96 + 1);
+});

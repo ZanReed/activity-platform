@@ -104,14 +104,28 @@ const LABEL_SIZE = 12;
  *  printed on top of each other. Wrap to what the slot holds (up to three
  *  lines), and only if a single word is still wider than the slot, shrink
  *  every label to fit it, down to 7px. Never rotated (N4). */
-function fitCategoryLabels(cats: readonly string[], slot: number): { lines: string[][]; size: number } {
-  const budget = Math.max(4, Math.floor((slot * 0.92) / (LABEL_SIZE * CHAR_EM)));
-  const width = Math.min(CHART_LABEL_WRAP, budget);
-  const lines = cats.map((c) => wrapChartLabel(c, width, budget < CHART_LABEL_WRAP ? 3 : 2));
-  const longest = Math.max(...lines.flat().map((l) => l.length));
-  const needed = longest * LABEL_SIZE * CHAR_EM;
-  const size = needed > slot * 0.92 ? Math.max(7, Math.floor(((LABEL_SIZE * slot * 0.92) / needed) * 10) / 10) : LABEL_SIZE;
-  return { lines, size };
+function fitCategoryLabels(cats: readonly string[], slot: number): { lines: string[][]; size: number; stagger: boolean } {
+  const fit = (room: number) => {
+    const budget = Math.max(4, Math.floor((room * 0.92) / (LABEL_SIZE * CHAR_EM)));
+    const width = Math.min(CHART_LABEL_WRAP, budget);
+    // A hyphenated name may break after its hyphen ("Manawatu-Whanganui"). A
+    // marked space, so only the breaks made here are undone — never a hyphen
+    // the author spaced ("2020 - 2021": Fable review).
+    const lines = cats.map((c) =>
+      wrapChartLabel(c.replace(/-(?=\S)/g, '-\u0001 '), width, budget < CHART_LABEL_WRAP ? 3 : 2).map((l) => l.replace(/-\u0001 ?/g, '-')),
+    );
+    const longest = Math.max(...lines.flat().map((l) => l.length));
+    const needed = longest * LABEL_SIZE * CHAR_EM;
+    const size = needed > room * 0.92 ? Math.max(7, Math.floor(((LABEL_SIZE * room * 0.92) / needed) * 10) / 10) : LABEL_SIZE;
+    return { lines, size, fits: longest * size * CHAR_EM <= room * 0.92 };
+  };
+  const one = fit(slot);
+  if (one.fits || cats.length < 2) return { lines: one.lines, size: one.size, stagger: false };
+  // Still wider than its slot at the smallest type (twelve regions under a
+  // wide value axis overprinted: Fable print stress pass F15): every other
+  // label drops a row, so each has two slots of room. Never rotated (N4).
+  const two = fit(slot * 2);
+  return { lines: two.lines, size: two.size, stagger: true };
 }
 
 /** The largest value the axis has to reach: a stack's total, else a value. */
@@ -244,15 +258,22 @@ export function renderChartSvg(spec: ChartSpec, uid: string): string {
   const named = series.some((s) => s.name);
   const fitted = fitCategoryLabels(cats, (WIDTH - LEFT - RIGHT) / cats.length);
   const labelLines = fitted.lines;
-  const labelRows = Math.max(...labelLines.map((l) => l.length));
+  const blockRows = Math.max(...labelLines.map((l) => l.length));
+  // A staggered row puts every other label one label-block lower.
+  const labelRows = fitted.stagger ? blockRows * 2 : blockRows;
   const labelLineH = Math.round((LINE_H * fitted.size) / LABEL_SIZE);
 
   // ---- vertical layout: title, legend, y label, plot, labels, x label -------
   let y = 4;
   let head = '';
   if (spec.title) {
-    y += 16;
-    head += text(WIDTH / 2, y, spec.title, { size: 15, color: INK, bold: true, role: 'title' });
+    // Wrapped to the drawing: centred on one line, a long title ran off both
+    // ends (Fable print stress pass F15). Bold 15px, ~0.6em a character.
+    // A one-line title sits exactly where it always did.
+    wrapChartLabel(spec.title, Math.floor((WIDTH - 12) / (15 * 0.6)), 6).forEach((line, i) => {
+      y += i === 0 ? 16 : 18;
+      head += text(WIDTH / 2, y, line, { size: 15, color: INK, bold: true, role: 'title' });
+    });
     y += 8;
   }
   if (named) {
@@ -294,11 +315,16 @@ export function renderChartSvg(spec: ChartSpec, uid: string): string {
   // ---- value axis: gridlines + labels ---------------------------------------
   let grid = '';
   let valueLabels = '';
+  // Every gridline drawn, but a label on every 1st, 2nd, 5th or 10th counted
+  // from 0, so labels stand 15px apart: fifteen steps in 180px printed one
+  // label on the next (Fable print stress pass F15).
+  const stepPx = PLOT_H / Math.max(1, yMax / yStep);
+  const every = [1, 2, 5, 10, 20, 50].find((e) => e * stepPx >= 15) ?? 50;
   for (let k = 0; k <= Math.round(yMax / yStep) && k <= 40; k++) {
     const v = Math.min(yMax, Math.round(k * yStep * 1e6) / 1e6);
     const gy = py(v);
     if (k > 0) grid += `<line x1="${LEFT}" y1="${gy}" x2="${WIDTH - RIGHT}" y2="${gy}"/>`;
-    valueLabels += text(LEFT - 6, gy + 4, formatChartValue(v), { anchor: 'end', role: 'value' });
+    if (k % every === 0) valueLabels += text(LEFT - 6, gy + 4, formatChartValue(v), { anchor: 'end', role: 'value' });
   }
 
   // ---- the marks -------------------------------------------------------------
@@ -343,7 +369,8 @@ export function renderChartSvg(spec: ChartSpec, uid: string): string {
   let catLabels = '';
   labelLines.forEach((lines, c) => {
     lines.forEach((line, k) => {
-      catLabels += text(cx(c), base + 16 + k * labelLineH, line, {
+      const drop = fitted.stagger && c % 2 === 1 ? blockRows * labelLineH : 0;
+      catLabels += text(cx(c), base + 16 + drop + k * labelLineH, line, {
         role: 'category',
         ...(fitted.size !== LABEL_SIZE ? { size: fitted.size } : {}),
       });

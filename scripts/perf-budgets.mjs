@@ -301,8 +301,9 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // increase"), at 164,158 B measured: the Fable print stress fixes F2–F10 and
 // the fixes from their review — graph-kit's label fitting (chart, number
 // line, graph axes) and the table's measured shrink-to-fit, all in the
-// shell's static closure.
-export const SHELL_JS_GZ_KIB = 160.4;
+// shell's static closure. 160.4 -> 160.9 the same day (same ruling) at
+// 164,732 B, for Fable print batches 1–2 (F11–F22).
+export const SHELL_JS_GZ_KIB = 160.9;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -470,8 +471,13 @@ export const SHELL_SPEND = [
         change: 'Fable review of F2–F10: x end labels never overprint a neighbour, fineStep subdivides 1-2-5, chart/number-line margins from every tick, Table.tsx re-measures at the print media change and excludes state pills, MathBlock marks data-print-static',
         bytes: 287,
     },
+    {
+        date: '2026-12-08',
+        change: 'Fable print batches 1–2: graph-kit figure label box (F11), chart title wrap / hyphen breaks / staggered labels / value-label thinning (F15), data-plot tick thinning (F12), faded-example step numbering (F21), the "Answer key" label (F22); the key-maths typesetting (F20) is its own lazy chunk',
+        bytes: 574,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 164158;
+export const SHELL_JS_BASELINE_BYTES = 164732;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**
@@ -533,8 +539,11 @@ export const SHELL_SPEND_BAND_BYTES = 256;
 // RAISED 16.9 -> 17.0 on 2026-12-08 (author: "allow for any overhead
 // increase"), at 17,358 B measured: Fable print stress fixes — tables shrink
 // to their column (F5), long words wrap in choices (F6), the header label
-// wraps (F9), picture choices drop to one column when narrow (F10).
-export const SHELL_CSS_GZ_KIB = 17.0;
+// wraps (F9), picture choices drop to one column when narrow (F10). 17.0 ->
+// 17.1 the same day (same ruling): print blanks never wider than their column,
+// columns and ordering text wrap long words, figures capped at 6in (F14, F16,
+// F17), faded-example asides unnumbered (F21).
+export const SHELL_CSS_GZ_KIB = 17.1;
 
 /**
  * Service-worker precache budgets (S8 ruling D10; TODO ruling D19).

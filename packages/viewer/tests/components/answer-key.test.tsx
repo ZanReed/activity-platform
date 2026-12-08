@@ -166,6 +166,20 @@ describe('with an answer key', () => {
     expect(container.querySelector('input.viewer-blank__input')).toBeNull();
   });
 
+  it('a maths blank (`{{==…}}`) prints its answer typeset, not as stored ascii (Fable F20)', async () => {
+    const { served, answers } = pair('fill_in_blank');
+    const id = served.id;
+    const key = answers[id] as { blanks?: Record<string, unknown> };
+    const blankId = Object.keys(key.blanks ?? {})[0]!;
+    const withMath = { ...answers, [id]: { ...key, blanks: { ...key.blanks, [blankId]: '(y+x)/(y-x)' } } } as AnswerKeyMap;
+    const { container, findByText } = harness(<FillInBlank block={served as never} mode="print" />, withMath);
+    // Typeset: KaTeX's fraction, and no slash-and-brackets text left behind.
+    await findByText((_, el) => el?.classList.contains('mfrac') ?? false);
+    const cell = container.querySelector<HTMLElement>('[data-answer-key="filled"]')!;
+    expect(cell.querySelector('.viewer-math')).not.toBeNull();
+    expect(cell.textContent).not.toContain(')/(');
+  });
+
   it('multiple_choice marks exactly the correct choice', () => {
     const { served, answers } = pair('multiple_choice');
     const key = Object.values(answers)[0]!;

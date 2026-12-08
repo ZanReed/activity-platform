@@ -20,7 +20,8 @@
 // as text children.
 // =============================================================================
 
-import type { CSSProperties, ReactElement } from 'react';
+import { useContext, type CSSProperties, type ReactElement } from 'react';
+import { AnswerKeyContext } from '../answer-key/context.js';
 import type { ActivityMeta, PrintConfig, PrintHeader } from '@activity/schema';
 
 /** The authored activity type (R5). Aliased so the two consumers of
@@ -110,10 +111,15 @@ export function PrintWorksheetHeading({
   const meta = [course, unit, activityTypeLabel(activityType)].filter(
     (part): part is string => Boolean(part),
   );
-  if (!title && meta.length === 0 && version === undefined) return null;
+  // The answer channel is mounted only for a key (AnswerKeyProvider), so its
+  // presence IS "this sheet is the key". A key looked exactly like the
+  // student's sheet with ink on it: a teacher holding both could hand out the
+  // wrong one (Fable print stress pass F22).
+  const isKey = useContext(AnswerKeyContext) !== null;
+  if (!title && meta.length === 0 && version === undefined && !isKey) return null;
   return (
     <header className="viewer-print-heading">
-      <h1 className="viewer-print-heading__title">{title}</h1>
+      {title ? <h1 className="viewer-print-heading__title">{title}</h1> : null}
       {meta.length > 0 ? (
         <p className="viewer-print-heading__meta">{meta.join(' · ')}</p>
       ) : null}
@@ -124,9 +130,15 @@ export function PrintWorksheetHeading({
           Lettered, because "Version B" is what a class period already calls it
           (the seed underneath is the number). Not aria-hidden: unlike the
           fill-in rules, this is information rather than furniture. */}
-      {version === undefined ? null : (
-        <p className="viewer-print-heading__version" data-print-version={version}>
-          Version {versionLabel(version)}
+      {version === undefined && !isKey ? null : (
+        <p
+          className="viewer-print-heading__version"
+          {...(version === undefined ? {} : { 'data-print-version': version })}
+          {...(isKey ? { 'data-print-answer-key': 'true' } : {})}
+        >
+          {[version === undefined ? null : `Version ${versionLabel(version)}`, isKey ? 'Answer key' : null]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       )}
     </header>
