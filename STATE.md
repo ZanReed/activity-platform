@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**E-3 archive a class (0116) BUILT 2026-12-09, NOT pushed** ([design](docs/design/hide-activity-archive-class.md), ruled 2026-12-09). Author, in order: apply 0116 live (`supabase db push --remote`, DSN from `.env.supabase`), run `verify-0116` + `verify-0030` live, push (OV-7: migration first), then `pnpm deploy:get-activity` and hash-verify (the class-meta `closed` flag; the old function is compatible meanwhile). Before NZ classes finish (~16–18 Dec). E-2 hide (0117) next, no deadline.
+**E-3 archive a class (0116) LIVE in the database 2026-12-09, app NOT pushed** ([design](docs/design/hide-activity-archive-class.md)). 0116 applied (max 0116, objects checked); get-activity v74 hash-identical to the repo bundle (`closed` flag in it), flags match `config.toml`. Owed: push `main` (`229ed177`, a first attempt did not land); CI green after it. E-2 hide (0117) next, no deadline.
 
 **Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass: F1–F22 fixed or filed; rulings taken.
 
