@@ -306,8 +306,9 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // day (same ruling) at ~164,804 B for the three rulings (F12b histogram scale,
 // F13 label width), inside the ledger's ±256 B band; the author kept it
 // when asked ("Keep both raises", 2026-12-08). 161.0 -> 161.2 the same day
-// (the standing overhead ruling) at 164,990 B for the fifth run's R5-1/R5-2.
-export const SHELL_JS_GZ_KIB = 161.2;
+// (the standing overhead ruling) at 164,990 B for the fifth run's R5-1/R5-2;
+// 161.2 -> 161.4 on 2026-12-09 (same ruling) at 165,245 B for the sixth run.
+export const SHELL_JS_GZ_KIB = 161.4;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -485,8 +486,13 @@ export const SHELL_SPEND = [
         change: 'Fifth print stress run R5-1/R5-2 (and the F12b/F13 rulings since the last row): tables decide their print shrink under print styles with a beforeprint fallback; ViewerContainer marks figure-only rows',
         bytes: 258,
     },
+    {
+        date: '2026-12-09',
+        change: 'Sixth print stress run: a table that cannot fit prints at the 6pt floor (Table.tsx three-way decision); a heading lifted to travel with the figure row it introduces (ViewerContainer keepHeadingWithFigures)',
+        bytes: 255,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 164990;
+export const SHELL_JS_BASELINE_BYTES = 165245;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**
@@ -553,8 +559,10 @@ export const SHELL_SPEND_BAND_BYTES = 256;
 // columns and ordering text wrap long words, figures capped at 6in (F14, F16,
 // F17), faded-example asides unnumbered (F21). 17.1 -> 17.2 the same day
 // (same ruling): the fifth run's fixes — a figure row kept whole (R5-2),
-// picture choices two to a row with the letter above (R5-3).
-export const SHELL_CSS_GZ_KIB = 17.2;
+// picture choices two to a row with the letter above (R5-3). 17.2 -> 17.3 on
+// 2026-12-09 (same ruling): the 6pt table floor and the heading-with-figures
+// group from the sixth run.
+export const SHELL_CSS_GZ_KIB = 17.3;
 
 /**
  * Service-worker precache budgets (S8 ruling D10; TODO ruling D19).

@@ -501,3 +501,21 @@ The first corpus plus the three Fable corpora, 4 runs, 0 images unloaded on any 
 A Fable review moved the table decision to the conservative paper width, added the `beforeprint` fallback, limited figure rows to one figure per column (an unbreakable piece must stay shorter than a page), and kept the picture rule off phones.
 
 Re-run of the corpora: picture-choice splits 3 → 0; tables past the page 10 → 3 (the three are 2px blanks inside narrow table cells, unchanged since the Fable pass); figure-row splits 4 → 0; captions apart 3 → 0; one stranded heading (the R5-2 limit).
+
+---
+
+## Sixth run (2026-12-09, after R5-1–R5-3) — found and fixed the same day
+
+All four corpora, no image left unloaded. Against the fifth run: picture-choice splits 3 → 0, figure-row splits 4 → 0, captions apart 3 → 0, tables past the page 10 → 3. Three findings, all fixed (author: "fix whatever it finds"); each guard is red on the old code (`print-regressions.e2e.ts` R6):
+
+| # | Defect | Fix |
+|---|---|---|
+| R6-1 ✅ | A table that cannot fit even at 6pt (13 columns in a third-width column) printed at FULL size in the breaking layout: its cells' own padding left 4px of width, numbers broke digit by digit ("1 / 0") and a part label "(a)" ran 10–12px past the column | a third outcome, `data-print-fit="floor"`: print at 6pt with tighter cells and a wrapping part label — as large as the column allows, and inside it |
+| R6-2 ✅ | The 2px blanks in narrow table cells (open since the Fable pass) | the same floor |
+| R6-3 ✅ | R5-2's known limit: a heading ending the row above a figure row was left at the foot of the page | the heading is lifted into its own row and grouped with the figure row (`.viewer-keep-together`, `break-inside: avoid`) — not when the row is ruled (one bordered box), and a heading-only row is grouped as it is |
+
+A Fable review found one bug before commit: a second print decision (beforeprint, then the media change) measured the floor's tighter cells and could flip a borderline table to an overrunning fit — each decision now starts from the plain print layout.
+
+**Filed, not fixed:** R6-4 — a section title left at the foot of a page when the multi-column row beneath it moves whole to the next page (B1's key, page 1; the row's first question is 735px against 763px left, so moving it is right, but the title should go with it). Two layout fixes did not move it; the third risks near-empty pages for tall rows, so it is in TODOS with a trigger.
+
+**Result:** across the corpora, text or blanks past a column 12 → 0 and past the page 3 → 0; no stranded heading from a figure row; near-empty pages in B 4 → 2. What remains is by design: long lists and tables taller than a page split (a table repeats its header), the low-trust overprint detector's figure-label noise, and the earlier deliberate near-empty pages (empty page-break sections, large work space, the teacher-guide page).

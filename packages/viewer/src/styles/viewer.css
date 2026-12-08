@@ -114,7 +114,10 @@
    One vertical rhythm for every block, so a worksheet reads evenly no matter
    which block types an author happened to combine. */
 
-.viewer-row + .viewer-row {
+.viewer-row + .viewer-row,
+.viewer-row + .viewer-keep-together,
+.viewer-keep-together + .viewer-row,
+.viewer-keep-together + .viewer-keep-together {
   margin-top: var(--space-5);
 }
 
@@ -2112,12 +2115,19 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, max(5rem, calc(50% - var(--space-3)))), 1fr));
   }
 
+  /* A heading row and the figure row it introduces (ViewerContainer's
+     keepHeadingWithFigures): one block, so the heading moves with the figures
+     instead of staying at the foot of the page above them. */
+  .viewer-keep-together {
+    break-inside: avoid;
+  }
+
   .viewer-row[data-figure-row] {
     /* Inline-level, so Chrome treats it as one unbreakable piece and moves it
        whole: a flex or grid row with break-inside: avoid was still split when
        it came straight after a heading (the heading's keep-with-next and the
-       row's avoid cannot both hold, and Chrome broke the row). Known limit:
-       in that case the heading can be left at the foot of the page above. */
+       row's avoid cannot both hold, and Chrome broke the row). That heading
+       now travels with it (.viewer-keep-together above). */
     display: inline-grid;
     gap: var(--space-5);
     grid-template-columns: var(--activity-columns-template, 1fr);
@@ -2549,11 +2559,26 @@
     table-layout: fixed;
   }
 
-  [data-print-fit] > .viewer-table__grid {
+  [data-print-fit='true'] > .viewer-table__grid {
     /* Table.tsx sets data-print-fit only when the fitting size is 6pt or
        more (R5-1); the max() is a second floor, not the decision. */
     font-size: max(6pt, min(1em, (100cqw - var(--print-table-b)) / var(--print-table-k)));
     table-layout: auto;
+  }
+
+  /* No size down to 6pt fits (Table.tsx 'floor'): print AT 6pt with tighter
+     cells, in the fixed layout that breaks words, so the table is as large as
+     its column allows and still inside it — a part label may wrap. */
+  [data-print-fit='floor'] > .viewer-table__grid {
+    font-size: 6pt;
+  }
+
+  [data-print-fit='floor'] .viewer-table__cell {
+    padding: 0.2em 0.25em;
+  }
+
+  [data-print-fit='floor'] .viewer-blank__sublabel {
+    white-space: normal;
   }
 
   .viewer-table__cell {

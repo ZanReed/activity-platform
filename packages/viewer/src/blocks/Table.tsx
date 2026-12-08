@@ -127,6 +127,11 @@ export default function Table({
     // keeps the fixed, word-breaking layout, which always stays in its column.
     const decide = (underPrint: boolean) => {
       if (!live) return;
+      // Measured from the plain print layout every time: a 'floor' decision
+      // already applied would shrink the padding under the measure, and a
+      // print's second decision (beforeprint, then the media change) could
+      // then flip a borderline table to a fit that overruns (Fable review).
+      delete root.dataset.printFit;
       const cells = underPrint ? [] : [...grid.querySelectorAll<HTMLElement>('.viewer-table__cell')];
       const blanks = underPrint ? [] : [...grid.querySelectorAll<HTMLElement>('.viewer-blank__input')];
       const pills = underPrint ? [] : [...grid.querySelectorAll<HTMLElement>('.viewer-state-pill')];
@@ -163,13 +168,18 @@ export default function Table({
       // sheet's width now. An under-estimate only keeps the safe layout.
       const sheet = root.closest('.viewer')?.clientWidth ?? root.clientWidth;
       const column = root.clientWidth * Math.min(1, NARROWEST_PAGE_PX / Math.max(1, sheet));
-      // Below 8px (6pt) it does not shrink at all — the fixed layout breaks
-      // the words instead.
+      // Fits at 6pt or more: shrink to exactly that ('true'). Does not fit
+      // even at 6pt: print AT 6pt in the fixed, word-breaking layout
+      // ('floor') — as large as the column allows and still inside it; at
+      // full size the cells' own padding left 4px for a "(a)" (sixth print
+      // stress run). Not measured (hidden): no decision, the fixed layout.
       const fitPx = k > 0 ? (column - b) / k : 0;
       if (fitPx >= 8) {
         root.style.setProperty('--print-table-k', k.toFixed(4));
         root.style.setProperty('--print-table-b', `${b.toFixed(1)}px`);
         root.dataset.printFit = 'true';
+      } else if (k > 0) {
+        root.dataset.printFit = 'floor';
       } else {
         delete root.dataset.printFit;
       }

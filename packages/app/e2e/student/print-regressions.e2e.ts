@@ -333,14 +333,14 @@ test('F5 — a key in a narrow table cell keeps each answer whole', async ({ pag
     await openOnSurface(page, pipeline, doc, { kind: 'key' });
     await page.setViewportSize({ width: 720, height: 960 });
     await page.emulateMedia({ media: 'print' });
+    // Decided at the print media change (R5-1): shrink to fit.
+    await expect(page.locator('.viewer-table[data-print-fit="true"]')).toHaveCount(1);
     const keys = await page.locator('.viewer-table [data-answer-key]').evaluateAll((els) =>
         els.map((el) => {
             const lh = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3;
             return { text: el.textContent, lines: Math.round(el.getBoundingClientRect().height / lh) };
         }),
     );
-    // The shrink was decided on (R5-1 moved the decision to print time).
-    await expect(page.locator('.viewer-table[data-print-fit]')).toHaveCount(1);
     expect(keys.map((k) => k.text)).toEqual(['11', '14', '17', '31.4']);
     for (const k of keys) expect(k.lines, k.text ?? '').toBeLessThanOrEqual(1);
     expect(await columnSpills(page)).toEqual([]);
@@ -578,6 +578,7 @@ test('R5-1 — a table no type size can fit keeps the word-breaking layout, insi
     await page.setViewportSize({ width: 720, height: 960 });
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('[data-column-count="3"]')).toHaveCount(1);
+    await expect(page.locator('.viewer-table[data-print-fit]')).toHaveCount(2);
     const over = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('.viewer-table__grid')].map((t) => {
             const col = t.closest('.viewer-column') ?? document.querySelector('.viewer')!;
@@ -589,7 +590,7 @@ test('R5-1 — a table no type size can fit keeps the word-breaking layout, insi
     // Decided, not merely never measured: the 13-column table in a third of
     // the row cannot fit at 6pt, so it keeps the breaking layout; the one
     // long word fits the full width at a smaller size, so that one shrinks.
-    await expect(page.locator('[data-column-count="3"] .viewer-table')).not.toHaveAttribute('data-print-fit', 'true');
+    await expect(page.locator('[data-column-count="3"] .viewer-table')).toHaveAttribute('data-print-fit', 'floor');
     await expect(page.locator('[data-column-count="1"] .viewer-table, .viewer-row:not([data-column-count="3"]) .viewer-table')).toHaveAttribute('data-print-fit', 'true');
 });
 
@@ -624,4 +625,73 @@ test('R5-2 — a row of figures is kept on one page; a row with text in it is no
     const rows = await page.locator('.viewer-row:has(.viewer-figure-wrap)').evaluateAll((els) => els.map((el) => getComputedStyle(el).display));
     expect(rows[0]).toBe('inline-grid');
     expect(rows[1]).not.toBe('inline-grid');
+});
+
+// ---- Sixth print stress run (2026-12-08) -----------------------------------
+
+test('R6 — blanks in narrow table cells stay inside, and an impossible table prints at the 6pt floor', async ({ page }) => {
+    const md = [
+        meta('Narrow table blanks'),
+        '# Four {checkpoint}',
+        '',
+        '| x | 1 | 2 | 3 | 4 | 5 |',
+        '|---|---|---|---|---|---|',
+        '| y | 5 | {{=8}} | {{=11}} | {{=14}} | {{=17}} |',
+        '',
+        'Second.',
+        '',
+        'Third.',
+        '',
+        'Fourth.',
+        '',
+        '# Three {checkpoint}',
+        '',
+        '| n | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |',
+        '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+        '| $n^2$ | {{=1}} | {{=4}} | {{=9}} | {{=16}} | {{=25}} | {{=36}} | {{=49}} | {{=64}} | {{=81}} | {{=100}} | {{=121}} | {{=144}} |',
+        '',
+        'Second.',
+        '',
+        'Third.',
+    ].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/narrow-table-blanks.md', { columnize: [{ section: 'Four', n: 4 }, { section: 'Three', n: 3 }] });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    // The print media change decides each table's fit just after emulation.
+    await expect(page.locator('.viewer-table[data-print-fit]')).toHaveCount(2);
+    const over = await page.evaluate(() => {
+        const out: string[] = [];
+        for (const t of document.querySelectorAll<HTMLElement>('.viewer-table')) {
+            const right = t.closest('.viewer-column')!.getBoundingClientRect().right + 1;
+            for (const el of t.querySelectorAll<HTMLElement>('.viewer-blank, .viewer-blank__input, .viewer-table__grid')) {
+                for (const r of el.getClientRects()) if (r.width > 0 && r.right > right) out.push(`${el.className.split(' ')[0]} +${Math.round(r.right - right)}px`);
+            }
+        }
+        return out;
+    });
+    expect(over).toEqual([]);
+    // The 13-column table cannot fit even at 6pt: it prints AT 6pt (as large
+    // as the column allows) in the breaking layout, not at full size smeared.
+    const size = await page.locator('[data-column-count="3"] .viewer-table__grid').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(size).toBeLessThanOrEqual(8.1);
+});
+
+test('R6 — a heading travels with the figure row it introduces', async ({ page }) => {
+    // The figure row prints as one unbreakable piece (R5-2); a heading ending
+    // the row above was left at the foot of the page. It is lifted into a
+    // group with the figures, which paper keeps together.
+    const fig = (cap: string) => ['figure: ' + cap, 'alt: A triangle', 'point (0,0) "P"', 'point (4,0) "Q"', 'point (2,3) "R"', 'polygon P Q R'].join('\n');
+    const md = [meta('Heading and figures'), 'Some text first.', '', '## Figures as choices', '', '```columns', fig('A'), '---', fig('B'), '```'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/heading-figures.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.emulateMedia({ media: 'print' });
+    const group = page.locator('.viewer-keep-together');
+    await expect(group).toHaveCount(1);
+    await expect(group.locator('.viewer-heading, h2, h3').filter({ hasText: 'Figures as choices' })).toHaveCount(1);
+    await expect(group.locator('.viewer-row[data-figure-row]')).toHaveCount(1);
+    expect(await group.evaluate((el) => getComputedStyle(el).breakInside)).toBe('avoid');
+    // The text before it stays where it was, outside the group.
+    await expect(group.getByText('Some text first.')).toHaveCount(0);
+    await expect(page.getByText('Some text first.')).toHaveCount(1);
 });

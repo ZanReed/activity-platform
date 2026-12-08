@@ -186,7 +186,7 @@ HISTORY, not re-argued here.)*
 
 ## The shell budget — a FIXED ceiling and a spend meter (2026-11-13)
 
-**`SHELL_JS_GZ_KIB` is fixed at 161.2 (author rulings; history in shell-size-review.md's cap table); cap rulings are over**
+**`SHELL_JS_GZ_KIB` is fixed at 161.4 (author rulings; history in shell-size-review.md's cap table); cap rulings are over**
 ([shell-size-review.md](docs/design/shell-size-review.md), every decision built
 or closed). Each shell change records a `SHELL_SPEND` row (±256 B, red both
 ways); crossing the ceiling brings a reserve rung (R6, R7). New blocks are lazy

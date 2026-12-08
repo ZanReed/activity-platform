@@ -402,6 +402,45 @@ function checkButtonLabel(sectionCount: number, locked: boolean): string {
   return sectionCount > 1 ? `${verb} these ${sectionCount} sections` : verb;
 }
 
+/** Rows grouped for printing: a heading that ends a single-column row,
+ *  followed by a figure row, is lifted into its own row and grouped with the
+ *  figures (sixth print stress run: the figure row prints as one unbreakable
+ *  piece, and the heading above it was left at the foot of the page — Chrome
+ *  honours neither the heading's keep-with-next nor the row's avoid there).
+ *  Every other row is a group of one, unchanged. */
+function keepHeadingWithFigures<R extends { id: string; columns: readonly { id: string; blocks: readonly { type: string }[] }[] }>(
+  rows: readonly R[],
+  ruled: (row: R) => boolean,
+): R[][] {
+  const out: R[][] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]!;
+    const next = rows[i + 1];
+    const column = row.columns.length === 1 ? row.columns[0]! : undefined;
+    const last = column?.blocks[column.blocks.length - 1];
+    // A ruled row is one bordered box; splitting it would draw two (Fable
+    // review), so it is left whole.
+    if (!column || last?.type !== 'heading' || !next || !isFigureRow(next.columns) || ruled(row)) {
+      out.push([row]);
+      continue;
+    }
+    const rest = column.blocks.slice(0, -1);
+    if (rest.length === 0) {
+      // The heading is the row: group it as it is.
+      out.push([row, next]);
+      i++;
+      continue;
+    }
+    out.push([{ ...row, columns: [{ ...column, blocks: rest }] } as R]);
+    // The lifted heading's own row: no reserved work space (that stays with
+    // the blocks it was authored for).
+    const headingRow = { ...row, id: `${row.id}-heading`, columns: [{ ...column, id: `${column.id}-heading`, blocks: [last], minHeight: undefined }] } as R;
+    out.push([headingRow, next]);
+    i++;
+  }
+  return out;
+}
+
 /** Two or more columns, each holding exactly ONE figure (graph figure,
  *  picture or chart): side-by-side figures and figure choices. Each is capped
  *  on paper, so such a row is always shorter than a page — which matters,
@@ -794,7 +833,8 @@ export function ViewerContainer({
                   {/* T1: "Try again" only where a retry exists (StatePill). */}
                   <RetryContext.Provider value={!frozen && !readOnly && !externalCheck && !checkCannotBeRetried(status)}>
                   <SectionFrozenContext.Provider value={frozen || readOnly}>
-                  {section.rows.map((row) => (
+                  {keepHeadingWithFigures(section.rows, (row) => resolveGridLines(row.gridLines, print.gridLines)).map((group) => {
+                    const renderRow = (row: (typeof group)[number]) => (
                     <div
                       key={row.id}
                       className="viewer-row"
@@ -843,7 +883,17 @@ export function ViewerContainer({
                         </div>
                       ))}
                     </div>
-                  ))}
+                    );
+                    // A heading row and the figure row it introduces travel
+                    // together on paper (viewer.css .viewer-keep-together).
+                    return group.length === 1 ? (
+                      renderRow(group[0]!)
+                    ) : (
+                      <div key={`keep-${group[0]!.id}`} className="viewer-keep-together">
+                        {group.map(renderRow)}
+                      </div>
+                    );
+                  })}
                   </SectionFrozenContext.Provider>
                   </RetryContext.Provider>
                 </fieldset>
