@@ -187,7 +187,8 @@ the course glossary).
   published" dead row, "Publish again" restores the last version) and
   `classes.archived_at` (leaves the main list for an "Archived classes" view,
   join code stops, students stop seeing it; work stays). **Trigger:** due
-  dates' design pass is done.
+  dates' design pass is done. **Design pass written 2026-12-09, awaiting
+  rulings:** [hide-activity-archive-class.md](docs/design/hide-activity-archive-class.md).
 - **E-4 One grading inbox across activities** — a cross-activity RPC.
   **Trigger:** a teacher has written answers waiting in more than one
   activity at once.
