@@ -304,7 +304,8 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // shell's static closure. 160.4 -> 160.9 the same day (same ruling) at
 // 164,732 B, for Fable print batches 1–2 (F11–F22); 160.9 -> 161.0 the same
 // day (same ruling) at ~164,804 B for the three rulings (F12b histogram scale,
-// F13 label width), inside the ledger's ±256 B band.
+// F13 label width), inside the ledger's ±256 B band; the author kept it
+// when asked ("Keep both raises", 2026-12-08).
 export const SHELL_JS_GZ_KIB = 161.0;
 
 /**
@@ -1059,6 +1060,7 @@ export const TEACHER_JOURNEYS = [
         // 39.4 → 39.6 (2026-12-08, author: "allow for any overhead
         // increase"): the Fable print stress fixes in its shared chunks.
         // 39.6 → 39.8 the same day (same ruling): F13's column-width helper.
+        // The author kept it when asked ("Keep both raises", 2026-12-08).
         maxGzKiB: 39.8,
         forbid: ['prosemirror', 'mathlive', 'mathjs'],
         why: 'A dashboard, as for responses.',
