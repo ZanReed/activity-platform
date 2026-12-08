@@ -22,7 +22,7 @@ Author-only: pushes, deploys, migrations.
 
 **Page breaks (3c026404) LIVE 2026-12-07:** pushed, CI green at `1fc46f04`; get-activity v70 and check-activity v76 hash-verified, flags match `config.toml`. Nothing owed.
 
-**Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. CSS cap 16.9 by approval.
+**Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass: F1–F10 fixed, F11–F22 open; caps raised by ruling.
 
 **Items 5 + 6 (one request to open; one per check group) LIVE 2026-12-07:** get-activity v70 + check-activity v77 hash-verified, pushed, CI green at `6daec7c1`; both proven end to end in playtest (open = 1 request, reopen = 228 B `unchanged`, a 2-section group = 1 POST). Owed: a first-open timing from Auckland against live; the O5 trigger removes the old read modes. [Doc](docs/design/one-request-open-and-check.md).
 
@@ -186,7 +186,7 @@ HISTORY, not re-argued here.)*
 
 ## The shell budget — a FIXED ceiling and a spend meter (2026-11-13)
 
-**`SHELL_JS_GZ_KIB` is fixed at 159.9 (author raised it 158.7 → 159.6 for the maths retry, 159.6 → 159.9 on 2026-11-29 for react-router's security update); cap rulings are over**
+**`SHELL_JS_GZ_KIB` is fixed at 160.4 (author rulings; history in shell-size-review.md's cap table); cap rulings are over**
 ([shell-size-review.md](docs/design/shell-size-review.md), every decision built
 or closed). Each shell change records a `SHELL_SPEND` row (±256 B, red both
 ways); crossing the ceiling brings a reserve rung (R6, R7). New blocks are lazy

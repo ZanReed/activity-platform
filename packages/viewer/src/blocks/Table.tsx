@@ -35,6 +35,7 @@ import type { BlockComponentProps } from '../registry/types.js';
 import { StatePill } from './StatePill.js';
 import { blankInputSize } from './blankSize.js';
 import { BlankInput } from './BlankInput.js';
+import { useLayoutEffect, useRef } from 'react';
 
 /** Plain text of a cell's inline content — the accessible name a header cell
  *  lends to the cells it heads. Math and blanks contribute nothing readable, so
@@ -100,8 +101,78 @@ export default function Table({
       : [],
   };
 
+  // The table's narrowest width WITHOUT breaking a word, for the print rule
+  // that shrinks its type to fit a narrow column (viewer.css; Fable print
+  // stress pass F5: fixed equal columns split "11" into "1 / 1" on the key).
+  // Measured on screen — it does not depend on the column — again once fonts
+  // settle, and at beforeprint.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const grid = root?.querySelector<HTMLTableElement>('.viewer-table__grid');
+    if (!root || !grid) return;
+    let live = true;
+    const measure = () => {
+      if (!live) return;
+      // Width as a straight line in the font size: k px per px of type plus a
+      // fixed b (borders, anything in px). Measured at two sizes, unbroken
+      // (min-content, auto layout) and with PRINT's em padding, so print can
+      // solve for the size that fits exactly (viewer.css).
+      const cells = [...grid.querySelectorAll<HTMLElement>('.viewer-table__cell')];
+      // Screen-only parts never print, so they must not widen the measure
+      // (a checked cell's state pill; the blank's screen minimum width).
+      const pills = [...grid.querySelectorAll<HTMLElement>('.viewer-state-pill')];
+      const savedPills = pills.map((c) => c.style.display);
+      for (const c of pills) c.style.display = 'none';
+      const blanks = [...grid.querySelectorAll<HTMLElement>('.viewer-blank__input')];
+      const saved = cells.map((c) => c.style.padding);
+      const savedBlanks = blanks.map((c) => c.style.padding);
+      for (const c of blanks) c.style.padding = '0 0.15em';
+      const prev = [grid.style.width, grid.style.tableLayout, grid.style.maxWidth, grid.style.fontSize];
+      grid.style.width = 'min-content';
+      grid.style.tableLayout = 'auto';
+      grid.style.maxWidth = 'none';
+      for (const c of cells) c.style.padding = '0.4em 0.5em';
+      const at = (px: number) => {
+        grid.style.fontSize = `${px}px`;
+        return grid.getBoundingClientRect().width;
+      };
+      const w10 = at(10);
+      const w20 = at(20);
+      cells.forEach((c, n) => (c.style.padding = saved[n] ?? ''));
+      blanks.forEach((c, n) => (c.style.padding = savedBlanks[n] ?? ''));
+      pills.forEach((c, n) => (c.style.display = savedPills[n] ?? ''));
+      [grid.style.width, grid.style.tableLayout, grid.style.maxWidth, grid.style.fontSize] = prev as [string, string, string, string];
+      const k = (w20 - w10) / 10;
+      const b = w10 - 10 * k;
+      // A table not laid out (display:none: a closed section) measures 0.
+      // Without a measure the print rule keeps the old fixed layout, which
+      // at least stays inside its column (data-print-fit; Fable review).
+      if (k > 0) {
+        root.style.setProperty('--print-table-k', k.toFixed(4));
+        root.style.setProperty('--print-table-b', `${Math.max(0, b + 2).toFixed(1)}px`);
+        root.dataset.printFit = 'true';
+      }
+    };
+    measure();
+    void (document as Document & { fonts?: FontFaceSet }).fonts?.ready.then(measure);
+    // beforeprint fires while screen styles still apply; the print media
+    // change fires under print styles, where a section hidden on screen but
+    // shown on paper is laid out and can be measured.
+    const printMedia = window.matchMedia?.('print');
+    const onMedia = (e: MediaQueryListEvent) => { if (e.matches) measure(); };
+    window.addEventListener('beforeprint', measure);
+    printMedia?.addEventListener?.('change', onMedia);
+    return () => {
+      live = false;
+      window.removeEventListener('beforeprint', measure);
+      printMedia?.removeEventListener?.('change', onMedia);
+    };
+  }, [block]);
+
   return (
     <div
+      ref={rootRef}
       className="viewer-table"
       data-block-type="table"
       data-block-id={block.id}

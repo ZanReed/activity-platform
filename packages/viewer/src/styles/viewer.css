@@ -1014,7 +1014,17 @@
 .viewer-mc__fieldset {
   border: none;
   margin: 0;
+  /* A fieldset defaults to its content's min-width, so one long word in a
+     choice widened the question past its column and over the next one
+     (Fable print stress pass F6). Choice and item text may break anywhere. */
+  min-width: 0;
   padding: 0;
+}
+
+.viewer-mc__label,
+.viewer-matching__item,
+.viewer-correspondence__item {
+  overflow-wrap: anywhere;
 }
 
 .viewer-mc__prompt {
@@ -1127,7 +1137,10 @@
 .viewer-matching__bank[data-figure-layout='grid'] {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Two columns where each figure gets at least 9rem, one where it would
+     not: in a third-width column six picture choices printed as 28px
+     thumbnails (Fable print stress pass F10). Never more than two (A6). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9rem, calc(50% - var(--space-3)))), 1fr));
 }
 
 .viewer-mc__choices[data-figure-layout='grid'] .viewer-mc__choice + .viewer-mc__choice {
@@ -2172,7 +2185,10 @@
 
   .viewer-print-header__label {
     font-weight: 600;
-    white-space: nowrap;
+    /* Not nowrap: a label wider than the page cannot wrap, and Chromium then
+       shrinks the WHOLE sheet to fit it — 14pt printed at 9.3pt (Fable print
+       stress pass F9). A short label still sits on one line. */
+    overflow-wrap: anywhere;
   }
 
   .viewer-print-header__line {
@@ -2442,7 +2458,16 @@
      the page is capped and its type shrinks, never clipped (half a table is
      worse than a small one) and never rotated (a page a student has to turn
      sideways to write on). */
+  /* Columns size to their content and never split a word or number, and a
+     table whose narrowest unbroken width is wider than its column shrinks its
+     type to fit — the "type shrinks" above, which fixed equal columns never
+     did: a key in a third-width column printed 11 as "1 / 1" (Fable print
+     stress pass F5). Table.tsx measures the table's unbroken width as
+     k px per px of type plus b px fixed (--print-table-k, --print-table-b),
+     so this is the size at which it exactly fits, never below 6pt. A table
+     never measured (hidden on screen) keeps the fixed layout. */
   .viewer-table {
+    container-type: inline-size;
     overflow-x: visible;
   }
 
@@ -2451,10 +2476,17 @@
     table-layout: fixed;
   }
 
+  [data-print-fit] > .viewer-table__grid {
+    font-size: max(6pt, min(1em, (100cqw - var(--print-table-b)) / var(--print-table-k)));
+    table-layout: auto;
+  }
+
   .viewer-table__cell {
     border: 1px solid var(--vw-color-ink) !important;
     color: var(--vw-color-ink) !important;
     overflow-wrap: break-word;
+    /* In ems on paper, so the padding shrinks with the type (F5). */
+    padding: 0.4em 0.5em;
   }
 
   .viewer-table__grid th.viewer-table__cell {
@@ -2480,6 +2512,8 @@
     border-bottom: 1px solid var(--vw-color-ink) !important;
     border-radius: 0;
     min-width: 0;
+    /* em, so it shrinks with the table's type (F5; Table.tsx measures with it) */
+    padding: 0 0.15em;
     width: 100%;
   }
 

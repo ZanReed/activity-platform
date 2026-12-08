@@ -135,9 +135,37 @@ function fmt(n: number): string {
  * keeps the drawn lines a subset of true grid positions.
  */
 function effectiveStep(min: number, max: number, step: number): number {
-  let s = step;
-  while ((max - min) / s > 40) s *= 2;
-  return s;
+  // Widened by 2, 5, 10, 20, 50 … times the authored step, so the lines stay
+  // a subset of the true grid AND the labels stay round (repeated doubling
+  // labelled 16384 and 192: Fable print stress pass F4).
+  if (!(step > 0) || !(max > min)) return step;
+  const ks = [1, 2, 5];
+  // Bounded: a non-finite span (the schema rejects one) must not spin forever.
+  for (let mag = 1; mag <= 1e300; mag *= 10) {
+    for (const k of ks) {
+      const s = step * k * mag;
+      if ((max - min) / s <= 40) return s;
+    }
+  }
+  return step;
+}
+
+/** A window that holds fewer than two authored grid lines draws no grid and
+ *  no labels (a −0.5…0.5 window with step 1: F4). Only then, subdivide the
+ *  step by 2, 5, 10, 20, 50 … until it holds two, so the labels stay round
+ *  (halving labelled 0.031, 0.063: Fable review). A window that already
+ *  holds two lines keeps the authored grid, as on screen. */
+function fineStep(min: number, max: number, step: number): number {
+  if (!(step > 0) || !(max > min)) return step;
+  const lines = (s: number) => Math.floor(max / s + 1e-9) - Math.ceil(min / s - 1e-9) + 1;
+  if (lines(step) >= 2) return step;
+  for (let mag = 1; mag <= 1e9; mag *= 10) {
+    for (const k of [2, 5, 10]) {
+      const s = step / (k * mag);
+      if (lines(s) >= 2) return s;
+    }
+  }
+  return step;
 }
 
 /** Grid-line positions along [min, max] at multiples of step. */
@@ -156,8 +184,10 @@ function renderGridAndAxes(p: Plane): string {
   const { axis } = p;
   let out = '';
 
-  const xs = gridPositions(axis.xMin, axis.xMax, effectiveStep(axis.xMin, axis.xMax, axis.xGridStep));
-  const ys = gridPositions(axis.yMin, axis.yMax, effectiveStep(axis.yMin, axis.yMax, axis.yGridStep));
+  const xStep = effectiveStep(axis.xMin, axis.xMax, fineStep(axis.xMin, axis.xMax, axis.xGridStep));
+  const yStep = effectiveStep(axis.yMin, axis.yMax, fineStep(axis.yMin, axis.yMax, axis.yGridStep));
+  const xs = gridPositions(axis.xMin, axis.xMax, xStep);
+  const ys = gridPositions(axis.yMin, axis.yMax, yStep);
 
   if (axis.showGrid) {
     let lines = '';
@@ -189,20 +219,49 @@ function renderGridAndAxes(p: Plane): string {
   // Tick labels. Along the axis when it's visible, else along the window edge.
   // Thinned so a dense grid never yields overlapping text; 0 is skipped when
   // both axes are visible (it would sit on the crossing).
+  // Label widths at 11px (~0.6em a glyph), for spacing and edges (F4).
+  const labelW = (v: number) => fmt(v).length * 11 * 0.6;
+  const widestY = Math.max(0, ...ys.map(labelW));
   const xLabelY = hasXAxis ? Math.min(Math.max(p.py(0) + 14, 12), p.H - 4) : p.H - 5;
-  const yLabelX = hasYAxis ? Math.min(Math.max(p.px(0) - 5, 14), p.W - 4) : 5;
+  // Right-anchored y labels need their own width to the left of them, or a
+  // label at the window's edge loses its minus sign ("-960" printed "960").
+  const yLabelX = hasYAxis ? Math.min(Math.max(p.px(0) - 5, 14, widestY + 2), p.W - 4) : 5;
   const yAnchor = hasYAxis ? 'end' : 'start';
+  // Thinned by room, not only by count, and counted from 0 so the labels a
+  // student reads are 0, ±k, ±2k … (thinning from the minimum read −20, −17 …).
+  const thin = (positions: readonly number[], step: number, room: number, need: number): ((v: number) => boolean) => {
+    const every = Math.max(Math.ceil(positions.length / 14), room > 0 ? Math.ceil(need / room) : 1, 1);
+    return (v) => Math.round(v / step) % every === 0;
+  };
+  const xRoom = xs.length > 1 ? Math.abs(p.px(xs[1]!) - p.px(xs[0]!)) : p.W;
+  const yRoom = ys.length > 1 ? Math.abs(p.py(ys[1]!) - p.py(ys[0]!)) : p.H;
+  const xOn = thin(xs, xStep, xRoom, Math.max(0, ...xs.map(labelW)) + 6);
+  const yOn = thin(ys, yStep, yRoom, 13);
   let labels = '';
-  const xEvery = Math.ceil(xs.length / 14);
-  xs.forEach((x, i) => {
-    if (i % xEvery !== 0) return;
+  // Near an edge the label is anchored to that edge, never clipped. That
+  // moves it inward by up to half its width, so a neighbour the thinning kept
+  // can now touch it (−1000 and −800 on a −1000…1000 window: Fable review):
+  // edge labels are placed first, and any other label overlapping one is
+  // dropped.
+  type XLabel = { x: number; vx: number; anchor: string; lo: number; hi: number };
+  const xLabels: XLabel[] = [];
+  xs.forEach((x) => {
+    if (!xOn(x)) return;
     if (x === 0 && hasXAxis && hasYAxis) return;
-    const vx = Math.min(Math.max(round1(p.px(x)), 8), p.W - 8);
-    labels += `<text x="${vx}" y="${round1(xLabelY)}" text-anchor="middle">${escape(fmt(x))}</text>`;
+    const at = Math.min(Math.max(round1(p.px(x)), 8), p.W - 8);
+    const w = labelW(x);
+    const half = w / 2;
+    if (at - half < 0) xLabels.push({ x, vx: 1, anchor: 'start', lo: 1, hi: 1 + w });
+    else if (at + half > p.W) xLabels.push({ x, vx: p.W - 1, anchor: 'end', lo: p.W - 1 - w, hi: p.W - 1 });
+    else xLabels.push({ x, vx: at, anchor: 'middle', lo: at - half, hi: at + half });
   });
-  const yEvery = Math.ceil(ys.length / 14);
-  ys.forEach((y, i) => {
-    if (i % yEvery !== 0) return;
+  const edges = xLabels.filter((l) => l.anchor !== 'middle');
+  for (const l of xLabels) {
+    if (l.anchor === 'middle' && edges.some((e) => l.lo < e.hi + 3 && l.hi > e.lo - 3)) continue;
+    labels += `<text x="${l.vx}" y="${round1(xLabelY)}" text-anchor="${l.anchor}">${escape(fmt(l.x))}</text>`;
+  }
+  ys.forEach((y) => {
+    if (!yOn(y)) return;
     if (y === 0 && hasXAxis && hasYAxis) return;
     const vy = Math.min(Math.max(round1(p.py(y) + 4), 12), p.H - 4);
     labels += `<text x="${round1(yLabelX)}" y="${vy}" text-anchor="${yAnchor}">${escape(fmt(y))}</text>`;

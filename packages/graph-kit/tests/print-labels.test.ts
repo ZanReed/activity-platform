@@ -77,3 +77,89 @@ describe('number-line labels never collide', () => {
     expect(labels(svg)).toHaveLength(11);
   });
 });
+
+// Fable print stress pass 2026-12-08: labels cut into DIFFERENT numbers.
+import { renderGraphSvg } from '../src/static-svg.js';
+
+const textExtents = (svg: string, width: number, em: number) =>
+  labels(svg).map((l) => {
+    const anchor = new RegExp(`<text x="${l.x}"[^>]*text-anchor="(start|middle|end)"`).exec(svg)?.[1] ?? 'middle';
+    const w = l.text.length * l.size * em;
+    const left = anchor === 'start' ? l.x : anchor === 'end' ? l.x - w : l.x - w / 2;
+    return { text: l.text, left, right: left + w, width };
+  });
+
+describe('F2 — a chart value axis keeps every digit', () => {
+  it('values in the hundreds of thousands start inside the drawing', () => {
+    const svg = renderChartSvg({ chart: 'bar', categories: ['A', 'B'], series: [{ values: [250000, 900000] }] }, 'f2');
+    const values = labels(svg, 'value');
+    expect(Math.max(...values.map((v) => v.text.length))).toBeGreaterThanOrEqual(7);
+    for (const v of values) expect(v.x - v.text.length * v.size * 0.56).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('F3 — number-line end labels are never cut', () => {
+  it.each([
+    [-1000005, 1000005],
+    [-999985, 10000000],
+  ])('%d … %d: both ends fit the drawing', (min, max) => {
+    const svg = renderNumberLineSvg({ min, max, tickStep: (max - min) / 4, minorTicksPerStep: 0 } as never, [], 'f3');
+    const ends = textExtents(svg, 500, 0.56).filter((e) => e.text === String(min) || e.text === String(max));
+    expect(ends).toHaveLength(2);
+    for (const e of ends) {
+      expect(e.left).toBeGreaterThanOrEqual(0);
+      expect(e.right).toBeLessThanOrEqual(500);
+    }
+  });
+});
+
+describe('F4 — graph axis labels', () => {
+  const axis = (o: Record<string, number>) => ({ xMin: -5, xMax: 5, yMin: -5, yMax: 5, xGridStep: 1, yGridStep: 1, showGrid: true, snapToGrid: true, ...o });
+
+  it('a label at the window edge keeps its minus sign', () => {
+    const svg = renderGraphSvg(axis({ xMin: -1000, xMax: 1000, yMin: -960, yMax: 960, xGridStep: 40, yGridStep: 40 }) as never, [], 'f4a');
+    for (const e of textExtents(svg, 400, 0.6)) expect(e.left, e.text).toBeGreaterThanOrEqual(-0.5);
+  });
+
+  it('thinned labels count from 0: a −20…20 axis reads multiples of its spacing', () => {
+    const svg = renderGraphSvg(axis({ xMin: -20, xMax: 20, xGridStep: 1 }) as never, [], 'f4b');
+    // Counted from 0, a symmetric window reads a symmetric set (−18 … 18);
+    // counted from the minimum it read −20, −17 … 1, 4, 7.
+    const xs = new Set(labels(svg).map((l) => Number(l.text)).filter((n) => Math.abs(n) > 5));
+    expect(xs.size).toBeGreaterThan(2);
+    for (const n of xs) expect(xs.has(-n), `${n} without ${-n}`).toBe(true);
+  });
+
+  it('a y label at the window edge keeps its minus sign (the y axis at the left edge)', () => {
+    const svg = renderGraphSvg(axis({ xMin: 0, xMax: 10, yMin: -960, yMax: 960, yGridStep: 40 }) as never, [], 'f4d');
+    const ys = textExtents(svg, 400, 0.6).filter((e) => e.text.startsWith('-') && Math.abs(Number(e.text)) >= 100);
+    expect(ys.length).toBeGreaterThan(0);
+    for (const e of ys) expect(e.left, e.text).toBeGreaterThanOrEqual(-0.5);
+  });
+
+  it('an edge-anchored end label never overprints its neighbour', () => {
+    const svg = renderGraphSvg(axis({ xMin: -1000, xMax: 1000, xGridStep: 100 }) as never, [], 'f4e');
+    const rows = new Map<number, ReturnType<typeof textExtents>>();
+    const ext = textExtents(svg, 400, 0.6);
+    labels(svg).forEach((l, i) => rows.set(l.y, [...(rows.get(l.y) ?? []), ext[i]!]));
+    const xRow = [...rows.values()].find((r) => r.some((e) => e.text === '-1000'))!;
+    xRow.sort((a, b) => a.left - b.left);
+    for (let i = 1; i < xRow.length; i++) {
+      expect(xRow[i]!.left, `${xRow[i - 1]!.text} / ${xRow[i]!.text}`).toBeGreaterThanOrEqual(xRow[i - 1]!.right);
+    }
+  });
+
+  it('a window holding two authored lines keeps the authored grid; a tiny one subdivides roundly', () => {
+    const kept = renderGraphSvg(axis({ xMin: 0, xMax: 1.5, xGridStep: 1 }) as never, [], 'f4f');
+    expect(labels(kept).map((l) => l.text)).not.toContain('0.5');
+    const tiny = renderGraphSvg(axis({ xMin: 0, xMax: 0.1, yMin: 0, yMax: 0.1 }) as never, [], 'f4g');
+    const ls = labels(tiny).map((l) => l.text);
+    expect(ls.length).toBeGreaterThan(0);
+    for (const t of ls) expect(t.length, t).toBeLessThanOrEqual(4); // 0.05, 0.1 — never 0.031
+  });
+
+  it('a window narrower than one step still has a grid and labels', () => {
+    const svg = renderGraphSvg(axis({ xMin: -0.5, xMax: 0.5, yMin: -0.5, yMax: 0.5 }) as never, [], 'f4c');
+    expect(labels(svg).length).toBeGreaterThan(0);
+  });
+});

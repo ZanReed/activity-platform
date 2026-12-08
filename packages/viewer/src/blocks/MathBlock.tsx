@@ -194,17 +194,24 @@ export default function MathBlock({
       data-has-gaps={hasGaps ? 'true' : 'false'}
       {...(hasGaps ? { 'data-gap-ids': prompts.map((p) => p.id).join(' ') } : {})}
       data-phase={phase}
+      {...(promptsMounted && html !== null ? { 'data-print-static': 'true' } : {})}
     >
       {hasGaps ? <div ref={hostRef} data-math-prompts="true" /> : null}
 
-      {promptsMounted ? null : html === null ? (
-        <span data-math-pending="true">{fallbackLatex}</span>
+      {/* Kept in the page when the answer field mounts, hidden on screen by
+          MathBlock.css and printed IN PLACE of the field: the student copy
+          used to print the field's one-character boxes, not fitted to the
+          page (Fable print stress pass F7). The printed sheet is blank, like
+          every other clean print (S5-1). */}
+      {html === null ? (
+        promptsMounted ? null : <span data-math-pending="true">{fallbackLatex}</span>
       ) : (
         <div
           ref={renderRef}
           className="viewer-math-block__render"
           data-math="display"
           data-fallback={hasGaps ? 'true' : 'false'}
+          {...(promptsMounted ? { 'data-field-mounted': 'true' } : {})}
           // KaTeX output; safe per inline/math.ts (trust:false).
           dangerouslySetInnerHTML={{ __html: html }}
         />

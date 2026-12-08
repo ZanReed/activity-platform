@@ -297,7 +297,12 @@ export const APP_DIST_DIR = 'packages/app/dist';
  * dependency updates; not separately measured.) The next addition that
  * crosses 159.9 gets a rung or a ruling.
  */
-export const SHELL_JS_GZ_KIB = 159.9;
+// RAISED 159.9 -> 160.4 on 2026-12-08 (author: "allow for any overhead
+// increase"), at 164,158 B measured: the Fable print stress fixes F2–F10 and
+// the fixes from their review — graph-kit's label fitting (chart, number
+// line, graph axes) and the table's measured shrink-to-fit, all in the
+// shell's static closure.
+export const SHELL_JS_GZ_KIB = 160.4;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -455,8 +460,18 @@ export const SHELL_SPEND = [
         change: 'Print stress test fixes of 2026-12-08 together (docs/walkthrough/print-stress-findings.md): measured +409 B over the 2026-12-07 baseline once the idle-time eager image hook (#1, print/idleEager.ts in Image / ChoiceFigure / glossary) landed; the earlier commits of the day each stayed inside the band. Not attributed module by module.',
         bytes: 409,
     },
+    {
+        date: '2026-12-08',
+        change: 'Fable print stress fixes F2–F10 (docs/walkthrough/print-stress-findings.md): label fitting in graph-kit chart-svg / number-line-svg / graph-svg (F2–F4), Table.tsx measuring its unbroken width for the print shrink (F5), MathBlock keeping its static render for print (F7), shared useMathHtml (F1)',
+        bytes: 723,
+    },
+    {
+        date: '2026-12-08',
+        change: 'Fable review of F2–F10: x end labels never overprint a neighbour, fineStep subdivides 1-2-5, chart/number-line margins from every tick, Table.tsx re-measures at the print media change and excludes state pills, MathBlock marks data-print-static',
+        bytes: 287,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 163148;
+export const SHELL_JS_BASELINE_BYTES = 164158;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**
@@ -515,7 +530,11 @@ export const SHELL_SPEND_BAND_BYTES = 256;
 // (+11 B over): the print-stress residual fixes — a matching / correspondence
 // prompt kept with its bank, and a body picture capped at 6in on paper
 // (sharing the glossary picture's rule).
-export const SHELL_CSS_GZ_KIB = 16.9;
+// RAISED 16.9 -> 17.0 on 2026-12-08 (author: "allow for any overhead
+// increase"), at 17,358 B measured: Fable print stress fixes — tables shrink
+// to their column (F5), long words wrap in choices (F6), the header label
+// wraps (F9), picture choices drop to one column when narrow (F10).
+export const SHELL_CSS_GZ_KIB = 17.0;
 
 /**
  * Service-worker precache budgets (S8 ruling D10; TODO ruling D19).
@@ -1026,7 +1045,9 @@ export const TEACHER_JOURNEYS = [
         // lib/useLoad.ts (the shared store) by ~0.6 KiB gz. Measured 38.7.
         // 39 → 39.4 (2026-11-28, author's ruling: "Raise the three caps"):
         // review C10's shared lib/dates.ts chunk. Measured 39.3.
-        maxGzKiB: 39.4,
+        // 39.4 → 39.6 (2026-12-08, author: "allow for any overhead
+        // increase"): the Fable print stress fixes in its shared chunks.
+        maxGzKiB: 39.6,
         forbid: ['prosemirror', 'mathlive', 'mathjs'],
         why: 'A dashboard, as for responses.',
     },

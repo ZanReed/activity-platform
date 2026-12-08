@@ -44,7 +44,7 @@ export interface ChartSpec {
 
 const WIDTH = 500;
 const PLOT_H = 180;
-const LEFT = 46; // room for the value labels
+const MIN_LEFT = 46; // room for the value labels at least
 const RIGHT = 12;
 const LINE_H = 13; // category-label line height
 /** Category labels wrap at about this many characters (N4). */
@@ -232,6 +232,15 @@ export function renderChartSvg(spec: ChartSpec, uid: string): string {
   if (series.some((s) => s.values.length !== cats.length)) return '';
 
   const { yMax, yStep } = chartAxis(spec);
+  // Wide enough for the widest value label: a fixed 46px cut "100 000" to
+  // "00 000" (Fable print stress pass F2). Every tick, not only the top one:
+  // a fractional step can print longer ("12.125" under a top of "100").
+  // Digits ~0.56em at 12px.
+  let widest = 0;
+  for (let k = 0; k <= Math.round(yMax / yStep) && k <= 40; k++) {
+    widest = Math.max(widest, formatChartValue(Math.min(yMax, Math.round(k * yStep * 1e6) / 1e6)).length);
+  }
+  const LEFT = Math.max(MIN_LEFT, Math.ceil(widest * 12 * 0.56) + 12);
   const named = series.some((s) => s.name);
   const fitted = fitCategoryLabels(cats, (WIDTH - LEFT - RIGHT) / cats.length);
   const labelLines = fitted.lines;

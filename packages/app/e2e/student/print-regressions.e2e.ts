@@ -170,6 +170,9 @@ test('#2 — a display equation wider than the page is scaled to fit it, not cut
     const { doc } = pipeline.authored([meta('Long equation'), 'Expand.', '', long, '', '$$x = 1$$'].join('\n'), 'regressions/long-eq.md');
     await openOnSurface(page, pipeline, doc, { kind: 'student' });
     await page.setViewportSize({ width: 720, height: 960 });
+    // The width is re-measured once web fonts settle; under load the switch
+    // to print could beat that and see the fallback font's (narrower) width.
+    await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => r(null)))));
     await page.emulateMedia({ media: 'print' });
     const fit = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('.viewer-math-block__render')].map((r) => {
@@ -320,4 +323,86 @@ test('F8 — a one-page teacher print is one page, starting at the margin', asyn
     expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)?.length).toBe(1);
     await page.emulateMedia({ media: 'print' });
     expect(await page.locator('.activity-print__layout').evaluate((el) => getComputedStyle(el).marginTop)).toBe('0px');
+});
+
+// ---- Fable print stress pass F5–F10 (2026-12-08) ---------------------------
+
+test('F5 — a key in a narrow table cell keeps each answer whole', async ({ page }) => {
+    const md = [meta('Narrow table'), '# Three {checkpoint}', '', '| x | 1 | 2 | 3 | 4 | 5 |', '|---|---|---|---|---|---|', '| y | 5 | {{=11}} | {{=14}} | {{=17}} | {{=31.4}} |', '', 'Second.', '', 'Third.'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/narrow-table.md', { columnize: [{ section: 'Three', n: 3 }] });
+    await openOnSurface(page, pipeline, doc, { kind: 'key' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    const keys = await page.locator('.viewer-table [data-answer-key]').evaluateAll((els) =>
+        els.map((el) => {
+            const lh = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3;
+            return { text: el.textContent, lines: Math.round(el.getBoundingClientRect().height / lh) };
+        }),
+    );
+    expect(keys.map((k) => k.text)).toEqual(['11', '14', '17', '31.4']);
+    for (const k of keys) expect(k.lines, k.text ?? '').toBeLessThanOrEqual(1);
+    expect(await columnSpills(page)).toEqual([]);
+});
+
+test('F6 — a long word in a choice stays inside its column', async ({ page }) => {
+    const word = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft';
+    const md = [meta('Long word'), '# Three {checkpoint}', '', '```mc', 'prompt: Which?', `(x) ${word}`, '( ) short', '```', '', '```match', 'prompt: Match.', `${word} = one`, 'two = 2', '```', '', 'Third.'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/long-word.md', { columnize: [{ section: 'Three', n: 3 }] });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    expect(await columnSpills(page)).toEqual([]);
+});
+
+test('F7 — the student copy prints an equation with gaps like the teacher sheet', async ({ page }) => {
+    const md = [meta('Gaps on the student copy'), 'Complete the steps.', '', '$$2x + 6 = 20 \\quad 2x = \\gap{14} \\quad x = \\gap{7}$$'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/student-gaps.md');
+    await openOnSurface(page, pipeline, doc, { kind: 'student' });
+    // The answer field is mounted on screen…
+    await expect(page.locator('.viewer-math-block [data-math-prompts] math-field').first()).toBeAttached({ timeout: 15_000 });
+    // …and on SCREEN only the field shows: the static render behind it is
+    // hidden (two equations at once otherwise), yet still laid out, so its
+    // width can be measured for the print fit (Fable review).
+    const onScreen = page.locator('.viewer-math-block__render[data-field-mounted]');
+    await expect(onScreen).toBeHidden();
+    expect(await onScreen.evaluate((el) => el.scrollWidth)).toBeGreaterThan(0);
+    await page.emulateMedia({ media: 'print' });
+    // …and on paper the static equation prints in its place, with real boxes.
+    expect(await page.locator('.viewer-math-block [data-math-prompts]').evaluate((el) => getComputedStyle(el).display)).toBe('none');
+    const render = page.locator('.viewer-math-block__render[data-field-mounted]');
+    await expect(render).toBeVisible();
+    const boxes = await render.locator('.fbox').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width / parseFloat(getComputedStyle(el).fontSize)));
+    expect(boxes).toHaveLength(2);
+    for (const w of boxes) expect(w).toBeGreaterThan(2);
+});
+
+test('F9 — a long custom header label wraps instead of shrinking the sheet', async ({ page }) => {
+    const label = 'Teacher-and-class-and-period-and-room-and-group-and-table-number-all-in-one-label';
+    const { doc } = pipeline.authored([meta('Header'), 'Solve $x + 1 = 3$: {{=2}}'].join('\n'), 'regressions/header.md', {
+        // The pass's case: A4, 1.25in margins, 14pt — the label is wider
+        // than the 5.77in of paper it has.
+        print: { paperSize: 'a4', margin: 1.25, fontSize: 14, header: { name: true, date: true, period: false, class: false, score: false, custom: [label] } },
+    });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.setViewportSize({ width: 554, height: 900 });
+    await page.emulateMedia({ media: 'print' });
+    // Against the PAGE (the window is the page's width here), not the
+    // worksheet: a nowrap label widens the worksheet itself to 952px, and
+    // Chromium then shrinks the whole sheet onto the paper.
+    const over = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.viewer, .viewer-print-header *')].map((el) => el.getBoundingClientRect().right - window.innerWidth)));
+    expect(over).toBeLessThanOrEqual(1);
+});
+
+test('F10 — picture choices in a third-width column stay big enough to read', async ({ page }) => {
+    const choices = Array.from({ length: 6 }, (_, i) => `${i === 0 ? '(x)' : '( )'} ![choice ${i + 1}](https://placehold.co/300x200?text=c${i + 1})`);
+    const md = [meta('Picture choices'), '# Three {checkpoint}', '', '```mc', 'prompt: Which picture?', ...choices, '```', '', 'Second.', '', 'Third.'].join('\n');
+    const { doc } = pipeline.authored(md, 'regressions/picture-choices.md', { columnize: [{ section: 'Three', n: 3 }] });
+    await openOnSurface(page, pipeline, doc, { kind: 'sheet' });
+    await page.setViewportSize({ width: 720, height: 960 });
+    await page.emulateMedia({ media: 'print' });
+    const widths = await page.locator('.viewer-choice-figure').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+    expect(widths).toHaveLength(6);
+    // One column in a third-width row: each picture most of the column's
+    // width (two columns printed them about 28px wide).
+    for (const w of widths) expect(w).toBeGreaterThan(90);
 });

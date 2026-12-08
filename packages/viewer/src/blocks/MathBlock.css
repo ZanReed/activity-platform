@@ -34,3 +34,45 @@
 :where([data-viewer-mode='print']) .viewer-math-block__render > .katex-display {
   font-size: min(1em, 100cqw / var(--vw-math-w));
 }
+
+/* ---- A gap-bearing equation with its answer field mounted (F7) -------------
+   On screen the field IS the equation, so the static render behind it is
+   hidden (two would show at once). On paper, and in the teacher's preview,
+   the field is a screen control: the static render prints instead, with the
+   wide empty boxes and fit-to-width above.
+
+   Hidden on screen at ZERO HEIGHT, not display:none, so it stays laid out and
+   MathBlock can still measure its width (--vw-math-w) when its equation
+   changes after the field mounted (Fable review). The field is hidden only
+   where the block says a static render exists (data-print-static), so an
+   equation whose maths engine has not loaded never prints as nothing. */
+.viewer-math-block__render[data-field-mounted='true'] {
+  height: 0;
+  overflow: hidden;
+  padding: 0;
+  visibility: hidden;
+}
+
+@media print {
+  .viewer-math-block[data-print-static='true'] [data-math-prompts] {
+    display: none;
+  }
+
+  .viewer-math-block__render[data-field-mounted='true'] {
+    height: auto;
+    overflow: visible;
+    padding: var(--space-2) 0;
+    visibility: visible;
+  }
+}
+
+:where([data-viewer-mode='print']) .viewer-math-block[data-print-static='true'] [data-math-prompts] {
+  display: none;
+}
+
+:where([data-viewer-mode='print']) .viewer-math-block__render[data-field-mounted='true'] {
+  height: auto;
+  overflow: visible;
+  padding: var(--space-2) 0;
+  visibility: visible;
+}

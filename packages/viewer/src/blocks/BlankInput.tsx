@@ -165,7 +165,9 @@ export function BlankInput({
           data-answer-key="filled"
           // min(…, 100%): inline, so it outranks the table cell's print rule —
           // a bare 20ch poked out of a narrow cell (caught by the re-print).
-          style={{ display: 'inline-block', minWidth: `min(${size ?? 20}ch, 100%)`, overflowWrap: 'anywhere' }}
+          // break-word, not anywhere: `anywhere` lets a table column squeeze
+          // until "11" splits into "1 / 1" (Fable print stress pass F5).
+          style={{ display: 'inline-block', minWidth: `min(${size ?? 20}ch, 100%)`, overflowWrap: 'break-word' }}
         >
           {value}
         </span>

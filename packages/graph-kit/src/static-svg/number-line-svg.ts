@@ -16,7 +16,12 @@ import { attr, escape } from './html.js';
 
 const WIDTH = 500;
 const HEIGHT = 90;
-const MARGIN = 24; // px inset on each end so end-arrows + edge labels fit
+const MIN_MARGIN = 24; // px inset on each end so end-arrows + edge labels fit
+/** The inset for THIS line: wide enough for half its widest end label, so an
+ *  end label is never cut into a different number ("-1000005" printed as
+ *  "1000005": Fable print stress pass F3). Set per render; rendering is
+ *  synchronous, so it never leaks between lines. */
+let margin = MIN_MARGIN;
 const AXIS_Y = 44; // baseline y of the number line
 const TICK = 7; // labeled-tick half-height
 const MINOR_TICK = 4; // minor-tick half-height
@@ -39,7 +44,7 @@ function fmt(n: number): string {
 // Value → viewBox px. min at the left inset, max at the right inset.
 function scaler(config: NumberLineConfig): (v: number) => number {
   const span = config.max - config.min;
-  return (v) => MARGIN + ((v - config.min) / span) * (WIDTH - 2 * MARGIN);
+  return (v) => margin + ((v - config.min) / span) * (WIDTH - 2 * margin);
 }
 
 // Positions of labeled ticks from min, stepping by tickStep and including max
@@ -84,7 +89,7 @@ function renderAxisAndTicks(
   // The axis line with an arrowhead at each end (the line continues past the
   // window). marker-start/-end via a shared marker (auto-start-reverse).
   let out =
-    `<line x1="${MARGIN - 8}" y1="${AXIS_Y}" x2="${WIDTH - MARGIN + 8}" y2="${AXIS_Y}"` +
+    `<line x1="${margin - 8}" y1="${AXIS_Y}" x2="${WIDTH - margin + 8}" y2="${AXIS_Y}"` +
     ` stroke="${AXIS_COLOR}" stroke-width="1.5"` +
     ` marker-start="url(#${attr(markerId)})" marker-end="url(#${attr(markerId)})"/>`;
 
@@ -141,8 +146,8 @@ function renderMark(
   // means the bar runs to that edge with an arrowhead (unbounded ray).
   const hasMin = mark.min !== undefined;
   const hasMax = mark.max !== undefined;
-  const leftX = hasMin ? px(mark.min!) : MARGIN - 8;
-  const rightX = hasMax ? px(mark.max!) : WIDTH - MARGIN + 8;
+  const leftX = hasMin ? px(mark.min!) : margin - 8;
+  const rightX = hasMax ? px(mark.max!) : WIDTH - margin + 8;
 
   const markerStart = hasMin ? '' : ` marker-start="url(#${attr(markerId)})"`;
   const markerEnd = hasMax ? '' : ` marker-end="url(#${attr(markerId)})"`;
@@ -172,6 +177,10 @@ export function renderNumberLineSvg(
   uid: string,
 ): string {
   if (!(config.max > config.min)) return '';
+  const endLabel = (v: number) => [...fmt(v)].reduce((w, c) => w + (/\d/.test(c) ? 0.56 : 0.35), 0) * 13;
+  // Every labeled tick, not only min and max: a last tick just inside max
+  // (99999.999 under 100000) sits at the edge too (Fable review).
+  margin = Math.max(MIN_MARGIN, Math.ceil(Math.max(...[config.min, config.max, ...tickPositions(config)].map(endLabel)) / 2) + 6);
   const px = scaler(config);
   const markerId = 'nlarrow-' + uid;
   const marksHtml = marks.map((m) => renderMark(px, m, markerId)).join('');
