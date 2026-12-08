@@ -211,6 +211,17 @@ skill rows from colleagues' students. The importer's coverage roster
 (`scripts/batch-import.mjs:3718`) counts a hidden activity as unpublished,
 so the generated coverage files may shift; stated, not changed.
 
+**H-9. Hiding never touches the `given` step (added 2026-12-09, from
+[per-student-tracker-grid.md](per-student-tracker-grid.md) TG-10, ruled
+"Yes to all").** H-3's restatement filters hidden activities out of
+`unit_tracker_rows`' DoL-link subselect and `my_unit_tracker`'s up-next query
+ONLY. The `given` step (the class's activities, 0074:87) keeps listing a
+hidden activity, so a unit whose only given activity is hidden keeps its
+rows and every student's status, on the student page and the teacher's grid.
+`verify-0117` proves it: a class whose only activity in a unit is hidden
+still returns that unit's rows. If the grid's `tracker_statuses` is built
+first, 0117 names it as a reader in its re-derive list.
+
 **H-6. What a teacher sees.**
 - **My activities:** the Hidden badge, the filter, and **Publish again** in
   the row's menu. The editor header says "Hidden from students · Publish

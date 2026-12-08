@@ -1,6 +1,6 @@
 # Per-student tracker grid (UT-10) — design pass
 
-> **Doc status (checked 2026-12-09): DESIGN ONLY.** Awaiting the author's rulings on TG-1…TG-17. The build waits for migration 0116 (class archive, committed 229ed177) to be applied live (author ruling, 2026-12-09), and comes after 0117 (hide) if 0117 is built first. Re-derive the "Before the build" list (P10) before writing any SQL.
+> **Doc status (checked 2026-12-09): RULED, NOT BUILT.** The author ruled TG-1…TG-17 "Yes to all" (2026-12-09; see "Author rulings 2026-12-09"). The build waits for migration 0116 (class archive, committed 229ed177) to be applied live (author ruling, 2026-12-09), and comes after 0117 (hide) if 0117 is built first. Re-derive the "Before the build" list (P10) before writing any SQL.
 
 **Source:** TODOS.md → BUILD ORDER item 7, and D64–D68 → item 3 (D67
 tracker) → "Tracker: filed, not built (UT-10…)". Trigger fired 2026-12-09:
@@ -380,6 +380,20 @@ page only).
   report); a sort by status (TG-8); clickable cells (TG-12); the D68 panel's
   stuck tests moved onto one shared predicate (the struggling rule changes
   again; TG-2's structural test covers only the tracker).
+
+## Author rulings 2026-12-09
+
+**"Yes to all"**: TG-1…TG-17 as recommended. The choices with a stated
+alternative, as ruled: TG-4 glyph + colour in the cell, the word in the
+legend, screen reader and tooltip; TG-7 a "By student" view on the existing
+tracker page (no new route); TG-15 the teacher sees ✓ with an amber mark
+(code `Q`) when a passed student is stuck; TG-16 no hard cap, timed at 200
+students, per-unit loading only if that misses 300 ms; TG-17 passes earned in
+any class are shown. TG-10's rule is written into
+[hide-activity-archive-class.md](hide-activity-archive-class.md) as H-9.
+**The build waits for 0116 (229ed177) to be applied live** (author ruling,
+2026-12-09). Rechecked the same day against 0116 as committed: no citation
+in this doc had drifted from the copy read for the pass.
 
 ## Build order (after the rulings)
 
