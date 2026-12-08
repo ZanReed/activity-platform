@@ -273,10 +273,13 @@ jobs:
     name: perf budget lane (throttled timing · route mount · sw · student · a11y)
     needs: check
     runs-on: ubuntu-latest
-    # Typical end-to-end: ~6-8 min (install + chromium + 35 specs at ~2.6 min).
+    # Typical end-to-end: ~6-8 min before 2026-12-09 (install + chromium + 35
+    # specs at ~2.6 min). The touch-webkit lane then added WebKit's apt deps
+    # (every run), its download (cold cache) and 14 tests (~36 s locally);
+    # unmeasured on the runner, so the bound rose 15 -> 20, print-gates' bound.
     # Without a bound, a hung preview server burns free-tier minutes silently
     # until GitHub's 6-HOUR default kills it (eng-review D22, 2026-08-06).
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -289,8 +292,11 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Cached + retried; see .github/actions/install-chromium for why.
-      - name: Install Chromium
+      - name: Install Chromium + WebKit
         uses: ./.github/actions/install-chromium
+        with:
+          # WebKit for the touch-webkit lane below (the iPad's engine).
+          browsers: chromium webkit
 
       # Reuse the artifact `check` already built and already measured, instead
       # of a third full build per PR.
@@ -300,17 +306,13 @@ jobs:
           name: app-dist
           path: packages/app/dist
 
-      # THE TOUCH LANE, AND WHY ONLY HALF OF IT RUNS HERE (2026-11-28). The lane
-      # is two projects over the same specs (playwright.config.ts has the
-      # reasons): touch-chromium, a touchscreen Chromebook with real finger
-      # gestures, and touch-webkit, the iPad's engine. touch-chromium needs
-      # nothing this job does not already install, and was 8/8 green over
-      # repeated local runs, so it gates here. touch-webkit was just as stable
-      # locally, but it needs a WebKit install with its own system packages,
-      # which has never run on this runner and could not be tried from the
-      # session that built the lane. It stays a named LOCAL lane
-      # (`pnpm --filter @activity/app test:e2e:touch` runs both) until someone
-      # adds that install here and watches it pass.
+      # THE TOUCH LANE (2026-11-28; both halves gate here since 2026-12-09,
+      # author ruling "Yes, add it (A)"). Two projects over the same specs
+      # (playwright.config.ts has the reasons): touch-chromium, a touchscreen
+      # Chromebook with real finger gestures, and touch-webkit, the iPad's
+      # engine. WebKit and its system packages come from the install step
+      # above (`browsers: chromium webkit`). Until then touch-webkit was a
+      # local-only lane, green locally but never watched on this runner.
       - name: Perf, service-worker, student, a11y and touch lanes
         env:
           # Serve the downloaded dist; do not rebuild (see playwright.config.ts).
@@ -318,7 +320,7 @@ jobs:
         run: |
           pnpm --filter @activity/app exec playwright test \
             --project=perf --project=sw --project=student --project=a11y \
-            --project=touch-chromium
+            --project=touch-chromium --project=touch-webkit
 
       # The timing artifact. Recorded every run whether or not anything failed:
       # the numbers are the input to the calibration baseline and to the open

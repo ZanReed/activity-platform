@@ -29,9 +29,21 @@
 # The system deps (`--with-deps`, apt) are NOT cached — they install to system
 # paths a cache cannot restore. On a cache hit we still run the deps-only
 # install, which is apt and does not touch Playwright's CDN.
+#
+# `browsers` (added 2026-12-09, author ruling "Yes, add it (A)"): perf-gates
+# also installs WebKit for the touch-webkit lane (the iPad's engine). The cache
+# key carries any list other than the default (Chromium-only jobs keep their
+# old key and its cache), so a job never restores a cache missing a browser it
+# asked for, and each list caches apart. Cache keys may hold spaces, not commas.
 # =============================================================================
 name: Install Chromium
-description: Playwright Chromium + system deps, cached and retried
+description: Playwright Chromium (and optionally more browsers) + system deps, cached and retried
+
+inputs:
+  browsers:
+    description: Space-separated Playwright browsers to install
+    required: false
+    default: chromium
 
 runs:
   using: composite
@@ -41,29 +53,31 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.cache/ms-playwright
-        key: ms-playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+        key: ms-playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}${{ inputs.browsers != 'chromium' && format('-{0}', inputs.browsers) || '' }}
 
     # System deps only — apt, no CDN. Cheap, and required on a cache hit too
     # because apt packages do not live in the cached directory.
     - name: Install system dependencies
       shell: bash
-      run: pnpm --filter @activity/app exec playwright install-deps chromium
+      run: pnpm --filter @activity/app exec playwright install-deps ${{ inputs.browsers }}
 
-    - name: Install Chromium (cached, retried)
+    - name: Install browsers (cached, retried)
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
       run: |
         for attempt in 1 2 3; do
-          echo "::group::Chromium install attempt $attempt/3"
-          if timeout 300 pnpm --filter @activity/app exec playwright install chromium; then
+          echo "::group::Browser install ($BROWSERS) attempt $attempt/3"
+          if timeout 300 pnpm --filter @activity/app exec playwright install $BROWSERS; then
             echo "::endgroup::"
             exit 0
           fi
           echo "::endgroup::"
-          echo "::warning::Chromium install attempt $attempt failed or timed out after 5m"
+          echo "::warning::Browser install attempt $attempt failed or timed out after 5m"
           sleep 10
         done
-        echo "::error::Chromium install failed 3 times. This has been an UPSTREAM"
+        echo "::error::Browser install failed 3 times. This has been an UPSTREAM"
         echo "::error::hang before (2026-08-18, three times in one evening) rather"
         echo "::error::than a repo problem — check Playwright/GitHub status before"
         echo "::error::changing anything here."

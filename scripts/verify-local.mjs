@@ -159,7 +159,7 @@ if (failures.length === 0) {
     console.log('  print-gates   pnpm print:linux  (needs Docker; CI\'s print-gates command in Linux, baselines included)');
     console.log('                or test:e2e:print without Docker (baselines skip off Linux)');
     console.log('  perf-gates    test:e2e:perf · test:e2e:sw · test:e2e:student · test:e2e:a11y · test:e2e:touch');
-    console.log('                (CI runs the Chromium half of the touch lane; its WebKit half is local only)');
+    console.log('                (CI runs both halves of the touch lane, Chromium and WebKit)');
     console.log('  integration   test:e2e:integration (needs Docker + a local Supabase stack)');
     console.log('');
     process.exit(0);
