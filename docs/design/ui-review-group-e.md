@@ -4,7 +4,7 @@
 
 Status: **RULED 2026-11-13 (author: "Yes to all"); E-1 + E-8 BUILT the same day** —
 see "As built" at the end; E-2…E-7 have triggers in TODOS. Originally proposed with Source:
-TODOS.md → "UI review 2026-11-13", group E. Each fact below was re-read in the
+docs/HISTORY.md (moved from TODOS 2026-12-09) → "UI review 2026-11-13", group E. Each fact below was re-read in the
 code on 2026-11-13.
 
 Groups A–D were fixes. Group E is **new features**, eight of them, and they

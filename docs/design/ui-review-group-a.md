@@ -5,7 +5,7 @@
 Status: **RULED 2026-11-13 (author: "Yes to all") and BUILT the same day** —
 see "As built" at the end. Pending: 0086 applied live before the push.
 Originally proposed with Source:
-TODOS.md → "UI review 2026-11-13", group A (items 1–7). Every fact below was
+docs/HISTORY.md (moved from TODOS 2026-12-09) → "UI review 2026-11-13", group A (items 1–7). Every fact below was
 re-read in the code on 2026-11-13; file references are to that reading.
 
 The common thread: a teacher or student does one ordinary thing and loses work

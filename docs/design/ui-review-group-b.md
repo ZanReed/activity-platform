@@ -4,7 +4,7 @@
 
 Status: **RULED 2026-11-13 (author: "Yes to all") and BUILT the same day** —
 see "As built" at the end. Originally proposed with Source:
-TODOS.md → "UI review 2026-11-13", group B (items 8, 9, 11, 12; item 10 was
+docs/HISTORY.md (moved from TODOS 2026-12-09) → "UI review 2026-11-13", group B (items 8, 9, 11, 12; item 10 was
 built with group A). Builds on G-2's `lib/prePublishCheck.ts`, which already
 runs on both publish paths (the editor's Publish/Republish and "Republish
 changed") with one rule: empty blanks.

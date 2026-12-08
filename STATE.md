@@ -41,7 +41,7 @@ Author-only: pushes, deploys, migrations.
 
 **Schema shortlist S1–S8 + S9 "Ask my teacher" LIVE 2026-11-16** ([ask-my-teacher.md](docs/design/ask-my-teacher.md)), pushed, CI green. `prune_help_requests` ARMED 2026-11-17. Ruled: no asking in locked / quiz / exam / DoL. **No hints in a DoL LIVE 2026-11-17** (sanitizer rev 5).
 
-**UI review 2026-11-13 (TODOS → "UI review"):** A–E pushed, CI green (0086 live). Designs: docs/design/ui-review-group-{a,b,c,d,e}.md. Pills no longer announce (DECISIONS). The rest of E has triggers in TODOS.
+**UI review 2026-11-13 (docs/HISTORY.md → "UI review 2026-11-13"):** A–E pushed, CI green (0086 live). Designs: docs/design/ui-review-group-{a,b,c,d,e}.md. Pills no longer announce (DECISIONS). The rest of E has triggers in TODOS.
 
 **D64:** slices 1–3 LIVE, clearance OFF. 0080 prune (30 days) LIVE, disarmed. YouTube unproven. Relaxed + open display 2026-11-21. [video-pause-points.md](docs/design/video-pause-points.md).
 
