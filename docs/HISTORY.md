@@ -3668,3 +3668,24 @@ Moved word for word from STATE.md → "Pending author actions" to keep STATE und
 **Orphan-field batch + 0115 LIVE 2026-12-05** (to `75739a02`, CI green): 0115 applied and verified live (verify-0115 posture 3/3, verify-0034 21/21, verify-0096 7/7); get-activity and check-activity deployed, both bundles hash-identical to the repo (the new sanitize spec present, the `number` field and `inlineBlankSecrets` absent); flags match `config.toml`. Nothing owed.
 
 **TODOS batches 4–5 LIVE 2026-12-05** (to `5f2e090e`): both functions deployed and hash-verified, flags unchanged; first post-0114 purge succeeded.
+
+## Moved out of TODOS.md 2026-12-09
+
+Closed TODOS sections, copied word for word (same convention as "Moved out of TODOS.md 2026-11-30": each `###` heading is the original `##` heading; an italic line under it says how it closed).
+
+### Whole-repo code review 2026-11-26 — findings logged, nothing ranked or built
+
+*Closed 2026-12-09 (author: "Yes, close it"): every A–E item in the log is ✔, built or closed by its own note; what remains is tracked under its own TODOS heading (C4's real-board and touch lanes, C5's shared data loading slices 2–3, D4's practice-item size, E1's Vite 8 revisit). C6's restating half is unbuilt by its own note.*
+
+The log is [docs/reviews/2026-11-26-code-review.md](docs/reviews/2026-11-26-code-review.md);
+it is not restated here. Section A is defects (a box-plot question can never be
+marked; graphs are not restored or frozen faithfully; a server throw arrives
+with no CORS headers; the grading queue is cut at 1,000 rows). Section B is
+security and hygiene (the R2 backup is tracked in the public repo; dependency
+advisories; database error text reaches students). C–E are structural debt,
+efficiency and missed platform updates. **Status (checked 2026-12-04 against
+the log):** all of A is fixed (A1–A5 ✔; A0 fixed, as its own text says; A6
+fixed, `container/answered.ts` calls `graphWorkTouched`; A7 closed
+2026-11-29), and all of B is ✔. C–E: each item's status is in the log
+(✔ marks and dated build notes). Its section G is a suggested order
+only: ranking is the author's.

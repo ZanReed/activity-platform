@@ -3,21 +3,6 @@
 Deferred work items with enough context to pick up cold. Durable backlog lives in
 ROADMAP.md; this file is for concrete, near-term follow-ups surfaced during reviews.
 
-## Whole-repo code review 2026-11-26 — findings logged, nothing ranked or built
-
-The log is [docs/reviews/2026-11-26-code-review.md](docs/reviews/2026-11-26-code-review.md);
-it is not restated here. Section A is defects (a box-plot question can never be
-marked; graphs are not restored or frozen faithfully; a server throw arrives
-with no CORS headers; the grading queue is cut at 1,000 rows). Section B is
-security and hygiene (the R2 backup is tracked in the public repo; dependency
-advisories; database error text reaches students). C–E are structural debt,
-efficiency and missed platform updates. **Status (checked 2026-12-04 against
-the log):** all of A is fixed (A1–A5 ✔; A0 fixed, as its own text says; A6
-fixed, `container/answered.ts` calls `graphWorkTouched`; A7 closed
-2026-11-29), and all of B is ✔. C–E: each item's status is in the log
-(✔ marks and dated build notes). Its section G is a suggested order
-only: ranking is the author's.
-
 ## Fable print pass leftovers (filed 2026-12-08)
 
 [Findings](docs/walkthrough/print-stress-findings.md), Fable pass. **Filed with triggers:** F18 — right-to-left text prints scrambled, on screen too (fix: `dir="auto"` on text blocks; author ruling 2026-12-08, trigger: the first right-to-left activity); F17b — angle labels round one point collide and arcs merge (trigger: an angles activity that hits it); R6-4 — a SECTION title stays at the foot of a page when the multi-column row under it moves whole to the next page (a question in it too tall for the space left; sixth print stress run, B1's key: page 1 holds only the title). `display: contents` on the section fieldset and grouping did not move it; the remaining fix — the title and its first multi-column row in one keep-together block — risks a near-empty page whenever that row is taller than a page (trigger: a teacher's real sheet shows it); F22b — a heading sits ~5px under the content above, problem spacing 0 still leaves ~34px, a reference-box graph touches its text, the key keeps full work space, an empty blank is 8ch on the student's print and 20ch on the teacher's (trigger: a teacher notices one).
