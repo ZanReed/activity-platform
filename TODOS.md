@@ -51,8 +51,12 @@ Design and rulings: [shared-data-loading.md](docs/design/shared-data-loading.md)
 0107) are built. Left, each with its trigger:
 - ~~Apply 0107 live, then push~~ — DONE 2026-11-27 (the UI reached `main` minutes before 0107
   was applied; reports in that window were swallowed 404s). `verify-0107` 5/5 and
-  `verify-cron-jobs` 5/5 live. **Still owed:** one real failure on a teacher screen, read back
-  from `client_errors` (the live B-block proved the writer as a teacher inside a rollback).
+  `verify-cron-jobs` 5/5 live. ~~Still owed: one real failure on a teacher screen, read back
+  from `client_errors`~~ — DONE 2026-12-09 (P3 liveness): the author blocked the Classes list
+  read (`/rest/v1/classes?select=…`) in DevTools on the live site; one row arrived — `load_failed`,
+  `/classes`, source `classes`, "TypeError: Failed to fetch", build `03b67add4e4a`, the author's
+  teacher account. Four blocked reads in a minute made one row: the client's once-a-minute
+  throttle held the other three, as designed.
 - ~~Slice 2 — lists remember and refresh~~ — BUILT 2026-11-27 (our own hook kept over SWR;
   Activities, Classes, Bank + the 7 class-list screens; flag ratchet at 46). Remaining screens
   move onto `useLoad` when next touched; lower `FLAG_CEILING` in `loadRatchet.test.ts` each time.
