@@ -187,8 +187,14 @@ the course glossary).
   published" dead row, "Publish again" restores the last version) and
   `classes.archived_at` (leaves the main list for an "Archived classes" view,
   join code stops, students stop seeing it; work stays). **Trigger:** due
-  dates' design pass is done. **Design pass written 2026-12-09, awaiting
-  rulings:** [hide-activity-archive-class.md](docs/design/hide-activity-archive-class.md).
+  dates' design pass is done. **RULED 2026-12-09** (all as recommended):
+  [hide-activity-archive-class.md](docs/design/hide-activity-archive-class.md).
+  Build: 0116 archive (in progress), then 0117 hide.
+  - **"Past classes" on student Home** (A-4). Trigger: a student or teacher
+    asks to see last year's work from Home.
+  - **retention-policy.md's student-responses row overstates the dormancy
+    purge** (it skips any student with checks, 0114:197). Trigger: the next
+    counsel packet or retention-policy draft.
 - **E-4 One grading inbox across activities** — a cross-activity RPC.
   **Trigger:** a teacher has written answers waiting in more than one
   activity at once.

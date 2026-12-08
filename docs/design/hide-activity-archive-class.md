@@ -1,8 +1,8 @@
 # Hide an activity, archive a class (design pass, 2026-12-09)
 
-> **Doc status (checked 2026-12-09): DESIGN ONLY.** Nothing is built: no migration, no code. The decisions below wait for the author's yes or no, one by one.
+> **Doc status (checked 2026-12-09): RULED, NOT BUILT.** All decisions ruled as recommended on 2026-12-09 (see "Rulings"). Build order: 0116 archive first, then 0117 hide. Nothing is built yet.
 
-Status: **DESIGN PASS, NOT RULED.** Source: TODOS.md → "Group E follow-ons
+Status: **RULED 2026-12-09 (author: every decision as recommended).** Source: TODOS.md → "Group E follow-ons
 (ruled 2026-11-13, "Yes to all")", items **E-2** and **E-3**, filed from
 [ui-review-group-e.md](ui-review-group-e.md) as one migration after due dates.
 The author said yes to starting the pass on 2026-12-09; its trigger (due
@@ -373,6 +373,17 @@ use until May or June. For NZ teachers to use it before classes finish
   says a dormant student's checks go with the account; step 7 skips any
   student who has checks (0114:197). Pre-existing; for counsel and the
   author, not this build.
+
+## Rulings (2026-12-09)
+
+The author ruled every decision as recommended: H-1 to H-8, A-1 to A-9
+(with A-6b), X-1 to X-3. The ones with a stated alternative, as chosen:
+H-5 ask in the publish confirm; H-6 hidden activities stay in the teacher's
+reports, tagged Hidden; A-3 the app hides teacher changes on an archived
+class, and the server refuses only moving a student in and a new code; A-4 no
+"Past classes" on Home (filed with its trigger); A-9 archiving starts the
+dormancy clock, like Delete; X-1 two migrations, 0116 archive first, 0117
+hide. Build of 0116 started the same day.
 
 ## Review
 
