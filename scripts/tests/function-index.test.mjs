@@ -33,7 +33,7 @@ test('the index is not vacuous (P9)', () => {
   const row = (name) => rows.find((l) => l.startsWith(`| \`${name}(`)) ?? '';
   assert.match(row('record_check'), /0070_dol_retake\.sql:\d+.*\| edge\b[^|]*\|$/, 'record_check: latest body in 0070, called by an Edge Function');
   assert.match(row('sync_fact_scope'), /\| scripts \|$/, 'sync_fact_scope: called only by the batch importer');
-  assert.match(row('purge_soft_deleted'), /\| 13 \|/, 'purge_soft_deleted has 13 definitions (0114 is the 13th)');
+  assert.match(row('purge_soft_deleted'), /\| 14 \|/, 'purge_soft_deleted has 14 definitions (0116 is the 14th)');
   assert.equal(rows.filter((l) => l.startsWith('| `photo_answers_on(')).length, 2, 'both overloads get a row');
   assert.match(row('grading_queue'), /\| invoker \|/, '0104 grading_queue is security invoker');
 });

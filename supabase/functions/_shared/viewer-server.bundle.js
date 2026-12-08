@@ -6098,8 +6098,10 @@ function createGetActivityHandler(deps) {
       if (!data) return cors.errorResponse(req, 404, "Not available");
       return cors.jsonResponse(
         req,
-        // The wire-leak contract: the class NAME and nothing else.
-        { api_version: API_VERSION, class_name: data.name },
+        // The wire-leak contract: the class NAME and nothing else, plus
+        // `closed: true` for an archived class (0116, E-3 A-5), so the join
+        // page says "closed" before sign-in, as join_class does after it.
+        data.closed === true ? { api_version: API_VERSION, class_name: data.name, closed: true } : { api_version: API_VERSION, class_name: data.name },
         { headers: { "Cache-Control": "no-cache" } }
       );
     }

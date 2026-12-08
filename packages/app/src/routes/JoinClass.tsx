@@ -114,7 +114,7 @@ export default function JoinClass() {
         </p>
         <h1 className="mt-1.5 flex min-h-16 items-center justify-center text-2xl font-bold text-ink">
           <span className="line-clamp-2">
-            {meta?.kind === 'name' ? meta.name : 'Join your class'}
+            {meta?.kind === 'name' || meta?.kind === 'closed' ? meta.name : 'Join your class'}
           </span>
         </h1>
         <p className="mt-2">
@@ -122,12 +122,14 @@ export default function JoinClass() {
             {code}
           </span>
         </p>
-        <p className="mt-2 text-base text-muted">
-          Sign in with your school Google account to join.
-        </p>
-        {meta?.kind === 'none' && (
+        {meta?.kind !== 'closed' && (
+          <p className="mt-2 text-base text-muted">
+            Sign in with your school Google account to join.
+          </p>
+        )}
+        {(meta?.kind === 'none' || meta?.kind === 'closed') && (
           <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-900">
-            {LANDING_COPY.codeNotFound}
+            {meta.kind === 'closed' ? LANDING_COPY.classClosed : LANDING_COPY.codeNotFound}
           </p>
         )}
         <button

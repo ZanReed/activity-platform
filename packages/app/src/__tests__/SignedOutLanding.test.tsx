@@ -128,6 +128,19 @@ describe('SignedOutLanding — the pre-auth fork', () => {
     expect(screen.getByRole('status').textContent).toBe(LANDING_ANNOUNCEMENTS.notFound);
   });
 
+  it('a closed (archived) class says so BEFORE Google, not "no such class" (0116, A-5)', async () => {
+    h.fetchMeta.mockResolvedValue({ kind: 'closed', name: '9A 2026' });
+    render(<SignedOutLanding idleSignedOut={false} />);
+    typeCode('QX7M2P');
+    pressContinue();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(LANDING_COPY.classClosed);
+    expect(alert.textContent).not.toContain(LANDING_COPY.codeNotFound);
+    expect(h.signIn).not.toHaveBeenCalled();
+    expect(screen.getByRole('status').textContent).toBe(LANDING_ANNOUNCEMENTS.closed);
+  });
+
   it('pressing again on the SAME bad code proceeds anyway (never a hard block)', async () => {
     h.fetchMeta.mockResolvedValue({ kind: 'none' });
     render(<SignedOutLanding idleSignedOut={false} />);

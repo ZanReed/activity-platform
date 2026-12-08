@@ -159,8 +159,8 @@ export interface GetActivityDb {
   ): Promise<DbResult<{ title: string; teacher_name: string | null }>>;
   /** `get_class_public_meta` RPC as anon (0030; the join gate's pre-auth
    * class-name lookup — the roster's SECOND anon RPC, asserted in
-   * verify-0028 §A). */
-  classMeta(joinCode: string): Promise<DbResult<{ name: string }>>;
+   * verify-0028 §A). `closed` (0116, E-3 A-5): the teacher archived it. */
+  classMeta(joinCode: string): Promise<DbResult<{ name: string; closed: boolean }>>;
   /** `get_published_activity` RPC as the CALLER (Authorization header passed
    * through), so the DB enforces auth + published-only — not this handler. */
   publishedActivity(
@@ -353,8 +353,12 @@ export function createGetActivityHandler(
       if (!data) return cors.errorResponse(req, 404, 'Not available');
       return cors.jsonResponse(
         req,
-        // The wire-leak contract: the class NAME and nothing else.
-        { api_version: API_VERSION, class_name: data.name },
+        // The wire-leak contract: the class NAME and nothing else, plus
+        // `closed: true` for an archived class (0116, E-3 A-5), so the join
+        // page says "closed" before sign-in, as join_class does after it.
+        data.closed === true
+          ? { api_version: API_VERSION, class_name: data.name, closed: true }
+          : { api_version: API_VERSION, class_name: data.name },
         { headers: { 'Cache-Control': 'no-cache' } },
       );
     }

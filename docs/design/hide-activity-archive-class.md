@@ -1,6 +1,6 @@
 # Hide an activity, archive a class (design pass, 2026-12-09)
 
-> **Doc status (checked 2026-12-09): RULED, NOT BUILT.** All decisions ruled as recommended on 2026-12-09 (see "Rulings"). Build order: 0116 archive first, then 0117 hide. Nothing is built yet.
+> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** E-3 (archive a class, 0116) is built and committed on `main`, NOT yet applied live or pushed (STATE → Pending author actions). E-2 (hide an activity, 0117) is ruled, not built. See "As built — E-3" at the end.
 
 Status: **RULED 2026-12-09 (author: every decision as recommended).** Source: TODOS.md → "Group E follow-ons
 (ruled 2026-11-13, "Yes to all")", items **E-2** and **E-3**, filed from
@@ -281,8 +281,9 @@ and released feedback. What follows from that: they can still check, and
 those checks land in the archived class's progress, gradebook and grading
 queue; on the same page, photo answers and Ask my teacher are off (both
 need an open class). A number-facts check open at archive time is closed
-by the archive (as **Close** would); a daily sprint or mixed session already
-started may finish its saves, and no new one starts. No "Past classes" on
+by the archive (as **Close** would); a daily sprint already started may
+finish its saves; a mixed-practice session already started stops at its next
+question; no new one starts. No "Past classes" on
 Home in v1 — **trigger:** a
 student or teacher asks to see last year's work from Home.
 
@@ -391,3 +392,46 @@ A Fable review read this doc against the code on 2026-12-09 (11 findings;
 two HIGH: the importer cannot publish, so H-5 was re-posed as editor-only;
 hiding a catalogue original emptied other classes' trackers, now H-8). All
 eleven are folded in above.
+
+## As built — E-3 archive a class (2026-12-09)
+
+Migration 0116 + app, one commit on `main`; two Fable reviews (the SQL, then
+the app), each finding folded in or listed here. Differences from the rulings
+and the plan above:
+
+- **`class_is_open` is granted to no client role** (review): it runs only
+  inside DEFINER functions, so a client cannot use it to probe class ids.
+- **Un-archiving respects the 5-class cap** (review): `set_class_archived`
+  refuses an un-archive that would make a sixth open class ("Archive or delete
+  one first"). `restore_class` still has no cap check (pre-existing, filed).
+- **Not restated, on purpose:** `help_open_rows` (a hand raised before the
+  archive stays open until it lapses that night) and
+  `section_checks_attach_photos` (a reserved photo can still attach; its
+  keep-until uses the school-year end). A mixed-practice session already
+  started stops at its next question; a number-facts sprint may finish.
+- **`get_class_public_meta` gained `closed`**, so get-activity's anonymous
+  class lookup adds `closed: true` for an archived class (the wire stays the
+  name and nothing else otherwise). This touched the viewer server and its
+  bundle: `pnpm deploy:get-activity` is owed after the push. All three mixed
+  states are compatible (old function on the new database reads only `name`).
+- **App:** `listClasses` is open classes only, so every picker leaves archived
+  classes out; the Archived list, Archive on each card and the year-end dialog
+  live on My classes; Class progress shows an "Archived" banner; Plan ahead,
+  Today & practice and Present today show an "archived" notice instead of
+  their controls when reached by URL (`ArchivedClassGate`); the Responses class
+  filter keeps archived classes, labelled "(archived)", since marking goes on.
+  Student Home reads classes with `!inner`, which also removes the "(class)"
+  heading a deleted class could leave.
+- **Join copy:** the wire string is "This class is closed. Ask your teacher for
+  a new code."; students read "Your teacher has closed this class. Ask them for
+  the code for your new class." on the landing page, /join/:code and after
+  sign-in. The landing page offers no "press again" for a closed class.
+- **Budgets (author: "Raise both"):** shell 161.4 → 161.5 KiB (+102 B for the
+  join copy), Classes journey 18.8 → 19.5 KiB.
+- **Proof:** `verify-0116` (30 behavioural rows plus a local-only purge run for
+  the dormancy clock, each gate mutation-tested), unit tests for every piece
+  of wiring above (each reverted once to watch it fail), and a browser run on
+  the playtest stack: archive → Archived list → banner → student Home without
+  the class → join refused as closed → un-archive with the same code.
+- **Left as known:** focus after an un-archive falls to the page (the row
+  unmounts); the Archived list is not re-read on a tab return.

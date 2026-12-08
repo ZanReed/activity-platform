@@ -15,12 +15,13 @@
 // =============================================================================
 
 void import('../lib/clientErrors'); // the teacher-only error log, loaded beside the page (review C5 slice 4)
-import { fullDateTime } from '../lib/dates';
+import { dayMonthYear, fullDateTime } from '../lib/dates';
 import { dueWords, fetchClassDue, isPastDue, type ClassDue } from '../lib/dueDates';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { leaveOut } from '../lib/loadFailure';
 import { gradebookCsv, gradebookFileName } from '../lib/progressCsv';
 import { fetchClassGradebook } from '../lib/gradebook';
+import { classArchivedAt } from '../lib/classTeacher';
 import { Link, Outlet, useLocation, useParams } from 'react-router';
 import {
     cellStatus,
@@ -90,6 +91,9 @@ export default function ClassProgress() {
             live = false;
         };
     }, [classId, gridLoadedAt]);
+    // E-3 (0116, A-6): an archived class says so. Its own read beside the
+    // grid (useLoad, shared with ArchivedClassGate): a failure means no banner.
+    const archivedAt = useLoad(['classArchivedAt', classId], () => classArchivedAt(classId)).data;
     const [hideNames, setHideNames] = useHideNames();
     const [leastDone, setLeastDone] = useLeastDoneFirst();
     // S9: who is asking for help right now (polled; HelpStrip.tsx).
@@ -130,6 +134,17 @@ export default function ClassProgress() {
                 {data ? ` / ${data.class.name}` : ''}
             </p>
             <h1 className="mb-4 text-xl font-semibold text-ink" tabIndex={-1}>Class progress</h1>
+            {archivedAt && (
+                <p
+                    className="mb-4 rounded-md border border-line bg-surface-2 px-3 py-2 text-sm text-strong"
+                    data-archived-banner
+                >
+                    Archived {dayMonthYear(archivedAt)}. Students can’t see this class.{' '}
+                    <Link to="/classes" className="underline underline-offset-2 hover:text-ink">
+                        Un-archive it from My classes
+                    </Link>
+                </p>
+            )}
             <HelpStrip help={help} onDone={endHelpRequest} nameOf={nameOf} />
             <Body
                 asking={asking}

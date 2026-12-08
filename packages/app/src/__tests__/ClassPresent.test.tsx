@@ -12,6 +12,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 const h = vi.hoisted(() => ({ role: 'teacher' as string | null, planFails: false, noPicks: false, todayCalls: 0 }));
+// E-3 (0116): the archived-class gate has its own test (ArchivedClassGate.test.tsx).
+vi.mock('../components/ArchivedClassGate', () => ({ default: ({ children }: { children: unknown }) => children }));
 vi.mock('../lib/SessionContext', () => ({ useSession: () => ({ role: h.role }) }));
 vi.mock('../lib/classes', () => ({
     listClasses: async () => [{ id: 'c1', name: '7A', joinCode: 'ABC123' }],

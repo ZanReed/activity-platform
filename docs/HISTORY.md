@@ -3852,3 +3852,9 @@ deploy). C-6's job-health reader is a local weekly task (below). **Group D: BUIL
 22–26; app + viewer only, no migration or deploy). **Group E: E-1 + E-8 BUILT 2026-11-13**
 ([ui-review-group-e.md](docs/design/ui-review-group-e.md) → "As built"; app
 only). The rest of group E is below, each with its trigger.
+
+## Moved out of STATE 2026-12-09 — two closed "nothing owed" records
+
+**Page breaks (3c026404) LIVE 2026-12-07:** pushed, CI green at `1fc46f04`; get-activity v70 and check-activity v76 hash-verified, flags match `config.toml`. Nothing owed.
+
+**Server bundles without inline source maps LIVE 2026-12-07** (`9664e826`), hash-verified. Cold start re-measured (check-activity v80, 7 confirmed boots): boot_time 52.5 → 38 ms, no end-to-end gain (cold 0.578 → 0.683 s; warm slower too). Nothing owed.

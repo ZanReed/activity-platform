@@ -40,13 +40,13 @@ type Fn = Database['public']['Functions'];
 type RowsOf<F extends keyof Fn> = Fn[F]['Returns'] extends (infer R)[] ? { [K in keyof R]: R[K] | null }[] : never;
 
 export interface JsonShapes {
-  /** @shape-as-of 0062 */
+  /** @shape-as-of 0116 — 0116 added a filter line only; keys re-read 2026-12-09 */
   activity_first_tries: FirstTries;
-  /** @shape-as-of 0108 */
+  /** @shape-as-of 0116 — 0116 added a filter line only; keys re-read 2026-12-09 */
   activity_progress: ActivityProgress;
   /** @shape-as-of 0102 */
   class_gradebook: ClassGradebook;
-  /** @shape-as-of 0064 */
+  /** @shape-as-of 0116 — 0116 added a filter line only; keys re-read 2026-12-09 */
   class_misconceptions: ClassMisconceptions;
   /** @shape-as-of 0092 */
   class_plan: ClassPlan;
@@ -60,7 +60,7 @@ export interface JsonShapes {
   class_unit_tracker: { units: TeacherTrackerUnit[] };
   /** @shape-as-of 0045 */
   close_fact_probe: ClassStat;
-  /** @shape-as-of 0053 */
+  /** @shape-as-of 0116 — 0116 added a filter line only; keys re-read 2026-12-09 */
   create_class: ClassRow;
   /** @shape-as-of 0106 · @derived-from dol_pass_status (to_jsonb of its rows) */
   dol_pass_status_json: RowsOf<'dol_pass_status'>;
@@ -102,7 +102,7 @@ export interface JsonShapes {
   move_class_plan_item: ClassPlan;
   /** @shape-as-of 0106 · @derived-from my_activity_progress (to_jsonb of its rows) */
   my_activity_progress_json: RowsOf<'my_activity_progress'>;
-  /** @shape-as-of 0074 */
+  /** @shape-as-of 0116 — 0116 added a filter line only; keys re-read 2026-12-09 */
   my_unit_tracker: { units: StudentTrackerUnit[] };
   /** @shape-as-of 0048 */
   open_fact_probe: { probe_id: string };
@@ -116,12 +116,14 @@ export interface JsonShapes {
   save_sprint_attempts: SprintSaveResult;
   /** @shape-as-of 0091 */
   set_class_period_minutes: { period_minutes: number | null };
+  /** @shape-as-of 0116 */
+  set_class_archived: { archived_at: string | null };
   /** @shape-as-of 0092 — returns class_plan(), restated in 0092; keys re-read 2026-11-26 */
   set_class_plan: ClassPlan;
   /** @shape-as-of 0092 — returns class_today(), restated in 0092; keys re-read 2026-11-26 */
   set_class_today: ClassToday;
   /** @shape-as-of 0066 */
   set_mixed_practice: { on: boolean; on_at: string | null };
-  /** @shape-as-of 0112 — restated in 0112 (no document copy); keys re-read 2026-11-30 */
+  /** @shape-as-of 0116 — 0116 added a filter line only; keys re-read 2026-12-09 */
   start_mixed_session: RawPreview;
 }

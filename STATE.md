@@ -20,13 +20,11 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**Page breaks (3c026404) LIVE 2026-12-07:** pushed, CI green at `1fc46f04`; get-activity v70 and check-activity v76 hash-verified, flags match `config.toml`. Nothing owed.
+**E-3 archive a class (0116) BUILT 2026-12-09, NOT pushed** ([design](docs/design/hide-activity-archive-class.md), ruled 2026-12-09). Author, in order: apply 0116 live (`supabase db push --remote`, DSN from `.env.supabase`), run `verify-0116` + `verify-0030` live, push (OV-7: migration first), then `pnpm deploy:get-activity` and hash-verify (the class-meta `closed` flag; the old function is compatible meanwhile). Before NZ classes finish (~16–18 Dec). E-2 hide (0117) next, no deadline.
 
 **Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass: F1–F22 fixed or filed; rulings taken.
 
 **Items 5 + 6 (one request to open; one per check group) LIVE 2026-12-07:** get-activity v70 + check-activity v77 hash-verified, pushed, CI green at `6daec7c1`; both proven end to end in playtest (open = 1 request, reopen = 228 B `unchanged`, a 2-section group = 1 POST). Owed: a first-open timing from Auckland against live; the O5 trigger removes the old read modes. [Doc](docs/design/one-request-open-and-check.md).
-
-**Server bundles without inline source maps LIVE 2026-12-07** (`9664e826`), hash-verified. Cold start re-measured (check-activity v80, 7 confirmed boots): boot_time 52.5 → 38 ms, no end-to-end gain (cold 0.578 → 0.683 s; warm slower too). Nothing owed.
 
 **TODOS batch 3 LIVE 2026-12-04:** 0113 (the Bank listing flag refused to client roles) and 0114 (`submissions` and its view dropped; the purge restated without that step) are pushed and applied (max 0114). All eleven affected verify scripts green on live. Live schema equals main's migrations (CLI 3 output for live and local identical; `db:types:live-diff` differs only in the CLI 3 vs 2.109 format, TODOS).
 
@@ -186,7 +184,7 @@ HISTORY, not re-argued here.)*
 
 ## The shell budget — a FIXED ceiling and a spend meter (2026-11-13)
 
-**`SHELL_JS_GZ_KIB` is fixed at 161.4 (author rulings; history in shell-size-review.md's cap table); cap rulings are over**
+**`SHELL_JS_GZ_KIB` is fixed at 161.5 (author rulings; history in shell-size-review.md's cap table); cap rulings are over**
 ([shell-size-review.md](docs/design/shell-size-review.md), every decision built
 or closed). Each shell change records a `SHELL_SPEND` row (±256 B, red both
 ways); crossing the ceiling brings a reserve rung (R6, R7). New blocks are lazy

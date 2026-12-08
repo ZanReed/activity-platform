@@ -308,7 +308,12 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // when asked ("Keep both raises", 2026-12-08). 161.0 -> 161.2 the same day
 // (the standing overhead ruling) at 164,990 B for the fifth run's R5-1/R5-2;
 // 161.2 -> 161.4 on 2026-12-09 (same ruling) at 165,245 B for the sixth run.
-export const SHELL_JS_GZ_KIB = 161.4;
+// 161.4 -> 161.5 on 2026-12-09 (the standing overhead ruling, confirmed by the
+// author for this change: "Raise both") at ~165,347 B: E-3's closed-class join
+// message (0116) — one copy string and a classifier branch in lib/authMessages.ts
+// plus its wire string in authContract.json, both in the shell; +102 B,
+// inside the ±256 B spend band. Offered instead: the generic join error.
+export const SHELL_JS_GZ_KIB = 161.5;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -1038,7 +1043,12 @@ export const TEACHER_JOURNEYS = [
         // components/UndoToasts.tsx, shared chunks with Activities (which fell
         // 50.5 → 47.9 in the same slice). Measured 18.7. Offered instead:
         // lazy-loading the class panel (a refactor outside the slice).
-        maxGzKiB: 18.8,
+        // 18.8 → 19.5 (2026-12-09, author: "Raise both"): E-3 archive a class
+        // (0116) — each card's Archive, the Archived classes list read on load,
+        // the undo/un-archive wiring and the empty-state line. The dialogs and
+        // the list are lazy. Measured 19.4 under CI's env. Offered instead:
+        // lazy-loading the archive writes (~0.2–0.3 KiB), not taken.
+        maxGzKiB: 19.5,
         forbid: ['prosemirror', 'mathlive'],
         why: 'A list of classes, no editor.',
     },

@@ -5,6 +5,7 @@
 // its journey budget should not pay for the teacher's roster and join board.
 // =============================================================================
 
+import { rpc } from './db';
 import { supabase } from './supabase';
 
 /**
@@ -44,14 +45,16 @@ export interface ClassRoster {
 export async function listClassRosters(): Promise<ClassRoster[]> {
     const { data, error } = await supabase
         .from('classes')
-        .select('id, name, class_members(student_id)')
+        .select('id, name, archived_at, class_members(student_id)')
         .is('deleted_at', null)
         .is('class_members.removed_at', null)
         .order('name');
     if (error) throw new Error(error.message);
-    return ((data ?? []) as { id: string; name: string; class_members?: { student_id: string }[] }[]).map((c) => ({
+    return ((data ?? []) as { id: string; name: string; archived_at?: string | null; class_members?: { student_id: string }[] }[]).map((c) => ({
         id: c.id,
-        name: c.name,
+        // 0116: archived classes stay in the Responses filter (marking goes
+        // on), named so last year's 9A is not mistaken for this year's.
+        name: c.archived_at ? `${c.name} (archived)` : c.name,
         students: new Set((c.class_members ?? []).map((m) => m.student_id)),
     }));
 }
@@ -59,4 +62,47 @@ export async function listClassRosters(): Promise<ClassRoster[]> {
 /** The words a teacher posts for students. One definition, tested. */
 export function joinInstructions(className: string, code: string, url: string): string {
     return `To join ${className}: open ${url} and sign in with your school Google account. The class code is ${code}.`;
+}
+
+// ---- Archiving a class (0116, E-3) — teacher screens only, so here -----------
+
+/** An archived class on My classes' "Archived classes" list (0116, E-3). */
+export interface ArchivedClass {
+    id: string;
+    name: string;
+    archivedAt: string;
+}
+
+/** The teacher's archived classes, most recently archived first (0116). */
+export async function listArchivedClasses(): Promise<ArchivedClass[]> {
+    const { data, error } = await supabase
+        .from('classes')
+        .select('id, name, archived_at')
+        .not('archived_at', 'is', null)
+        .order('archived_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []).flatMap((r) =>
+        r.archived_at === null ? [] : [{ id: r.id, name: r.name, archivedAt: r.archived_at }],
+    );
+}
+
+/** Archive or un-archive a class (0116, E-3) through the audited RPC.
+ *  Returns when it was archived, or null once un-archived. */
+export async function setClassArchived(classId: string, archived: boolean): Promise<string | null> {
+    const { data, error } = await rpc('set_class_archived', { p_class_id: classId, p_archived: archived });
+    if (error) throw new Error(error.message);
+    return data?.archived_at ?? null;
+}
+
+/** When the class was archived, or null if it is open (ClassProgress's
+ *  banner). Optional: a failed read shows no banner, never holds the page. */
+export async function classArchivedAt(classId: string): Promise<string | null> {
+    const { data, error } = await supabase
+        .from('classes')
+        .select('archived_at')
+        .eq('id', classId)
+        .maybeSingle()
+        .retry(false);
+    if (error) throw new Error(error.message);
+    return data?.archived_at ?? null;
 }

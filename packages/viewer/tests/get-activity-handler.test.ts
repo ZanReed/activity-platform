@@ -435,7 +435,7 @@ describe('CLASS META branch (anonymous, S9 Drop 2 — D-3/E-2)', () => {
   it('serves { api_version, class_name } and NOTHING else, no-cache (wire-leak row)', async () => {
     const db = makeDb({
       classMeta: vi.fn(async () => ({
-        data: { name: 'Algebra I — Period 3' },
+        data: { name: 'Algebra I — Period 3', closed: false },
         error: null,
       })),
     });
@@ -452,9 +452,23 @@ describe('CLASS META branch (anonymous, S9 Drop 2 — D-3/E-2)', () => {
     expect(db.classMeta).toHaveBeenCalledWith('QX7M2P');
   });
 
+  it('adds closed: true for an archived class, and nothing else (0116, E-3 A-5)', async () => {
+    const db = makeDb({
+      classMeta: vi.fn(async () => ({ data: { name: 'Year 9 2026', closed: true }, error: null })),
+    });
+    const handler = createGetActivityHandler({ db, cors });
+    const res = await handler(classMetaRequest());
+    expect(res.status).toBe(200);
+    expect(await body(res)).toEqual({
+      api_version: API_VERSION,
+      class_name: 'Year 9 2026',
+      closed: true,
+    });
+  });
+
   it('trims and passes the code through — normalization is the RPC contract', async () => {
     const db = makeDb({
-      classMeta: vi.fn(async () => ({ data: { name: 'C' }, error: null })),
+      classMeta: vi.fn(async () => ({ data: { name: 'C', closed: false }, error: null })),
     });
     const handler = createGetActivityHandler({ db, cors });
     await handler(
@@ -502,7 +516,7 @@ describe('CLASS META branch (anonymous, S9 Drop 2 — D-3/E-2)', () => {
     const db = makeDb({
       classMeta: vi.fn(async () => {
         calls++;
-        return { data: { name: 'C' }, error: null };
+        return { data: { name: 'C', closed: false }, error: null };
       }),
     });
     const handler = createGetActivityHandler({ db, cors });

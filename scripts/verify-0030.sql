@@ -52,8 +52,8 @@ select 'meta_rpc_wire_shape_is_name_only',
        (select pg_get_function_result(p.oid) from pg_proc p
          where p.pronamespace = 'public'::regnamespace
            and p.proname = 'get_class_public_meta')
-       = 'TABLE(name text)',
-       'wire-leak contract: the class NAME and nothing else';
+       = 'TABLE(name text, closed boolean)',
+       'wire-leak contract: the class NAME and whether it is closed (0116, A-5), nothing else';
 
 -- @section B-behavior-matrix
 -- @expect-error EXPECTED ROLLBACK

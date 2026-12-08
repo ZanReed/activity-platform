@@ -327,6 +327,8 @@ export function isNotPublishedError(error: unknown): boolean {
  */
 export type ClassMetaResult =
     | { kind: 'name'; name: string }
+    /** 0116 (E-3 A-5): the teacher archived the class; joining is refused. */
+    | { kind: 'closed'; name: string }
     | { kind: 'none' }
     | { kind: 'error' };
 
@@ -337,10 +339,11 @@ export async function fetchClassMeta(code: string): Promise<ClassMetaResult> {
         );
         if (res.status === 404) return { kind: 'none' };
         if (!res.ok) return { kind: 'error' };
-        const data = (await res.json()) as { class_name?: unknown };
-        return typeof data.class_name === 'string'
-            ? { kind: 'name', name: data.class_name }
-            : { kind: 'error' };
+        const data = (await res.json()) as { class_name?: unknown; closed?: unknown };
+        if (typeof data.class_name !== 'string') return { kind: 'error' };
+        return data.closed === true
+            ? { kind: 'closed', name: data.class_name }
+            : { kind: 'name', name: data.class_name };
     } catch {
         return { kind: 'error' };
     }

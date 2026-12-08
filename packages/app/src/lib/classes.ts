@@ -66,6 +66,10 @@ export interface ClassInfo {
      *  (0090, S9 ST-14). Default on. */
     helpRequestsOn: boolean;
     createdAt: string;
+    /** The teacher's last day of this class's school year (0048), or null.
+     *  The year-end "Archive classes…" dialog pre-ticks a class once it has
+     *  passed (E-3 A-8). */
+    schoolYearEndsOn: string | null;
 }
 
 export interface ClassMember {
@@ -87,10 +91,12 @@ export interface ClassRow {
     /** Absent from create_class's reply (it predates 0090): absent = on. */
     help_requests_on?: boolean;
     created_at: string;
+    /** Absent from create_class's reply: absent = not set. */
+    school_year_ends_on?: string | null;
 }
 
 const CLASS_COLUMNS =
-    'id, name, join_code, expected_domain, age_assertion_at, assertion_text_version, includes_under_13, help_requests_on, created_at';
+    'id, name, join_code, expected_domain, age_assertion_at, assertion_text_version, includes_under_13, help_requests_on, created_at, school_year_ends_on';
 
 function rowToClass(r: ClassRow): ClassInfo {
     return {
@@ -103,6 +109,7 @@ function rowToClass(r: ClassRow): ClassInfo {
         includesUnder13: r.includes_under_13 === true,
         helpRequestsOn: r.help_requests_on !== false,
         createdAt: r.created_at,
+        schoolYearEndsOn: r.school_year_ends_on ?? null,
     };
 }
 
@@ -119,11 +126,14 @@ export function normalizeExpectedDomain(input: string): string | null {
     return afterAt.length > 0 ? afterAt : null;
 }
 
-/** The teacher's own classes, newest first. RLS scopes rows to the caller. */
+/** The teacher's own OPEN classes, newest first. RLS scopes rows to the
+ *  caller and hides deleted ones; archived ones (0116, E-3) are left out here
+ *  so no picker on any screen offers a class its students can't see. */
 export async function listClasses(): Promise<ClassInfo[]> {
     const { data, error } = await supabase
         .from('classes')
         .select(CLASS_COLUMNS)
+        .is('archived_at', null)
         .order('created_at', { ascending: false });
     if (error) throw new Error(error.message);
     return ((data ?? []) as ClassRow[]).map(rowToClass);
@@ -377,7 +387,10 @@ export async function listMyClasses(): Promise<JoinedClass[]> {
     if (!uid) return [];
     const { data, error } = await supabase
         .from('class_members')
-        .select('class_id, joined_at, classes(name, join_code, fact_sprint_on_at, mixed_on_at)')
+        // !inner (0116): a class the student can no longer see (archived or
+        // deleted; classes_select_member hides it) drops the membership row,
+        // instead of coming back with no class and reading "(class)".
+        .select('class_id, joined_at, classes!inner(name, join_code, fact_sprint_on_at, mixed_on_at)')
         .eq('student_id', uid)
         .is('removed_at', null)
         .order('joined_at', { ascending: true });

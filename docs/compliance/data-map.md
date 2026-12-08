@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-05-draft-83`. Mirrors migrations 0001–**0115**, verified
+> Version `2026-12-09-draft-84`. Mirrors migrations 0001–**0116**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -11,6 +11,8 @@
 > SECURITY DEFINER RPCs (`class.create`/`class.update` audit rows, actor +
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
+>
+> **`draft-84` (2026-12-09) — 0116 adds NO personal-data column: a teacher can archive a class** (docs/design/hide-activity-archive-class.md, E-3). `classes.archived_at` is when the class was archived; it is about the class and names no one. Who archived or un-archived it is a `class.update` row in `audit_log` (ops `archive`, `unarchive`); archiving also closes an open number-facts check, which writes the existing `fact_probe.close` row. Archiving deletes nothing: the roster, checks and grades stay, and the class's teacher keeps reading them; students stop seeing the class, and its join code stops admitting anyone. `get_class_public_meta` (the anonymous join-page lookup) now returns, besides the class name, whether the class is closed. One retention change, in retention-policy.md `draft-40`: an archived class no longer counts as an active membership for the 400-day dormancy clock. The range moves to 0116.
 >
 > **`draft-83` (2026-12-05) — 0115 adds NO personal-data column and moves no data.** It changes what one READ returns: `get_my_released_feedback` (the student's own released grades) now includes each rubric criterion's label and description, read from the activity version that was graded. That text is the teacher's rubric, already stored in `activity_versions.content`; it reaches only the student the grade belongs to, only once the grade is released. No table or column changes, so no row below moves.
 

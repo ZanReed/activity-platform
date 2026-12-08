@@ -37,6 +37,8 @@ const h = vi.hoisted(() => ({
     plan: null as unknown as ClassPlan,
     dueA1: null as string | null,
 }));
+// E-3 (0116): the archived-class gate has its own test (ArchivedClassGate.test.tsx).
+vi.mock('../components/ArchivedClassGate', () => ({ default: ({ children }: { children: unknown }) => children }));
 vi.mock('../lib/supabase', () => ({ supabase: { rpc: h.rpc } }));
 vi.mock('../components/TeacherNav', () => ({ TeacherNav: () => null }));
 vi.mock('../components/TimezoneControl', () => ({ default: () => null }));

@@ -23,7 +23,11 @@ export type JoinErrorKind =
   | 'disabled'
   | 'bad_code'
   | 'domain'
+  | 'class_closed'
   | 'unknown';
+
+/** 0116 (E-3 A-5): the teacher archived the class. One string, every surface. */
+const CLASS_CLOSED_COPY = 'Your teacher has closed this class. Ask them for the code for your new class.';
 
 const DOMAIN_PREFIX = contract.joinClassErrors.domainTemplate.split('%')[0] ?? '';
 
@@ -32,6 +36,7 @@ export function classifyJoinError(message: string): JoinErrorKind {
   if (message.includes(contract.joinClassErrors.notStudent)) return 'not_student';
   if (message.includes(contract.joinClassErrors.disabled)) return 'disabled';
   if (message.includes(contract.joinClassErrors.badCode)) return 'bad_code';
+  if (message.includes(contract.joinClassErrors.classClosed)) return 'class_closed';
   if (DOMAIN_PREFIX && message.includes(DOMAIN_PREFIX.trim())) return 'domain';
   return 'unknown';
 }
@@ -45,6 +50,7 @@ export const JOIN_ERROR_COPY: Record<JoinErrorKind, string> = {
   domain: 'This class is for school accounts only. Sign in with your school account.',
   disabled: "This account isn't active — ask your teacher.",
   not_student: 'Join links are for student accounts.',
+  class_closed: CLASS_CLOSED_COPY,
   unknown: "Something went wrong joining the class. Try again, and if it keeps happening, ask your teacher.",
 };
 
@@ -76,6 +82,7 @@ export type RedeemErrorKind =
   | 'signed_out'
   | 'wrong_role'
   | 'class_full'
+  | 'class_closed'
   | 'unknown';
 
 /** Classify a redeem_join_code error against the wire contract. Order matters:
@@ -88,6 +95,7 @@ export function classifyRedeemError(message: string): RedeemErrorKind {
   if (message.includes(contract.redeemErrors.classFull)) return 'class_full';
   if (message.includes(contract.joinClassErrors.disabled)) return 'disabled';
   if (message.includes(contract.joinClassErrors.badCode)) return 'bad_code';
+  if (message.includes(contract.joinClassErrors.classClosed)) return 'class_closed';
   if (DOMAIN_PREFIX && message.includes(DOMAIN_PREFIX.trim())) return 'domain';
   return 'unknown';
 }
@@ -103,6 +111,7 @@ export const REDEEM_ERROR_COPY: Record<RedeemErrorKind, string> = {
   // Deliberately NOT the wire string (which reads for a log): the copy layer is
   // what a 13-year-old sees, and the distinctness is pinned by the contract test.
   class_full: 'This class is already full. Let your teacher know so they can sort it out.',
+  class_closed: CLASS_CLOSED_COPY,
   unknown: 'Something went wrong joining the class. Try again, and if it keeps happening, ask your teacher.',
 };
 
@@ -171,6 +180,9 @@ export const LANDING_COPY = {
   /** Shown WITH codeNotFound: the anon meta endpoint can be stale, so the
    *  check warns and then gets out of the way — it never hard-blocks (DR-6). */
   codeNotFoundContinue: 'Press again to continue anyway.',
+  /** 0116 (E-3 A-5): the code is real but its teacher archived the class.
+   *  Shared by the landing page and /join/:code, as codeNotFound is. */
+  classClosed: CLASS_CLOSED_COPY,
 } as const;
 
 /** Landing announcements (R5-DR a11y block, same role=status channel as the
@@ -179,6 +191,7 @@ export const LANDING_COPY = {
 export const LANDING_ANNOUNCEMENTS = {
   checking: 'Checking your class code',
   notFound: 'That code did not match a class',
+  closed: 'Class closed',
   continuing: 'Taking you to Google to sign in',
 } as const;
 

@@ -13,6 +13,7 @@
 // =============================================================================
 
 void import('../lib/clientErrors'); // the teacher-only error log, loaded beside the page (review C5 slice 4)
+import ArchivedClassGate from '../components/ArchivedClassGate';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { leaveOut } from '../lib/loadFailure';
 import { Link, useParams } from 'react-router';
@@ -66,7 +67,16 @@ const BTN =
     'rounded-md border border-line-strong bg-canvas px-2 py-1 text-xs font-medium text-strong transition hover:bg-surface-2 disabled:opacity-50';
 const LINK = 'text-xs font-medium text-muted underline underline-offset-2 hover:text-strong disabled:opacity-50';
 
+/** E-3 (0116, A-3): an archived class shows a notice, not these controls. */
 export default function ClassPlan() {
+    return (
+        <ArchivedClassGate>
+            <ClassPlanPage />
+        </ArchivedClassGate>
+    );
+}
+
+function ClassPlanPage() {
     const { classId = '' } = useParams();
     const className = useClassInfo(classId)?.name ?? null; // the shared class list
     const [start, setStart] = useState<string | null>(null);

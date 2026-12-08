@@ -21,6 +21,7 @@ const h = vi.hoisted(() => {
     // countActiveStudents: classes?select=id,class_members(count) — rejected
     // unless a test sets it, so the cards show plain "Roster" by default.
     const countResult: { current: Promise<{ data: unknown; error: unknown }> | null } = { current: null };
+    const archivedResult: { current: { data: unknown; error: unknown } } = { current: { data: [], error: null } };
     const update = vi.fn();
     const from = vi.fn((table: string) => {
         if (table === 'classes') {
@@ -29,9 +30,14 @@ const h = vi.hoisted(() => {
                 order: () => Promise.resolve(listResult.current),
                 // Bound to its arguments: the count must leave removed students out.
                 is: (column: string, value: unknown) =>
-                    column === 'class_members.removed_at' && value === null
+                    // 0116: listClasses reads OPEN classes only, then orders.
+                    column === 'archived_at' && value === null
+                        ? qb
+                        : column === 'class_members.removed_at' && value === null
                         ? (countResult.current ?? Promise.reject(new Error('no count in this test')))
                         : Promise.reject(new Error(`count without the removed filter: ${column}`)),
+                // 0116: the Archived classes list (archived_at not null).
+                not: () => ({ order: () => Promise.resolve(archivedResult.current) }),
                 // E-1 rename: update(name).eq(id).select('name').single()
                 update: (patch: { name: string }) => {
                     update(patch);
@@ -56,7 +62,7 @@ const h = vi.hoisted(() => {
         (): Promise<{ data: unknown; error: unknown }> =>
             Promise.resolve({ data: [], error: null }),
     );
-    return { listResult, countResult, from, rpc, update };
+    return { listResult, countResult, archivedResult, from, rpc, update };
 });
 
 vi.mock('../lib/supabase', () => ({
@@ -113,6 +119,7 @@ function createdRpcResult() {
 }
 
 beforeEach(() => {
+    h.archivedResult.current = { data: [], error: null };
     h.listResult.current = { data: [], error: null };
     h.countResult.current = null;
     h.update.mockClear();
@@ -673,5 +680,37 @@ describe('the roster: count, search, removed, and the board', () => {
         fireEvent.keyDown(board, { key: 'Escape' });
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         expect(document.activeElement).toBe(open);
+    });
+});
+
+describe('archiving a class (0116, E-3)', () => {
+    const open = {
+        id: 'class-1', name: 'Algebra I — Period 3', join_code: 'QX7M2P', expected_domain: null,
+        age_assertion_at: '2026-08-12T00:00:00Z', assertion_text_version: ASSERTION_TEXT_VERSION,
+        includes_under_13: false, created_at: '2026-08-12T00:00:00Z',
+    };
+
+    it('Archive asks first, archives through set_class_archived, moves the class to Archived classes, and offers Undo', async () => {
+        h.listResult.current = { data: [open], error: null };
+        h.rpc.mockImplementation(((name: string) =>
+            Promise.resolve(
+                name === 'set_class_archived'
+                    ? { data: { archived_at: '2026-12-12T00:00:00Z' }, error: null }
+                    : { data: [], error: null },
+            )) as never);
+        renderClasses();
+        fireEvent.click(await screen.findByRole('button', { name: 'Archive: Algebra I — Period 3' }));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Archive Algebra I — Period 3?' });
+        expect(dialog.textContent).toContain('stop seeing this class');
+        expect(dialog.textContent).toContain('400 days');
+        h.archivedResult.current = { data: [{ id: 'class-1', name: open.name, archived_at: '2026-12-12T00:00:00Z' }], error: null };
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Archive class' }));
+        await waitFor(() =>
+            expect(h.rpc).toHaveBeenCalledWith('set_class_archived', { p_class_id: 'class-1', p_archived: true }),
+        );
+        expect(await screen.findByText('Archived classes (1)')).toBeTruthy();
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Archive: Algebra I — Period 3' })).toBeNull());
+        expect(screen.getByText(/Archived “Algebra I — Period 3”/)).toBeTruthy();
+        expect(screen.getByText(/No open classes/)).toBeTruthy();
     });
 });

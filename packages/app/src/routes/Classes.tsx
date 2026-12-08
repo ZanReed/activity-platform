@@ -34,7 +34,13 @@ import {
     setClassHelp,
     type ClassInfo,
 } from '../lib/classes';
-import { countActiveStudents, joinInstructions } from '../lib/classTeacher';
+import {
+    countActiveStudents,
+    joinInstructions,
+    listArchivedClasses,
+    setClassArchived,
+    type ArchivedClass,
+} from '../lib/classTeacher';
 
 // Teacher-side class management (S1, identity lane). The one non-negotiable
 // piece of UX here is the AGE STATEMENT (ruling 3.1C; two choices since U-1,
@@ -163,6 +169,12 @@ function AgeStatementChoice({
 const ConfirmDialog = lazy(() => import('../components/ConfirmDialog'));
 // Loaded only when something has been deleted (perf-budgets journeys).
 const RecentlyDeleted = lazy(() => import('../components/RecentlyDeleted'));
+// E-3 (0116): loaded only when a class is archived, or the year-end dialog opens.
+const ArchivedClasses = lazy(() => import('../components/ArchivedClasses'));
+const ArchiveClassesDialog = lazy(() => import('../components/ArchiveClassesDialog'));
+const ArchiveClassDialog = lazy(() =>
+    import('../components/ArchiveClassesDialog').then((m) => ({ default: m.ArchiveClassDialog })),
+);
 
 const CLASS_CONFIRM_COPY = {
     codeTitle: (code: string) => `Replace code ${code}?`,
@@ -228,6 +240,7 @@ function ClassCard({
     onAgeChange,
     onRenamed,
     onDeleted,
+    onArchived,
     onError,
     moveTargets = [],
     onMembersMoved,
@@ -244,6 +257,8 @@ function ClassCard({
     onAgeChange: (id: string, change: Pick<ClassInfo, 'includesUnder13' | 'ageAssertionAt' | 'assertionTextVersion'>) => void;
     onRenamed: (id: string, name: string) => void;
     onDeleted: (id: string) => void;
+    /** E-3 (0116): the class was archived (it leaves this list). */
+    onArchived: (id: string) => void;
     onError: (msg: string) => void;
     /** The teacher's other classes, for the roster's "Move to…" (S5). */
     moveTargets?: ReadonlyArray<{ id: string; name: string }>;
@@ -336,7 +351,7 @@ function ClassCard({
     };
     // G-5/G-7 (ui-review-group-a.md): deleting a class and replacing its join
     // code both ask first, and say what they cost.
-    const [confirming, setConfirming] = useState<'delete' | 'code' | null>(null);
+    const [confirming, setConfirming] = useState<'delete' | 'code' | 'archive' | null>(null);
 
     const handleDelete = async () => {
         await softDeleteClass(info.id);
@@ -630,6 +645,14 @@ function ClassCard({
         </Link>
         <button
         type="button"
+        onClick={() => setConfirming('archive')}
+        aria-label={`Archive: ${info.name}`}
+        className="text-sm font-medium text-muted underline underline-offset-2 transition hover:text-strong"
+        >
+        Archive
+        </button>
+        <button
+        type="button"
         onClick={() => setConfirming('delete')}
         aria-label={`Delete: ${info.name}`}
         className="text-sm font-medium text-muted underline underline-offset-2 transition hover:text-danger"
@@ -652,6 +675,20 @@ function ClassCard({
             >
             <p>{CLASS_CONFIRM_COPY.codeBody}</p>
             </ConfirmDialog>
+            </Suspense>
+        )}
+        {confirming === 'archive' && (
+            <Suspense fallback={null}>
+            <ArchiveClassDialog
+            name={info.name}
+            students={studentCount}
+            onCancel={() => setConfirming(null)}
+            onConfirm={async () => {
+                await setClassArchived(info.id, true);
+                setConfirming(null);
+                onArchived(info.id);
+            }}
+            />
             </Suspense>
         )}
         {confirming === 'delete' && (
@@ -723,6 +760,39 @@ export default function Classes() {
     // now, where a second delete used to drop the first one's Undo).
     const [deleted, setDeleted] = useState<DeletedItem[]>([]);
     const undo = useUndo();
+    // E-3 (0116): archived classes, and the year-end dialog.
+    const [archived, setArchived] = useState<ArchivedClass[]>([]);
+    const refreshArchived = () => {
+        // A failed read (or 0116 not applied yet) just hides the section.
+        listArchivedClasses().then(setArchived, () => setArchived([]));
+    };
+    useEffect(refreshArchived, []);
+    const [bulkArchive, setBulkArchive] = useState(false);
+    const unarchive = async (ids: readonly string[]) => {
+        try {
+            for (const id of ids) await setClassArchived(id, false);
+        } finally {
+            // Even after a partial failure (a network drop, the 5-class cap):
+            // the classes already back must show, and leave Archived.
+            reloadKey(CLASS_LIST_KEY);
+            await classActivities.reload(); // never rejects (it keeps the last rows)
+            refreshCounts();
+            refreshArchived();
+        }
+        // Any toast that covers one of these classes (a bulk toast's id is its
+        // ids joined) goes: its Undo would now act on a different set.
+        for (const u of undo.items) {
+            if (u.id.split(',').some((x) => ids.includes(x))) undo.dismiss(u.id);
+        }
+    };
+    const offerUnarchive = (ids: readonly string[], label: string) => {
+        undo.offer({
+            id: ids.join(','),
+            label,
+            failedLabel: 'Couldn’t un-archive. It is in Archived classes.',
+            restore: () => unarchive(ids),
+        });
+    };
     const refreshDeleted = () => {
         // A failed read (or 0086 not applied yet) just hides the section.
         listDeletedClasses().then(setDeleted, () => setDeleted([]));
@@ -893,8 +963,9 @@ export default function Classes() {
             <LoadStatus state={classList} what="your classes" />
         ) : classes.length === 0 && !showCreate ? (
             <p className="text-muted">
-            No classes yet. Create one to get a join code your students can
-            use to join.
+            {archived.length > 0
+                ? 'No open classes. Create one for your new students; your archived classes are below.'
+                : 'No classes yet. Create one to get a join code your students can use to join.'}
             </p>
         ) : (
             <ul className="space-y-2">
@@ -928,6 +999,11 @@ export default function Classes() {
                 onRenamed={(id, name) =>
                     setClasses((prev) => prev.map((x) => (x.id === id ? { ...x, name } : x)))
                 }
+                onArchived={(id) => {
+                    setClasses((prev) => prev.filter((x) => x.id !== id));
+                    offerUnarchive([id], `Archived “${c.name}”`);
+                    refreshArchived();
+                }}
                 onDeleted={(id) => {
                     setClasses((prev) => prev.filter((x) => x.id !== id));
                     undo.offer({
@@ -945,6 +1021,48 @@ export default function Classes() {
         )}
         {actionError && (
             <p className="mt-3 text-sm text-danger">{actionError}</p>
+        )}
+        {/* E-3 A-8: the year-end tidy-up, a teacher's click, never a date. */}
+        {classes.length > 0 && (
+            <p className="mt-4">
+            <button
+            type="button"
+            onClick={() => setBulkArchive(true)}
+            className="text-sm font-medium text-muted underline underline-offset-2 transition hover:text-strong"
+            data-archive-classes
+            >
+            Archive classes at the end of the year…
+            </button>
+            </p>
+        )}
+        {bulkArchive && (
+            <Suspense fallback={null}>
+            <ArchiveClassesDialog
+            classes={classes}
+            onCancel={() => setBulkArchive(false)}
+            onConfirm={async (ids) => {
+                const done: string[] = [];
+                try {
+                    for (const id of ids) {
+                        await setClassArchived(id, true);
+                        done.push(id);
+                    }
+                } finally {
+                    if (done.length > 0) {
+                        setClasses((prev) => prev.filter((x) => !done.includes(x.id)));
+                        offerUnarchive(done, done.length === 1 ? 'Archived 1 class' : `Archived ${done.length} classes`);
+                        refreshArchived();
+                    }
+                }
+                setBulkArchive(false);
+            }}
+            />
+            </Suspense>
+        )}
+        {archived.length > 0 && (
+            <Suspense fallback={null}>
+            <ArchivedClasses items={archived} studentCounts={studentCounts} onUnarchive={(id) => unarchive([id])} />
+            </Suspense>
         )}
         {deleted.length > 0 && (
             <Suspense fallback={null}>

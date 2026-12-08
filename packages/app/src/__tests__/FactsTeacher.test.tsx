@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
     closeProbe: vi.fn(),
     setClassYearEnd: vi.fn(),
 }));
+// E-3 (0116): the archived-class gate has its own test (ArchivedClassGate.test.tsx).
+vi.mock('../components/ArchivedClassGate', () => ({ default: ({ children }: { children: unknown }) => children }));
 vi.mock('../lib/factProbe', async (orig) => ({
     ...(await orig<typeof import('../lib/factProbe')>()),
     ...api,

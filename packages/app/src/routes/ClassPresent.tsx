@@ -13,6 +13,7 @@
 // =============================================================================
 
 void import('../lib/clientErrors'); // the teacher-only error log, loaded beside the page (review C5 slice 4)
+import ArchivedClassGate from '../components/ArchivedClassGate';
 import { useEffect, useMemo, useState } from 'react';
 import { leaveOut } from '../lib/loadFailure';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
@@ -33,7 +34,16 @@ import { fetchMixedSummary, type MixedSummary } from '../lib/mixedTeacher';
 import { PRESENT_FROM_CLASSES } from '../lib/presentFrom';
 import { useSession } from '../lib/SessionContext';
 
+/** E-3 (0116, A-3): an archived class shows a notice, not these controls. */
 export default function ClassPresent() {
+    return (
+        <ArchivedClassGate>
+            <ClassPresentPage />
+        </ArchivedClassGate>
+    );
+}
+
+function ClassPresentPage() {
     const { classId = '' } = useParams();
     const navigate = useNavigate();
     const { role } = useSession();

@@ -33,9 +33,9 @@ import {
 
 /** function family -> the migration whose body currently defines it. */
 const DEFINING_MIGRATION = {
-  joinClass: '0033_pending_admission.sql',
+  joinClass: '0116_archive_class.sql',
   trigger: '0033_pending_admission.sql',
-  redeem: '0033_pending_admission.sql',
+  redeem: '0116_archive_class.sql',
   claimTeacher: '0033_pending_admission.sql',
   grade: '0034_check_grades.sql',
   release: '0034_check_grades.sql',
@@ -73,10 +73,12 @@ describe('auth wire contract ↔ migration SQL', () => {
     }
   });
 
-  it('RPC names match the functions the migration creates', () => {
-    const sql = sqlFor('redeem');
-    expect(sql).toContain(`create or replace function ${contract.rpcNames.redeemJoinCode}(`);
-    expect(sql).toContain(`create or replace function ${contract.rpcNames.claimTeacher}(`);
+  it('RPC names match the functions the migrations create', () => {
+    // 0116 restates redeem_join_code in pg_get_functiondef form
+    // (`CREATE OR REPLACE FUNCTION public.x(`), hence case and schema tolerance.
+    const fn = (name: string) => new RegExp(`create or replace function (public\\.)?${name}\\(`, 'i');
+    expect(sqlFor('redeem')).toMatch(fn(contract.rpcNames.redeemJoinCode));
+    expect(sqlFor('claimTeacher')).toMatch(fn(contract.rpcNames.claimTeacher));
   });
 
   /**

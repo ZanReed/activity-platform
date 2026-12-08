@@ -31,6 +31,7 @@
 // =============================================================================
 
 void import('../lib/clientErrors'); // the teacher-only error log, loaded beside the page (review C5 slice 4)
+import ArchivedClassGate from '../components/ArchivedClassGate';
 import { dayMonthLong } from '../lib/dates';
 import { browserTimeZone } from '../lib/timeZone';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -124,7 +125,16 @@ export function verdictHead(c: ClassStat): string {
     return 'This class is at or above the fluency floor.';
 }
 
+/** E-3 (0116, A-3): an archived class shows a notice, not these controls. */
 export default function FactsTeacher() {
+    return (
+        <ArchivedClassGate>
+            <FactsTeacherPage />
+        </ArchivedClassGate>
+    );
+}
+
+function FactsTeacherPage() {
     const { classId = '' } = useParams();
     const [params, setParams] = useSearchParams();
     const chosen = params.get('snapshot');

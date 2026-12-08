@@ -189,7 +189,14 @@ the course glossary).
   join code stops, students stop seeing it; work stays). **Trigger:** due
   dates' design pass is done. **RULED 2026-12-09** (all as recommended):
   [hide-activity-archive-class.md](docs/design/hide-activity-archive-class.md).
-  Build: 0116 archive (in progress), then 0117 hide.
+  Build: 0116 archive BUILT 2026-12-09 (not live; STATE → Pending author
+  actions), then 0117 hide.
+  - **`restore_class` has no 5-class cap check** (found by the 0116 review;
+    un-archive got one). Trigger: a teacher restores a deleted class and ends
+    up over the cap, or the next migration that restates `restore_class`.
+  - **Archived classes list: focus and freshness** — after Un-archive, focus
+    falls to the page; the list is not re-read on a tab return. Trigger: the
+    next a11y pass on My classes, or a teacher reporting a stale list.
   - **"Past classes" on student Home** (A-4). Trigger: a student or teacher
     asks to see last year's work from Home.
   - **retention-policy.md's student-responses row overstates the dormancy

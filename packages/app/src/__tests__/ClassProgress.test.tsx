@@ -56,6 +56,12 @@ const net = vi.hoisted(() => {
     };
 });
 vi.mock('../lib/supabase', () => ({ supabase: net.supabase }));
+// E-3 (0116): whether the class is archived (the banner). Open unless a test says.
+const arch = vi.hoisted(() => ({ at: vi.fn(async (): Promise<string | null> => null) }));
+vi.mock('../lib/classTeacher', async (orig) => ({
+    ...(await orig<typeof import('../lib/classTeacher')>()),
+    classArchivedAt: arch.at,
+}));
 // Due dates (DD-4): none unless a test sets them.
 const dueMock = vi.hoisted(() => ({
     current: { byActivity: new Map<string, string>(), today: null as string | null },
@@ -757,5 +763,19 @@ describe('the answer panel (CP-3, CP-7)', () => {
         const alert = await screen.findByRole('alert');
         expect(alert.textContent).toContain('refresh the page');
         expect(screen.queryByText(/Done\./)).toBeNull();
+    });
+});
+
+describe('an archived class (0116, E-3 A-6)', () => {
+    it('shows the archived banner above the grid, and none for an open class', async () => {
+        arch.at.mockResolvedValueOnce('2026-12-12T00:00:00Z');
+        const { container } = classPage();
+        await waitFor(() => expect(container.querySelector('[data-archived-banner]')).not.toBeNull());
+        expect(container.querySelector('[data-archived-banner]')?.textContent).toContain('Students can’t see this class');
+        expect(arch.at).toHaveBeenCalledWith('class-1');
+        cleanup();
+        const again = classPage();
+        await waitFor(() => expect(arch.at).toHaveBeenCalledTimes(2));
+        expect(again.container.querySelector('[data-archived-banner]')).toBeNull();
     });
 });

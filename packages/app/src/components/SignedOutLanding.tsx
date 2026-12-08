@@ -68,7 +68,8 @@ export function returningRedirectUrl(origin: string): string {
 export function SignedOutLanding({ idleSignedOut }: { idleSignedOut: boolean }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [warned, setWarned] = useState(false);
+  // Which warning shows: the code matched nothing, or its class is closed.
+  const [warned, setWarned] = useState<'none' | 'closed' | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const codeRef = useRef<HTMLInputElement | null>(null);
   // Which code the warning belongs to: retyping after a warning must re-check
@@ -97,10 +98,10 @@ export function SignedOutLanding({ idleSignedOut }: { idleSignedOut: boolean }) 
     const meta = await fetchClassMeta(code);
     // 'error' (network/5xx) proceeds silently: an indistinct failure is not
     // evidence against the class, and stranding the student is the worse bug.
-    if (meta.kind === 'none') {
-      setWarned(true);
+    if (meta.kind === 'none' || meta.kind === 'closed') {
+      setWarned(meta.kind);
       warnedFor.current = code;
-      setAnnouncement(LANDING_ANNOUNCEMENTS.notFound);
+      setAnnouncement(meta.kind === 'closed' ? LANDING_ANNOUNCEMENTS.closed : LANDING_ANNOUNCEMENTS.notFound);
       setBusy(false);
       codeRef.current?.focus();
       return;
@@ -167,7 +168,7 @@ export function SignedOutLanding({ idleSignedOut }: { idleSignedOut: boolean }) 
           value={code}
           onChange={(e) => {
             setCode(normalizeJoinCodeInput(e.target.value));
-            if (warned) setWarned(false);
+            if (warned) setWarned(null);
           }}
           className="mt-1.5 w-full rounded-md border border-line-strong px-3 py-2.5 text-center text-lg font-semibold uppercase tracking-[0.35em] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           autoComplete="off"
@@ -185,7 +186,9 @@ export function SignedOutLanding({ idleSignedOut }: { idleSignedOut: boolean }) 
             role="alert"
             className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-900"
           >
-            {LANDING_COPY.codeNotFound} {LANDING_COPY.codeNotFoundContinue}
+            {/* A closed class is no stale lookup: continuing ends in the same
+                refusal after sign-in, so no "press again" for it. */}
+            {warned === 'closed' ? LANDING_COPY.classClosed : `${LANDING_COPY.codeNotFound} ${LANDING_COPY.codeNotFoundContinue}`}
           </p>
         ) : null}
         <button

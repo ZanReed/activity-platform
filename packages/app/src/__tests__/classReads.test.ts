@@ -19,7 +19,7 @@ function chain(table: string) {
     const entry = { table, ops: [] as [string, ...unknown[]][] };
     calls.push(entry);
     const q: Record<string, unknown> = {};
-    for (const op of ['select', 'eq', 'is', 'order', 'in', 'range']) {
+    for (const op of ['select', 'eq', 'is', 'not', 'order', 'in', 'range']) {
         q[op] = (...args: unknown[]) => {
             entry.ops.push([op, ...args]);
             return q;
@@ -37,7 +37,8 @@ vi.mock('../lib/supabase', () => ({
     functionsBase: () => 'http://functions.invalid',
 }));
 
-import { listMyClasses } from '../lib/classes';
+import { listClasses, listMyClasses } from '../lib/classes';
+import { listArchivedClasses } from '../lib/classTeacher';
 import { CLASS_ACTIVITY_PAGE, listTeacherClassActivities } from '../lib/classActivities';
 
 beforeEach(() => {
@@ -53,6 +54,12 @@ describe('listMyClasses', () => {
         expect(calls[0]?.table).toBe('class_members');
         expect(calls[0]?.ops).toContainEqual(['eq', 'student_id', 'user-1']);
         expect(calls[0]?.ops).toContainEqual(['is', 'removed_at', null]);
+    });
+
+    it('drops a class the student can no longer see (0116: archived or deleted), never "(class)"', async () => {
+        await listMyClasses();
+        const select = calls[0]?.ops.find(([op]) => op === 'select')?.[1] as string;
+        expect(select).toContain('classes!inner(');
     });
 
     it('signed out: no read, no rows', async () => {
@@ -102,5 +109,20 @@ describe('listTeacherClassActivities', () => {
         uid = null;
         expect(await listTeacherClassActivities()).toEqual([]);
         expect(calls).toHaveLength(0);
+    });
+});
+
+describe('archived classes (0116, E-3)', () => {
+    it("the teacher's class list is OPEN classes only, so no picker offers an archived one", async () => {
+        await listClasses();
+        expect(calls[0]?.table).toBe('classes');
+        expect(calls[0]?.ops).toContainEqual(['is', 'archived_at', null]);
+    });
+
+    it('the Archived list reads the archived ones, newest first', async () => {
+        pages = [[{ id: 'k1', name: '9A', archived_at: '2026-12-12T00:00:00Z' }]];
+        expect(await listArchivedClasses()).toEqual([{ id: 'k1', name: '9A', archivedAt: '2026-12-12T00:00:00Z' }]);
+        expect(calls[0]?.ops).toContainEqual(['not', 'archived_at', 'is', null]);
+        expect(calls[0]?.ops).toContainEqual(['order', 'archived_at', { ascending: false }]);
     });
 });

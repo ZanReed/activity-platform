@@ -64,7 +64,7 @@ type Assert<T extends true> = T;
 export type VersionForCheck = Assert<Fits<VersionForCheckRow, RowOf<'get_activity_version_for_check'>>>;
 export type PublishedActivity = Assert<Fits<PublishedActivityRow, RowOf<'get_published_activity'>>>;
 export type PublicMeta = Assert<Fits<{ title: string; teacher_name: string | null }, RowOf<'get_activity_public_meta'>>>;
-export type ClassMeta = Assert<Fits<{ name: string }, RowOf<'get_class_public_meta'>>>;
+export type ClassMeta = Assert<Fits<{ name: string; closed: boolean }, RowOf<'get_class_public_meta'>>>;
 export type OwnChecks = Assert<Fits<OwnCheckRow, RowOf<'my_latest_checks'>>>;
 
 // ---- table reads and writes (the server ports; nullability checked) ----------------
