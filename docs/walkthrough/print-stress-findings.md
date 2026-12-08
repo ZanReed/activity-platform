@@ -472,3 +472,22 @@ Ranked by harm to a printed worksheet. "F" numbers are new. **F1 and F8 FIXED 20
 
 **Checked and sound by the agents:** keys for versions A–D under their own arrangement (multiple choice, matching, correspondence, ordering); DoL and activity seeds on sheet and key; teacher guide + reference + glossary together; long titles; margins 0–1.25in and fonts 9–14pt (except F9); video prints nothing; photo boxes stay with prompts; ruled rows; nested lists; callouts; tall tables repeat headers; images all capped; CJK, emoji and combining marks; matrices, aligned and cases print whole; inline maths wraps; graph keys for every interaction; no image left unloaded on any surface.
 
+
+---
+
+## Fifth run (2026-12-08, after everything above)
+
+The first corpus plus the three Fable corpora, 4 runs, 0 images unloaded on any surface. Compared run by run with the fourth run and the Fable pass:
+
+- **Fixed and confirmed on paper:** every figure label prints whole (F11: "4 cm", "12.5 cm long"); the per-element overflows of the Fable pass are gone (choice fieldsets, matching labels, ordering text, blanks in narrow columns: `wider-than-column` 34 → 13, and the 13 left are tables, R5-1); `wider-than-page` and `blank-page` cleared in corpora A and C. PA5b (A4, 1.25in margins, 14pt, loose spacing) went 7 → 12 pages — not a regression: before F9 the whole sheet printed at ~9pt; it now prints at its real 14pt.
+- **Detector noise, checked by eye:** overprints in C rose 120 → 238, all in rows of side-by-side figures (the low-trust detector reads labels in neighbouring columns as one line); nothing overlaps on the page. Block splits in B and the reshuffled letters in A are the same items as before under the versions' own arrangements.
+
+**New findings** (R5 = this run):
+
+| # | Defect | Hurts | Cause |
+|---|---|---|---|
+| R5-1 | **A table too wide even at 6pt now runs past its column or the page** ([image](print-stress-evidence/run5/R5-1-table-wider-than-page.png)): a 13-column table in a third-width column (spills 113–129px), the B5 unbroken German compound (sticks out 111–416px, which makes Chrome shrink the whole sheet), and 6–26px spills in narrow tables. **A regression from F5.** | content past the page; the sheet printed small | F5 switches to `table-layout: auto` whenever measured; when the fitting size is below the 6pt floor nothing breaks the words any more. The measurement is also taken under screen styles, so print-only widths (a blank's 8ch print minimum) are missed |
+| R5-2 | **A row of figure choices splits across a page break**: the letters A–D and figure B stay on one page, A, C, D and B's "Not to scale" go to the next ([page 4](print-stress-evidence/run5/R5-2-figure-row-split-page-4.png), [page 5](print-stress-evidence/run5/R5-2-figure-row-split-page-5.png)) | captions and letters apart from their figures | a row of figure columns is not kept whole; inside a flex row Chrome ignores each figure's own `break-inside: avoid` |
+| R5-3 | **Six picture choices in a third-width column now run onto a second page** (choice F alone) ([image](print-stress-evidence/run5/R5-3-picture-choices-split-page-10.png)) | question split | the trade-off of F10: one readable column is ~930px tall, and a block in a row cannot move to the next page whole |
+
+**Recommended:** R5-1 — fix now (a regression): keep the fixed, word-breaking layout whenever the fitting size would fall below the floor, and measure under print styles at the print media change. R5-2 — fix now: `break-inside: avoid` on a row holding figures when the row is shorter than a page. R5-3 — keep F10 (readable pictures beat a kept-together question), but let picture choices sit two to a row at a smaller minimum (about 6rem) before dropping to one column.
