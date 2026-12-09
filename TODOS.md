@@ -805,6 +805,10 @@ must say so (it shows no date for classes today) before arming. In order; the cr
   **Trigger: the author asks for it.**
 
 
+## Number facts: smaller times-table skills, factors, rounding, powers of 2 (author wish, 2026-12-09)
+
+The author asked for the times and division tables as four smaller skills (2·5·10·11, 3·4·9, 6·8, 7·12), factors of 1–20 and 21–40, rounding to decimal places, and powers of 2 to 2¹⁰. DESIGN PASS WRITTEN 2026-12-09, awaiting rulings NF-1…NF-9: [number-facts-family-split.md](docs/design/number-facts-family-split.md). Most of it is the curriculum side's registry and reverses three of their D43 rulings (items 19, 29, 33), so it becomes a letter. TRIGGER for the build: their regenerated registry, after the UT-10 grid is live (the author: "after all this work is done and verified").
+
 ## Number-facts: a per-student summary and calibration data after the prune (RP-4, 2026-10-06)
 
 Not built, by ruling. Two separate things:
