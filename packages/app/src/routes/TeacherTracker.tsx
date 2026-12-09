@@ -18,11 +18,11 @@
 // =============================================================================
 
 void import('../lib/clientErrors'); // the teacher-only error log, loaded beside the page (review C5 slice 4)
-import { useCallback, useId, useMemo } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import LoadStatus from '../components/LoadStatus';
 import { classArchivedAt } from '../lib/classTeacher';
-import { pseudonyms } from '../lib/classProgress';
+import { clockTime, HIDE_NAMES_KEY, pseudonyms, readFlag, writeFlag } from '../lib/classProgress';
 import { dayMonthYear } from '../lib/dates';
 import {
     cellWords,
@@ -40,12 +40,47 @@ import {
     type TrackerGrid,
 } from '../lib/trackerGrid';
 import { rowText } from '../lib/unitTracker';
-import { useLoad } from '../lib/useLoad';
-import { RefreshLine, useHideNames } from '../progress/common';
+import { useLoad, type LoadState } from '../lib/useLoad';
 import { TRACKER_COPY, WordingView } from './UnitTracker';
 import '../styles/teacherTable.css';
-import '../progress/progress.css';
 import '../styles/trackerGrid.css';
+
+// Local on purpose (see styles/trackerGrid.css's note): importing
+// progress/common.tsx split the progress pages' shared chunk and cost the
+// student shell 135 B. The switch reads and writes the SAME device flag as
+// Class progress (TG-8), so hiding names on one page hides them on the other.
+function useHideNames(): [boolean, (on: boolean) => void] {
+    const [on, setOn] = useState(() => readFlag(HIDE_NAMES_KEY));
+    return [
+        on,
+        (next: boolean) => {
+            setOn(next);
+            writeFlag(HIDE_NAMES_KEY, next);
+        },
+    ];
+}
+
+type RefreshState = Pick<LoadState<unknown>, 'loading' | 'loadedAt' | 'refreshFailed' | 'reload'>;
+
+/** Refresh + "Updated 9:41", as progress/common.tsx's RefreshLine words it. */
+function RefreshLine({ loaded }: { loaded: RefreshState }) {
+    const shown = loaded.loadedAt ? clockTime(loaded.loadedAt) : null;
+    return (
+        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
+            <button
+                type="button"
+                onClick={loaded.reload}
+                disabled={loaded.loading}
+                className="min-h-[44px] rounded-md border border-line-strong bg-canvas px-4 font-medium text-strong hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+            >
+                {loaded.loading ? 'Refreshing…' : 'Refresh'}
+            </button>
+            <span role="status">
+                {loaded.refreshFailed ? `Couldn't refresh · showing ${shown ?? 'the last load'}` : shown ? `Updated ${shown}` : ''}
+            </span>
+        </p>
+    );
+}
 
 export const GRID_COPY = {
     byStudent: 'By student',
@@ -163,10 +198,10 @@ function GridView({ classId }: { classId: string }) {
                     type="button"
                     role="switch"
                     aria-checked={hideNames}
-                    className="cp-switch"
+                    className="tg-switch"
                     onClick={() => setHideNames(!hideNames)}
                 >
-                    <span className="cp-switch-track" aria-hidden="true" />
+                    <span className="tg-switch-track" aria-hidden="true" />
                     Hide names
                 </button>
                 <RefreshLine loaded={loaded} />
@@ -224,15 +259,15 @@ function UnitTable({
             <h2 id={headingId} className="text-xl font-bold text-ink">{unit.unit}</h2>
             {/* TG-12: one Tab stop per unit; the arrow keys scroll it sideways.
                 Named by the heading, so the unit is announced once. */}
-            <div className="cp-scroller tg-scroller" tabIndex={0} role="region" aria-labelledby={headingId}>
-                <table className="ft-table cp-grid tg-grid">
+            <div className="tg-scroller" tabIndex={0} role="region" aria-labelledby={headingId}>
+                <table className="ft-table tg-grid">
                     <caption className="sr-only">Each student’s status on each skill</caption>
                     <thead>
                         <tr>
                             <th scope="col">{GRID_COPY.student}</th>
                             {unit.rows.map((r) => (
-                                <th key={r.skill_id} scope="col" className="cp-colhead" title={rowText(r)}>
-                                    <span className="cp-clamp">{rowText(r)}</span>
+                                <th key={r.skill_id} scope="col" className="tg-colhead" title={rowText(r)}>
+                                    <span className="tg-clamp">{rowText(r)}</span>
                                 </th>
                             ))}
                         </tr>

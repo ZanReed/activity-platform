@@ -3,7 +3,8 @@
    docs/design/per-student-tracker-grid.md TG-4, TG-12, TG-13)
    -----------------------------------------------------------------------------
    Lazy teacher route only (routes/TeacherTracker.tsx). The table, its sticky
-   header and name column are progress.css's .cp-grid / .cp-scroller; this
+   header and name column are this file's .tg-grid / .tg-scroller (copied
+   from progress.css, see the note below); this
    file adds the view switch, the legend and the four cell looks.
    The GLYPH carries the meaning (four shapes, text contrast >= 4.5:1 on its
    tint in both themes); the tint only speeds the scan, so it is free to be
@@ -118,30 +119,174 @@
   margin-left: 6px;
 }
 
+
+/* ---- Copied from progress/progress.css, renamed tg-* (2026-12-09) -----------
+   The grid used progress.css and progress/common.tsx directly. Sharing them
+   split the progress pages' shared chunk (MisconceptionPanel moved out), and the
+   new chunk's name landed in the student shell's preload list: +135 B gz over
+   the 161.5 KiB shell cap and over the home and progress journey caps in CI
+   (run 48205289559). A teacher-only page now owns its copy; keep the two in
+   step by hand if the progress table changes. ------------------------------- */
+.tg-scroller {
+  /* The containing block for the cells' sr-only text: without it those
+     absolutely positioned spans escape the scroller and widen the PAGE
+     (58 px of sideways scroll at phone width, caught by the e2e). */
+  position: relative;
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-canvas);
+}
+
+.tg-grid {
+  width: max-content;
+  min-width: 100%;
+}
+
+.tg-grid thead th {
+  background: var(--color-canvas);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  vertical-align: bottom;
+}
+
+.tg-grid th[scope='row'],
+.tg-grid thead th:first-child {
+  background: var(--color-canvas);
+  left: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+.tg-grid thead th:first-child {
+  z-index: 3;
+}
+
+.tg-grid th[scope='row'] {
+  color: var(--color-ink);
+  font-weight: 500;
+  max-width: 12rem;
+  min-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 12rem;
+}
+
+@media (max-width: 767px) {
+  .tg-grid th[scope='row'] {
+    max-width: 8rem;
+    width: 8rem;
+  }
+}
+
+.tg-grid tbody tr {
+  height: 44px;
+}
+
+.tg-grid td,
+.tg-grid th {
+  vertical-align: middle;
+}
+
+.tg-colhead {
+  max-width: 9rem;
+  min-width: 6rem;
+}
+
+/* Two visual lines; the full title stays in the DOM for screen readers. */
+.tg-clamp {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--color-ink);
+  display: -webkit-box;
+  overflow: hidden;
+}
+
+
+/* The Hide names switch (role="switch"). */
+.tg-switch {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--color-ink);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 14px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.tg-switch-track {
+  background: var(--color-line-strong);
+  border-radius: 999px;
+  display: inline-block;
+  height: 20px;
+  position: relative;
+  transition: background 120ms;
+  width: 36px;
+}
+
+.tg-switch-track::after {
+  background: var(--color-canvas);
+  border-radius: 999px;
+  content: '';
+  height: 16px;
+  left: 2px;
+  position: absolute;
+  top: 2px;
+  transition: transform 120ms;
+  width: 16px;
+}
+
+.tg-switch[aria-checked='true'] .tg-switch-track {
+  background: var(--color-primary);
+}
+
+.tg-switch[aria-checked='true'] .tg-switch-track::after {
+  transform: translateX(16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-switch-track,
+  .tg-switch-track::after {
+    transition: none;
+  }
+}
+
+.tg-switch:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
 @media print {
   /* TG-13: the controls drop; each unit's table prints at the paper's width,
-     its header row repeating on a page break. Selectors carry .tg-* so they
-     outrank progress.css's .cp-* rules whatever the CSS chunk order. */
+     its header row repeating on a page break. The grid's own rules, so no
+     progress-page CSS is involved. */
   .tg-page .tg-views,
   .tg-page .tg-controls,
   .tg-page .tg-back {
     display: none;
   }
-  .tg-scroller.cp-scroller {
+  .tg-scroller {
     border: 0;
     max-height: none;
     overflow: visible;
   }
-  .tg-grid.cp-grid {
+  .tg-grid {
     table-layout: fixed;
     width: 100%;
   }
-  .tg-grid.cp-grid thead th,
-  .tg-grid.cp-grid thead th:first-child,
-  .tg-grid.cp-grid th[scope='row'] {
+  .tg-grid thead th,
+  .tg-grid thead th:first-child,
+  .tg-grid th[scope='row'] {
     position: static;
   }
-  .tg-grid.cp-grid .cp-colhead {
+  .tg-grid .tg-colhead {
     min-width: 0;
   }
   .tg-grid thead {

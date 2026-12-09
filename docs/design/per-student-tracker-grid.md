@@ -526,14 +526,17 @@ the SQL and one of the app, every finding folded in or listed here.
   drops the back link and controls; the view switch keeps other URL params.
 - TG-12's Tab walk (one stop per unit table) and axe run in the student e2e
   lane (`e2e/student/unit-tracker.e2e.ts`), not the a11y lane.
-- **Perf:** the shell is unchanged. The teacher's Activity progress journey
-  grows ~135 B gz (39.7 → 39.9 KiB measured locally, cap 39.8; CI measured
-  HEAD at 39.6, and local builds read about 0.1 KiB above CI): the grid shares
-  `progress/common.tsx` but not `MisconceptionPanel`, so Rollup split that
-  panel into a chunk of its own. Splitting common's shared helpers out made it
-  worse (40.1) and was reverted. If CI goes red on it, the fix is a cap
-  decision for the author (STATE). The local "home" journey failure predates
-  this change (it fails with the teacher page detached; CI passes it at HEAD).
+- **Perf (corrected after CI went red, run 48205289559):** the first build
+  imported `progress/common.tsx` and `progress.css`. Sharing them split the
+  progress pages' shared chunk (`MisconceptionPanel` moved out), and the new
+  chunk's name landed in the student shell's preload list: +135 B gz, over the
+  161.5 KiB shell cap and the progress journey cap. (The earlier "local builds
+  read about 0.1 KiB above CI" was wrong: local and CI agree.) The grid page
+  now has its own small Refresh line and Hide-names hook (the same device
+  flag) and its own copy of the table styles (`styles/trackerGrid.css`, tg-*):
+  shell back to its baseline, progress 39.7 KiB. The home journey stays 4 B
+  over its 9.1 KiB cap (9,322 B) with none of this work's modules in it: a
+  cap question for the author.
 - **Owed, not done here: TG-13's print baseline.** A `print-baselines` case
   and its x86 screenshot are tracked in TODOS (BUILD ORDER item 7).
 - Browser check on the playtest stack (temporary rows for two students,
