@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-09): DESIGN ONLY.** The WHAT is fixed: the HoD's requirements R1–R5 and the author's R6 (2026-12-09). NF-1…NF-6 RULED as recommended (author: "this all looks good"); R6's how, NF-7…NF-11, awaits rulings. Then the letter to the curriculum side. Nothing is built.
+> **Doc status (checked 2026-12-09): DESIGN ONLY.** The WHAT is fixed: the HoD's requirements R1–R5 and the author's R6 (2026-12-09). NF-1…NF-11 ALL RULED as recommended (author, 2026-12-09: "this all looks good", then "Yes to all"). Next: the letter to the curriculum side (R1–R5), and R6, which needs nothing from them and can be built first. Nothing is built.
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
