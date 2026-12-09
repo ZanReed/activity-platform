@@ -1,200 +1,179 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-09): DESIGN ONLY.** Awaiting the author's rulings on NF-1…NF-9, and then the curriculum side's answer: the fact families are THEIR registry, so most of this is a letter, not a build. Nothing is built.
+> **Doc status (checked 2026-12-09): DESIGN ONLY.** The WHAT is fixed: the school's Head of Department ruled the requirements (R1–R5), and the author ruled the groupings (2026-12-09). Open: the HOW, decisions NF-1…NF-6. Then the letter to the curriculum side, whose registry this changes. Nothing is built.
 
-**Source:** the author, 2026-12-09, in the UT-10 build session ("this is
-something to do after all this work is done and verified"). The ask, condensed:
-
-- **Multiplication** broken into smaller skills: **2, 5, 10, 11 · 3, 4, 9 ·
-  6, 8 · 7, 12**.
-- **Division** broken up the same way.
-- **Factors:** students list all factors of numbers **1–20** and of **21–40**.
-- **Rounding to decimal places** as a skill.
-- **Powers of 2** up to 2¹⁰.
-
-Read on 2026-12-09: our expander (`packages/app/src/lib/factScope.ts`), the
-sprint (0050), the probe (0045, 0047), and the curriculum side's
-`fact-scope-registry.json` and `decision-log-additions.md` on their `main` at
-`44318b4` (registry revision `2d20d8c9…`, graph v0.19.12). A Fable review
-checked the first draft against all of these; its corrections are folded in
+**Source:** the author, 2026-12-09, relaying their Head of Department's
+rulings, which the author keeps because they fit the school's goals. They are
+requirements: where a platform or curriculum constraint pushes on one, this
+doc says so and does not re-scope it. Read on 2026-12-09: our expander
+(`packages/app/src/lib/factScope.ts`), the sprint (0050), the probe (0045,
+0047), and the curriculum side's `fact-scope-registry.json` and
+`decision-log-additions.md` on their `main` at `44318b4` (registry revision
+`2d20d8c9…`, graph v0.19.12). The first draft's Fable review is folded in
 (see "Review").
+
+## The requirements (ruled)
+
+**R1 · Multiplication as three families, each fact once, in its earliest
+group** (the author, 2026-12-09: 2×7 goes in the 2s and is not repeated in
+the 7s; 6, 8, 7 and 12 merged because separately the last groups were too
+small):
+
+| Family | Facts (turnaround: 3×4 and 4×3 are one fact) |
+|---|---|
+| 2, 5, 10, 11 | 38 |
+| 3, 4, 9 | 18 |
+| 6, 7, 8, 12 | 10 |
+
+Factors 2–12, as today (66 facts in all).
+
+**R2 · Division as three families, BY DIVISOR** (the author: some students
+don't connect division with multiplication, so "÷ 7" is practised and judged
+as a table of its own; 21÷7 sits with the 7s, 21÷3 with the 3s):
+
+| Family | Facts |
+|---|---|
+| ÷ 2, 5, 10, 11 | 44 |
+| ÷ 3, 4, 9 | 33 |
+| ÷ 6, 7, 8, 12 | 44 |
+
+Divisors and quotients 2–12, as today (121 facts in all).
+
+**R3 · Factors: students LIST all the factors** of each number, two families:
+**1–20** and **21–40**. Typed recall of the whole set, in number facts.
+
+**R4 · Rounding to decimal places**, as a number-facts family.
+
+**R5 · Powers of 2** up to 2¹⁰, as a number-facts family.
 
 ## Who owns what
 
-- **The families are the curriculum side's.** The registry is generated from
-  their graph's `fact_scope` and CI-gated ("Do not hand-edit"); we mirror it,
-  insert-only (`sync_fact_scope`). A new or split family is a change to their
-  graph. (CLAUDE.md: file it, don't fix it.)
+- **The families are the curriculum side's registry**, generated from their
+  graph's `fact_scope` and CI-gated; we mirror it insert-only
+  (`sync_fact_scope`). R1–R5 reach the platform through their regenerated
+  registry; this repo does not add families itself.
+- **These requirements overrule three of their D43 rulings** (their
+  decision-log additions): item 29, one × family and one ÷ family "because
+  splitting would add two families, and ten items, to every probe" (`:1281`);
+  item 19, factors to mixed practice as multiple choice (`:1190`); item 33,
+  powers of 2 out because "a calculator covers them" (`:1319`). Rounding to
+  decimal places also falls outside their admission rule (a finite memorised
+  set), so it needs a fixed set of questions (NF-4). The letter states these
+  as the school's requirements, not as asks.
 - **We own:** the expander's grammar and its allowlist of registry keys
-  (`factScope.ts:233`, strict: an unknown key stops the import), the probe,
-  the sprint, the teacher's pages, and how students' history reads across a
-  change of ids.
+  (strict: an unknown key stops the import), the answer format, the probe and
+  sprint screens, and how students' history reads across a change of ids.
 
-## What exists today
+## What the platform has today, and what R1–R5 need from it
 
-- **Thirteen families.** Times tables are ONE family, `fact.mult.to-12`
-  (2–12 × 2–12, turnaround on, so 3×4 and 4×3 are one fact: 66 facts, 3 s
-  criterion). Division is ONE family, `fact.div.to-12` (121 facts, 4 s).
-  Both sit in the teacher group "Times tables".
-- **Their rulings this touches** (their decision-log additions):
-  - D43 item 29 (eighth amendment): one multiplication family and one
-    division family, each to 12, because splitting "would add two families,
-    and ten items, to every probe" (`:1281`). Item 30 refused even lowering
-    the per-family minimum to 4 (`:1285`).
-  - Item 19: primes and factors leave the sprint "and move to mixed practice,
-    where multiple choice fits" (`:1190`).
-  - Item 33: "Squares 13²–20², cubes to 10³, powers of 2 and of 10: a
-    calculator covers them" — out of number facts (`:1319`).
-  - The admission rule: a family must be a finite memorised set (or a finite
-    sign-rule or inverse extension of one).
-- **The probe.** A single-part probe is max(30, 5 × families in scope). Above
-  `two_part_above` (40) it splits into two parts by `probe_parts`, and every
-  family gets min(8, its fact count) items, with no 30 floor
-  (`factScope.ts:938-960`; their `:1601-1605`). **Year 7 today: 8 families,
-  one part of 40.**
-- **The sprint keeps no stored per-fact state.** `fact_sprint_state` and
-  `fact_sprint_log` are functions (0050:231, :420) that derive each step on
-  every read from `fact_attempts` and `sprint_attempts`, matched by the
-  `fact_id` string, `<family id>:<operands>` (`factScope.ts:735`); a probe's
-  judgments seed that log (0050:247-252). A family's label (fluent, not yet,
-  not judged) comes from the latest probe's `families` snapshot
-  (0050:319-345). `sprint_working_families` (2) and group order decide what
-  the sprint works on next (0050:61).
-- **Grammar.** Generated families take ranges `{min, max, exclude}` and dedupe
-  turnaround pairs; `listed` families carry fixed display, spoken text and
-  answer per fact, but no operands, no operation and no swapped form (so 7×8
-  would never show as 8×7) (`factScope.ts:609, 629-634`; 0050:847).
-- **Answers** are one number (`^-?\d+(\.\d+)?$`, at most 8 characters).
-- **Multiple choice** already has `multiSelect`, scored all-or-nothing
-  (`packages/schema/src/blocks/multiple-choice.ts`), under the existing
-  `choices` response category.
+| Requirement | Registry shape | Platform change |
+|---|---|---|
+| R1 × in 3 families | Generated ranges with `exclude` (e.g. 3·4·9: x ∈ {3,4,9}, y ∈ 3–12 excluding 5, 10, 11, deduped by turnaround: 18 facts) | None to the grammar; history (NF-1) |
+| R2 ÷ by divisor | Generated: divisor from the group, quotient 2–12 | None to the grammar; history (NF-1) |
+| R5 powers of 2 | A new `power_of_two` operation, or a `listed` family of 10 | None if `listed` (NF-3) |
+| R4 rounding | A fixed set of questions (NF-4); answers are one decimal, which the answer format already takes | None if `listed`; a new operation if generated |
+| R3 list the factors | A family whose answer is a SET of numbers | **New: a "list of numbers" answer** in the probe and the sprint (NF-2) |
 
-## The real fork: split the families, or keep them and show the smaller skills
+Facts the design rests on (each re-read 2026-12-09):
+- A fact's id is `<family id>:<operands>` (`factScope.ts:735`). The sprint
+  keeps no stored per-fact state: `fact_sprint_state` and `fact_sprint_log`
+  are functions (0050:231, :420) that derive each step from `fact_attempts`
+  and `sprint_attempts` by `fact_id`, seeded by probe judgments
+  (0050:247-252). A family's label (fluent / not yet / not judged) comes from
+  the latest probe's `families` snapshot (0050:319-345).
+- An answer is one number: `^-?\d+(\.\d+)?$`, at most 8 characters
+  (`FACT_ANSWER_RE`, `FACT_ANSWER_MAX`).
+- `listed` families carry fixed display, spoken text and answer per fact, but
+  no operands and no swapped form (`factScope.ts:609, 629-634`).
+- The probe: one part of max(30, 5 × families) up to 40 items; above 40, two
+  parts by `probe_parts`, each family min(8, its facts) items
+  (`factScope.ts:938-960`). **Year 7 today: 8 families, one part of 40.**
 
-The author's "smaller skills" can be had two ways, with very different costs.
+## Consequences to state plainly
 
-**(A) Split the families on their side** (4 multiplication + 4 division
-families in place of 2):
-- Year 7 goes from 8 to 14 families, past 40, so the probe becomes **two parts
-  of about 85 + 24 ≈ 109 items** (today one part of 40). Year 8 ≈ 130, Years
-  9–10 ≈ 146.
-- Every times-table `fact_id` changes, so every student's sprint progress and
-  every family label reads as new (NOT JUDGED) until an alias map is built into
-  the derivations or the class is re-checked.
-- It reverses their item 29, whose stated reason was exactly the probe length.
+- **The Year 7 check gets much longer.** If every new family is Year 7: 16
+  families, two sittings of about **125 items** in all (× 24, ÷ 24, factors
+  16, rounding 8, powers 8, squares/cubes/roots 21, fractions/units 24).
+  Fewer if some families start in Year 8. Each family gets 8 items, so the
+  2·5·10·11 multiplication family (38 facts) and the two big division
+  families (44) are sampled thinly. That is the check's rule; the sprint
+  practises every fact.
+- **The tables' history moves to new ids** unless NF-1's map carries it.
+- **Their probe settings may need revisiting** (items per family, the
+  two-part split, `sprint_working_families` = 2 with 16 families). Theirs to
+  set; the letter names them.
 
-**(B) Keep the two families; the platform shows the times tables by the
-author's four groups.**
-- The probe stays one part of 40, ids do not move, nothing resets.
-- The four groups are declared once (see NF-2) and the platform reads them
-  from each fact's operands (generated families keep operands):
-  - the teacher's sprint and probe views show times-table mastery per group
-    (from every practised fact, not from 5 probe items);
-  - the sprint introduces new times-table facts group by group, in the
-    author's order;
-  - a student's own facts page names the group they are working on.
-- What (B) does not give: a separate fluency criterion and probe verdict per
-  group. The probe asks 5 times-table items, too few to judge four groups;
-  the sprint's per-fact record is the honest source for that.
+## Decisions for the author (the HOW)
 
-## Decisions for the author
+**NF-1 · Students' times-table and division history: carry it across.**
+New family ids mean new `fact_id`s, so every student's sprint progress and
+family labels would read as new.
+- *Recommend:* the new registry revision carries an old → new id map (their
+  generator knows both; 7×8 maps to its earliest-group family, 56÷7 to the
+  ÷ 6·7·8·12 family), and the platform applies it inside `fact_sprint_log`
+  and the family-label read, so progress carries over; the old ids go in
+  their `fact-ids-retired.txt`. *Cost:* a new allowlisted registry key, a
+  `FACT_GRAMMAR_REV` bump, one migration restating the two derivations, a
+  verify script.
+- *Alternative:* no map; every class re-sits the check after the import
+  (students lose their place in the sprint until then).
 
-**NF-1 · Route: one letter to the curriculum side; nothing built before their
-answer.** The families, the probe settings and three of the five asks are
-their rulings.
-- *Recommend:* yes.
+**NF-2 · R3's answer: a typed list of numbers.**
+New for both the probe and the sprint. Recommended shape:
+- the student types the factors separated by commas or spaces, in any order;
+  a "Done" ends the item (no auto-advance on a list);
+- **right = exactly the set** (every factor, no extras, 1 and the number
+  itself included); no partial credit, as with every fact;
+- duplicates are ignored; a non-number token is a slip, not a wrong answer
+  (the item asks again, as the sprint does for an untypeable answer);
+- timing: the family's own criterion (theirs to set, longer than 3 s;
+  e.g. 15 s for 21–40), and the response ceiling applies;
+- stored as the sorted list (`1,2,3,4,6,12`), so the mirror's text `answer`
+  column holds it; the answer check widens from one number to "one number, or
+  for a list family, a sorted list".
+- *Cost:* the biggest piece of this work: the expander (a list answer kind),
+  the probe and sprint inputs and their grading, the teacher's results for a
+  list item, and tests. Its own build slice, after the design is ruled.
+- *Alternative:* multiple choice "select all the factors" (no new answer kind;
+  but recognition, not the recall R3 asks for).
 
-**NF-2 · The times tables: (B) keep the families, show the four groups.**
-- The groups belong in their registry, as an optional per-family
-  `subgroups` key on `fact.mult.to-12` and `fact.div.to-12` (label + the
-  factors or divisors in it), so the curriculum side owns the teaching
-  grouping. Our side: the key on the importer allowlist, a
-  `FACT_GRAMMAR_REV` bump, a mirror column (0044's tables are insert-only, so
-  a new revision carries it), the sprint's introduction order, and the group
-  rows on the teacher's views.
-- *Recommend:* (B). *Cost:* their small graph change; ours, one migration, the
-  importer and two teacher views. No probe change, no history reset.
-- *Alternative:* (A), with NF-3 and NF-4 below.
+**NF-3 · R5 as a `listed` family of 10 facts** (2¹ = 2 … 2¹⁰ = 1024; display
+"2⁶ = __", spoken "two to the power of six"). No grammar change.
+- *Recommend:* yes. *Alternative:* a generated `power_of_two` operation (a
+  grammar bump, no gain at ten facts). Whether 2⁰ = 1 is included is theirs.
 
-**NF-3 · If (A): which family a times-table fact belongs to.**
+**NF-4 · R4 needs a fixed set of rounding questions.**
+A fact family must be a finite set to be mastered fact by fact. Recommend
+asking them for a `listed` family of fixed questions per place (e.g. 3.476 →
+1 d.p., 2 d.p.), sized like the others (20–40 facts), with half-way cases
+(…5) included and their rounding rule stated.
+- *Recommend:* `listed`, no grammar change. *Alternative:* a generated
+  `round` operation over a declared set of numbers (a grammar bump).
 
-| Rule | 2·5·10·11 | 3·4·9 | 6·8 | 7·12 |
-|---|---|---|---|---|
-| Earliest group containing either factor | 38 | 18 | 7 | **3** |
-| **Group of the harder factor** (learnt last) | 10 | 18 | 17 | 21 |
-| Every fact with a factor in the group (overlap) | 38 | 30 | 21 | 21 |
+**NF-5 · Teacher groups.** Put the six table families in the existing "Times
+tables" group, and add a "Factors and powers" group for R3 and R5; rounding
+joins "Fractions, decimals, percentages and units". Theirs to set; this is the
+platform's suggestion.
 
-- Under "earliest", 7·12 holds only 7×7, 7×12 and 12×12 (below the
-  5-item minimum).
-- *Recommend:* the harder-factor rule: balanced, each fact asked once, and it
-  matches a teaching order where each new group adds its facts with
-  everything learnt before. Note it is not "the 2 times table" as a child
-  recites it: 2×7 sits in 7·12. Expressible as generated ranges with
-  `exclude` (no `listed` families, which would lose the swapped form and the
-  operands).
-- **Division** splits cleanly by divisor: 44 / 33 / 22 / 22 facts.
-
-**NF-4 · If (A): students' history across the new ids.**
-There is no stored state to copy; every derivation matches `fact_id`. The
-choices:
-- an old → new id map in the new registry revision (another allowlisted key
-  and a grammar bump), applied inside `fact_sprint_log` and the family-label
-  read, so history carries over; or
-- a ruled re-check of every class after the import (simple; students repeat
-  the times-table probe and lose review mode until then).
-- *Recommend (only if A):* the alias map; the old ids also go in their
-  `fact-ids-retired.txt`.
-
-**NF-5 · Powers of 2: ask, knowing it reverses item 33.**
-Their item 33 put powers of 2 out ("a calculator covers them"). The author's
-reason for having them (fluency with 2¹⁰ = 1024 and the like) is the case to
-make. If they decline, their graph already has `number.exponents.evaluate`
-for mixed practice.
-- *Recommend:* ask, with the author's reason; accept mixed practice if they
-  decline. If admitted, a generated family needs a new operation (grammar
-  bump); a `listed` family of 10 facts needs none.
-
-**NF-6 · Rounding to decimal places: mixed practice, not number facts.**
-A procedure on any number, not a memorised set, so outside the admission
-rule; a seconds-per-fact criterion measures the wrong thing.
-- *Recommend:* ask for a rounding skill bank (1, 2 and 3 decimal places,
-  beside the existing `number.round.cash`) in mixed practice.
-
-**NF-7 · Factors: "select all the factors of 24" with the existing
-multiple-choice block.**
-Their item 19 already sends factors to mixed practice as multiple choice, and
-`multiple_choice` has `multiSelect` (all-or-nothing scoring). Banks for 1–20
-and 21–40 need no new response type.
-- *Recommend:* ask for the two factor banks as multi-select items. File
-  "type the factors as a list" (a new response family: its own parallel map
-  on `SubmissionResponses`, set grading) with a trigger: multi-select proves
-  too easy to guess.
-
-**NF-8 · If (A): placement and order.** The 8 table families' place in
-`probe_parts` (Part 1 would be ~85 items), whether `sprint_working_families`
-(2) stays, and the order of the groups in `family_groups`. All theirs to set;
-the letter names them.
-
-**NF-9 · Order of work.**
-1. Rulings here. 2. The letter. 3. Their regenerated registry, checked as
-every revision is (counts reproduce, templates fill, no unknown key).
-4. Our migration and importer change for whatever they add (NF-2's
-`subgroups`, or NF-4's alias map), verified BEFORE the import.
-5. The import; fixtures that name the table families updated
-(`practice/demoResults.ts`, `e2e/helpers/factsTeacherStub.ts`,
-`factsSprintStub.ts`, `factScope.test.ts`, `FactsTeacher.test.tsx`,
-`FactsEntry.test.tsx`; no SQL or app logic hard-codes the ids).
+**NF-6 · Order of work.**
+1. This doc's NF rulings. 2. The letter: R1–R5 as requirements, NF-1's map,
+NF-2's answer shape, NF-3 to NF-5. 3. Their regenerated registry, checked as
+every revision is. 4. Our build, in two slices: (a) NF-1's map + the import of
+R1, R2, R4, R5 (no new answer kind); (b) NF-2's list answer, then R3's
+families. Each verified before its import. 5. Fixtures that name the table
+families updated (`practice/demoResults.ts`,
+`e2e/helpers/factsTeacherStub.ts`, `factsSprintStub.ts`, `factScope.test.ts`,
+`FactsTeacher.test.tsx`, `FactsEntry.test.tsx`; no SQL or app logic hard-codes
+the ids).
 - *Recommend:* yes, after the UT-10 grid is live.
 
 ## Review
 
-A Fable review (2026-12-09) found four blocking errors in the first draft, all
-corrected above: it assumed stored sprint state that could be copied (there is
-none; it is derived from attempts by `fact_id`); it put Year 7's probe at two
-parts of 40 growing to 70 (it is one part of 40, growing to ≈109 in two
-parts); it called `listed` the only way to split the tables (generated ranges
-with `exclude` do it, and `listed` loses operands and the swapped form); and
-it said powers of 2 fit the admission rule (item 33 ruled them out). Also
-corrected: the earliest-group rule's lopsided counts, the rulings' item
-numbers and wording, the existing multi-select block for factors, and the
-"keep the families" option (B), which the first draft missed.
+A Fable review (2026-12-09) of the first draft found four blocking errors,
+all corrected: sprint state is derived, not stored (so history needs a map,
+not a copy); Year 7's probe is one part of 40 today and grows into two parts;
+the tables split as generated ranges, without `listed`; and their item 33 had
+ruled powers of 2 out. The draft also recommended moving rounding and factors
+to mixed practice and keeping one × family; the author ruled those were
+substance changes to the HoD's requirements, and this version keeps the
+requirements as given.
