@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**E-3 archive a class (0116) LIVE 2026-12-09** (pushed at `c2f53e09`; get-activity v74 hash-verified). **E-2 hide an activity (0117) BUILT, NOT live** ([design](docs/design/hide-activity-archive-class.md)): apply 0117 live, run `verify-0117` live, then push (OV-7). No Edge Function change. One unexplained local verify red (a `B-behavioral` row, `activity_version_id` null) did not recur in 3 runs.
+**E-3 archive a class (0116) and E-2 hide an activity (0117) LIVE 2026-12-09** ([design](docs/design/hide-activity-archive-class.md)): 0116 pushed at `c2f53e09` (get-activity v74 hash-verified); 0117 applied by Claude at the author's request, `verify-0117` and six regression verifies green on live, pushed at `649df24b`. Two local one-offs fixed (verify-0106 fixture; a cold-import test wait): commit after `649df24b`.
 
 **Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass: F1–F22 fixed or filed; rulings taken.
 

@@ -185,7 +185,11 @@ begin
   insert into section_checks (student_id, activity_id, activity_version_id, section_id,
                               attempt_number, responses, verdicts)
   select v_s, a.id, a.current_version_id, 's1', 1, '{}'::jsonb, '{}'::jsonb
-    from activities a where a.owner_id = v_t order by a.id limit 3;
+    -- Published ones only: the two soft-deleted drafts above have no version,
+    -- and their random ids sorted first in ~0.6% of runs (a null version, the
+    -- one-off red of 2026-12-09, reproduced by forcing their id to sort first).
+    from activities a where a.owner_id = v_t and a.current_version_id is not null
+   order by a.id limit 3;
   execute 'set local role authenticated';
   v_j := my_activity_progress_json();
   select coalesce(jsonb_agg(to_jsonb(r) - 'ordinality' order by r.ordinality), '[]') into v_rows

@@ -4,7 +4,7 @@
 // RPC payloads are typed by the lib's own shapes, which verify-0061 asserts
 // against the real functions; SQL correctness is verify-0061's, not this file's.
 import { dayMonth } from '../lib/dates';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 import type {
@@ -739,14 +739,20 @@ describe('the answer panel (CP-3, CP-7)', () => {
         return { doc, blockId: graded.id, sid: doc.sections[0]!.id };
     }
 
+    // Warm the seeding module once. Its FIRST import is a cold Vite transform:
+    // ~230 ms alone, 414–1,073 ms measured inside the full suite (2026-12-09),
+    // which pushed the 1 s findAll below over its default wait twice. Warming
+    // keeps the assertion about WHEN the app loads it (the spy) and drops the
+    // transform cost, which is the test runner's, not the app's.
+    beforeAll(async () => {
+        await import('@activity/viewer/seeded-print');
+    }, 20_000);
+
     it('a seeded activity loads the seeding code, then shows the answers (T4-2)', async () => {
         seeding.load.mockClear();
         const { doc, blockId, sid } = await seededDoc();
         await renderSeeded(doc, blockId, sid);
-        // 5 s, not the default 1 s: the seeding chunk is a real dynamic import,
-        // and under the full suite's load it missed 1 s twice on 2026-12-09
-        // (it passes alone every time).
-        const rows = await screen.findAllByRole('listitem', undefined, { timeout: 5000 });
+        const rows = await screen.findAllByRole('listitem');
         expect(rows.map((li) => li.textContent ?? '').find((r) => r.includes('Done.'))).toBeTruthy();
         expect(seeding.load).toHaveBeenCalledTimes(1);
     });
