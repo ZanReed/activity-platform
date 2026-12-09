@@ -2961,6 +2961,30 @@ test('§FS with 0120 a dry run reports the aliases and the text-answer family', 
     assert.match(plain.output, /\n {2}aliases {2}: none — no fact was renamed\n/);
 });
 
+// 0121: their revision-2 draft (PR #102, 7e6a34c3…) adds the factors families.
+const FACTORS_FIXTURE = join(repoRoot, 'packages/app/src/__tests__/fixtures/fact-scope-registry.7e6a34c3.json');
+
+test('§FS a registry with list answers is refused by a pre-0121 mirror function, reported by a 0121 one', async () => {
+    const old = await runImport(factPlanStub(4), ['--fact-registry', FACTORS_FIXTURE, '--dry-run']);
+    assert.notEqual(old.code, 0);
+    assert.match(old.output, /REFUSED — this registry has a list-answer family \(factors\)/);
+    const ok = await runImport(factPlanStub(5), ['--fact-registry', FACTORS_FIXTURE, '--dry-run']);
+    assert.equal(ok.code, 0, ok.output);
+    assert.match(ok.output, /fact\.factors\.21-40 +20 facts · 10 s · list answers\n/);
+    // A REAL 0120 function refuses the list family itself, with 0120's
+    // listed-only message: the run still names 0121 as the fix (P2).
+    const real0120 = stubSupabase({
+        'POST /rest/v1/rpc/sync_fact_scope': (req, res, body, send) =>
+            send(res, 400, { code: 'P0001', message: 'sync_fact_scope: answer_match is "text" on listed families only (fact.factors.1-20, fact.factors.21-40)' }),
+    });
+    const r0120 = await runImport(real0120, ['--fact-registry', FACTORS_FIXTURE, '--dry-run']);
+    assert.notEqual(r0120.code, 0);
+    assert.match(r0120.output, /Apply migration 0121/);
+    // revision 1 (no list family) is not refused by a 0120 function
+    const r1 = await runImport(factPlanStub(4), ['--fact-registry', ALIAS_FIXTURE, '--dry-run']);
+    assert.equal(r1.code, 0, r1.output);
+});
+
 // =============================================================================
 // §HK — the hook registry (C-97; docs/design/chain-hooks-view.md CH-2/CH-3)
 // =============================================================================

@@ -3862,3 +3862,9 @@ only). The rest of group E is below, each with its trigger.
 ## Moved out of STATE 2026-12-09 (second move) — items 5 + 6; its two open items stay in TODOS → item 5
 
 **Items 5 + 6 (one request to open; one per check group) LIVE 2026-12-07:** get-activity v70 + check-activity v77 hash-verified, pushed, CI green at `6daec7c1`; both proven end to end in playtest (open = 1 request, reopen = 228 B `unchanged`, a 2-section group = 1 POST). Owed: a first-open timing from Auckland against live; the O5 trigger removes the old read modes. [Doc](docs/design/one-request-open-and-check.md).
+
+## Moved out of TODOS.md 2026-12-10
+
+From "Number facts: two leftovers of the importer slice (Fable review, filed 2026-12-09)", closed by the factors slice (0121): the sprint stub now carries "match": "set" items and `facts-sprint.e2e.ts` walks a list session (a miss shown in full, any order, a space as a comma, the re-ask).
+
+- **No E2E proof that `"match": "text"` survives from the RPC to the runner.** The unit tests and verify-0120 cover both ends; `e2e/helpers/factsSprintStub.ts` has no text item. Fix: one text item in the stub, and assert the miss feedback for "3" against "3.00" in `facts-sprint.e2e.ts`. TRIGGER: the factors slice (it changes the same items for list answers).

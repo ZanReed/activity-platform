@@ -44,6 +44,7 @@ import {
     canSubmit,
     keystrokesFor,
     type AnswerKey,
+    type AnswerMode,
 } from './answerInput';
 import {
     MAX_EXTRA_PER_DIGIT_COUNT,
@@ -54,6 +55,7 @@ import {
     type Baselines,
     type Modality,
     type TrialResult,
+    type WarmupSpecial,
     type WarmupTrial,
 } from './baseline';
 
@@ -70,8 +72,9 @@ export interface ProbeItem {
     /** The fact family (sprint sessions only). */
     family_id?: string;
     /** "text" when the family judges the authored string (migration 0120,
-     *  answer_match); absent means numeric equality. */
-    match?: 'text';
+     *  answer_match); "set" for a list of factors (0121); absent means
+     *  numeric equality. */
+    match?: 'text' | 'set';
 }
 
 /** A family's strategy text, as the registry carries it: no markup. */
@@ -160,7 +163,7 @@ interface Slot {
 export class FactRun {
     readonly items: ProbeItem[];
     readonly ceilingMs: number;
-    readonly specials: ('minus' | 'point')[];
+    readonly specials: WarmupSpecial[];
     private readonly rng: () => number;
     private readonly onAttempt: ((a: AttemptRecord) => void) | undefined;
 
@@ -200,9 +203,11 @@ export class FactRun {
         this.ceilingMs = options.ceilingS * 1000;
         this.rng = options.rng ?? Math.random;
         this.onAttempt = options.onAttempt;
-        const specials: ('minus' | 'point')[] = [];
+        const specials: WarmupSpecial[] = [];
         if (this.items.some((i) => i.answer.startsWith('-'))) specials.push('minus');
         if (this.items.some((i) => i.answer.includes('.'))) specials.push('point');
+        // 0121: a list item puts the comma on the keypad and in the warm-up (B-266).
+        if (this.items.some((i) => i.match === 'set')) specials.push('comma');
         this.specials = specials;
         this.queue = this.items.map((item) => ({ item, reask: false }));
         this.sprint = options.sprint ?? null;
@@ -318,6 +323,14 @@ export class FactRun {
         this.changed();
     }
 
+    /** A warm-up trial with a comma, or a set item, takes a list (0121). */
+    entryMode(): AnswerMode {
+        if (this.phase.kind === 'warmup') {
+            return this.trials[this.trialIndex]?.target.includes(',') ? 'list' : 'number';
+        }
+        return this.currentItem?.match === 'set' ? 'list' : 'number';
+    }
+
     /** The trial or fact is now on screen: its clock starts at `t`. */
     painted(t: number): void {
         if (this.phase.kind !== 'warmup' && this.phase.kind !== 'item') return;
@@ -329,9 +342,11 @@ export class FactRun {
     key(k: AnswerKey, source: Modality, t: number, repeat = false): void {
         if (repeat || !this.accepting()) return;
         void t;
-        this.sources.add(source);
-        const next = applyKey(this.answer, k);
+        const next = applyKey(this.answer, k, this.entryMode());
+        // 0121 (review): a key that changed nothing — a space on a number
+        // item, a comma at the cap — does not mark the input method.
         if (next === this.answer) return;
+        this.sources.add(source);
         this.answer = next;
         if (this.hint === 'empty') this.hint = null;
         this.changed();
@@ -523,7 +538,9 @@ export class FactRun {
                 ? 'minus'
                 : trial.target.includes('.')
                   ? 'point'
-                  : null;
+                  : trial.target.includes(',')
+                    ? 'comma'
+                    : null;
             this.trials.push(makeTrial(this.rng, trial.digits, special));
         }
         this.trialIndex++;

@@ -88,6 +88,17 @@
   justify-content: center;
 }
 
+.fx-answer--list {
+  /* 0121: a list of factors ("1, 2, 3, 4, 6, 9, 12, 18, 36") fits a phone. */
+  flex-wrap: wrap;
+  font-size: 1.5rem;
+  height: auto;
+  /* two lines from the start, so the keypad never moves mid-answer */
+  min-height: 88px;
+  padding: 4px 8px;
+  text-align: center;
+}
+
 .fx-answer:focus-visible,
 .fx-answer:focus {
   border-color: var(--color-ink);
@@ -141,6 +152,11 @@
   grid-column: 4;
   grid-row: 2 / span 3;
   height: auto;
+}
+
+.fx-pad--comma .fx-enter {
+  /* 0121: the comma key takes the row above Enter. */
+  grid-row: 3 / span 2;
 }
 
 .fx-pad .fx-blank {

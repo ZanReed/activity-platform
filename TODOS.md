@@ -3,9 +3,8 @@
 Deferred work items with enough context to pick up cold. Durable backlog lives in
 ROADMAP.md; this file is for concrete, near-term follow-ups surfaced during reviews.
 
-## Number facts: two leftovers of the importer slice (Fable review, filed 2026-12-09)
-- **Teachers cannot see which families need an exact answer.** `answer_match` is curriculum-owned (exempt from editing, not from being visible), but no teacher screen shows it, so a teacher cannot tell why "3" was marked wrong for "3.00". Fix: a short "exact answer: trailing zeros count" note on a text family in the teacher's number-facts results and skills panel. TRIGGER: before the clearance letter for PR #101 (the first text family reaches classes).
-- **No E2E proof that `"match": "text"` survives from the RPC to the runner.** The unit tests and verify-0120 cover both ends; `e2e/helpers/factsSprintStub.ts` has no text item. Fix: one text item in the stub, and assert the miss feedback for "3" against "3.00" in `facts-sprint.e2e.ts`. TRIGGER: the factors slice (it changes the same items for list answers).
+## Number facts: a leftover of the importer slice (Fable review, filed 2026-12-09)
+- **Teachers cannot see which families need an exact answer, or a list (0121).** `answer_match` is curriculum-owned (exempt from editing, not from being visible), but no teacher screen shows it, so a teacher cannot tell why "3" was marked wrong for "3.00". Fix: a short "exact answer: trailing zeros count" note on a text family in the teacher's number-facts results and skills panel. TRIGGER: before the clearance letter for PR #101 (the first text family reaches classes).
 
 ## Fable print pass leftovers (filed 2026-12-08)
 

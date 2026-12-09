@@ -51,7 +51,9 @@ select 'alias_table_insert_only',
 select 'answer_match_listed_only',
        exists (select 1 from pg_constraint
                 where conrelid = 'fact_scope_family'::regclass
-                  and conname = 'fact_scope_family_answer_match_listed')
+                  -- 0121 replaced _listed with _kind (adds "set" on factors)
+                  and conname in ('fact_scope_family_answer_match_listed',
+                                  'fact_scope_family_answer_match_kind'))
        and (select attnotnull from pg_attribute
              where attrelid = 'fact_scope_family'::regclass and attname = 'answer_match'),
        'answer_match is not null, and text only on a listed family';
@@ -210,7 +212,7 @@ begin
 
   -- C5: a good mirror stores both keys; a dry run first writes nothing
   v_res := sync_fact_scope(v_base, false);
-  if v_res->>'status' <> 'new' or (v_res->>'schema')::int <> 4
+  if v_res->>'status' <> 'new' or (v_res->>'schema')::int < 4  -- 0121 says 5
      or (v_res->>'aliases')::int <> jsonb_array_length(v_base->'aliases')
      or (v_res->>'aliases_missing')::int <> 0
      or exists (select 1 from fact_scope_alias where registry_rev = repeat('c', 64)) then

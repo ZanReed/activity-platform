@@ -10,6 +10,7 @@ import registry from './fixtures/fact-scope-registry.ac8f9fd2.json';
 import twoPartRegistry from './fixtures/fact-scope-registry.d0144e8d.json';
 import sprintRegistry from './fixtures/fact-scope-registry.2d20d8c9.json';
 import aliasRegistry from './fixtures/fact-scope-registry.159042e7.json';
+import factorsRegistry from './fixtures/fact-scope-registry.7e6a34c3.json';
 import {
     expandFactScope,
     numberWords,
@@ -18,6 +19,7 @@ import {
     rationalAnswer,
     FACT_ANSWER_RE,
     FACT_GRAMMAR_REV,
+    FACT_LIST_MAX,
     SPRINT_KEYS,
     type FactScopeMirror,
 } from '../lib/factScope';
@@ -351,8 +353,8 @@ describe('expandFactScope — fact_id_aliases and answer_match (0120)', () => {
     const fam = (r: Loose, id: string) => r.body.families.find((f: Loose) => f.id === id);
 
     it('the grammar is 2: the two new keys are part of it', () => {
-        expect(FACT_GRAMMAR_REV).toBe(2);
-        expect(m.fact_grammar_rev).toBe(2);
+        expect(FACT_GRAMMAR_REV).toBeGreaterThanOrEqual(2);
+        expect(m.fact_grammar_rev).toBe(FACT_GRAMMAR_REV);
     });
 
     it('reproduces C-203: 19 families, 1158 facts, the six table families', () => {
@@ -429,5 +431,69 @@ describe('expandFactScope — fact_id_aliases and answer_match (0120)', () => {
         expect(broken((r) => { r.body.fact_id_aliases['Not An Id'] = 'fact.pow2.2-to-1'; })).toMatch(/not a fact id/);
         expect(broken((r) => { r.body.fact_id_aliases['fact.mult.to-12:7,8'] = 7; })).toMatch(/must be text/);
         expect(broken((r) => { r.body.fact_id_aliases = []; })).toMatch(/must be an object/);
+    });
+});
+
+// The factors fixture is their revision-2 DRAFT (ZanReed/curriculum PR #102,
+// head 6d61805, revision 7e6a34c3…, graph v0.19.14, file sha256 85db53a0…):
+// revision 1 plus fact.factors.1-20 and fact.factors.21-40. Not imported.
+describe('expandFactScope — the factors operation, list answers (0121)', () => {
+    const m = mirrorOf(factorsRegistry);
+    const broken = (mutate: (r: Loose) => void): string => {
+        const r = clone(factorsRegistry) as Loose;
+        mutate(r);
+        const result = expandFactScope(r);
+        if (result.ok) throw new Error('expected the expander to refuse');
+        return result.errors.join('\n');
+    };
+    const fam = (r: Loose, id: string) => r.body.families.find((f: Loose) => f.id === id);
+
+    it('the grammar is 3', () => {
+        expect(FACT_GRAMMAR_REV).toBe(3);
+    });
+
+    it('reproduces their counts: 21 families, 1198 facts, 20 factor facts each', () => {
+        expect(m.families).toHaveLength(21);
+        expect(m.facts).toHaveLength(1198);
+        const counts = Object.fromEntries(m.families.map((f) => [f.family_id, f.fact_count]));
+        expect(counts).toMatchObject({ 'fact.factors.1-20': 20, 'fact.factors.21-40': 20 });
+    });
+
+    it('answers are the factors ascending, comma-joined; the longest is 20 characters', () => {
+        expect(fact(m, 'fact.factors.1-20:1').answer).toBe('1');
+        expect(fact(m, 'fact.factors.1-20:12').answer).toBe('1,2,3,4,6,12');
+        expect(fact(m, 'fact.factors.21-40:23').answer).toBe('1,23');
+        expect(fact(m, 'fact.factors.21-40:36').answer).toBe('1,2,3,4,6,9,12,18,36');
+        const longest = Math.max(...m.facts.filter((f) => f.family_id.startsWith('fact.factors.')).map((f) => f.answer.length));
+        expect(longest).toBe(FACT_LIST_MAX);
+        expect(fact(m, 'fact.factors.21-40:36').display).toBe('Factors of 36: __');
+        expect(fact(m, 'fact.factors.21-40:36').spoken).toBe('the factors of thirty-six');
+        expect(fact(m, 'fact.factors.21-40:36').display_swapped).toBeNull();
+    });
+
+    it('a factors family is judged as a set; no other family is', () => {
+        expect(m.families.filter((f) => f.answer_match === 'set').map((f) => f.family_id))
+            .toEqual(['fact.factors.1-20', 'fact.factors.21-40']);
+        expect(m.families.find((f) => f.family_id === 'fact.round.dp')?.answer_match).toBe('text');
+    });
+
+    it('a list answer is never accepted on a number family', () => {
+        expect(broken((r) => { fam(r, 'fact.units').facts[0].answer = '1,2'; })).toMatch(/not typeable/);
+    });
+
+    it('refuses what the list operation was not agreed with', () => {
+        expect(broken((r) => { fam(r, 'fact.factors.1-20').generate.x.min = 0; }))
+            .toMatch(/0 has no list of factors/);
+        expect(broken((r) => { fam(r, 'fact.factors.1-20').flags = ['exclude_plain_whole']; }))
+            .toMatch(/flags on a list operation factors/);
+        expect(broken((r) => { fam(r, 'fact.factors.1-20').answer_match = 'text'; }))
+            .toMatch(/answer_match is for listed families only/);
+        expect(broken((r) => { fam(r, 'fact.factors.1-20').answer = 'the factors of x'; }))
+            .toMatch(/do not match operation factors/);
+        // A factor list past 20 characters is not typeable: 60 → "1,2,3,4,5,6,10,12,15,20,30,60".
+        expect(broken((r) => {
+            const f = fam(r, 'fact.factors.21-40');
+            f.generate.x.max = 60; f.fact_count = 40;
+        })).toMatch(/"1,2,3,4,5,6,10,12,15,20,30,60" of fact\.factors\.21-40:60 is not typeable/);
     });
 });

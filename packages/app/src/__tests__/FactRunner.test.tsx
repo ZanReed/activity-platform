@@ -86,6 +86,20 @@ describe('FactRunner', () => {
         expect(screen.getByTestId('fx-answer').textContent).toBe('−2');
         expect(screen.getByRole('button', { name: 'Decimal point' })).toBeTruthy();
     });
+    it('a list item puts a comma key above Enter (0121, F2)', () => {
+        // (What the key and the keyboard's "," and space do is factRun.test.ts's.)
+        runner([{ n: 1, display: 'Factors of 12: __', spoken: 'f', answer: '1,2,3,4,6,12', match: 'set' }]);
+        fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+        const comma = screen.getByRole('button', { name: 'Comma' });
+        expect(comma.closest('.fx-pad')?.classList.contains('fx-pad--comma')).toBe(true);
+    });
+
+    it('no comma key when no item is a list', () => {
+        runner();
+        fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+        expect(screen.queryByRole('button', { name: 'Comma' })).toBeNull();
+        expect(document.querySelector('.fx-pad--comma')).toBeNull();
+    });
 });
 
 describe('/facts/demo', () => {

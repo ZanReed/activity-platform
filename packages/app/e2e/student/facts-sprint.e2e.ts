@@ -79,6 +79,36 @@ test('no check open: the practice card, a strategy, a miss with its answer and o
   await expect(page.locator('body')).not.toContainText(/probe|sprint/i);
 });
 
+test('a list of factors: the comma key, a space types a comma, an incomplete list is a miss shown in full (0121)', async ({ page }) => {
+  await stubIdentityApi(page, { role: 'student' });
+  await signInAs(page);
+  const api = await backend(page, { list: true });
+  await page.goto(`/facts/${CODE}`);
+  await page.getByRole('button', { name: 'Start' }).click();
+
+  await expect(page.locator('.fx-expr')).toHaveText('Factors of 12: __');
+  await expect(page.getByRole('button', { name: 'Comma' })).toBeVisible();
+  // 12 is missing: a miss, and the correction shows the whole list.
+  await answer(page, '1,2,3,4,6');
+  await expect(page.getByTestId('fx-feedback')).toHaveText('Factors of 12: 1, 2, 3, 4, 6, 12');
+  await page.getByRole('button', { name: 'Next' }).click();
+
+  // Any order, and a space between numbers is a comma: right, no feedback.
+  await expect(page.locator('.fx-expr')).toHaveText('Factors of 7: __');
+  await answer(page, '7 1');
+  await expect(page.locator('.fx-expr')).toHaveText('Factors of 9: __');
+  await expect(page.getByTestId('fx-answer')).toHaveClass(/fx-answer--list/);
+  await answer(page, '9,3,1');
+  // The missed list comes back once.
+  await expect(page.locator('.fx-expr')).toHaveText('Factors of 12: __');
+  await answer(page, '12,6,4,3,2,1');
+  await expect(page.getByRole('heading', { name: 'All done' })).toBeVisible();
+
+  // The last save may land just after the done screen paints: poll for it.
+  await expect.poll(() => api.saves.flatMap((s) => s.p_attempts).map((a) => `${a.n}${a.reask ? 'r' : ''}:${a.typed}`))
+    .toEqual(['1:1,2,3,4,6', '2:7,1', '3:9,3,1', '1r:12,6,4,3,2,1']);
+});
+
 test('Home shows the practice link only under a class that has a practice switched on (SP-1, DM-1)', async ({ page }) => {
   await stubIdentityApi(page, {
     role: 'student',

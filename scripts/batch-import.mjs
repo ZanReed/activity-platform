@@ -3986,6 +3986,20 @@ async function main() {
             factScopePlan = await db.syncFactScope(factScope, false);
         } catch (err) {
             if (!isMissingRelation(err.message)) {
+                // A pre-0121 function refuses a list family with 0120's
+                // listed-only message; say what actually fixes it.
+                if (
+                    // (the message arrives JSON-escaped inside the HTTP error)
+                    /answer_match is \\?"text\\?" on listed families only/.test(err.message) &&
+                    factScope.families.some((f) => f.answer_match === 'set')
+                ) {
+                    console.error(
+                        '\nREFUSED — this registry has a list-answer family (factors), and the database\'s\n' +
+                            'mirror function predates them. Nothing was written.\n\n' +
+                            '  Apply migration 0121 and re-run:\n    supabase db push --remote\n',
+                    );
+                    process.exit(1);
+                }
                 console.error(`\nREFUSED — the fact-scope mirror: ${err.message}\nNothing was written.\n`);
                 process.exit(1);
             }
@@ -4032,6 +4046,21 @@ async function main() {
             '\nREFUSED — this registry has fact_id_aliases or answer_match, and the database\'s\n' +
                 'mirror function predates them. Nothing was written.\n\n' +
                 '  Apply migration 0120 and re-run:\n    supabase db push --remote\n',
+        );
+        process.exit(1);
+    }
+
+    // 0121: a list answer (the factors operation, answer_match "set") needs
+    // the mirror function that knows it (`schema: 5`).
+    if (
+        factScope && factScopePlan &&
+        factScope.families.some((f) => f.answer_match === 'set') &&
+        (factScopePlan.schema ?? 1) < 5
+    ) {
+        console.error(
+            '\nREFUSED — this registry has a list-answer family (factors), and the database\'s\n' +
+                'mirror function predates them. Nothing was written.\n\n' +
+                '  Apply migration 0121 and re-run:\n    supabase db push --remote\n',
         );
         process.exit(1);
     }
@@ -4453,7 +4482,8 @@ async function main() {
             console.log(
                 `    ${fam.family_id.padEnd(22)} ${String(fam.fact_count).padStart(4)} facts · ` +
                     `${fam.criterion_s} s${fam.turnaround ? ' · turnaround' : ''}` +
-                    `${fam.answer_match === 'text' ? ' · text answers' : ''}`,
+                    `${fam.answer_match === 'text' ? ' · text answers' : ''}` +
+                    `${fam.answer_match === 'set' ? ' · list answers' : ''}`,
             );
         }
         console.log(

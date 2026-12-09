@@ -23,6 +23,10 @@ export const TRIALS_PER_DIGIT_COUNT = 5;
 export const MAX_EXTRA_PER_DIGIT_COUNT = 2;
 export const MIN_VALID_TRIALS = 6;
 
+/** What a special warm-up trial carries: a minus, a point, or (0121) a comma
+ *  between two numbers, when the session's answers use it. */
+export type WarmupSpecial = 'minus' | 'point' | 'comma';
+
 export interface WarmupTrial {
     /** The number to type, as typed (ASCII "-"). */
     target: string;
@@ -50,12 +54,15 @@ function numberWithDigits(rng: () => number, digits: 1 | 2 | 3): string {
 export function makeTrial(
     rng: () => number,
     digits: 1 | 2 | 3,
-    special: 'minus' | 'point' | null,
+    special: WarmupSpecial | null,
 ): WarmupTrial {
     let target = numberWithDigits(rng, digits);
     // A decimal never ends in 0 ("0.60" is not a number anyone types).
     while (special === 'point' && target.endsWith('0')) target = numberWithDigits(rng, digits);
     if (special === 'minus') target = `-${target}`;
+    // 0121: two numbers and a comma ("37,4"), so the per-key baseline counts
+    // the comma like any other key (B-266).
+    if (special === 'comma') target = `${target},${numberWithDigits(rng, 1)}`;
     if (special === 'point') {
         // "0.25"-shaped for one or two digits, "1.25"-shaped for three.
         target = digits === 3 ? `${target[0]}.${target.slice(1)}` : `0.${target}`;
@@ -64,13 +71,13 @@ export function makeTrial(
 }
 
 /**
- * The fifteen trials. `specials` lists which of minus and point the scope
- * uses; when any, five trials (spread across the digit counts) carry one,
- * alternating between them.
+ * The fifteen trials. `specials` lists which of minus, point and comma (0121)
+ * the scope uses; when any, five trials (spread across the digit counts) carry
+ * one, rotating between them.
  */
 export function warmupPlan(
     rng: () => number,
-    specials: ('minus' | 'point')[],
+    specials: WarmupSpecial[],
 ): WarmupTrial[] {
     const trials: WarmupTrial[] = [];
     // Positions of the special trials within each digit-count group of five.

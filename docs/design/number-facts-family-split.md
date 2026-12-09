@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** R6 (teachers choose skills per class) is LIVE: 0119 applied by the author and pushed (32cac7f8), verify-0119 green on live; see "As built — R6". The importer slice (step 2: fact-id aliases, `answer_match`) is BUILT and committed but NOT LIVE: migration 0120 awaits the author's apply, verify-0120 on live, then push; see "As built — the importer slice". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266, C-204; their PRs #101/#102 are drafts); the factors slice is not built.
+> **Doc status (checked 2026-12-10): PARTLY SHIPPED.** R6 (0119) and the importer slice (0120: fact-id aliases, `answer_match`) are LIVE; see "As built — R6" and "As built — the importer slice". The factors slice (0121: list answers) is BUILT and committed but NOT LIVE: it awaits the author's apply, verify-0121 on live, then push; see "As built — the factors slice". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266, C-204); their PRs #101/#102 merge on our clearance letter B-267, sent once the factors slice is live.
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
@@ -489,3 +489,129 @@ was reviewed by Fable (SQL, then app); the findings are folded in below.
   dry run says "NEW revision" for an unchanged file. B-267 should tell the
   curriculum side that a duplicated key in `fact_id_aliases` cannot be detected
   here (JSON parsing keeps the last), so their generator must not emit one.
+
+## The factors slice: design pass and rulings (2026-12-10)
+
+Six decisions, "Yes to all six" (the author, 2026-12-10). Their revision-2
+draft (PR #102, revision 7e6a34c3…) has `fact.factors.1-20` and
+`fact.factors.21-40`: generated, operation `factors`, display "Factors of
+{a}: __". The longest answer is 36's, "1,2,3,4,6,9,12,18,36", at 20
+characters.
+
+- **F1 · Marking.** A list is right when it holds exactly the same whole
+  numbers, in any order. A repeated number and empty pieces (a trailing or
+  doubled comma) are ignored, and a partly right list earns nothing.
+- **F2 · Typing.** A comma key appears on the keypad, above Enter, only when a
+  list item is in the session. On a keyboard, "," and space both type a comma.
+  The answer box shows "1, 2, 3", Enter submits, and a miss's correction shows
+  the whole list.
+- **F3 · Where the rule lives.** The match kind `set` is set by our expander on
+  `factors` families. Their registry key `answer_match` stays listed-only. The
+  kind travels on each item as `"match": "set"`.
+- **F4 · Length.** A list item takes up to 20 characters; every other item
+  stays one number of at most 8.
+- **F5 · Timing.** A comma is a keystroke like a digit. When a list family is in
+  scope, the warm-up includes comma trials ("37,4") so the per-key baseline
+  counts the comma (B-266). The 15 s ceiling is theirs. B-267 should ask them
+  to confirm it suits a 20-keystroke answer.
+- **F6 · Teacher results.** No change. Teachers see labels and counts, never
+  typed answers.
+
+## As built — the factors slice (2026-12-10)
+
+Migration **0121_fact_list_answers.sql** + expander + runner + importer.
+
+- **Expander:** `FACT_GRAMMAR_REV` 2 → 3, and a `factors` operation (shape `x`,
+  x ≥ 1, no flags) whose answer is the factor list.
+  - A list answer is only accepted on a list operation (`FACT_LIST_RE`, at most
+    `FACT_LIST_MAX` 20). A list past 20 characters stops the import.
+  - The family's `answer_match` is `set`. Their `answer_match` key on a factors
+    family stops the import, as on any generated family.
+  - Tests reproduce PR #102's counts (21 families, 1198 facts) from the draft,
+    kept as a fixture and not imported.
+- **Database:**
+  - `answer_match` may be `set` only on a generated `factors` family (CHECK).
+  - A stored answer, and a typed answer in `fact_attempts` / `sprint_attempts`,
+    may be one number (at most 8 characters) or a comma list (at most 20).
+  - `fact_typed_ok(typed, match)` is the shape rule both saves use, looked up
+    by each attempt's item.
+  - `fact_answer_correct` gains the set rule.
+  - `sync_fact_scope` allows `set` on factors families only, refuses a list
+    answer in any other family, and says `schema: 5`; the importer refuses a
+    list family against less.
+  - **The four item builders pass any non-number match.** 0120 passed only
+    `"text"`; verify-0121 D1 found the gap.
+- **Runner:**
+  - `applyKey` has a list mode: digits and commas only, at most 20, with a
+    comma never first and never doubled. Minus and point do nothing there,
+    and a comma does nothing on a number item.
+  - `entryMode()` picks list mode for a set item or a comma warm-up trial.
+  - `answersMatch` applies the set rule.
+  - `displayAnswer` spaces a list after each comma.
+  - When a list is in scope, the keypad shows a comma key and Enter spans two
+    rows instead of three.
+  - The answer box gets a smaller, wrapping style for a list.
+- **Proof:**
+  - **verify-0121** covers posture, the rules (set, number, text, typed
+    shapes), sync's gates, and an end-to-end check and practice session with a
+    factors family. That includes `match` on items, a list on a number item
+    refused, a list past 20 characters refused, lists marked as sets in both,
+    and re-asks.
+  - **Eight SQL mutations, all red** when broken and green when restored:
+    - a list marked as a number;
+    - authored order required;
+    - each save ignoring the item's match for shape;
+    - check items losing `set`;
+    - sync allowing `set` anywhere;
+    - sync keeping a list answer outside a set family;
+    - the payload dropping `set`.
+  - verify-0120 was loosened for 0121's successor constraint and `schema: 5`.
+    All the regression scripts pass locally.
+  - **Browser:**
+    - unit tests for list entry, the set rule, comma warm-up trials and a full
+      list session;
+    - two browser mutations, both red (order-sensitive marking; set items not
+      entering list mode);
+    - a new E2E walk of a list practice session: a miss shown in full, any
+      order, a space as a comma, the re-ask.
+    All 20 facts E2E specs pass. That closes the importer slice's E2E
+    leftover (TODOS → HISTORY).
+- **Still filed:** showing teachers which families need an exact answer or a
+  list (TODOS, before PR #101's clearance).
+- **From the Fable reviews, folded in:**
+  - **Database:**
+    - A stored list must hold a comma, so a 9-digit "number" can't slip in.
+    - The set rule has its own 20-character cap.
+    - The migration sets `lock_timeout` 5 s. **Apply outside class hours in NZ
+      and the US**: the attempt tables' CHECK swaps briefly lock them.
+  - **verify-0121:**
+    - D5 proves the practice save's refusals (a list on a number item, a list
+      past 20 characters, a decimal on a set item); a ninth mutation (N9) is red.
+    - C1b and C1c cover re-mirroring as unchanged, and a factors family with no
+      `answer_match`.
+    - Leading zeros are pinned ("01" is 1, F1).
+    - The D2 assertions are exact.
+  - **Browser:**
+    - A key that changes nothing no longer marks the input method.
+    - The list answer box reserves two lines, so the keypad never moves.
+    - A list item's hint says how to separate the numbers, and its label says
+      it is a list.
+    - Tests cover a comma at the 20-character cap and a mistyped comma warm-up
+      trial being retyped.
+  - **Importer:** against a real 0120 database the dry run fails inside the
+    function, and the importer now names 0121 as the fix (tested against that
+    error).
+- **Two points left open (the app review):**
+  - **F5 for students who already have a baseline.** Daily practice reuses the
+    student's latest baseline and skips the warm-up. A student who reaches a
+    factors family in practice before a check with factors in scope (for
+    example, a teacher switching factors on mid-year) is timed against a
+    baseline with no comma in it. A check always starts with a warm-up, so its
+    comma trials refresh the baseline. Recommended: accept, since 15 trials'
+    median per key barely moves for one key type. Alternative: a short
+    comma-only top-up warm-up. **Awaiting the author's ruling.**
+  - **Order of the import.** A tab opened before the 0121 app was pushed has no
+    list mode, so every factors item would be marked wrong until reload (the
+    repo never reloads under a student). The guard is the order itself: PR #102
+    merges only on its own clearance letter, sent after 0121 and its app are
+    live, and its import comes after that.

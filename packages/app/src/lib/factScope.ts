@@ -32,13 +32,19 @@
  * a re-mirror of one (registry_rev, fact_grammar_rev) pair whose content
  * differs.
  */
-export const FACT_GRAMMAR_REV = 2;
+export const FACT_GRAMMAR_REV = 3;
 // 2 (0120): the optional body key `fact_id_aliases` and the listed-family key
 // `answer_match` (C-201, B-266). Facts expand exactly as in 1.
+// 3 (0121): the `factors` operation, whose answer is a LIST (C-201): the
+// factors ascending, comma-joined, judged as a set. Other facts as in 2.
 
 /** An answer a student can type (their item 19, CR-17). */
 export const FACT_ANSWER_RE = /^-?(\d+(\.\d+)?)$/;
 export const FACT_ANSWER_MAX = 8;
+/** A list answer (0121, the `factors` operation): whole numbers, comma-joined,
+ *  no spaces, up to 20 characters (C-201). */
+export const FACT_LIST_RE = /^\d+(,\d+)*$/;
+export const FACT_LIST_MAX = 20;
 
 const TRUE_MINUS = '−';
 
@@ -77,9 +83,11 @@ export interface FactStrategy {
     example: string | null;
 }
 
-/** How a typed answer is judged (0120): numeric equality (CR-18), or the
- *  authored string (a missing leading zero accepted; C-204). */
-export type AnswerMatch = 'number' | 'text';
+/** How a typed answer is judged: numeric equality (CR-18); the authored
+ *  string, a missing leading zero accepted (0120, C-204); or (0121) the same
+ *  SET of whole numbers in any order — never set by the registry, only by the
+ *  `factors` operation. */
+export type AnswerMatch = 'number' | 'text' | 'set';
 
 export interface MirroredFamily {
     family_id: string;
@@ -159,6 +167,8 @@ interface OperationRule {
     commutative: boolean;
     /** Shown operands and the answer, from one generated (x, y). */
     compute(x: number, y: number): { shown: number[]; answer: Rational };
+    /** A list operation (0121): the answer as typed, replacing `answer`. */
+    list?: (x: number) => string | null;
 }
 
 interface Rational {
@@ -208,6 +218,17 @@ const OPERATIONS: Record<string, OperationRule> = {
     fraction_to_percent: {
         shape: 'pairs', shown: { a: 'x', b: 'y' }, answerText: '100x ÷ y', commutative: false,
         compute: (x, y) => ({ shown: [x, y], answer: { num: 100 * x, den: y } }),
+    },
+    // 0121 (R3, C-201): every factor of x, ascending, comma-joined — "1,2,3,4,6,12".
+    factors: {
+        shape: 'x', shown: { a: 'x' }, answerText: 'all factors of x', commutative: false,
+        compute: (x) => ({ shown: [x], answer: int(0) }),
+        list: (x) => {
+            if (!Number.isInteger(x) || x < 1) return null;
+            const out: number[] = [];
+            for (let d = 1; d <= x; d++) if (x % d === 0) out.push(d);
+            return out.join(',');
+        },
     },
 };
 
@@ -475,8 +496,10 @@ function strategyOf(raw: unknown, where: string, errors: string[]): FactStrategy
     };
 }
 
-const answerOk = (answer: string) =>
-    FACT_ANSWER_RE.test(answer) && answer.length <= FACT_ANSWER_MAX;
+const answerOk = (answer: string, list = false) =>
+    list
+        ? FACT_LIST_RE.test(answer) && answer.length <= FACT_LIST_MAX
+        : FACT_ANSWER_RE.test(answer) && answer.length <= FACT_ANSWER_MAX;
 
 // ---- the expander ------------------------------------------------------------
 
@@ -618,10 +641,14 @@ export function expandFactScope(registry: unknown): FactScopeResult {
         const strategy = strategyOf(raw.strategy, where, errors);
 
         const before = facts.length;
+        // 0121: a list operation's answers are lists, judged as a set.
+        const listRule = kind === 'generated' && typeof raw.operation === 'string'
+            ? OPERATIONS[raw.operation]?.list
+            : undefined;
         const push = (fact: Omit<MirroredFact, 'family_id' | 'ord'>) => {
             if (factIds.has(fact.fact_id)) errors.push(`${where}: duplicate fact id ${fact.fact_id}`);
             factIds.add(fact.fact_id);
-            if (!answerOk(fact.answer)) {
+            if (!answerOk(fact.answer, listRule !== undefined)) {
                 errors.push(`${where}: answer "${fact.answer}" of ${fact.fact_id} is not typeable (CR-17)`);
             }
             facts.push({ ...fact, family_id: id, ord: facts.length - before });
@@ -700,6 +727,10 @@ export function expandFactScope(registry: unknown): FactScopeResult {
                 errors.push(`${where}: flags must be a list`);
                 return;
             }
+            if (rule.list && flags.length > 0) {
+                errors.push(`${where}: flags on a list operation ${operation} (ask-back first)`);
+                return;
+            }
             const unknownFlags = flags.filter((f) => typeof f !== 'string' || !(f in FLAGS));
             if (unknownFlags.length) {
                 errors.push(`${where}: unknown flag(s) ${JSON.stringify(unknownFlags)} (ask-back first)`);
@@ -753,9 +784,11 @@ export function expandFactScope(registry: unknown): FactScopeResult {
             const seen = new Set<string>();
             for (const [x, y] of pairs) {
                 const { shown, answer } = rule.compute(x, y);
-                const answerText = rationalAnswer(answer);
+                const answerText = rule.list ? rule.list(x) : rationalAnswer(answer);
                 if (answerText === null) {
-                    errors.push(`${where}: (${x}, ${y}) has an answer that does not terminate`);
+                    errors.push(rule.list
+                        ? `${where}: ${x} has no list of factors (x must be a whole number from 1)`
+                        : `${where}: (${x}, ${y}) has an answer that does not terminate`);
                     continue;
                 }
                 const answerValue = answer.num / answer.den;
@@ -819,7 +852,7 @@ export function expandFactScope(registry: unknown): FactScopeResult {
             weight: raw.weight as number,
             fact_count: count,
             strategy,
-            answer_match: answerMatch,
+            answer_match: listRule ? 'set' : answerMatch,
         });
     });
 

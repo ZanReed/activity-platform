@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-09-draft-88`. Mirrors migrations 0001–**0120**, verified
+> Version `2026-12-10-draft-89`. Mirrors migrations 0001–**0121**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -11,6 +11,8 @@
 > SECURITY DEFINER RPCs (`class.create`/`class.update` audit rows, actor +
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
+>
+> **`draft-89` (2026-12-10) — 0121 adds NO personal-data column: number-facts list answers** (docs/design/number-facts-family-split.md, the factors slice). `fact_attempts.typed` and `sprint_attempts.typed` (student-derived, listed below) may now hold a list of whole numbers of up to 20 characters ("1,2,3,4,6,12") for a "list all the factors" fact, where before they held one number of up to 8. Same rows, same student, same retention; only the allowed shape is wider. The fact-scope mirror (curriculum content) may hold list answers and a `set` match kind. No retention change.
 >
 > **`draft-88` (2026-12-09) — 0120 adds NO personal-data column: the number-facts history map and exact-text answers** (docs/design/number-facts-family-split.md, the importer slice). New table `fact_scope_alias (registry_rev, fact_grammar_rev, old_fact_id, new_fact_id)` and column `fact_scope_family.answer_match` are curriculum CONTENT in the fact-scope mirror (draft-11): which old fact id became which new one, and whether a family's answers are judged as a number or as written. No person reference. They change how existing student rows are READ, not what is stored: a student's number-facts history (`fact_attempts`, `sprint_attempts`, listed below) recorded under a renamed fact now counts for its new id, and a teacher's skill choice (`class_fact_family_choice`, draft-87) on a retired family applies to the families its facts moved to. Nothing is copied or rewritten. No retention change.
 >

@@ -2,7 +2,7 @@
 // "unit tests on a fake clock"). Every timestamp below is passed explicitly —
 // the same way the React layer passes each DOM event's own timeStamp.
 import { describe, expect, it } from 'vitest';
-import { ANSWER_MAX, answersMatch, applyKey, canSubmit, displayAnswer, keystrokesFor } from '../practice/answerInput';
+import { ANSWER_MAX, LIST_MAX, answerKeyFromKeyboard, answersMatch, applyKey, canSubmit, displayAnswer, keystrokesFor } from '../practice/answerInput';
 import { baselineFor, baselineForAttempt, warmupPlan, type TrialResult } from '../practice/baseline';
 import { FactRun, GUARD_MS, type AttemptRecord, type ProbeItem } from '../practice/factRun';
 
@@ -25,7 +25,7 @@ const ITEMS: ProbeItem[] = [
 
 function typeAll(run: FactRun, text: string, source: 'keyboard' | 'keypad', t: number) {
     for (const ch of text) {
-        run.key(ch === '-' ? { kind: 'minus' } : ch === '.' ? { kind: 'point' } : digit(ch), source, t);
+        run.key(ch === '-' ? { kind: 'minus' } : ch === '.' ? { kind: 'point' } : ch === ',' ? { kind: 'comma' } : digit(ch), source, t);
     }
 }
 
@@ -84,6 +84,43 @@ describe('answer entry (CR-16, CR-17)', () => {
         // the same pair is right as a number
         expect(answersMatch('3', '3.00')).toBe(true);
     });
+
+    it('compares a list as a set (0121, F1): any order, repeats and empty pieces ignored, nothing partial', () => {
+        const a = '1,2,3,4,6,12';
+        expect(answersMatch('1,2,3,4,6,12', a, 'set')).toBe(true);
+        expect(answersMatch('12,6,4,3,2,1', a, 'set')).toBe(true);
+        expect(answersMatch('1,2,2,3,4,6,12', a, 'set')).toBe(true);
+        expect(answersMatch('1,2,3,4,6,12,', a, 'set')).toBe(true);
+        expect(answersMatch('1,,2,3,4,6,12', a, 'set')).toBe(true);
+        expect(answersMatch('1,2,3,4,6', a, 'set')).toBe(false);
+        expect(answersMatch('1,2,3,4,5,6,12', a, 'set')).toBe(false);
+        expect(answersMatch(',', '1', 'set')).toBe(false);
+        expect(answersMatch('1', '1', 'set')).toBe(true);
+        // a list is never a number, and a number item never takes one
+        expect(answersMatch('1,2', '12')).toBe(false);
+    });
+
+    it('a list item takes digits and commas only, up to 20 (0121, F2, F4)', () => {
+        const comma = { kind: 'comma' } as const;
+        let a = '';
+        a = applyKey(a, comma, 'list');
+        expect(a).toBe(''); // never first
+        for (const k of ['1', ',', ',', '2']) a = applyKey(a, k === ',' ? comma : digit(k), 'list');
+        expect(a).toBe('1,2'); // never doubled
+        expect(applyKey(a, { kind: 'minus' }, 'list')).toBe('1,2');
+        expect(applyKey(a, { kind: 'point' }, 'list')).toBe('1,2');
+        for (const d of '1234567890123456789') a = applyKey(a, digit(d), 'list');
+        expect(a.length).toBe(LIST_MAX);
+        // a comma at 19 characters is the 20th; at 20 nothing more is taken
+        const nineteen = '1,2,3,4,6,9,12,18,3';
+        expect(nineteen).toHaveLength(19);
+        expect(applyKey(nineteen, comma, 'list')).toBe(`${nineteen},`);
+        expect(applyKey(`${nineteen}6`, comma, 'list')).toBe(`${nineteen}6`);
+        expect(applyKey('12', comma)).toBe('12'); // a number item ignores the comma
+        expect(answerKeyFromKeyboard(',')).toEqual(comma);
+        expect(answerKeyFromKeyboard(' ')).toEqual(comma);
+        expect(displayAnswer('1,2,3,4,6,12')).toBe('1, 2, 3, 4, 6, 12');
+    });
 });
 
 describe('the warm-up and the typing baseline (CR-1–CR-4, CR-20, ER-20)', () => {
@@ -96,6 +133,57 @@ describe('the warm-up and the typing baseline (CR-1–CR-4, CR-20, ER-20)', () =
         expect(special.filter((t) => /[-.]/.test(t.target))).toHaveLength(5);
         expect(special.some((t) => t.target.startsWith('-'))).toBe(true);
         expect(special.some((t) => t.target.includes('.') && !t.target.endsWith('0'))).toBe(true);
+        // 0121: with a list in scope, comma trials ("37,4") join the rotation (B-266).
+        const withComma = warmupPlan(seeded(), ['comma']);
+        expect(withComma.filter((t) => /^\d+,\d$/.test(t.target))).toHaveLength(5);
+    });
+
+    it('a session with a list item: the comma is on the keypad, the warm-up types it, a list is answered (0121)', () => {
+        const items: ProbeItem[] = [
+            { n: 1, display: 'Factors of 12: __', spoken: 'f', answer: '1,2,3,4,6,12', match: 'set' },
+            { n: 2, display: '7 × 8 = __', spoken: 's', answer: '56' },
+        ];
+        const run = new FactRun({ items, ceilingS: 15, rng: seeded() });
+        expect(run.specials).toContain('comma');
+        // Walk the warm-up: mistype the FIRST comma trial once (DR-13: it is
+        // retyped with its comma, and replaced), type every other one right.
+        let t = 0;
+        let commaTrials = 0;
+        let mistyped = false;
+        run.begin();
+        while (run.phase.kind === 'warmup') {
+            const target = run.currentTrial!.target;
+            if (target.includes(',')) commaTrials++;
+            run.painted(t);
+            if (target.includes(',') && !mistyped) {
+                mistyped = true;
+                typeAll(run, target.replace(',', ''), 'keyboard', t + 50);
+                run.enter('keyboard', t + 1000);
+                expect(run.hint).toEqual({ retype: target });
+                expect(run.entryMode()).toBe('list');
+            }
+            typeAll(run, target, 'keyboard', t + 1100);
+            t += 1100 + 200 * (target.length + 1);
+            run.enter('keyboard', t);
+            t += 10;
+        }
+        // five comma trials planned, the mistyped one repeated: six typed
+        expect(mistyped).toBe(true);
+        expect(commaTrials).toBe(6);
+        expect(run.baselines.keyboard).not.toBeNull();
+        run.proceed();
+        // item 1 (a list): typed in any order with a repeat; item 2 a number
+        run.painted(t);
+        expect(run.entryMode()).toBe('list');
+        typeAll(run, '12,6,4,3,2,2,1', 'keyboard', t + 100);
+        run.enter('keyboard', t + 4000);
+        t += 4010;
+        run.painted(t);
+        expect(run.entryMode()).toBe('number');
+        typeAll(run, '5,6', 'keyboard', t + 100); // the comma does nothing here
+        expect(run.answer).toBe('56');
+        run.enter('keyboard', t + 1000);
+        expect(run.summary().right).toBe(2);
     });
 
     it('is the median per keystroke (Enter counts) and needs six valid trials in a modality', () => {

@@ -31,7 +31,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { BTN_PRIMARY } from '../components/AuthScreens';
 import { answerKeyFromKeyboard, displayAnswer, type AnswerKey } from './answerInput';
-import type { Baselines, Modality } from './baseline';
+import type { Baselines, Modality, WarmupSpecial } from './baseline';
 import { FactRun, type AttemptRecord, type ProbeItem, type SprintFamily, type SprintOptions } from './factRun';
 import { aboutMinutes } from './minutes';
 import './practice.css';
@@ -407,10 +407,12 @@ function RunnerScreen({ run, notice }: { run: FactRun; notice: string | null }) 
                 </p>
                 <div
                     ref={answerRef}
-                    className="fx-answer"
+                    className={run.entryMode() === 'list' ? 'fx-answer fx-answer--list' : 'fx-answer'}
                     tabIndex={0}
                     role="group"
-                    aria-label={warmup ? 'Type the number shown' : 'Your answer'}
+                    aria-label={warmup
+                        ? run.entryMode() === 'list' ? 'Type the numbers shown' : 'Type the number shown'
+                        : run.entryMode() === 'list' ? 'Your answer: a list of numbers' : 'Your answer'}
                     data-testid="fx-answer"
                 >
                     {displayAnswer(run.answer)}
@@ -449,6 +451,11 @@ function hintText(run: FactRun, warmup: boolean): string {
     if (h && typeof h === 'object') return `Type ${displayAnswer(h.retype)}`;
     if (h === 'empty') return warmup ? 'Type the number, then press Enter.' : 'Type an answer, or press Skip.';
     if (h === 'stuck') return 'Stuck? Skip is fine.';
+    // 0121: a list says how to separate its numbers, from the first key.
+    if (run.entryMode() === 'list') {
+        return warmup ? 'Type the numbers with the comma between them, then press Enter.'
+            : 'Put a comma or a space between the numbers, in any order.';
+    }
     if (warmup && run.trialIndex === 0) {
         return 'Type the number you see, then press Enter. Keyboard or the keys below: stick with whichever you start with.';
     }
@@ -459,13 +466,14 @@ function hintText(run: FactRun, warmup: boolean): string {
 
 const PAD: (string | null)[][] = [
     ['7', '8', '9', 'back'],
-    ['4', '5', '6', null],
+    // 0121: the comma sits above Enter when a list item is in the session (F2).
+    ['4', '5', '6', 'comma'],
     ['1', '2', '3', null],
     ['minus', '0', 'point', null],
 ];
 
 function Keypad({ run }: { run: FactRun }) {
-    const uses = (special: 'minus' | 'point') => run.specials.includes(special);
+    const uses = (special: WarmupSpecial) => run.specials.includes(special);
 
     const press = useCallback(
         (k: AnswerKey, source: Modality, t: number) => run.key(k, source, t),
@@ -486,7 +494,7 @@ function Keypad({ run }: { run: FactRun }) {
     });
 
     return (
-        <div className="fx-pad">
+        <div className={uses('comma') ? 'fx-pad fx-pad--comma' : 'fx-pad'}>
             {PAD.flatMap((row, r) =>
                 row.map((cell, c) => {
                     if (cell === null) return null;
@@ -495,6 +503,15 @@ function Keypad({ run }: { run: FactRun }) {
                         return (
                             <button key={id} type="button" aria-label="Delete" {...keyProps({ kind: 'back' })}>
                                 ⌫
+                            </button>
+                        );
+                    }
+                    if (cell === 'comma') {
+                        // Not in the session: Enter keeps the whole column.
+                        if (!uses('comma')) return null;
+                        return (
+                            <button key={id} type="button" aria-label="Comma" {...keyProps({ kind: 'comma' })}>
+                                ,
                             </button>
                         );
                     }

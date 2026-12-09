@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**Number facts ([as-built](docs/design/number-facts-family-split.md)).** R6 (0119) LIVE. **Importer slice LIVE 2026-12-10:** 0120 (history read through fact-id aliases; text-match answers, leading zero optional per C-204); verify-0120 and the regression set its header names green on live. Next: the factors slice. PR #101 merges on our clearance letter (B-267), after the factors slice.
+**Number facts ([as-built](docs/design/number-facts-family-split.md)).** R6 (0119) LIVE. **Importer slice (0120) LIVE 2026-12-10**, verified on live. **Factors slice BUILT, NOT LIVE:** 0121 (list answers judged as sets). **Author: apply 0121, run verify-0121 and the scripts its header names on live, then push.** Then B-267 clears PR #101.
 
 **UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green; CI's size failure fixed at 32cac7f8. Owed: print baseline.
 

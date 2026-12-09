@@ -107,7 +107,7 @@ export interface JsonShapes {
   my_activity_progress_json: RowsOf<'my_activity_progress'>;
   /** @shape-as-of 0118 — 0118 reads statuses from tracker_statuses; same keys, re-read 2026-12-09 */
   my_unit_tracker: { units: StudentTrackerUnit[] };
-  /** @shape-as-of 0120 — 0120 adds `match` to the stored items only; same keys, re-read 2026-12-09 */
+  /** @shape-as-of 0121 — 0121 passes a set match onto the stored items only; same keys, re-read 2026-12-10 */
   open_fact_probe: { probe_id: string };
   /** @shape-as-of 0092 — returns class_plan(), restated in 0092; keys re-read 2026-11-26 */
   reorder_class_plan: ClassPlan;
@@ -115,9 +115,9 @@ export interface JsonShapes {
   reset_class_fact_families: { cleared: number };
   /** @shape-as-of 0107 */
   report_client_error: { logged: boolean; repeat?: boolean; reason?: 'rate_limited' };
-  /** @shape-as-of 0120 — 0120 changes how `correct` is derived only; same keys, re-read 2026-12-09 */
+  /** @shape-as-of 0121 — 0121 validates a typed list by the item's match only; same keys, re-read 2026-12-10 */
   save_fact_attempts: SaveResult;
-  /** @shape-as-of 0120 — 0120 changes how `correct` is derived only; same keys, re-read 2026-12-09 */
+  /** @shape-as-of 0121 — 0121 validates a typed list by the item's match only; same keys, re-read 2026-12-10 */
   save_sprint_attempts: SprintSaveResult;
   /** @shape-as-of 0119 */
   set_class_fact_family: { family_id: string; included: boolean; override: boolean };
