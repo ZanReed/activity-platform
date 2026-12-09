@@ -67,7 +67,7 @@ export interface JsonShapes {
   create_class: ClassRow;
   /** @shape-as-of 0106 · @derived-from dol_pass_status (to_jsonb of its rows) */
   dol_pass_status_json: RowsOf<'dol_pass_status'>;
-  /** @shape-as-of 0119 — 0119 added each year's `skills` (YearSkill) and made `families` the class's count; keys re-read 2026-12-09 */
+  /** @shape-as-of 0120 — 0120 counts a choice carried through the aliases as `chosen`; same keys, re-read 2026-12-09 */
   fact_probe_overview: ProbeOverview;
   /** @shape-as-of 0048 */
   fact_probe_results: ProbeResults;
@@ -107,7 +107,7 @@ export interface JsonShapes {
   my_activity_progress_json: RowsOf<'my_activity_progress'>;
   /** @shape-as-of 0118 — 0118 reads statuses from tracker_statuses; same keys, re-read 2026-12-09 */
   my_unit_tracker: { units: StudentTrackerUnit[] };
-  /** @shape-as-of 0119 — 0119 passes the class to the allocation; same keys, re-read 2026-12-09 */
+  /** @shape-as-of 0120 — 0120 adds `match` to the stored items only; same keys, re-read 2026-12-09 */
   open_fact_probe: { probe_id: string };
   /** @shape-as-of 0092 — returns class_plan(), restated in 0092; keys re-read 2026-11-26 */
   reorder_class_plan: ClassPlan;
@@ -115,9 +115,9 @@ export interface JsonShapes {
   reset_class_fact_families: { cleared: number };
   /** @shape-as-of 0107 */
   report_client_error: { logged: boolean; repeat?: boolean; reason?: 'rate_limited' };
-  /** @shape-as-of 0045 */
+  /** @shape-as-of 0120 — 0120 changes how `correct` is derived only; same keys, re-read 2026-12-09 */
   save_fact_attempts: SaveResult;
-  /** @shape-as-of 0050 */
+  /** @shape-as-of 0120 — 0120 changes how `correct` is derived only; same keys, re-read 2026-12-09 */
   save_sprint_attempts: SprintSaveResult;
   /** @shape-as-of 0119 */
   set_class_fact_family: { family_id: string; included: boolean; override: boolean };

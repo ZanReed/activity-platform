@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** R6 (teachers choose skills per class) is LIVE: 0119 applied by the author and pushed (32cac7f8), verify-0119 green on live; see "As built — R6". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266; their PRs #101/#102 are drafts); the importer slice and the factors slice are not built.
+> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** R6 (teachers choose skills per class) is LIVE: 0119 applied by the author and pushed (32cac7f8), verify-0119 green on live; see "As built — R6". The importer slice (step 2: fact-id aliases, `answer_match`) is BUILT and committed but NOT LIVE: migration 0120 awaits the author's apply, verify-0120 on live, then push; see "As built — the importer slice". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266, C-204; their PRs #101/#102 are drafts); the factors slice is not built.
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
@@ -351,3 +351,141 @@ folded in or listed here.
   overview's `skills`. Unit tests for the panel (each mutation-proven) and its
   page wiring. Browser check on the playtest stack: switching Division off took
   Year 7 from 40 to 35 facts, reset brought it back, the table left empty.
+
+## The importer slice: design pass and rulings (2026-12-09)
+
+Five decisions put to the author before the build; all yes, with item 3 amended:
+
+1. **Labels across a split.** A family the student's latest check did not ask
+   takes the label of the old families its facts came from (through the
+   aliases) when they all agree; otherwise "not judged". This holds until the
+   class's next check.
+2. **A teacher's choice on a retired family carries over.** The choice applies
+   to the families its facts moved to. A choice on the new family itself wins.
+   A carried choice is ON when any source family was switched on, and OFF only
+   when every source family was switched off. Otherwise there is no carried
+   choice, and the year's baseline applies.
+3. **Text match: a missing leading zero is accepted** (the author: "fair to
+   accept no leading 0 as well"). ".4" = "0.4" and "-.4" = "-0.4"; everything
+   else must match the authored string after trimming spaces, so "3" and
+   "3.0" are wrong for "3.00". This amends B-266. **The curriculum side
+   accepted it in C-204**: the rounding items exist to catch a dropped
+   trailing zero, while a missing leading zero is a writing habit. Our
+   clearance letter for #101 (B-267) states the rule.
+4. **The match travels on each check and practice item** as
+   `"match": "text"` (absent = number), so an open check keeps its grading and
+   the browser never reads the mirror.
+5. **Mirror gates.** `sync_fact_scope` refuses an alias whose value is not a
+   fact of the revision, or whose key still is one. Together these make a chain
+   impossible, so every reader does one lookup. Two checks are left to
+   verify-0120 because sync cannot answer them without refusing a fresh stack
+   or a re-mirror: whether every key was a fact of an earlier revision, and
+   whether any alias was dropped since an earlier one.
+
+## As built — the importer slice (2026-12-09)
+
+Migration **0120_fact_aliases_answer_match.sql** + app + importer. Each piece
+was reviewed by Fable (SQL, then app); the findings are folded in below.
+
+- **Mirror:** `fact_scope_alias (rev, grammar, old_fact_id, new_fact_id)`,
+  insert-only, RLS forced, no client grants, FK from each value to a fact of
+  its revision. `fact_scope_family.answer_match` is `number` | `text`, not
+  null, default `number`, and `text` only on a listed family.
+  `sync_fact_scope` mirrors and compares both (a re-mirror with a changed or
+  dropped alias is refused as divergent) and returns `schema: 4`. The importer
+  refuses a registry carrying either key against an older function, and its
+  dry run prints the alias count and marks text families.
+- **Expander:** `FACT_GRAMMAR_REV` 1 → 2. `fact_id_aliases` (a body key) and
+  `answer_match` (a listed-family key) are on the allowlist. The expander
+  checks the same alias rules as sync, and refuses `answer_match` on a
+  generated family. The mirror always carries `answer_match` and a sorted
+  `aliases` list. Today's registry expands with no aliases and every family
+  `number`, but the grammar bump means the next import run re-mirrors it as
+  grammar 2.
+- **History:** `fact_sprint_log(class, student, rev, grammar)` reports an
+  attempt under a retired id as its new id and family: one lookup, with no
+  chain to follow. Judgments are still made with the criterion the attempt
+  was asked under. The 2-argument form is dropped; `fact_sprint_state` and
+  `fact_sprint_families` (which every sprint path reads) pass the revision.
+- **Labels (decision 1)** are computed in `fact_sprint_families`. The old
+  fact's family is read in the latest check's own revision.
+- **Choices (decision 2):** `class_fact_family_choices(class, rev, grammar)`
+  is the one reader. `class_fact_families` uses it (so the check, the sprint,
+  the panel and the last-skill rule all follow it), and so does
+  `fact_probe_overview`'s `chosen`. Reset still clears every row, carried
+  ones included.
+- **Grading (decisions 3, 4):** `fact_answer_correct(typed, answer, match)` is
+  the one SQL rule, used by `save_fact_attempts` and both inserts of
+  `save_sprint_attempts`. The browser's `answersMatch(typed, answer, match)`
+  applies the same rule again, which drives the sprint's miss and re-ask.
+  `open_fact_probe` and `fact_sprint_entry` stamp `match` on items of a text
+  family; `fact_probe_entry` and `fact_sprint_payload` pass it on. The
+  on-screen correction shows the authored form.
+- **Proof:**
+  - verify-0120 covers:
+    - posture;
+    - the live aliases: values are facts, keys are retired, keys were facts
+      of an earlier revision, revision 159042e7's keys are facts of 2d20d8c9,
+      and the aliases are append-only;
+    - sync's gates;
+    - an end-to-end fixture rename: history, state, labels agreeing and
+      disagreeing, carried and direct choices, and text grading in the check
+      and in practice, including a re-ask.
+  - The live alias rows are vacuously true until the first revision with
+    aliases is mirrored.
+  - Nine SQL mutations each went red, then green when restored (two more
+    after the SQL review, below):
+    - history ignores the aliases;
+    - no label carried;
+    - no choice carried;
+    - text without the leading-zero allowance;
+    - text graded as a number;
+    - sync keeps a key that is still a fact;
+    - check items lose `match`;
+    - the practice save ignores `match`;
+    - a carried OFF ignores an unchosen source.
+  - Expander unit tests run against the curriculum side's revision-1 draft
+    (159042e7…, PR #101 head fa2391d, kept as a fixture and not imported). The
+    test reproduces C-203's counts and its 187 aliases, every key a fact of
+    2d20d8c9. Three expander mutations went red.
+  - Browser tests cover `answersMatch` and a sprint text item; importer tests
+    cover the schema-4 refusal and the report.
+  - verify-0044, -0047 and -0049 were narrowed: trigger counts now cover the
+    three original tables, and `schema` must be ≥ 3. All the scripts reading
+    what 0120 restated are green on a local stack.
+- **From the app review (Fable), folded in:** the done-screen count is now
+  tested for a text item (mutation-proven); each half of the importer's
+  refusal (aliases alone, a text family alone) has its own test; the write
+  echoes the database's alias count and warns if it differs from the
+  registry's; a family that fails no longer floods the report with one alias
+  error per fact. **Filed in TODOS** (with triggers): showing teachers which
+  families need an exact answer, and a text item in the sprint's E2E stub.
+- **From the SQL review (Fable), folded in:**
+  - **Aliases are append-only across revisions.** `sync_fact_scope` reports
+    `aliases_missing`, the number of earlier alias keys a revision carries
+    neither as keys nor as facts. It refuses a revision that carries aliases
+    but drops some, and the importer refuses any drop (a revision with none
+    included). Verify scripts mirror alias-free fixtures, which is why sync
+    alone does not refuse that case. verify-0120 §B checks the rule with no
+    exemption, and §C (C7) proves it, mutation-tested.
+  - **`fact_probe_overview`'s `chosen`** reads the choice helper once per year,
+    uncorrelated, instead of once per family.
+  - **A source family the latest check did not ask** counts as not judged for
+    inheritance: it disagrees, so the new family is "not judged".
+  - **verify-0120 additions:**
+    - every grant;
+    - the alias table's insert-only triggers fired (C5b);
+    - the helper's exact output for a mixed-source family (the baseline, not
+      "on");
+    - revision 159042e7's alias count;
+    - a check on the new revision ends inheritance (D3b).
+  - Ten SQL mutations in all; nine go red. **M9 (a direct label not winning over
+    an inherited one) stays green.** The fixture cannot reach that case: a
+    family id that survives into the new revision AND gains renamed facts. The
+    line stays, because without it such a family would get two rows.
+- **For the author and B-267:** after 0120, the next `--fact-registry` run of
+  the unchanged registry (2d20d8c9) mirrors it again as grammar 2, and that
+  copy becomes the newest. Fact ids are identical, so no history moves, but the
+  dry run says "NEW revision" for an unchanged file. B-267 should tell the
+  curriculum side that a duplicated key in `fact_id_aliases` cannot be detected
+  here (JSON parsing keeps the last), so their generator must not emit one.

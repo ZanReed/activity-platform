@@ -32,7 +32,9 @@
  * a re-mirror of one (registry_rev, fact_grammar_rev) pair whose content
  * differs.
  */
-export const FACT_GRAMMAR_REV = 1;
+export const FACT_GRAMMAR_REV = 2;
+// 2 (0120): the optional body key `fact_id_aliases` and the listed-family key
+// `answer_match` (C-201, B-266). Facts expand exactly as in 1.
 
 /** An answer a student can type (their item 19, CR-17). */
 export const FACT_ANSWER_RE = /^-?(\d+(\.\d+)?)$/;
@@ -75,6 +77,10 @@ export interface FactStrategy {
     example: string | null;
 }
 
+/** How a typed answer is judged (0120): numeric equality (CR-18), or the
+ *  authored string (a missing leading zero accepted; C-204). */
+export type AnswerMatch = 'number' | 'text';
+
 export interface MirroredFamily {
     family_id: string;
     ord: number;
@@ -87,6 +93,15 @@ export interface MirroredFamily {
     weight: number;
     fact_count: number;
     strategy: FactStrategy | null;
+    /** Always present in the mirror: 'number' unless a listed family says "text". */
+    answer_match: AnswerMatch;
+}
+
+/** One entry of `fact_id_aliases` (0120): a retired fact id and the fact of
+ *  this revision it became. */
+export interface FactAlias {
+    old_fact_id: string;
+    new_fact_id: string;
 }
 
 export interface MirroredFact {
@@ -125,6 +140,8 @@ export interface FactScopeMirror {
     probe_parts: string[][] | null;
     families: MirroredFamily[];
     facts: MirroredFact[];
+    /** The history map, sorted by old id; empty when the registry has none. */
+    aliases: FactAlias[];
 }
 
 export type FactScopeResult =
@@ -212,8 +229,11 @@ const GENERATED_KEYS = new Set([
 ]);
 const LISTED_KEYS = new Set([
     'id', 'kind', 'name', 'source_year', 'criterion_s', 'weight', 'facts', 'fact_count',
-    'strategy',
+    'strategy', 'answer_match',
 ]);
+const ANSWER_MATCHES = new Set<AnswerMatch>(['number', 'text']);
+/** A fact id as 0044's column accepts it (generated or listed). */
+const FACT_ID_RE = /^fact\.[a-z0-9.-]+(:-?[0-9]+(,-?[0-9]+)?)?$/;
 const LISTED_FACT_KEYS = new Set(['id', 'display', 'spoken', 'answer']);
 export const PROBE_KEYS: (
     | 'floor_factor_k' | 'accuracy_threshold' | 'facts_met_threshold'
@@ -231,6 +251,7 @@ export const SPRINT_KEYS = [
 ] as const;
 const BODY_KEYS = new Set([
     'fact_probe', 'families', 'year_scope', 'fraction_names', 'family_groups', 'probe_parts',
+    'fact_id_aliases',
 ]);
 const GROUP_ID_RE = /^group\.[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEADER_KEYS = new Set(['generated_from', 'revision', 'revision_rule', 'note']);
@@ -571,8 +592,22 @@ export function expandFactScope(registry: unknown): FactScopeResult {
             errors.push(`${where}: a ${kind} family has exactly ${kind === 'generated' ? 'generate' : 'facts'}`);
             return;
         }
-        const extra = unknownKeys(raw, kind === 'generated' ? GENERATED_KEYS : LISTED_KEYS);
+        // answer_match is for listed families only (B-266): on a generated one
+        // it stops the import, with its own message rather than "unknown key".
+        if (kind === 'generated' && 'answer_match' in raw) {
+            errors.push(`${where}: answer_match is for listed families only (B-266)`);
+        }
+        const extra = unknownKeys(raw, kind === 'generated' ? GENERATED_KEYS : LISTED_KEYS)
+            .filter((k) => k !== 'answer_match');
         if (extra.length) errors.push(`${where}: unknown key(s) ${extra.join(', ')}`);
+        let answerMatch: AnswerMatch = 'number';
+        if (kind === 'listed' && raw.answer_match !== undefined) {
+            if (typeof raw.answer_match === 'string' && ANSWER_MATCHES.has(raw.answer_match as AnswerMatch)) {
+                answerMatch = raw.answer_match as AnswerMatch;
+            } else {
+                errors.push(`${where}: answer_match ${JSON.stringify(raw.answer_match)} is not "number" or "text"`);
+            }
+        }
 
         if (typeof raw.name !== 'string' || raw.name.trim() === '') errors.push(`${where}: no name`);
         if (!Number.isInteger(raw.source_year)) errors.push(`${where}: source_year is not an integer`);
@@ -784,8 +819,35 @@ export function expandFactScope(registry: unknown): FactScopeResult {
             weight: raw.weight as number,
             fact_count: count,
             strategy,
+            answer_match: answerMatch,
         });
     });
+
+    // fact_id_aliases (0120, C-201): old fact id → new fact id, flat. A value
+    // is a fact of THIS registry and a key is not, so no value is ever a key
+    // and the platform follows one step, never a chain (the curriculum side
+    // repoints a retired target). Whether a key was a fact of an earlier
+    // revision is verify-0120's question: this file alone cannot answer it.
+    const aliases: FactAlias[] = [];
+    // A family that failed above never added its facts, so every alias into
+    // it would also fail: report the family's own error alone.
+    const familiesFailed = errors.length > 0;
+    if (body.fact_id_aliases !== undefined) {
+        if (!isObject(body.fact_id_aliases)) {
+            errors.push('fact_id_aliases: must be an object of old fact id → new fact id');
+        } else {
+            for (const [oldId, newId] of Object.entries(body.fact_id_aliases)) {
+                const where = `fact_id_aliases ${oldId}`;
+                // (A key equal to its value is caught by "still a fact".)
+                if (!FACT_ID_RE.test(oldId)) errors.push(`${where}: not a fact id`);
+                else if (!familiesFailed && factIds.has(oldId)) errors.push(`${where}: is still a fact of this registry`);
+                if (typeof newId !== 'string') errors.push(`${where}: the new id must be text`);
+                else if (!familiesFailed && !factIds.has(newId)) errors.push(`${where}: → ${newId} is not a fact of this registry`);
+                if (typeof newId === 'string') aliases.push({ old_fact_id: oldId, new_fact_id: newId });
+            }
+            aliases.sort((p, q) => (p.old_fact_id < q.old_fact_id ? -1 : p.old_fact_id > q.old_fact_id ? 1 : 0));
+        }
+    }
 
     // year_scope (their item 18): what Year N adds, and the cumulative lists.
     const yearScope: Record<string, YearScope> = {};
@@ -913,6 +975,7 @@ export function expandFactScope(registry: unknown): FactScopeResult {
             probe_parts: probeParts,
             families,
             facts,
+            aliases,
         },
     };
 }

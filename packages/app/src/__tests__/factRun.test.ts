@@ -71,6 +71,19 @@ describe('answer entry (CR-16, CR-17)', () => {
         expect(answersMatch('24', '-24')).toBe(false);
         expect(answersMatch('-', '0')).toBe(false);
     });
+
+    it('compares the authored text for a "match": "text" item, a missing leading zero accepted (0120, C-204)', () => {
+        expect(answersMatch('3.00', '3.00', 'text')).toBe(true);
+        expect(answersMatch('3', '3.00', 'text')).toBe(false);
+        expect(answersMatch('3.0', '3.00', 'text')).toBe(false);
+        expect(answersMatch('.4', '0.4', 'text')).toBe(true);
+        expect(answersMatch('-.5', '-0.5', 'text')).toBe(true);
+        expect(answersMatch('0.40', '0.4', 'text')).toBe(false);
+        expect(answersMatch('.40', '0.4', 'text')).toBe(false);
+        expect(answersMatch('-', '0', 'text')).toBe(false);
+        // the same pair is right as a number
+        expect(answersMatch('3', '3.00')).toBe(true);
+    });
 });
 
 describe('the warm-up and the typing baseline (CR-1–CR-4, CR-20, ER-20)', () => {
@@ -382,6 +395,40 @@ describe('a sprint session', () => {
         expect(order.join(',')).toBe('2,3,4,1,5,6');
         expect(saved.filter((a) => a.n === 1).map((a) => a.reask)).toEqual([false, true]);
         expect(saved.filter((a) => a.n !== 1).every((a) => a.reask === false)).toBe(true);
+    });
+
+    it('a text-match item: "3" for "3.00" is a miss and comes back; ".4" for "0.4" is right (0120)', () => {
+        const saved: AttemptRecord[] = [];
+        const textItems: ProbeItem[] = [
+            { n: 1, display: 'A = __', spoken: 'a', answer: '3.00', family_id: 'fam.r', match: 'text' },
+            { n: 2, display: 'B = __', spoken: 'b', answer: '0.4', family_id: 'fam.r', match: 'text' },
+            { n: 3, display: 'C = __', spoken: 'c', answer: '7', family_id: 'fam.r', match: 'text' },
+            { n: 4, display: 'D = __', spoken: 'd', answer: '8', family_id: 'fam.r', match: 'text' },
+            { n: 5, display: 'E = __', spoken: 'e', answer: '9', family_id: 'fam.r', match: 'text' },
+        ];
+        const run = new FactRun({
+            items: textItems, ceilingS: 15, rng: seeded(),
+            onAttempt: (a) => saved.push(a),
+            resume: { index: 0, baselines: { keyboard: 200, keypad: null }, prior: { right: 0, skipped: 0, notCounted: 0 } },
+            sprint: { boxMs: 300_000, reaskGap: 3, families: [] },
+        });
+        let t = answer(run, '3', 0);
+        expect(run.phase).toMatchObject({ kind: 'feedback', item: { n: 1, answer: '3.00' } });
+        run.proceed();
+        t = answer(run, '.4', t);
+        expect(run.phase.kind).toBe('item');
+        const order: number[] = [];
+        while (run.phase.kind !== 'done') {
+            if (run.phase.kind === 'feedback') { run.proceed(); continue; }
+            order.push(run.currentItem!.n);
+            t = answer(run, run.currentItem!.answer, t);
+        }
+        expect(order).toEqual([3, 4, 1, 5]);
+        expect(saved.filter((a) => a.n === 1).map((a) => a.reask)).toEqual([false, true]);
+        // The done screen counts by the same rule: "3" was not right; ".4", the
+        // three typed as authored and the re-ask ("3.00") were — 5, where a
+        // numeric comparison would also count "3" and say 6.
+        expect(run.summary().right).toBe(5);
     });
 
     it('a skip is a miss; a miss on the last fact has no repeat (it would only be copying)', () => {

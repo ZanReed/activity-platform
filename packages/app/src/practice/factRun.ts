@@ -69,6 +69,9 @@ export interface ProbeItem {
     part?: number;
     /** The fact family (sprint sessions only). */
     family_id?: string;
+    /** "text" when the family judges the authored string (migration 0120,
+     *  answer_match); absent means numeric equality. */
+    match?: 'text';
 }
 
 /** A family's strategy text, as the registry carries it: no markup. */
@@ -430,7 +433,7 @@ export class FactRun {
                 continue;
             }
             const item = this.items.find((i) => i.n === a.n);
-            if (!item || !answersMatch(a.typed, item.answer)) continue;
+            if (!item || !answersMatch(a.typed, item.answer, item.match)) continue;
             const { msPerKey } = baselineForAttempt(this.baselines, a.modality);
             const net = msPerKey === null ? a.rtMs : Math.max(0, a.rtMs - msPerKey * keystrokesFor(a.typed));
             if (net <= this.ceilingMs) right++;
@@ -550,7 +553,7 @@ export class FactRun {
         this.itemIndex++;
         if (this.sprint) {
             this.answeringMs += attempt.rtMs;
-            const missed = !flags.interrupted && (flags.skipped || !answersMatch(attempt.typed, item.answer));
+            const missed = !flags.interrupted && (flags.skipped || !answersMatch(attempt.typed, item.answer, item.match));
             // SP-11: a missed FIRST ask returns once, at least reaskGap facts later.
             // With nothing left to ask in between, a repeat would only be
             // copying the answer just shown, so there is none.

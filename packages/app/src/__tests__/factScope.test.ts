@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import registry from './fixtures/fact-scope-registry.ac8f9fd2.json';
 import twoPartRegistry from './fixtures/fact-scope-registry.d0144e8d.json';
 import sprintRegistry from './fixtures/fact-scope-registry.2d20d8c9.json';
+import aliasRegistry from './fixtures/fact-scope-registry.159042e7.json';
 import {
     expandFactScope,
     numberWords,
@@ -16,6 +17,7 @@ import {
     probePartsFor,
     rationalAnswer,
     FACT_ANSWER_RE,
+    FACT_GRAMMAR_REV,
     SPRINT_KEYS,
     type FactScopeMirror,
 } from '../lib/factScope';
@@ -52,7 +54,7 @@ describe('expandFactScope — the registry at ac8f9fd2', () => {
 
     it('carries the revision, the grammar rev and the graph version', () => {
         expect(m.registry_rev).toBe(registry.header.revision);
-        expect(m.fact_grammar_rev).toBe(1);
+        expect(m.fact_grammar_rev).toBe(FACT_GRAMMAR_REV);
         expect(m.graph_version).toBe('0.17.7');
     });
 
@@ -329,5 +331,103 @@ describe('expandFactScope — the sprint keys', () => {
         expect(refusal((p) => { p.sprint_new_facts_per_session = 1.5; })).toMatch(/sprint_new_facts_per_session/);
         expect(refusal((p) => { p.sprint_working_families = 0; })).toMatch(/sprint_working_families/);
         expect(refusal((p) => { p.sprint_reask_gap = 0; })).toMatch(/sprint_reask_gap/);
+    });
+});
+
+// The alias fixture is their revision-1 DRAFT of the HoD split, revision
+// 159042e7… (ZanReed/curriculum PR #101, head fa2391d, graph v0.19.13, file
+// sha256 0e9c42b5…; C-203). Not imported: it merges only on our clearance.
+// The counts asserted are C-203's, reproduced by our expansion.
+describe('expandFactScope — fact_id_aliases and answer_match (0120)', () => {
+    const m = mirrorOf(aliasRegistry);
+    const old = mirrorOf(sprintRegistry);
+    const broken = (mutate: (r: Loose) => void): string => {
+        const r = clone(aliasRegistry) as Loose;
+        mutate(r);
+        const result = expandFactScope(r);
+        if (result.ok) throw new Error('expected the expander to refuse');
+        return result.errors.join('\n');
+    };
+    const fam = (r: Loose, id: string) => r.body.families.find((f: Loose) => f.id === id);
+
+    it('the grammar is 2: the two new keys are part of it', () => {
+        expect(FACT_GRAMMAR_REV).toBe(2);
+        expect(m.fact_grammar_rev).toBe(2);
+    });
+
+    it('reproduces C-203: 19 families, 1158 facts, the six table families', () => {
+        expect(m.families).toHaveLength(19);
+        expect(m.facts).toHaveLength(1158);
+        const counts = Object.fromEntries(m.families.map((f) => [f.family_id, f.fact_count]));
+        expect(counts).toMatchObject({
+            'fact.mult.2-5-10-11': 38, 'fact.mult.3-4-9': 18, 'fact.mult.6-7-8-12': 10,
+            'fact.div.2-5-10-11': 44, 'fact.div.3-4-9': 33, 'fact.div.6-7-8-12': 44,
+            'fact.round.dp': 24, 'fact.pow2': 10,
+        });
+    });
+
+    it('mirrors the 187 aliases, sorted, every key a fact of 2d20d8c9 and every value a fact here', () => {
+        expect(m.aliases).toHaveLength(187);
+        const sorted = [...m.aliases].sort((p, q) => (p.old_fact_id < q.old_fact_id ? -1 : 1));
+        expect(m.aliases).toEqual(sorted);
+        const here = new Set(m.facts.map((f) => f.fact_id));
+        const before = new Set(old.facts.map((f) => f.fact_id));
+        for (const a of m.aliases) {
+            expect(before.has(a.old_fact_id), a.old_fact_id).toBe(true);
+            expect(here.has(a.old_fact_id), a.old_fact_id).toBe(false);
+            expect(here.has(a.new_fact_id), a.new_fact_id).toBe(true);
+        }
+        // C-201's examples, and every old table fact maps to exactly one new one.
+        const map = new Map(m.aliases.map((a) => [a.old_fact_id, a.new_fact_id]));
+        expect(map.get('fact.mult.to-12:7,8')).toBe('fact.mult.6-7-8-12:7,8');
+        expect(map.get('fact.div.to-12:56,7')).toBe('fact.div.6-7-8-12:56,7');
+        const oldTables = old.facts.filter((f) => /^fact\.(mult|div)\.to-12:/.test(f.fact_id));
+        expect(oldTables).toHaveLength(187);
+        expect(oldTables.every((f) => map.has(f.fact_id))).toBe(true);
+    });
+
+    it('answer_match: text on fact.round.dp only, number everywhere else', () => {
+        const text = m.families.filter((f) => f.answer_match === 'text').map((f) => f.family_id);
+        expect(text).toEqual(['fact.round.dp']);
+        expect(m.families.every((f) => f.answer_match === 'text' || f.answer_match === 'number')).toBe(true);
+        // A trailing zero is kept as authored (never recomputed).
+        expect(m.facts.some((f) => f.family_id === 'fact.round.dp' && /\.\d*0$/.test(f.answer))).toBe(true);
+    });
+
+    it('a registry without either key still expands, with no aliases and number families', () => {
+        expect(old.aliases).toEqual([]);
+        expect(old.families.every((f) => f.answer_match === 'number')).toBe(true);
+    });
+
+    it('refuses answer_match on a generated family, or a value other than number/text', () => {
+        expect(broken((r) => { fam(r, 'fact.mult.3-4-9').answer_match = 'number'; }))
+            .toMatch(/fact\.mult\.3-4-9: answer_match is for listed families only/);
+        expect(broken((r) => { fam(r, 'fact.round.dp').answer_match = 'exact'; }))
+            .toMatch(/answer_match "exact" is not "number" or "text"/);
+    });
+
+    it('allows an explicit "number" on a listed family; a null is refused', () => {
+        const r = clone(aliasRegistry) as Loose;
+        fam(r, 'fact.pow2').answer_match = 'number';
+        const result = expandFactScope(r);
+        expect(result.ok).toBe(true);
+        expect(broken((x) => { fam(x, 'fact.pow2').answer_match = null; })).toMatch(/answer_match null is not/);
+    });
+
+    it('a family that fails reports its own error, not one per alias into it', () => {
+        const errors = broken((r) => { fam(r, 'fact.mult.3-4-9').operation = 'power'; });
+        expect(errors).toMatch(/unknown operation/);
+        expect(errors).not.toMatch(/is not a fact of this registry/);
+    });
+
+    it('refuses an alias that would chain, point nowhere, or is malformed', () => {
+        // A key that is still a fact here: its value could then be a key — a chain.
+        expect(broken((r) => { r.body.fact_id_aliases['fact.mult.3-4-9:3,4'] = 'fact.mult.3-4-9:3,9'; }))
+            .toMatch(/fact\.mult\.3-4-9:3,4: is still a fact of this registry/);
+        expect(broken((r) => { r.body.fact_id_aliases['fact.mult.to-12:7,8'] = 'fact.mult.6-7-8-12:99,99'; }))
+            .toMatch(/is not a fact of this registry/);
+        expect(broken((r) => { r.body.fact_id_aliases['Not An Id'] = 'fact.pow2.2-to-1'; })).toMatch(/not a fact id/);
+        expect(broken((r) => { r.body.fact_id_aliases['fact.mult.to-12:7,8'] = 7; })).toMatch(/must be text/);
+        expect(broken((r) => { r.body.fact_id_aliases = []; })).toMatch(/must be an object/);
     });
 });

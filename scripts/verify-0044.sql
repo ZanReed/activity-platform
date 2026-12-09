@@ -42,7 +42,10 @@ select 'fact_scope_no_client_privileges',
        'anon and authenticated hold nothing on any of the three';
 select 'fact_scope_insert_only_triggers',
        (select count(*) = 6 from pg_trigger
-         where tgfoid = 'fact_scope_insert_only'::regproc and not tgisinternal),
+         where tgfoid = 'fact_scope_insert_only'::regproc and not tgisinternal
+           -- 0120's fact_scope_alias carries two more; verify-0120 counts those.
+           and tgrelid in ('fact_scope_revision'::regclass, 'fact_scope_family'::regclass,
+                           'fact_scope_fact'::regclass)),
        'UPDATE/DELETE row triggers + TRUNCATE statement triggers on all three';
 select 'fact_scope_sync_definer_pinned',
        (select prosecdef and proconfig @> array['search_path=public']

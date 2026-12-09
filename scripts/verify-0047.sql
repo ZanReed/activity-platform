@@ -31,7 +31,10 @@ select 'mirror_two_part_all_or_none',
        'the two settings and the two lists are present together or not at all';
 select 'mirror_still_insert_only',
        (select count(*) = 6 from pg_trigger
-         where tgfoid = 'fact_scope_insert_only'::regproc and not tgisinternal),
+         where tgfoid = 'fact_scope_insert_only'::regproc and not tgisinternal
+           -- 0120's fact_scope_alias carries two more; verify-0120 counts those.
+           and tgrelid in ('fact_scope_revision'::regclass, 'fact_scope_family'::regclass,
+                           'fact_scope_fact'::regclass)),
        '0044''s insert-only triggers survive the ALTER';
 select 'two_part_internals_not_client_callable',
        (select bool_and(prosecdef and proconfig @> array['search_path=public']) and count(*) = 3

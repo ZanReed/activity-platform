@@ -57,14 +57,22 @@ export function keystrokesFor(answer: string): number {
 }
 
 /**
- * Numeric equality (CR-18): ".5", "0.5" and "0.50" all match an answer of
- * "0.5". Both sides are short decimal strings within ANSWER_MAX, so plain
- * number parsing is exact enough to compare them; a string that is not a
- * number never matches. The SERVER derives the stored `correct` (ER-6); this
- * comparison feeds only the done screen.
+ * Whether a typed answer is right — the browser's copy of the server's
+ * `fact_answer_correct` (migration 0120). The SERVER derives the stored
+ * `correct` (ER-6); this comparison feeds the done screen and the sprint's
+ * miss-and-re-ask.
+ *
+ * - Numeric equality (CR-18, the default): ".5", "0.5" and "0.50" all match an
+ *   answer of "0.5". Both sides are short decimal strings within ANSWER_MAX,
+ *   so plain number parsing is exact enough; a non-number never matches.
+ * - `match: 'text'` (a family's answer_match): the typed answer equals the
+ *   authored string after trimming spaces, a missing leading zero accepted
+ *   (".4" = "0.4", "-.4" = "-0.4"; C-204). Nothing else is loosened: "3" is
+ *   wrong for "3.00", because the trailing zero is what rounding tests.
  */
-export function answersMatch(typed: string, answer: string): boolean {
+export function answersMatch(typed: string, answer: string, match?: 'text'): boolean {
     if (!canSubmit(typed)) return false;
+    if (match === 'text') return typed.trim().replace(/^(-?)\./, (_, sign: string) => `${sign}0.`) === answer.trim();
     const a = Number(typed);
     const b = Number(answer);
     return Number.isFinite(a) && Number.isFinite(b) && a === b;

@@ -26,7 +26,10 @@ select 'sprint_shape_check',
        'the seven keys, all or none, each of the agreed type and range';
 select 'mirror_still_insert_only',
        (select count(*) = 6 from pg_trigger
-         where tgfoid = 'fact_scope_insert_only'::regproc and not tgisinternal),
+         where tgfoid = 'fact_scope_insert_only'::regproc and not tgisinternal
+           -- 0120's fact_scope_alias carries two more; verify-0120 counts those.
+           and tgrelid in ('fact_scope_revision'::regclass, 'fact_scope_family'::regclass,
+                           'fact_scope_fact'::regclass)),
        '0044''s insert-only triggers survive the ALTER';
 select 'mirror_still_service_role_only',
        has_function_privilege('service_role', 'sync_fact_scope(jsonb,boolean)', 'execute')
@@ -73,9 +76,9 @@ begin
         'display_swapped', null, 'spoken_swapped', null)) from generate_series(1, 3) g));
   v_mirror := jsonb_set(v_base, '{fact_probe}', (v_base->'fact_probe') || v_sprint);
 
-  -- B1 stored exactly; the function says schema 3
+  -- B1 stored exactly; the function says schema 3 or later (0120 says 4)
   v_res := sync_fact_scope(v_mirror, true);
-  if v_res->>'status' <> 'mirrored' or (v_res->>'schema')::int <> 3
+  if v_res->>'status' <> 'mirrored' or (v_res->>'schema')::int < 3
      or (select sprint from fact_scope_revision where registry_rev = v_rev) is distinct from v_sprint then
     raise exception 'FAIL B1: the sprint keys were not stored %', v_res;
   end if;
@@ -83,7 +86,7 @@ begin
 
   -- B2 an identical re-mirror is a no-op
   v_res := sync_fact_scope(v_mirror, true);
-  if v_res->>'status' <> 'unchanged' or (v_res->>'schema')::int <> 3 then
+  if v_res->>'status' <> 'unchanged' or (v_res->>'schema')::int < 3 then
     raise exception 'FAIL B2: an identical re-mirror was not a no-op %', v_res;
   end if;
   n := n + 1;

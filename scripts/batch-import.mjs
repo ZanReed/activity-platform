@@ -4019,6 +4019,35 @@ async function main() {
         process.exit(1);
     }
 
+    // And for fact-id aliases or a text-match family and migration 0120
+    // (`schema: 4`): an older function would drop both silently, and students'
+    // history would stop carrying across the renamed facts.
+    if (
+        factScope && factScopePlan &&
+        ((factScope.aliases?.length ?? 0) > 0 ||
+            factScope.families.some((f) => f.answer_match === 'text')) &&
+        (factScopePlan.schema ?? 1) < 4
+    ) {
+        console.error(
+            '\nREFUSED — this registry has fact_id_aliases or answer_match, and the database\'s\n' +
+                'mirror function predates them. Nothing was written.\n\n' +
+                '  Apply migration 0120 and re-run:\n    supabase db push --remote\n',
+        );
+        process.exit(1);
+    }
+
+    // 0120: aliases are append-only across revisions (C-201). A revision that
+    // drops one an earlier revision carried would cut those students' history
+    // off from their facts; the database reports it, the import stops.
+    if (factScope && factScopePlan && (factScopePlan.aliases_missing ?? 0) > 0) {
+        console.error(
+            `\nREFUSED — this registry drops ${factScopePlan.aliases_missing} fact-id alias(es) an earlier\n` +
+                'revision carried (they must be carried by every revision, C-201). Nothing was written.\n' +
+                '  Ask the curriculum side for a revision that carries them.\n',
+        );
+        process.exit(1);
+    }
+
     let glossaryPlan = null;
     let glossaryMirrorFailed = null;
     if (glossaryFile) {
@@ -4423,11 +4452,19 @@ async function main() {
         for (const fam of factScope.families) {
             console.log(
                 `    ${fam.family_id.padEnd(22)} ${String(fam.fact_count).padStart(4)} facts · ` +
-                    `${fam.criterion_s} s${fam.turnaround ? ' · turnaround' : ''}`,
+                    `${fam.criterion_s} s${fam.turnaround ? ' · turnaround' : ''}` +
+                    `${fam.answer_match === 'text' ? ' · text answers' : ''}`,
             );
         }
         console.log(
             `  facts    : ${factScope.facts.length} in ${factScope.families.length} families`,
+        );
+        // 0120: the history map. Its keys' membership in the previous revision
+        // is verify-0120's live check (§B), run after the write.
+        console.log(
+            `  aliases  : ${(factScope.aliases?.length ?? 0) === 0
+                ? 'none — no fact was renamed'
+                : `${factScope.aliases.length} old fact ids → this revision's facts (history carries; run verify-0120 after the write)`}`,
         );
         console.log(
             '  probes   : ' +
@@ -4758,8 +4795,16 @@ async function main() {
             // From the database's echo, never from the plan.
             console.log(
                 `fact scope: ${mirrored.status} — revision ${factScope.registry_rev.slice(0, 8)}… · ` +
-                    `${mirrored.families} families · ${mirrored.facts} facts`,
+                    `${mirrored.families} families · ${mirrored.facts} facts` +
+                    // 0120: the database's own count of the aliases it stored.
+                    (mirrored.aliases === undefined ? '' : ` · ${mirrored.aliases} aliases`),
             );
+            if (mirrored.aliases !== undefined && mirrored.aliases !== (factScope.aliases?.length ?? 0)) {
+                console.warn(
+                    `⚠ the database stored ${mirrored.aliases} aliases; the registry has ` +
+                        `${factScope.aliases?.length ?? 0}. Run verify-0120 before anything else.`,
+                );
+            }
         } catch (err) {
             factScopeMirrorFailed = err.message;
             console.warn(

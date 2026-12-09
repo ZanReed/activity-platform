@@ -2873,12 +2873,13 @@ test('§FS a two-part registry (their d0144e8d) passes the revision check and re
 // importer, through the node bundle, against a stub that answers the plan. A
 // dry run must show every value the mirror would store, by registry key name,
 // and must SAY when an optional group is absent.
-const factPlanStub = () =>
+const factPlanStub = (schema = 3, extra = {}) =>
     stubSupabase({
         'POST /rest/v1/rpc/sync_fact_scope': (req, res, body, send) =>
-            // schema 3 = a database with 0049's sprint mirror, as live has; an
-            // older one is refused before any report (the rows above that).
-            send(res, 200, { status: body.p_apply ? 'mirrored' : 'new', schema: 3, latest_before: null, families: 0, facts: 0 }),
+            // schema 3 = a database with 0049's sprint mirror, as live has
+            // before 0120; 4 = 0120's aliases and answer_match. An older one is
+            // refused before any report when the registry needs the newer.
+            send(res, 200, { status: body.p_apply ? 'mirrored' : 'new', schema, latest_before: null, families: 0, facts: 0, ...extra }),
     });
 
 test('§FS a dry run prints the check, two-part and practice settings by key name', async () => {
@@ -2905,6 +2906,59 @@ test('§FS a revision without the optional groups says so (their ac8f9fd2)', asy
     assert.equal(run.code, 0, run.output);
     assert.match(run.output, /\n {2}two-part : none in this revision — every check is one part\n/);
     assert.match(run.output, /\n {2}practice : none in this revision — daily practice cannot be switched on\n/);
+});
+
+// 0120: their revision-1 draft of the HoD split (PR #101, 159042e7…) carries
+// fact_id_aliases and a text-match family. Not imported anywhere: these are
+// dry runs against a stub.
+const ALIAS_FIXTURE = join(repoRoot, 'packages/app/src/__tests__/fixtures/fact-scope-registry.159042e7.json');
+
+test('§FS a registry with aliases or answer_match is refused by a pre-0120 mirror function', async () => {
+    assert.equal(checkFactRegistryRevision(JSON.parse(readFileSync(ALIAS_FIXTURE, 'utf8'))).ok, true);
+    const stub = factPlanStub(3);
+    const run = await runImport(stub, ['--fact-registry', ALIAS_FIXTURE, '--dry-run']);
+    assert.notEqual(run.code, 0);
+    assert.match(run.output, /REFUSED — this registry has fact_id_aliases or answer_match/);
+    assert.match(run.output, /Apply migration 0120/);
+
+    // Either key alone is enough to refuse (each half of the rule, on its own).
+    const dir = await mkdtemp(join(tmpdir(), 'fs0120-'));
+    for (const [name, strip] of [
+        ['aliases-only', (b) => { delete b.families.find((f) => f.id === 'fact.round.dp').answer_match; }],
+        ['text-only', (b) => { delete b.fact_id_aliases; }],
+    ]) {
+        const json = JSON.parse(readFileSync(ALIAS_FIXTURE, 'utf8'));
+        strip(json.body);
+        json.header.revision = checkFactRegistryRevision(json).derived;
+        const file = join(dir, `${name}.json`);
+        await writeFile(file, JSON.stringify(json));
+        const one = await runImport(factPlanStub(3), ['--fact-registry', file, '--dry-run']);
+        assert.notEqual(one.code, 0, `${name}: ${one.output}`);
+        assert.match(one.output, /REFUSED — this registry has fact_id_aliases or answer_match/, name);
+    }
+    await rm(dir, { recursive: true, force: true });
+});
+
+test('§FS a registry that drops an earlier revision\'s aliases is refused before any write', async () => {
+    const stub = factPlanStub(4, { aliases_missing: 3 });
+    const run = await runImport(stub, ['--fact-registry', ALIAS_FIXTURE]);
+    assert.notEqual(run.code, 0);
+    assert.match(run.output, /REFUSED — this registry drops 3 fact-id alias\(es\)/);
+    const applied = stub.calls.filter((c) => c.url.includes('sync_fact_scope') && c.body?.p_apply === true);
+    assert.equal(applied.length, 0, 'nothing was written');
+});
+
+test('§FS with 0120 a dry run reports the aliases and the text-answer family', async () => {
+    const run = await runImport(factPlanStub(4), ['--fact-registry', ALIAS_FIXTURE, '--dry-run']);
+    assert.equal(run.code, 0, run.output);
+    assert.match(run.output, /\n {2}aliases {2}: 187 old fact ids → this revision's facts/);
+    assert.match(run.output, /fact\.round\.dp +24 facts · 5 s · text answers\n/);
+    // A registry without aliases says so, and is not refused by schema 3.
+    const plain = await runImport(factPlanStub(3), [
+        '--fact-registry', join(repoRoot, 'packages/app/src/__tests__/fixtures/fact-scope-registry.2d20d8c9.json'), '--dry-run',
+    ]);
+    assert.equal(plain.code, 0, plain.output);
+    assert.match(plain.output, /\n {2}aliases {2}: none — no fact was renamed\n/);
 });
 
 // =============================================================================

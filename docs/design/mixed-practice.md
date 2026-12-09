@@ -338,7 +338,7 @@ in-host subagent (Codex CLI not installed — native coverage, not external).
    `updatePayload` / `NOT_CONTENT`, ~l.280–384) compares every field the update
    writes; a FULL update writes `draft_content`. Publishing clears the draft, so
    a content-path write to a published activity creates a draft on it.
-4. The sprint's state is per CLASS: `fact_sprint_log(p_class_id, p_student_id)`
+4. The sprint's state is per CLASS: `fact_sprint_log(p_class_id, p_student_id, …)`
    (`0050`), keyed sessions `unique (class_id, student_id, practice_day,
    ordinal)`, and the prune's `keep_until` comes from the class's
    `school_year_ends_on` + 30 days (practice-blocks RP-1/RP-3).

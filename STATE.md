@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**R6 number-facts skills per class LIVE 2026-12-09** ([design + as-built](docs/design/number-facts-family-split.md)): 0119 applied and pushed (32cac7f8, with the grid's size fix and the shell 161.6 / home 9.2 cap raises); verify-0119 and the twelve scripts reading what it restated green on live. Next for number facts: the importer slice.
+**Number facts ([as-built](docs/design/number-facts-family-split.md)).** R6 (0119) LIVE. **Importer slice BUILT, NOT LIVE:** 0120 (history read through fact-id aliases; text-match answers, leading zero optional per C-204). **Author: apply 0120, run verify-0120 and the regression set its header names on live, then push.** PR #101 merges on our clearance letter (B-267), after the factors slice.
 
 **UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green; CI's size failure fixed at 32cac7f8. Owed: print baseline.
 
