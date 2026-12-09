@@ -3,13 +3,15 @@
 // -----------------------------------------------------------------------------
 // docs/design/student-unit-tracker.md. LAZY (App.tsx). /progress/:classId is
 // the student's page: each unit's rows with a status word, and one next line
-// (UT-1, UT-3, UT-4, UT-8). /classes/:classId/tracker is the same page for the
-// class's teacher: no statuses, an inline wording field on each row (UT-6).
-// The server decides everything (0074); this file formats. Re-reads on open.
+// (UT-1, UT-3, UT-4, UT-8). The teacher's page, /classes/:classId/tracker, is
+// routes/TeacherTracker.tsx (0118, UT-10: the per-student grid plus this
+// file's WordingView, UT-6), lazy-loaded by the TeacherTracker wrapper below,
+// so the grid never reaches a student's download (TG-7).
+// The server decides everything (0074, 0118); this file formats. Re-reads on open.
 // =============================================================================
 
 void import('../lib/clientErrors'); // the teacher-only error log, loaded beside the page (review C5 slice 4)
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
     fetchClassTracker,
@@ -191,11 +193,14 @@ function WordingField({ row }: { row: TeacherTrackerRow }) {
     );
 }
 
-export function TeacherTracker() {
-    const { classId = '' } = useParams();
+/** UT-6's wording fields: the "Row wording" view of the teacher's tracker page
+ *  (routes/TeacherTracker.tsx, its own lazy chunk since 0118). Exported, not
+ *  routed: this module is the STUDENT's tracker chunk, so the teacher's page,
+ *  its grid and its archived-class read live in that other module (TG-7). */
+export function WordingView({ classId }: { classId: string }) {
     const { state, retry } = useTracker<TeacherTrackerUnit>(fetchClassTracker, classId);
     return (
-        <Frame title={TRACKER_COPY.teacherTitle} back="Back to classes" backTo="/classes">
+        <>
             <p className="text-sm text-muted">{TRACKER_COPY.teacherIntro}</p>
             <Status state={state} retry={retry} empty={TRACKER_COPY.teacherEmpty} />
             {state.kind === 'ready' &&
@@ -209,6 +214,18 @@ export function TeacherTracker() {
                         </div>
                     </section>
                 ))}
-        </Frame>
+        </>
+    );
+}
+
+// 0118 (TG-7): the teacher's page is its own chunk, loaded from HERE rather
+// than from App.tsx, so its preload list stays out of the student shell.
+const TeacherTrackerPage = lazy(() => import('./TeacherTracker'));
+
+export function TeacherTracker() {
+    return (
+        <Suspense fallback={<p role="status" className="p-4 text-muted">Loading…</p>}>
+            <TeacherTrackerPage />
+        </Suspense>
     );
 }

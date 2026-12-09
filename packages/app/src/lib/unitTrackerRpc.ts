@@ -5,4 +5,6 @@ export const UNIT_TRACKER_RPC = {
     mine: 'my_unit_tracker',
     teacher: 'class_unit_tracker',
     setWording: 'set_tracker_wording',
+    /** 0118 (UT-10): the teacher's per-student grid, one jsonb. */
+    grid: 'class_tracker_grid',
 } as const;

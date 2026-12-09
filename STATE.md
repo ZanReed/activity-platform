@@ -20,11 +20,11 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
+**UT-10 tracker grid BUILT 2026-12-09, NOT LIVE** ([design + as-built](docs/design/per-student-tracker-grid.md)): 0118 + app on `main`. Author: `supabase db push --remote`, `verify-0118 --target live`, THEN push (OV-7). No deploy. CI's progress journey may sit at its 39.8 KiB cap (+135 B); a raise is your call. Owed: print baseline (TODOS).
+
 **E-3 archive a class (0116) and E-2 hide an activity (0117) LIVE 2026-12-09** ([design](docs/design/hide-activity-archive-class.md)): 0116 pushed at `c2f53e09` (get-activity v74 hash-verified); 0117 applied by Claude at the author's request, `verify-0117` and six regression verifies green on live, pushed at `649df24b`. Two local one-offs fixed (verify-0106 fixture; a cold-import test wait): commit after `649df24b`.
 
 **Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass: F1–F22 fixed or filed; rulings taken.
-
-**Items 5 + 6 (one request to open; one per check group) LIVE 2026-12-07:** get-activity v70 + check-activity v77 hash-verified, pushed, CI green at `6daec7c1`; both proven end to end in playtest (open = 1 request, reopen = 228 B `unchanged`, a 2-section group = 1 POST). Owed: a first-open timing from Auckland against live; the O5 trigger removes the old read modes. [Doc](docs/design/one-request-open-and-check.md).
 
 **TODOS batch 3 LIVE 2026-12-04:** 0113 (the Bank listing flag refused to client roles) and 0114 (`submissions` and its view dropped; the purge restated without that step) are pushed and applied (max 0114). All eleven affected verify scripts green on live. Live schema equals main's migrations (CLI 3 output for live and local identical; `db:types:live-diff` differs only in the CLI 3 vs 2.109 format, TODOS).
 

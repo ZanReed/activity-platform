@@ -133,7 +133,19 @@ export default function ClassProgress() {
                 </Link>
                 {data ? ` / ${data.class.name}` : ''}
             </p>
-            <h1 className="mb-4 text-xl font-semibold text-ink" tabIndex={-1}>Class progress</h1>
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h1 className="text-xl font-semibold text-ink" tabIndex={-1}>Class progress</h1>
+                {/* UT-10 (TG-7): the same students by skill, on the tracker page.
+                    Also the way to an archived class's grid (the Archived list
+                    links here). */}
+                <Link
+                    to={`/classes/${classId}/tracker`}
+                    className="text-sm font-medium text-strong underline underline-offset-2 hover:text-ink"
+                    data-skills-link
+                >
+                    Skills by student
+                </Link>
+            </div>
             {archivedAt && (
                 <p
                     className="mb-4 rounded-md border border-line bg-surface-2 px-3 py-2 text-sm text-strong"

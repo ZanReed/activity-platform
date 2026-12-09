@@ -1,0 +1,153 @@
+/* =============================================================================
+   trackerGrid.css — the teacher's per-student tracker grid (UT-10, 0118;
+   docs/design/per-student-tracker-grid.md TG-4, TG-12, TG-13)
+   -----------------------------------------------------------------------------
+   Lazy teacher route only (routes/TeacherTracker.tsx). The table, its sticky
+   header and name column are progress.css's .cp-grid / .cp-scroller; this
+   file adds the view switch, the legend and the four cell looks.
+   The GLYPH carries the meaning (four shapes, text contrast >= 4.5:1 on its
+   tint in both themes); the tint only speeds the scan, so it is free to be
+   light. No red: "getting stuck" is a teaching signal, not an alarm.
+   ========================================================================== */
+
+.tg-views {
+  border: 1px solid var(--color-line-strong);
+  border-radius: 8px;
+  display: inline-flex;
+  padding: 2px;
+}
+
+.tg-view {
+  border-radius: 6px;
+  position: relative; /* anchors the visually hidden radio inside it */
+  color: var(--color-strong);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+}
+
+.tg-view-on {
+  background: var(--color-ink);
+  color: var(--color-canvas);
+}
+
+.tg-view:has(input:focus-visible) {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.tg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 14px;
+  color: var(--color-ink);
+}
+
+.tg-legend li {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.tg-swatch {
+  align-items: center;
+  border-radius: 4px;
+  display: inline-flex;
+  font-weight: 700;
+  height: 24px;
+  justify-content: center;
+  position: relative;
+  width: 28px;
+}
+
+.tg-grid td.tg-cell {
+  font-weight: 700;
+  min-width: 3rem;
+  text-align: center;
+}
+
+/* The glyph's own box anchors TG-15's corner mark, so it sits beside the
+   tick however wide the column is. */
+.tg-cell > [aria-hidden='true'] {
+  display: inline-block;
+  padding: 0 8px;
+  position: relative;
+}
+
+.tg-passed {
+  background: var(--color-success-bg);
+  color: var(--color-success-strong);
+}
+
+.tg-learning {
+  background: light-dark(var(--color-blue-50), rgb(23 37 84)); /* blue-950 dark tint */
+  color: light-dark(var(--color-blue-700), rgb(147 197 253)); /* blue-300 dark */
+}
+
+.tg-keep_practising {
+  background: var(--color-warning-bg-2);
+  color: var(--color-warning-stronger);
+}
+
+.tg-not_started {
+  color: var(--color-muted);
+}
+
+/* TG-15: passed, and stuck in practice — the small triangle in the corner. */
+.tg-flag {
+  color: var(--color-warning-text);
+  font-size: 10px;
+  position: absolute;
+  right: 4px;
+  top: 2px;
+}
+
+.tg-tally th,
+.tg-tally td {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tg-count + .tg-count {
+  margin-left: 6px;
+}
+
+@media print {
+  /* TG-13: the controls drop; each unit's table prints at the paper's width,
+     its header row repeating on a page break. Selectors carry .tg-* so they
+     outrank progress.css's .cp-* rules whatever the CSS chunk order. */
+  .tg-page .tg-views,
+  .tg-page .tg-controls,
+  .tg-page .tg-back {
+    display: none;
+  }
+  .tg-scroller.cp-scroller {
+    border: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  .tg-grid.cp-grid {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .tg-grid.cp-grid thead th,
+  .tg-grid.cp-grid thead th:first-child,
+  .tg-grid.cp-grid th[scope='row'] {
+    position: static;
+  }
+  .tg-grid.cp-grid .cp-colhead {
+    min-width: 0;
+  }
+  .tg-grid thead {
+    display: table-header-group;
+  }
+  .tg-grid tr {
+    break-inside: avoid;
+  }
+}

@@ -33,6 +33,7 @@ import type { ClassGradebook } from './gradebook';
 import type { AssistStatus, SuggestionRow } from './gradingAssist';
 import type { FinishedCounts, RawPreview } from './mixedPractice';
 import type { MixedStudentRow, MixedSummary, RecentTry, WhoFirst } from './mixedTeacher';
+import type { TrackerGrid } from './trackerGrid';
 import type { StudentTrackerUnit, TeacherTrackerUnit } from './unitTracker';
 
 type Fn = Database['public']['Functions'];
@@ -56,6 +57,8 @@ export interface JsonShapes {
   class_student_work: StudentWork;
   /** @shape-as-of 0092 */
   class_today: ClassToday;
+  /** @shape-as-of 0118 — UT-10's grid; keys read 2026-12-09 */
+  class_tracker_grid: TrackerGrid;
   /** @shape-as-of 0074 */
   class_unit_tracker: { units: TeacherTrackerUnit[] };
   /** @shape-as-of 0045 */
@@ -102,7 +105,7 @@ export interface JsonShapes {
   move_class_plan_item: ClassPlan;
   /** @shape-as-of 0106 · @derived-from my_activity_progress (to_jsonb of its rows) */
   my_activity_progress_json: RowsOf<'my_activity_progress'>;
-  /** @shape-as-of 0117 — 0117 widened a status test only; keys re-read 2026-12-09 */
+  /** @shape-as-of 0118 — 0118 reads statuses from tracker_statuses; same keys, re-read 2026-12-09 */
   my_unit_tracker: { units: StudentTrackerUnit[] };
   /** @shape-as-of 0048 */
   open_fact_probe: { probe_id: string };

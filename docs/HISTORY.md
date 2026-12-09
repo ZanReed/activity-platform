@@ -3858,3 +3858,7 @@ only). The rest of group E is below, each with its trigger.
 **Page breaks (3c026404) LIVE 2026-12-07:** pushed, CI green at `1fc46f04`; get-activity v70 and check-activity v76 hash-verified, flags match `config.toml`. Nothing owed.
 
 **Server bundles without inline source maps LIVE 2026-12-07** (`9664e826`), hash-verified. Cold start re-measured (check-activity v80, 7 confirmed boots): boot_time 52.5 → 38 ms, no end-to-end gain (cold 0.578 → 0.683 s; warm slower too). Nothing owed.
+
+## Moved out of STATE 2026-12-09 (second move) — items 5 + 6; its two open items stay in TODOS → item 5
+
+**Items 5 + 6 (one request to open; one per check group) LIVE 2026-12-07:** get-activity v70 + check-activity v77 hash-verified, pushed, CI green at `6daec7c1`; both proven end to end in playtest (open = 1 request, reopen = 228 B `unchanged`, a 2-section group = 1 POST). Owed: a first-open timing from Auckland against live; the O5 trigger removes the old read modes. [Doc](docs/design/one-request-open-and-check.md).

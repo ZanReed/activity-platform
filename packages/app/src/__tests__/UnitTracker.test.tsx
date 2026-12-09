@@ -21,7 +21,7 @@ vi.mock('../lib/unitTracker', async (orig) => ({
     ...api,
 }));
 
-import { StudentTracker, TeacherTracker, TRACKER_COPY } from '../routes/UnitTracker';
+import { StudentTracker, TRACKER_COPY, WordingView } from '../routes/UnitTracker';
 import type { StudentTrackerRow, TrackerNext } from '../lib/unitTracker';
 
 const row = (over: Partial<StudentTrackerRow>): StudentTrackerRow => ({
@@ -127,6 +127,8 @@ describe('the next line (UT-8, UT-12)', () => {
     });
 });
 
+// The wording view (UT-6). Since 0118 the teacher's page is routes/TeacherTracker.tsx
+// (By student + Row wording; TrackerGrid.test.tsx); this is its Row wording view.
 describe('the teacher page (UT-6)', () => {
     function teacher() {
         api.fetchClassTracker.mockResolvedValue([{
@@ -134,8 +136,8 @@ describe('the teacher page (UT-6)', () => {
             rows: [{ skill_id: 's.a', label: 'Label A', wording: 'Old', letters: ['D'] }],
         }]);
         return render(
-            <MemoryRouter initialEntries={['/classes/k1/tracker']}>
-                <Routes><Route path="/classes/:classId/tracker" element={<TeacherTracker />} /></Routes>
+            <MemoryRouter initialEntries={['/classes/k1/tracker?view=wording']}>
+                <Routes><Route path="/classes/:classId/tracker" element={<WordingView classId="k1" />} /></Routes>
             </MemoryRouter>,
         );
     }

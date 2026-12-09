@@ -1,6 +1,6 @@
 # Per-student tracker grid (UT-10) — design pass
 
-> **Doc status (checked 2026-12-09): RULED, NOT BUILT.** The author ruled TG-1…TG-17 "Yes to all" (2026-12-09; see "Author rulings 2026-12-09"). The build waits for migration 0116 (class archive, committed 229ed177) to be applied live (author ruling, 2026-12-09), and comes after 0117 (hide) if 0117 is built first. Re-derive the "Before the build" list (P10) before writing any SQL.
+> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** Built 2026-12-09 (migration 0118 + app) and committed on `main`, NOT yet applied live or pushed (STATE → Pending author actions: apply 0118, then push). Ruled TG-1…TG-17 "Yes to all". See "As built — 2026-12-09" at the end; where it and the decisions differ, the as-built wins.
 
 **Source:** TODOS.md → BUILD ORDER item 7, and D64–D68 → item 3 (D67
 tracker) → "Tracker: filed, not built (UT-10…)". Trigger fired 2026-12-09:
@@ -446,3 +446,97 @@ wording and the record is derived (TG-9); TG-10 written as a constraint on
 0117; codes as arrays, units keyed by owner, the tally moved out of the
 header, no double announcement; cross-class passes (TG-17) and empty states
 surfaced.
+
+## As built — 2026-12-09
+
+Built the day the hold lifted (0116 and 0117 both live, read from the live
+migration list). Migration **0118_tracker_grid.sql** + app; a Fable review of
+the SQL and one of the app, every finding folded in or listed here.
+
+**Database (0118).**
+- `tracker_statuses(class, student default null)`: the one place the status
+  is decided (TG-1). It returns `unit_tracker_rows`' columns plus `student_id`,
+  `passed`, `stuck`, `taught`, `status` and `code`; the teacher's letter is
+  read FROM the status (Q = passed and stuck), so the precedence is written
+  once. Granted to no client.
+- `tracker_unit_entry(...)`: the student page's per-unit tail (all_passed /
+  up_next, 0117's H-3 line kept), split out so the restated loop closes a unit
+  in one place. Granted to no client.
+- `my_unit_tracker` restated on the helper: same gate, same output, units in
+  `min(ord)` order (ties now deterministic). verify-0074, -0079, -0116 and
+  -0117 green unchanged.
+- `class_tracker_grid(class)`: `{students, units: [{unit, owner_id, rows,
+  codes}]}`, codes one string per student in `students` order; with no
+  students the units still come, codes `[]`.
+- **Not in the design: `mixed_recent` restated for cost only** (same rows).
+  Measured on the local stack, 200 students × 600 pause tries: the planner
+  re-ran the pause-try branch once per member, calling `fact_class_zone` per
+  row (2.1 s for that function alone). The zone is now looked up once and the
+  tries materialized before the member join. The D68 panel, which polls it
+  every 5 s, gains the same. verify-0066/0068/0079/0091/0092/0108 green.
+- **Timings (TG-6 / TG-16)**, verify-0118 §C on a loaded laptop, 8 units × 8
+  skills, every student with checks, pause tries and 30 mixed-practice first
+  tries: **50 students 43–73 ms, 200 students 123–144 ms** (payload ~46 KB at
+  200). Both under the ruled 300 ms (§C fails above it), so TG-16's per-unit
+  fallback is NOT triggered. Two earlier drafts measured 19.7 s and 1.2 s at
+  200 students (per-cell EXISTS over CTEs; a correlated per-unit code
+  subquery); both rewritten as joins.
+- **Proof (TG-2).** verify-0118 §B asserts hand-written expected cells in BOTH
+  reads, plus each unit's next step and harder note, over a fixture with every
+  code, two students differing on one skill, two owners sharing a skill id in
+  two units, stuck through pause tries AND mixed practice, a DoL check in unit
+  one that unit two must not inherit, a removed student, an archived and a
+  deleted class, an empty class, and a settings change that flips a cell.
+  Mutation-tested, each red then green: stuck/taught swapped, the owner match
+  dropped, `dol_pass` joined without the student, the unit loop not resetting
+  its next step, the window hard-coded.
+  `scripts/tests/tracker-status-single-source.test.mjs` pins that only
+  `tracker_statuses` says `'keep_practising'`, that both readers call it, and
+  that neither re-decides (no status inputs or letters in the grid, no status
+  words in `my_unit_tracker`); each assertion mutation-tested.
+- Data map draft-86 (no personal data, nothing stored); migrations README row;
+  `pnpm db:index`; types hand-applied in the 2.109 format, header re-hashed.
+
+**App.**
+- The teacher's page is its own chunk, `routes/TeacherTracker.tsx` (By
+  student + Row wording), loaded with `import()` by a small `TeacherTracker`
+  wrapper in `routes/UnitTracker.tsx`. A lazy route of its own in `App.tsx`
+  was tried first and put its preload list into the student shell (+80 B), so
+  the route still points at `UnitTracker.tsx`. The grid's lib is
+  `lib/trackerGrid.ts`; the RPC name is `UNIT_TRACKER_RPC.grid`. Nothing
+  grid-related is in the student's chunk (the wording view always was);
+  `scripts/tests/tracker-chunk-boundary.test.mjs` walks the static import
+  graph from the student page and fails if it reaches a teacher module
+  (mutation-tested).
+- The class card's link keeps its name, "Unit tracker"; Class progress has
+  "Skills by student" beside its heading.
+- **TG-4 correction:** the tints are light (they cannot reach 3:1 against the
+  canvas and stay readable); the glyph carries the meaning at text contrast on
+  its tint in both themes (by calculation ≥4.9:1 light; dark pairs higher).
+- **TG-5:** the totals are a "Class totals" row at the top of the body, not
+  inside the column headers, so no student's cell reads them out. The
+  no-passes line shows when no cell is a pass (not "when no DoL is published":
+  the read does not carry `passable`).
+- App review (Fable) fixes: the grid read throws an `Error` (rpcOrThrow), so a
+  refusal shows the refusal sentence, not "Check your connection"; on
+  `?view=wording` no view renders until the archive read lands (never a flash
+  of editable fields on an archived class; a failed read falls back to the
+  read-only grid); each unit's region is named by its heading (announced
+  once); print CSS outranks progress.css's sticky and `max-content` rules and
+  drops the back link and controls; the view switch keeps other URL params.
+- TG-12's Tab walk (one stop per unit table) and axe run in the student e2e
+  lane (`e2e/student/unit-tracker.e2e.ts`), not the a11y lane.
+- **Perf:** the shell is unchanged. The teacher's Activity progress journey
+  grows ~135 B gz (39.7 → 39.9 KiB measured locally, cap 39.8; CI measured
+  HEAD at 39.6, and local builds read about 0.1 KiB above CI): the grid shares
+  `progress/common.tsx` but not `MisconceptionPanel`, so Rollup split that
+  panel into a chunk of its own. Splitting common's shared helpers out made it
+  worse (40.1) and was reverted. If CI goes red on it, the fix is a cap
+  decision for the author (STATE). The local "home" journey failure predates
+  this change (it fails with the teacher page detached; CI passes it at HEAD).
+- **Owed, not done here: TG-13's print baseline.** A `print-baselines` case
+  and its x86 screenshot are tracked in TODOS (BUILD ORDER item 7).
+- Browser check on the playtest stack (temporary rows for two students,
+  removed after, counted before and after): every code drew as designed in
+  light and dark, no page overflow, no console errors, and Ava's own page read
+  learning / keep practising / passed where her grid row read L S P.

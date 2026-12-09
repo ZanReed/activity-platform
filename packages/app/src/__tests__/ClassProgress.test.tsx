@@ -790,6 +790,14 @@ describe('an archived class (0116, E-3 A-6)', () => {
     });
 });
 
+describe('the tracker grid link (0118, UT-10 TG-7)', () => {
+    it('links to the class\'s per-student tracker grid', async () => {
+        classPage();
+        const link = await screen.findByRole('link', { name: 'Skills by student' });
+        expect(link.getAttribute('href')).toBe('/classes/class-1/tracker');
+    });
+});
+
 describe('a hidden activity (0117, E-2 H-6)', () => {
     it('keeps its column, tagged "Hidden from students"; an open one has no tag', async () => {
         const g = grid();

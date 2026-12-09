@@ -3,7 +3,10 @@
 // with a stubbed backend.
 //   1. A student reads the four ruled words, the fallback and the teacher's
 //      wording, the unlock note, and a next line that goes where it says.
-//   2. A teacher's page has no statuses, and wording saves with a visible state.
+//   2. A teacher's Row wording view has no statuses, and wording saves with a
+//      visible state.
+//   3. The teacher's By student grid (0118, UT-10): glyph + word per cell, one
+//      Tab stop per unit table (TG-12), no axe violations.
 // =============================================================================
 
 import AxeBuilder from '@axe-core/playwright';
@@ -59,7 +62,9 @@ test('a teacher sees no statuses and saves wording with a visible state', async 
     saves.push(route.request().postDataJSON());
     return route.fulfill({ status: 204, body: '' });
   });
-  await page.goto(`/classes/${CLASS_ID}/tracker`);
+  // The archive read (0116): an open class, so Row wording is offered (TG-9).
+  await page.route(`${E2E_SUPABASE_URL}/rest/v1/classes*`, (route) => route.fulfill({ json: { archived_at: null } }));
+  await page.goto(`/classes/${CLASS_ID}/tracker?view=wording`);
 
   const field = page.getByLabel('Compute a unit rate · D');
   await expect(field).toBeVisible();
@@ -68,5 +73,60 @@ test('a teacher sees no statuses and saves wording with a visible state', async 
   await field.blur();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   expect(saves).toEqual([{ p_skill_id: 's.a', p_wording: 'I can find a unit rate' }]);
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+});
+
+test('a teacher reads the class by student: one glyph and word per cell, one Tab stop per unit', async ({ page }) => {
+  await stubIdentityApi(page, { role: 'teacher' });
+  await signInAs(page);
+  await page.route(rpc(UNIT_TRACKER_RPC.grid), (route) =>
+    route.fulfill({
+      json: {
+        students: [
+          { student_id: 's1', name: 'Aroha' },
+          { student_id: 's2', name: 'Ben' },
+        ],
+        units: [
+          {
+            unit: 'Ratios', owner_id: 'o1',
+            rows: [
+              { skill_id: 'a', label: 'Compute a unit rate', wording: null, letters: ['D'] },
+              { skill_id: 'b', label: 'Find k', wording: null, letters: [] },
+            ],
+            codes: ['PS', 'QL'],
+          },
+          {
+            unit: 'Angles', owner_id: 'o1',
+            rows: [{ skill_id: 'c', label: 'Angle sums', wording: null, letters: [] }],
+            codes: ['N', 'L'],
+          },
+        ],
+      },
+    }),
+  );
+  // The archive read (0116): an open class.
+  await page.route(`${E2E_SUPABASE_URL}/rest/v1/classes*`, (route) => route.fulfill({ json: { archived_at: null } }));
+  await page.goto(`/classes/${CLASS_ID}/tracker`);
+
+  const ratios = page.getByRole('region', { name: 'Ratios' });
+  await expect(ratios).toBeVisible();
+  await expect(ratios.locator('td[data-code]')).toHaveText(['✓Passed', '▲Getting stuck', '✓▲Passed, getting stuck in practice', '◐Learning']);
+  await expect(page.getByRole('radio', { name: 'By student' })).toBeChecked();
+
+  // TG-12: Tab from the Hide names switch walks Refresh, then ONE stop per unit
+  // table (the scroller), never into the cells; the next Tab leaves the tables.
+  await page.getByRole('switch', { name: 'Hide names' }).focus();
+  const stops: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    stops.push(await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      if (el.closest('table')) return 'INSIDE A TABLE';
+      if (el.getAttribute('role') === 'region') return `region:${document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent}`;
+      return el.textContent?.trim() || el.tagName;
+    }));
+  }
+  expect(stops.slice(0, 3)).toEqual(['Refresh', 'region:Ratios', 'region:Angles']);
+  expect(stops[3]).not.toMatch(/^region:|INSIDE A TABLE/);
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
 });

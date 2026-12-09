@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-09-draft-85`. Mirrors migrations 0001–**0117**, verified
+> Version `2026-12-09-draft-86`. Mirrors migrations 0001–**0118**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -11,6 +11,8 @@
 > SECURITY DEFINER RPCs (`class.create`/`class.update` audit rows, actor +
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
+>
+> **`draft-86` (2026-12-09) — 0118 adds NO personal-data column and stores nothing new: a teacher's per-student unit-tracker grid** (docs/design/per-student-tracker-grid.md, UT-10). `class_tracker_grid` shows the class's teacher each live member's tracker status on each skill (passed / learning / getting stuck / not started), DERIVED on read from rows this map already lists (`dol_pass`, `mixed_attempts`, `video_pause_tries`, `section_checks`); nothing is written. It is gated by `is_class_teacher`, the same audience that already reads Class progress and the practice panel. `mixed_recent` was restated for speed only (same rows). No retention change.
 >
 > **`draft-85` (2026-12-09) — 0117 adds NO personal-data column: a teacher can hide an activity from students** (docs/design/hide-activity-archive-class.md, E-2). Hidden is the `archived` value `activities.status` has had since 0001, about an activity, naming no one. Who hid or showed it again is an `activity.hide` / `activity.unhide` row in `audit_log` (actor = the teacher). Hiding deletes nothing and starts no retention clock: students' checks, grades and DoL passes stay, the teacher's reports keep the activity, and students get the "not available" page. `status` is no longer client-writable (the activities guard trigger). The range moves to 0117.
 >
