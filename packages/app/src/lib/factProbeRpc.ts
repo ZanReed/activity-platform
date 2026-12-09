@@ -14,4 +14,7 @@ export const FACT_PROBE_RPC = {
     sprintSave: 'save_sprint_attempts',
     sprintSwitch: 'set_fact_sprint',
     sprintOverview: 'fact_sprint_overview',
+    // A class's own choice of skills over the year's baseline (migration 0119, R6).
+    setSkill: 'set_class_fact_family',
+    resetSkills: 'reset_class_fact_families',
 } as const;

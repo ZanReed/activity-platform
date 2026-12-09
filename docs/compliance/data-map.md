@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-09-draft-86`. Mirrors migrations 0001–**0118**, verified
+> Version `2026-12-09-draft-87`. Mirrors migrations 0001–**0119**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -11,6 +11,8 @@
 > SECURITY DEFINER RPCs (`class.create`/`class.update` audit rows, actor +
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
+>
+> **`draft-87` (2026-12-09) — 0119 adds NO personal-data column: a class's own choice of number-facts skills** (docs/design/number-facts-family-split.md, R6). New table `class_fact_family_choice (class_id, family_id, included, updated_at)` holds a teacher's switch per fact family for a class — a class SETTING, naming no person and holding nothing a student did. It cascades with the class. Who changed it is in `audit_log` (`class.update`, op `facts_skills` / `facts_skills_reset`), as for every class setting. No retention change.
 >
 > **`draft-86` (2026-12-09) — 0118 adds NO personal-data column and stores nothing new: a teacher's per-student unit-tracker grid** (docs/design/per-student-tracker-grid.md, UT-10). `class_tracker_grid` shows the class's teacher each live member's tracker status on each skill (passed / learning / getting stuck / not started), DERIVED on read from rows this map already lists (`dol_pass`, `mixed_attempts`, `video_pause_tries`, `section_checks`); nothing is written. It is gated by `is_class_teacher`, the same audience that already reads Class progress and the practice panel. `mixed_recent` was restated for speed only (same rows). No retention change.
 >

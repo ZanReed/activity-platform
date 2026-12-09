@@ -5,7 +5,7 @@
 // shapes against the real functions).
 import { longDate } from '../lib/dates';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import type { ProbeOverview, ProbeResults, StudentRow } from '../lib/factProbe';
 
@@ -138,6 +138,22 @@ describe('the Today panel', () => {
 });
 
 describe('opening a snapshot', () => {
+    it('shows the class’s skills panel for the last snapshot’s year, whether or not a snapshot is open (R6, 0119)', async () => {
+        const skills = (pow2: boolean) => [
+            { family_id: 'fact.mult.a', name: 'Times tables 2, 5, 10, 11', group: 'Times tables', baseline: true, included: true, chosen: false },
+            { family_id: 'fact.pow2', name: 'Powers of 2', group: 'Factors and powers', baseline: pow2, included: pow2, chosen: false },
+        ];
+        const o = overview();
+        o.years = o.years.map((y) => ({ ...y, skills: skills(y.year >= 8) }));
+        o.probes = [{ id: 'p0', year_level: 8, opened_at: '2027-01-01T00:00:00Z', closed_at: '2027-01-02T00:00:00Z', auto_closed: false, state: 'closed', item_count: 40, verdict: null, keep_until: '2028-01-01', pruned_at: null }];
+        api.fetchOverview.mockResolvedValue(o);
+        page();
+        const panel = await screen.findByTestId('ft-skills');
+        // The last snapshot was Year 8, so the panel opens on Year 8.
+        expect((within(panel).getByRole('switch', { name: /Powers of 2/ }) as HTMLInputElement).checked).toBe(true);
+        expect((within(panel).getByRole('combobox') as HTMLSelectElement).value).toBe('8');
+    });
+
     it('lists one line per year, picks nothing by default, and opens the year chosen (DR-18)', async () => {
         api.fetchOverview.mockResolvedValue(overview());
         api.openProbe.mockResolvedValue({ probe_id: 'probe-1' });

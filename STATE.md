@@ -20,7 +20,9 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**UT-10 tracker grid LIVE 2026-12-09** ([design + as-built](docs/design/per-student-tracker-grid.md)): 0118 applied and pushed (fd05b8bf); verify-0118 and the nine scripts covering what it restated green on live. Watch that CI run's perf gate (progress journey +135 B, cap 39.8 KiB). Owed: print baseline (TODOS).
+**R6 number-facts skills per class BUILT 2026-12-09, NOT LIVE** ([design + as-built](docs/design/number-facts-family-split.md)): 0119 + app on `main`. Author: `supabase db push --remote`, `verify-0119 --target live` (and -0045, -0047, -0050, -0068, -0108, which read what it restated), THEN push (OV-7). No deploy.
+
+**UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green. CI went red on size (run 48205289559); the fix is committed after it. Owed: print baseline.
 
 **E-3 archive a class (0116) and E-2 hide an activity (0117) LIVE 2026-12-09** ([design](docs/design/hide-activity-archive-class.md)): 0116 pushed at `c2f53e09` (get-activity v74 hash-verified); 0117 applied by Claude at the author's request, `verify-0117` and six regression verifies green on live, pushed at `649df24b`. Two local one-offs fixed (verify-0106 fixture; a cold-import test wait): commit after `649df24b`.
 

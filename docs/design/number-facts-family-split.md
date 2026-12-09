@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-09): RULED, NOT BUILT.** R1–R6 and NF-1…NF-11 ruled 2026-12-09. The curriculum side accepted R1–R5 in C-201 and answered every question (see "C-201: the curriculum side's answer"); B-266 agreed their two ask-backs. Next: R6, then the importer slice, then the factors answer; their registry is generated after that and merged on our clearance. Nothing is built.
+> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** R6 (teachers choose skills per class) is BUILT as migration 0119 + app, committed on `main`, NOT yet applied live (STATE → Pending author actions); see "As built — R6". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266); the importer slice and the factors slice are not built.
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
@@ -307,3 +307,47 @@ ruled powers of 2 out. The draft also recommended moving rounding and factors
 to mixed practice and keeping one × family; the author ruled those were
 substance changes to the HoD's requirements, and this version keeps the
 requirements as given.
+
+## As built — R6 (2026-12-09)
+
+Migration **0119_class_fact_skills.sql** + app; one Fable review, every finding
+folded in or listed here.
+
+- **Storage:** `class_fact_family_choice (class_id, family_id, included)`,
+  no client grants; `class_fact_families(class, rev, grammar, year)` is the one
+  effective list (a choice wins, else the year's scope; a NULL class = the
+  baseline). Both `fact_probe_allocate` functions take `p_class_id` (default
+  NULL; the old signatures dropped, `service_role` grants kept), and
+  `open_fact_probe`, `fact_probe_overview` and `fact_sprint_families` pass the
+  class. Every sprint path (practice, the teacher's sprint overview, the D68
+  panel) reads `fact_sprint_families`, so one restatement covers practice.
+- **Differences from NF-8, from the review:** a choice is kept as a row even
+  when it equals the viewed year's baseline (a row applies to every year;
+  deleting it would silently flip the skill back on in another year). Only
+  "Use the year's skills" deletes. And no year may be left with nothing on
+  (`last_skill` checks every year, because daily practice runs on the last
+  snapshot's year, not the year on screen); the class row is locked for the
+  check. A repeated identical choice writes no audit row; the year must be
+  7–10. A switched-on family in no `probe_parts` group goes in part 1 of a
+  two-part check instead of dropping out.
+- **Where (NF-11, changed):** a "Number facts skills" panel of its own on the
+  Practice page (`practice/SkillsPicker.tsx`), shown whether or not a snapshot
+  is open, with a year choice defaulting to the last snapshot's year (the one
+  daily practice uses). The snapshot opener's per-year lengths count the
+  class's skills and point to the panel. A switch re-reads the overview and
+  remounts the practice panel; "Saved" only after the re-read succeeds; one
+  save at a time per skill. The later-year mark reads "not in this year's
+  list" (the inverse of NF-11's "Year 7" badge).
+- **Not built, filed:** NF-10's "Not assessed for this class" on the results
+  (a snapshot's results list only the families it asked; showing switched-off
+  ones needs the results read to know the class's choice). TODOS, with its
+  trigger.
+- **Proof:** verify-0119 (posture; the effective list, overview counts and
+  skills, the opened check and the sprint all following a choice; rows kept
+  across years; the last-skill rule across years; reset and its audit; who may
+  change it), mutation-tested four ways (override ignored, sprint reading the
+  year scope, delete-on-baseline, viewed-year-only last-skill), each red then
+  green. verify-0045 and -0047 updated for the new signature and the
+  overview's `skills`. Unit tests for the panel (each mutation-proven) and its
+  page wiring. Browser check on the playtest stack: switching Division off took
+  Year 7 from 40 to 35 facts, reset brought it back, the table left empty.

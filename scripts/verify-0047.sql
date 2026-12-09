@@ -37,8 +37,8 @@ select 'two_part_internals_not_client_callable',
        (select bool_and(prosecdef and proconfig @> array['search_path=public']) and count(*) = 3
           from pg_proc
          where proname in ('fact_probe_allocate', 'fact_probe_allocate_single', 'fact_probe_family_parts'))
-       and not has_function_privilege('authenticated', 'fact_probe_allocate(text,integer,integer)', 'execute')
-       and not has_function_privilege('authenticated', 'fact_probe_allocate_single(text,integer,integer)', 'execute')
+       and not has_function_privilege('authenticated', 'fact_probe_allocate(text,integer,integer,uuid)', 'execute') -- (…, uuid) since 0119
+       and not has_function_privilege('authenticated', 'fact_probe_allocate_single(text,integer,integer,uuid)', 'execute')
        and not has_function_privilege('authenticated', 'fact_probe_family_parts(text,integer)', 'execute'),
        'definer, pinned, and reachable only from the definer RPCs';
 select 'two_part_rpcs_keep_their_grants',

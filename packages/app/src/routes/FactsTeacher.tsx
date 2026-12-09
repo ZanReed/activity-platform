@@ -6,7 +6,10 @@
 // lazy, full-width page with three screens:
 //
 //   OPEN     what it is and how long; one line per year, NOTHING picked by
-//            default (DR-18); Open, and "Try the demo first".
+//            default (DR-18); Open, and "Try the demo first". Each year's
+//            length counts the class's own skills, set in the Number facts
+//            skills panel (R6, 0119: practice/SkillsPicker.tsx), which shows
+//            whether or not a snapshot is open.
 //   LIVE     the link, large (it is typed from the board); three counts with
 //            fixed meanings, refreshed by POLLING every 5 s while the tab is
 //            visible (the realtime client is stubbed and throws — CLAUDE.md);
@@ -56,6 +59,7 @@ import {
 } from '../lib/factProbe';
 import { aboutMinutes } from '../practice/minutes';
 import MixedPanel from '../practice/MixedPanel';
+import SkillsPicker from '../practice/SkillsPicker';
 import SprintPanel from '../practice/SprintPanel';
 import TodayPanel from '../practice/TodayPanel';
 import WhoFirst from '../practice/WhoFirst';
@@ -146,14 +150,30 @@ function FactsTeacherPage() {
     const [sprintOn, setSprintOn] = useState(false);
     const [mixedOn, setMixedOn] = useState(false);
 
-    const load = useCallback(async () => {
+    // Latest read wins: a slow earlier read never lands over a newer one.
+    const loadSeq = useRef(0);
+    const load = useCallback(async (): Promise<boolean> => {
+        const seq = ++loadSeq.current;
         try {
-            setOverview(await fetchOverview(classId));
-            setError(false);
+            const next = await fetchOverview(classId);
+            if (seq === loadSeq.current) {
+                setOverview(next);
+                setError(false);
+            }
+            return true;
         } catch {
-            setError(true);
+            if (seq === loadSeq.current) setError(true);
+            return false;
         }
     }, [classId]);
+    // R6: a skill switch re-reads the overview and remounts the practice panel,
+    // whose family list follows the class's skills.
+    const [skillsRev, setSkillsRev] = useState(0);
+    const reloadSkills = useCallback(async () => {
+        const ok = await load();
+        setSkillsRev((n) => n + 1);
+        return ok;
+    }, [load]);
 
     useEffect(() => {
         void load();
@@ -223,7 +243,20 @@ function FactsTeacherPage() {
                     }}
                 />
                 )}
+                {/* R6 (0119): the class's own skills, for snapshots AND daily
+                    practice, so it shows whether or not a snapshot is open. */}
+                {overview.mirrored && overview.years.some((y) => y.skills) ? (
+                    <SkillsPicker
+                        classId={classId}
+                        years={overview.years}
+                        defaultYear={
+                            overview.probes.find((p) => p.state === 'closed')?.year_level ?? overview.years[0]!.year
+                        }
+                        onChanged={reloadSkills}
+                    />
+                ) : null}
                 <SprintPanel
+                    key={`sprint-${skillsRev}`}
                     classId={classId}
                     latestVerdict={overview.probes.find((p) => p.state === 'closed')?.verdict ?? null}
                     onYearEndSaved={() => void load()}
@@ -311,6 +344,8 @@ function OpenScreen({
             setFailed(
                 message.includes('probe_already_open')
                     ? 'A snapshot is already open for this class.'
+                    : message.includes('no_skills_chosen')
+                      ? 'Every skill for this year is switched off. Switch one on to open the snapshot.'
                     : message.includes('year_end_out_of_range')
                       ? `Pick an end date between today and ${longDay(bounds.max)}.`
                       : message.includes('school_year_end')
@@ -357,6 +392,10 @@ function OpenScreen({
                             </label>
                         ))}
                     </fieldset>
+                    <p className="ft-muted ft-small" style={{ marginTop: 12 }}>
+                        Each year’s length counts this class’s skills; change them under Number facts
+                        skills below.
+                    </p>
                     <p className="ft-muted ft-small" style={{ marginTop: 12 }}>
                         The year cannot be changed once the snapshot is open. It stays open for 7
                         days unless you close it.

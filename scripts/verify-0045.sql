@@ -61,7 +61,7 @@ select 'probe_functions_definer_pinned',
                            'fact_probe_overview')),
        'all ten are SECURITY DEFINER with a pinned search_path (0009)';
 select 'probe_internals_not_client_callable',
-       not has_function_privilege('authenticated', 'fact_probe_allocate(text,integer,integer)', 'execute')
+       not has_function_privilege('authenticated', 'fact_probe_allocate(text,integer,integer,uuid)', 'execute') -- (…, uuid) since 0119
        and not has_function_privilege('authenticated', 'fact_probe_judged(uuid, uuid)', 'execute') -- (uuid, uuid) since 0065
        and not has_function_privilege('authenticated', 'fact_probe_stat(uuid)', 'execute')
        and not has_function_privilege('authenticated', 'finalise_fact_probe(uuid,boolean)', 'execute'),
@@ -681,7 +681,9 @@ begin
   v_res := fact_probe_overview(v_class);
   if not (v_res->>'mirrored')::boolean or jsonb_array_length(v_res->'probes') <> 1
      or v_res->'probes'->0->>'state' <> 'open'
-     or v_res->'years' <> '[{"year": 7, "description": "vfy", "adds": ["Fam A", "Fam B", "Fam C"], "families": 3, "items": 30, "parts": [30]}]'::jsonb then
+     -- 0119 added each year's 'skills' list (verify-0119 owns it); the rest is unchanged.
+     or (select jsonb_agg(y - 'skills') from jsonb_array_elements(v_res->'years') y)
+        <> '[{"year": 7, "description": "vfy", "adds": ["Fam A", "Fam B", "Fam C"], "families": 3, "items": 30, "parts": [30]}]'::jsonb then
     raise exception 'FAIL C26: overview %', v_res;
   end if;
   n := n + 1;

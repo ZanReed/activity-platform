@@ -160,14 +160,31 @@ export interface ProbeResults {
     students: StudentRow[];
 }
 
+/** One skill (fact family) as this class has it for a year (0119, R6). */
+export interface YearSkill {
+    family_id: string;
+    name: string;
+    /** The registry's teacher group label ("Times tables"); null if none. */
+    group: string | null;
+    /** In the year's own scope (the baseline). */
+    baseline: boolean;
+    /** What the class is checked and practised on: the teacher's choice, else the baseline. */
+    included: boolean;
+    /** The teacher has made a choice for this skill (it applies to every year). */
+    chosen: boolean;
+}
+
 export interface YearOption {
     year: number;
     description: string | null;
     adds: string[];
+    /** This class's skill count for the year (its choice over the baseline, 0119). */
     families: number;
     items: number;
     /** Facts per part since migration 0047: [40], or [42, 40] for two parts. */
     parts?: number[];
+    /** Every skill in the registry, as this class has it for this year (0119). */
+    skills?: YearSkill[];
 }
 
 export interface ProbeSummary {
@@ -198,6 +215,21 @@ export const fetchOverview = (classId: string) =>
 
 export const fetchResults = (probeId: string) =>
     rpcOrThrow(FACT_PROBE_RPC.results, { p_probe_id: probeId });
+
+/** R6: switch one skill on or off for the class. The server keeps no row when
+ *  the choice equals the viewed year's baseline, and refuses the last skill
+ *  ('last_skill') or an archived class ('class_archived'). */
+export const setClassFactSkill = (classId: string, year: number, familyId: string, included: boolean) =>
+    rpcOrThrow(FACT_PROBE_RPC.setSkill, {
+        p_class_id: classId,
+        p_year: year,
+        p_family_id: familyId,
+        p_included: included,
+    });
+
+/** R6: back to the year's skills: every choice for the class cleared. */
+export const resetClassFactSkills = (classId: string) =>
+    rpcOrThrow(FACT_PROBE_RPC.resetSkills, { p_class_id: classId });
 
 export const openProbe = (classId: string, yearLevel: number) =>
     rpcOrThrow(FACT_PROBE_RPC.open, { p_class_id: classId, p_year_level: yearLevel });

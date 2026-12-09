@@ -579,3 +579,35 @@
 .ft-today-list .ft-btn {
   flex: none;
 }
+
+/* R6 (0119): which skills this class is checked and practised on. */
+.ft-skills {
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  margin: 16px 0 0;
+  padding: 12px 16px;
+}
+
+.ft-skills legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.ft-skill-group-label {
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0 4px;
+}
+
+.ft-skill {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-height: 36px;
+}
+
+.ft-skill input {
+  height: 18px;
+  width: 18px;
+}
