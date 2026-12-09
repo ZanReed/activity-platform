@@ -1,6 +1,6 @@
 # Per-student tracker grid (UT-10) — design pass
 
-> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** Built 2026-12-09 (migration 0118 + app) and committed on `main`, NOT yet applied live or pushed (STATE → Pending author actions: apply 0118, then push). Ruled TG-1…TG-17 "Yes to all". See "As built — 2026-12-09" at the end; where it and the decisions differ, the as-built wins.
+> **Doc status (checked 2026-12-09): SHIPPED.** Live 2026-12-09: 0118 applied by the author and pushed (fd05b8bf); verify-0118 green on live, as are verify-0066/0068/0074/0079/0091/0092/0108/0116/0117 for the functions it restated. Read "As built — 2026-12-09" at the end; where it and the decisions differ, the as-built wins. Owed: the print baseline (TODOS).
 
 **Source:** TODOS.md → BUILD ORDER item 7, and D64–D68 → item 3 (D67
 tracker) → "Tracker: filed, not built (UT-10…)". Trigger fired 2026-12-09:
