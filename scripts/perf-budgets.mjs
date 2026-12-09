@@ -313,7 +313,14 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // message (0116) — one copy string and a classifier branch in lib/authMessages.ts
 // plus its wire string in authContract.json, both in the shell; +102 B,
 // inside the ±256 B spend band. Offered instead: the generic join error.
-export const SHELL_JS_GZ_KIB = 161.5;
+// 161.5 -> 161.6 on 2026-12-09 (author: "Raise both") at ~165,378 B: UT-10's
+// teacher tracker page (0118) is lazy-loaded from UnitTracker.tsx and imports
+// its wording view, so the student tracker chunk is both lazy and statically
+// imported and Rollup reaches its exports through a namespace: `.then(n=>n.a)`
+// on the entry's two tracker imports, +26 B raw / +19 B gz. The shell sat 5 B
+// under 161.5 before it; every decoupling tried cost the shell more (a lazy
+// route of its own +80 B; split shared chunks). Inside the ±256 B spend band.
+export const SHELL_JS_GZ_KIB = 161.6;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -945,7 +952,11 @@ export const TEACHER_JOURNEYS = [
         // review C10's one date formatter, lib/dates.ts, a shared 0.4 KiB gz
         // chunk replacing small inline copies in dueWords + classActivities.
         // Measured 8.757 → 9.0; no library.
-        maxGzKiB: 9.1,
+        // 9.1 → 9.2 (2026-12-09, author: "Raise both"): 9,314 B → 9,325 B with
+        // no module of this journey changed — the chunk-hash text in its
+        // import lines moved when UT-10 (0118) changed other chunks. It sat
+        // 4 B under 9.1.
+        maxGzKiB: 9.2,
         forbid: ['prosemirror', 'mathlive', 'mathjs', 'katex'],
         why: 'The signed-in landing for students and teachers. Preloaded by URL from index.html; must stay a list, never a heavy library.',
     },
