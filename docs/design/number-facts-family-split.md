@@ -601,7 +601,7 @@ Migration **0121_fact_list_answers.sql** + expander + runner + importer.
   - **Importer:** against a real 0120 database the dry run fails inside the
     function, and the importer now names 0121 as the fix (tested against that
     error).
-- **Two points left open (the app review):**
+- **Two points from the app review (both settled):**
   - **F5 for students who already have a baseline.** Daily practice reuses the
     student's latest baseline and skips the warm-up. A student who reaches a
     factors family in practice before a check with factors in scope (for
@@ -609,7 +609,8 @@ Migration **0121_fact_list_answers.sql** + expander + runner + importer.
     baseline with no comma in it. A check always starts with a warm-up, so its
     comma trials refresh the baseline. Recommended: accept, since 15 trials'
     median per key barely moves for one key type. Alternative: a short
-    comma-only top-up warm-up. **Awaiting the author's ruling.**
+    comma-only top-up warm-up. **Ruled 2026-12-10 (the author): accept as is.**
+    No top-up; the next check's warm-up brings the comma into the baseline.
   - **Order of the import.** A tab opened before the 0121 app was pushed has no
     list mode, so every factors item would be marked wrong until reload (the
     repo never reloads under a student). The guard is the order itself: PR #102
