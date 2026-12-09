@@ -20,9 +20,9 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**R6 number-facts skills per class BUILT 2026-12-09, NOT LIVE** ([design + as-built](docs/design/number-facts-family-split.md)): 0119 + app on `main`. Author: `supabase db push --remote`, `verify-0119 --target live` (and -0045, -0047, -0050, -0068, -0108, which read what it restated), THEN push (OV-7). No deploy.
+**R6 number-facts skills per class LIVE 2026-12-09** ([design + as-built](docs/design/number-facts-family-split.md)): 0119 applied and pushed (32cac7f8, with the grid's size fix and the shell 161.6 / home 9.2 cap raises); verify-0119 and the twelve scripts reading what it restated green on live. Next for number facts: the importer slice.
 
-**UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green. CI went red on size (run 48205289559); the fix is committed after it. Owed: print baseline.
+**UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green; CI's size failure fixed at 32cac7f8. Owed: print baseline.
 
 **E-3 archive a class (0116) and E-2 hide an activity (0117) LIVE 2026-12-09** ([design](docs/design/hide-activity-archive-class.md)): 0116 pushed at `c2f53e09` (get-activity v74 hash-verified); 0117 applied by Claude at the author's request, `verify-0117` and six regression verifies green on live, pushed at `649df24b`. Two local one-offs fixed (verify-0106 fixture; a cold-import test wait): commit after `649df24b`.
 

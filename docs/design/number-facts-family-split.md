@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** R6 (teachers choose skills per class) is BUILT as migration 0119 + app, committed on `main`, NOT yet applied live (STATE → Pending author actions); see "As built — R6". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266); the importer slice and the factors slice are not built.
+> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** R6 (teachers choose skills per class) is LIVE: 0119 applied by the author and pushed (32cac7f8), verify-0119 green on live; see "As built — R6". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266; their PRs #101/#102 are drafts); the importer slice and the factors slice are not built.
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
