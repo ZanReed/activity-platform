@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-09): DESIGN ONLY.** The WHAT is fixed: the HoD's requirements R1–R5 and the author's R6 (2026-12-09). NF-1…NF-11 ALL RULED as recommended (author, 2026-12-09: "this all looks good", then "Yes to all"). Next: the letter to the curriculum side (R1–R5), and R6, which needs nothing from them and can be built first. Nothing is built.
+> **Doc status (checked 2026-12-09): RULED, NOT BUILT.** R1–R6 and NF-1…NF-11 ruled 2026-12-09. The curriculum side accepted R1–R5 in C-201 and answered every question (see "C-201: the curriculum side's answer"); B-266 agreed their two ask-backs. Next: R6, then the importer slice, then the factors answer; their registry is generated after that and merged on our clearance. Nothing is built.
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
@@ -171,6 +171,72 @@ families updated (`practice/demoResults.ts`,
 `FactsTeacher.test.tsx`, `FactsEntry.test.tsx`; no SQL or app logic hard-codes
 the ids).
 - *Recommend:* yes, after the UT-10 grid is live.
+
+## C-201: the curriculum side's answer (2026-12-09), and B-266
+
+Their reply (C-201; C-198 to C-200 went to another session) accepts R1–R5 as
+the school's requirements, records the author's overruling of D43 items 29,
+19 (factors), 33 (powers of 2) **and 27** (rounding as an unbounded
+procedure), and settles everything this doc left to them. Where it differs
+from the text above, this section wins.
+
+- **Counts reproduce** through their expander: × 38/18/10, ÷ 44/33/44. All six
+  are `xy` ranges with `exclude` (for ÷, x is the divisor). All 187 old ids map
+  to exactly one new id.
+- **Factors (R3):** generated, operation `factors`, shape `x` {min, max},
+  `turnaround` false. Answer = the factors ascending, comma-joined, no spaces
+  ("1,2,3,4,6,12"); exactly the set, no partial credit. Families
+  `fact.factors.1-20` and `fact.factors.21-40`, 20 facts each, ids like
+  `fact.factors.21-40:36`. List answers up to **20 characters**; every other
+  family keeps one number and 8 characters. The typing warm-up includes the
+  comma when a factors family is in scope (agreed in B-266).
+- **History map (NF-1):** optional body key **`fact_id_aliases`**, a flat
+  object old → new fact id, generated, append-only and carried by every later
+  revision (a retired target is repointed, never chained). Example:
+  `fact.mult.to-12:7,8` → `fact.mult.6-7-8-12:7,8`,
+  `fact.div.to-12:56,7` → `fact.div.6-7-8-12:56,7`. Their ledger retires the
+  two family ids. Our verify: every key a fact of revision 2d20d8c9, every
+  value a fact of the new revision.
+- **Years and scope:** the six table families keep source year 5, in Year 7's
+  scope. Factors (both), rounding and powers of 2 are Y7 skills in **Year 8's**
+  scope, so the start-of-Y7 check doesn't test what Y7 hasn't taught; a Y7
+  teacher switches them on with R6. **Probe items: Y7 93 (69 + 24), Y8 146
+  (74 + 72), Y9–10 162 (74 + 88)**; 8 items per family kept, each part may be
+  its own sitting. (This replaces the "about 125" estimate above.)
+- **Groups and parts:** the six table families in "Times tables"; new
+  `group.factors-powers` "Factors and powers" (both factor families, powers of
+  2), in probe part 2; rounding in "Fractions, decimals, percentages and
+  units"; `sprint_working_families` stays 2.
+- **Criteria (net seconds, 15 s ceiling):** factors 1–20 6 s, 21–40 10 s,
+  rounding 5 s, powers of 2 3 s; tables keep × 3 s, ÷ 4 s.
+- **Rounding (R4):** `fact.round.dp`, listed, 24 facts (12 to 1 d.p., 12 to
+  2 d.p.), round half up, with half-way cases, carries and a
+  not-rounding-twice case; answers are authored strings (never recomputed with
+  floats).
+- **Exact-text answers (their ask-back, agreed in B-266):** an optional
+  listed-family key **`answer_match`**: `"number"` (default, today's CR-18
+  numeric check) or `"text"` (the typed answer must equal the authored string
+  after trimming spaces, so "3" is wrong for 2.997 to 2 d.p.). On
+  `fact.round.dp`, so all 24 facts ship. A generated family carrying it stops
+  the import.
+- **Powers of 2 (R5):** `fact.pow2`, listed, 2¹ … 2¹⁰, display "2⁶ = __",
+  spoken "two to the power of six"; 2⁰ left out.
+- **Their work:** the `factors` operation and list answer in their generator,
+  the alias builder, two ledger lines, strategy text for the 11 new families
+  (item 18: required before the sprint runs). Process: they generate on a
+  branch and send a pre-merge notice; we verify; they merge on our clearance
+  letter, sent only once our side is live. Two revisions (tables, rounding and
+  powers first; factors second) offered in B-266.
+
+**Our build, in order** (replaces NF-6 step 4):
+1. **R6**, per-class skill switches (NF-7…NF-11). Independent.
+2. **Importer slice:** `fact_id_aliases` and `answer_match` on the importer
+   allowlist, `FACT_GRAMMAR_REV` bump, the mirror carrying both, the sprint and
+   probe-label derivations reading history through the aliases, the probe and
+   sprint grading honouring `answer_match`, verify script.
+3. **Factors slice:** the `factors` operation in our expander, the list answer
+   (20 characters) in the check, the sprint and the warm-up (with the comma),
+   and the teacher's results for a list item.
 
 ## R6 · a class's own choice of skills (the how)
 
