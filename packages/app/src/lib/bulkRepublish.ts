@@ -105,7 +105,8 @@ export async function republishMany(
         } else if (problems.length > 0) {
             results.push({ id, ok: false, message: publishProblemsSentence(problems) });
         } else {
-            const { data: versionId, error } = await rpc(PUBLISH_ACTIVITY_RPC, { p_activity_id: id });
+            // p_keep_hidden (0117): a row hidden since the list loaded stays hidden.
+            const { data: versionId, error } = await rpc(PUBLISH_ACTIVITY_RPC, { p_activity_id: id, p_keep_hidden: true });
             if (error) results.push({ id, ok: false, message: mapPublishRpcError(error) });
             else if (typeof versionId !== 'string') {
                 results.push({ id, ok: false, message: 'Publish returned an unexpected value' });

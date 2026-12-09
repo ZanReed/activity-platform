@@ -1095,3 +1095,55 @@ describe('the empty library', () => {
         expect(document.querySelector('[data-empty-library]')).toBeNull();
     });
 });
+
+describe('hiding an activity from students (0117, E-2)', () => {
+    it('Hide asks first, naming the classes, hides through set_activity_hidden, and the row says Hidden', async () => {
+        member.current = { classes: [{ id: 'c1', name: '7A' }], rows: [{ classId: 'c1', activityId: 'a2' }] };
+        renderList();
+        fireEvent.click(await screen.findByRole('button', { name: 'More for Review' }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Hide from students' }));
+        const dialog = await screen.findByRole('alertdialog', { name: 'Hide Review?' });
+        expect(dialog).toHaveTextContent('Students in 7A see');
+        expect(dialog).toHaveTextContent('Their checked work and grades are kept');
+        expect(h.rpc).not.toHaveBeenCalledWith('set_activity_hidden', expect.anything());
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Hide from students' }));
+        await waitFor(() =>
+            expect(h.rpc).toHaveBeenCalledWith('set_activity_hidden', { p_activity_id: 'a2', p_hidden: true }),
+        );
+        expect(await screen.findByText('Hidden')).toBeInTheDocument();
+        expect(screen.getByText(/Hidden “Review”/)).toBeInTheDocument(); // the undo toast
+    });
+
+    it('a hidden activity offers Publish again, which shows it through the same RPC', async () => {
+        h.listResult.current = {
+            data: [{ id: 'a3', title: 'Old quiz', status: 'archived', updated_at: '2026-07-08T00:00:00Z', current_version_id: 'v1' }],
+            error: null,
+        };
+        renderList();
+        expect(await screen.findByText('Hidden')).toBeInTheDocument();
+        fireEvent.click(await screen.findByRole('button', { name: 'More for Old quiz' }));
+        expect(screen.queryByRole('menuitem', { name: 'Hide from students' })).toBeNull();
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Publish again' }));
+        await waitFor(() =>
+            expect(h.rpc).toHaveBeenCalledWith('set_activity_hidden', { p_activity_id: 'a3', p_hidden: false }),
+        );
+        await waitFor(() => expect(screen.queryByText('Hidden')).toBeNull());
+    });
+});
+
+describe('the "Hidden from students" filter (0117, E-2 H-1)', () => {
+    it('lists only hidden activities', async () => {
+        h.listResult.current = {
+            data: [...ROWS, { id: 'a3', title: 'Old quiz', status: 'archived', updated_at: '2026-07-08T00:00:00Z', current_version_id: 'v1' }],
+            error: null,
+        };
+        render(
+            <MemoryRouter initialEntries={['/activities?status=hidden']}>
+                <Activities />
+            </MemoryRouter>,
+        );
+        expect(await screen.findByRole('button', { name: 'More for Old quiz' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'More for Review' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'More for Warm Up' })).toBeNull();
+    });
+});

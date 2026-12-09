@@ -79,6 +79,8 @@ const loadConfirmDialog = () => import('../components/ConfirmDialog');
 const ConfirmDialog = lazy(loadConfirmDialog);
 
 import { RELEASE_ALL_COPY, releaseEach } from '../lib/releaseAll';
+// 0117 (E-2 H-6): the release confirm's note for a hidden activity, lazy.
+const ReleaseHiddenNote = lazy(() => import('../components/ReleaseHiddenNote'));
 import { fetchDolPassStatus, type DolPassRow } from '../lib/dolPass';
 import {
   ASSIST_COPY,
@@ -728,6 +730,9 @@ export default function ActivityResponses() {
                 }}
               >
                 <p>{RELEASE_ALL_COPY.body}</p>
+                <Suspense fallback={null}>
+                  <ReleaseHiddenNote activityId={id} />
+                </Suspense>
               </ConfirmDialog>
               </Suspense>
               </ConfirmChunkBoundary>

@@ -37,6 +37,8 @@ export interface ProgressActivity {
     title: string;
     current_version_id: string;
     added_at: string;
+    /** 0117 (E-2 H-6): hidden from students; the column stays, tagged. */
+    hidden?: boolean;
 }
 
 /** The done fields of one student on one activity. sections_* are the CURRENT

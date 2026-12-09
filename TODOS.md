@@ -189,8 +189,13 @@ the course glossary).
   join code stops, students stop seeing it; work stays). **Trigger:** due
   dates' design pass is done. **RULED 2026-12-09** (all as recommended):
   [hide-activity-archive-class.md](docs/design/hide-activity-archive-class.md).
-  Build: 0116 archive BUILT 2026-12-09 (not live; STATE → Pending author
-  actions), then 0117 hide.
+  0116 archive LIVE 2026-12-09; 0117 hide BUILT 2026-12-09 (not live; STATE).
+  - **"Hidden" tag beyond Class progress** (0117 review): the gradebook, CSV,
+    misconceptions and student-work views keep a hidden activity untagged.
+    Trigger: a teacher asks which column is hidden there.
+  - **No ActivityEditor test for the hidden publish dialog or header** (the
+    branch is covered by usePublish's keep-hidden test and the browser run).
+    Trigger: the next change to the editor's publish flow.
   - **`restore_class` has no 5-class cap check** (found by the 0116 review;
     un-archive got one). Trigger: a teacher restores a deleted class and ends
     up over the cap, or the next migration that restates `restore_class`.

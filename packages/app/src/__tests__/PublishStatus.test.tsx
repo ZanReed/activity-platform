@@ -88,3 +88,18 @@ describe('PublishStatus', () => {
         expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
     });
 });
+
+describe('a hidden activity (0117, E-2)', () => {
+    it('says so, drops the student link and classes, and Publish again calls back', async () => {
+        const again = vi.fn(async () => {});
+        render(<PublishStatus activityId={ACTIVITY_ID} version={null} hidden onPublishAgain={again} />);
+        expect(screen.getByText('Hidden from students')).toBeTruthy();
+        expect(screen.queryByText('Live')).toBeNull();
+        expect(screen.queryByRole('link', { name: /Open/ })).toBeNull();
+        // This file runs on fake timers (the copy toast), so no waitFor.
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Publish again' }));
+        });
+        expect(again).toHaveBeenCalled();
+    });
+});

@@ -1,6 +1,6 @@
 # Hide an activity, archive a class (design pass, 2026-12-09)
 
-> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** E-3 (archive a class, 0116) is built and committed on `main`, NOT yet applied live or pushed (STATE → Pending author actions). E-2 (hide an activity, 0117) is ruled, not built. See "As built — E-3" at the end.
+> **Doc status (checked 2026-12-09): PARTLY SHIPPED.** E-3 (archive a class, 0116) is LIVE. E-2 (hide an activity, 0117) is built and committed on `main`, NOT yet applied live or pushed (STATE → Pending author actions). See the two "As built" sections at the end.
 
 Status: **RULED 2026-12-09 (author: every decision as recommended).** Source: TODOS.md → "Group E follow-ons
 (ruled 2026-11-13, "Yes to all")", items **E-2** and **E-3**, filed from
@@ -446,3 +446,42 @@ and the plan above:
   the class → join refused as closed → un-archive with the same code.
 - **Left as known:** focus after an un-archive falls to the page (the row
   unmounts); the Archived list is not re-read on a tab return.
+
+## As built — E-2 hide an activity (2026-12-09)
+
+Migration 0117 + app, one commit on `main`; two Fable reviews (the SQL, then
+the app), findings folded in or listed here. Differences from the rulings:
+
+- **Publishing never un-hides unless the teacher says so** (review, two HIGH
+  findings): the database default stays as ruled (`p_keep_hidden` false, so an
+  old one-argument caller shows it), but the app now always sends
+  `p_keep_hidden: true` except when the teacher picks "Publish and show to
+  students". A retry after a failed save, an editor tab that does not know the
+  activity was hidden elsewhere, and bulk "Republish changed" can therefore
+  only keep the status they find. The editor reads the status back after
+  every publish.
+- **The hidden publish dialog carries G-3's line** (how many students have
+  started; sections start unchecked; locked/DoL note).
+- **`set_activity_hidden` leaves `updated_at` alone** (review): status is not
+  draft content, and moving it gave an open editor tab a false "changed in
+  another tab". Pinned by a catalog row (a behaviour row cannot see it: the
+  trigger stamps `now()`, constant within the test's transaction).
+- **H-4 feedback:** Publish again from My activities says "shown to students
+  again, as it was when you hid it", plus "Your newer edits are still a
+  draft" when there is one (a `role="status"` line).
+- **Where the controls are:** the row's ⋯ menu (Hide from students / Publish
+  again, Hide asks first and offers Undo), the "Hidden from students" status
+  filter, the editor header ("Hidden from students · Publish again"), and the
+  class panel's hidden row (its Publish again loads lazily). A hidden,
+  Bank-listed row no longer shows the "In the Activity Bank" marker.
+- **Class progress tags a hidden column; the gradebook, CSV, misconceptions
+  and student-work views keep the activity but carry no tag** (only
+  `class_progress` returns `hidden`; filed).
+- **Proof:** `verify-0117` (30 behavioural rows, including the H-9 DoL link
+  and the four widened per-activity reads, plus catalog pins; each gate
+  mutation-tested; `class_misconceptions` has no behaviour row), unit tests for
+  each control (the filter and the keep-hidden flag reverted once to watch
+  them fail), and a browser run on the playtest stack.
+- **Budgets:** the Classes journey 19.5 → 19.75 KiB (author: "Raise to
+  19.75"). Responses and the release note stay inside their caps by loading
+  the note with the confirm.

@@ -37,6 +37,9 @@ vi.mock('../lib/classActivities', async (importOriginal) => {
 
 // DD-2: the due-date write door.
 const due = vi.hoisted(() => ({ set: vi.fn(async (_c: string, _a: string, d: string | null) => d) }));
+// 0117 (E-2): Publish again from a hidden row.
+const hide = vi.hoisted(() => ({ set: vi.fn() }));
+vi.mock('../lib/activityHide', () => ({ setActivityHidden: hide.set }));
 vi.mock('../lib/dueDates', async (orig) => ({
     ...(await orig<typeof import('../lib/dueDates')>()),
     setClassActivityDue: due.set,
@@ -46,6 +49,7 @@ import ClassActivitiesPanel, {
     ADD_REFUSED_COPY,
     ALL_ADDED_COPY,
     DEAD_ROW_COPY,
+    HIDDEN_ROW_COPY,
     NONE_PUBLISHED_COPY,
     REMOVE_FAILED_COPY,
     UNDO_FAILED_COPY,
@@ -166,6 +170,29 @@ describe('states (DR-7 / DR-9b,d)', () => {
         render(<ClassActivitiesPanel classId={CLASS_ID} data={d} />);
         expect(screen.getByText(DEAD_ROW_COPY)).toBeTruthy();
         expect(screen.getByRole('button', { name: /^Remove / })).toBeTruthy();
+    });
+
+    it('a HIDDEN activity says so and offers Publish again (0117, E-2 H-6)', async () => {
+        hide.set.mockResolvedValue(undefined);
+        const d = data({
+            rows: [
+                {
+                    classId: CLASS_ID,
+                    activityId: ACT_ID,
+                    title: 'Slope from two points',
+                    addedAt: new Date().toISOString(),
+                    published: false,
+                    hidden: true,
+                    dueOn: null,
+                },
+            ],
+        });
+        render(<ClassActivitiesPanel classId={CLASS_ID} data={d} />);
+        expect(screen.getByText(HIDDEN_ROW_COPY)).toBeTruthy();
+        expect(screen.queryByText(DEAD_ROW_COPY)).toBeNull();
+        fireEvent.click(await screen.findByRole('button', { name: 'Publish Slope from two points again' }));
+        await waitFor(() => expect(hide.set).toHaveBeenCalledWith(ACT_ID, false));
+        await waitFor(() => expect(d.reload).toHaveBeenCalled());
     });
 
     it('nothing-published and all-added are DISTINCT states', () => {

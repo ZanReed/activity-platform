@@ -21,6 +21,7 @@ import { copyOwnActivity } from '../lib/copyActivity';
 import { FILTER_KEYS, STATUS_OPTIONS, matchesQuery, parseStatus, topicGroups } from '../lib/listFilters';
 import { useUrlFilters, useUrlText } from '../lib/useUrlFilters';
 import { useUndo } from '../lib/useUndo';
+import { HIDE_COPY, setActivityHidden } from '../lib/activityHide';
 import UndoToasts from '../components/UndoToasts';
 import { ChosenTopics, TopicPicker } from '../components/TopicPicker';
 import {
@@ -96,7 +97,7 @@ function StatusBadge({ status }: { status: ActivityRow['status'] }) {
         <span
         className={`rounded-full px-2 py-0.5 text-xs font-medium ${styles[status]}`}
         >
-        {status}
+        {status === 'archived' ? HIDE_COPY.badge : status}
         </span>
     );
 }
@@ -314,6 +315,16 @@ export default function Activities() {
     // G-6: the activity waiting on the delete confirm, with the classes it's in
     // (null: membership not loaded, so the dialog speaks generally).
     const [confirmDelete, setConfirmDelete] = useState<{ activity: ActivityRow; classes: string[] | null } | null>(null);
+    // 0117 (E-2): hiding asks first; Publish again does not (it only shows).
+    const [confirmHide, setConfirmHide] = useState<{ activity: ActivityRow; classes: string[] } | null>(null);
+    const setStatus = (id: string, status: ActivityRow['status']) =>
+        setActivities((prev) => prev.map((x) => (x.id === id ? { ...x, status } : x)));
+    const [notice, setNotice] = useState<string | null>(null);
+    const publishAgain = async (activity: ActivityRow) => {
+        await setActivityHidden(activity.id, false);
+        setStatus(activity.id, 'published');
+        setNotice(HIDE_COPY.shownAgain(activity.title, (activity.draft_schema ?? null) !== null));
+    };
 
     // `/` focuses search (D9), with the standard guard: ignored while an
     // input/textarea/contenteditable already has focus, so typing a slash into
@@ -508,6 +519,7 @@ export default function Activities() {
     const visibleActivities = activities.filter((a) => {
         if (statusFilter === 'drafts' && a.status !== 'draft') return false;
         if (statusFilter === 'published' && a.status !== 'published') return false;
+        if (statusFilter === 'hidden' && a.status !== 'archived') return false;
         if (statusFilter === 'changed' && !changedIds.has(a.id)) return false;
         if (!matchesQuery(a.title, a.tags, query)) return false;
         return activeTags.every((t) => (a.tags ?? []).includes(t));
@@ -954,7 +966,7 @@ export default function Activities() {
                             >
                             <Library aria-hidden="true" className="h-4 w-4" />
                             </button>
-                        ) : a.visibility === 'public' ? (
+                        ) : a.visibility === 'public' && a.status !== 'archived' ? (
                             <span title="In the Activity Bank" className="rounded-md bg-success-bg p-1 text-success-strong">
                             <Library role="img" aria-label="In the Activity Bank" className="h-4 w-4" />
                             </span>
@@ -992,6 +1004,15 @@ export default function Activities() {
                         activityId={a.id}
                         title={a.title}
                         published={a.status === 'published'}
+                        hidden={a.status === 'archived'}
+                        onHide={() => setConfirmHide({ activity: a, classes: classesHolding(membership, a.id).map((c) => c.name) })}
+                        onPublishAgain={() => {
+                            setActionError(null);
+                            undo.dismiss(`hide:${a.id}`); // its Undo would do the same
+                            publishAgain(a).catch((err: unknown) =>
+                                setActionError(`Couldn't publish “${a.title}” again: ${err instanceof Error ? err.message : String(err)}`),
+                            );
+                        }}
                         previewOpen={previewId === a.id}
                         onTogglePreview={() => setPreviewId((cur) => (cur === a.id ? null : a.id))}
                         buttonClassName={`${ICON_BUTTON} text-muted hover:text-strong`}
@@ -1080,7 +1101,11 @@ export default function Activities() {
             </div>
         )}
         {actionError && (
-            <p className="mt-3 text-sm text-danger">{actionError}</p>
+            <p className="mt-3 text-sm text-danger" role="alert">{actionError}</p>
+        )}
+        {/* 0117 (E-2 H-4): Publish again says what happened. */}
+        {notice && (
+            <p className="mt-3 text-sm text-strong" role="status" data-hide-notice>{notice}</p>
         )}
         {listingError && (
             <p className="mt-3 text-sm text-danger" role="alert">{listingError}</p>
@@ -1107,6 +1132,32 @@ export default function Activities() {
             }}
             >
             <p>{ACTIVITY_DELETE_COPY.body(confirmDelete.classes)}</p>
+            </ConfirmDialog>
+            </Suspense>
+        )}
+
+        {confirmHide && (
+            <Suspense fallback={null}>
+            <ConfirmDialog
+            title={HIDE_COPY.title(confirmHide.activity.title)}
+            confirmLabel={HIDE_COPY.confirm}
+            onCancel={() => setConfirmHide(null)}
+            onConfirm={async () => {
+                const target = confirmHide.activity;
+                await setActivityHidden(target.id, true);
+                setConfirmHide(null);
+                setNotice(null);
+                setClassPanel((cur) => (cur === target.id ? null : cur));
+                setStatus(target.id, 'archived');
+                undo.offer({
+                    id: `hide:${target.id}`,
+                    label: HIDE_COPY.hiddenToast(target.title),
+                    failedLabel: `Couldn't undo: “${target.title}” is still hidden. Use Publish again in its ⋯ menu.`,
+                    restore: () => publishAgain(target),
+                });
+            }}
+            >
+            <p>{HIDE_COPY.body(confirmHide.classes)}</p>
             </ConfirmDialog>
             </Suspense>
         )}

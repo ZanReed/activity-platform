@@ -81,10 +81,14 @@ export function mapPublishRpcError(error: {
 export function usePublish(
     activityId: string,
     onBeforePublish?: () => Promise<PrePublishResult>,
-): { state: PublishState; publish: () => Promise<void>; clearBlocked: () => void } {
+): { state: PublishState; publish: (opts?: { show?: boolean }) => Promise<void>; clearBlocked: () => void } {
     const [state, setState] = useState<PublishState>({ kind: 'idle' });
 
-    const publish = useCallback(async () => {
+    // show (0117, E-2 H-5): publishing never un-hides a hidden activity unless
+    // the teacher chose "Publish and show to students". Every other path (a
+    // retry after a failed save, an editor tab whose hidden state is stale)
+    // sends p_keep_hidden: true, so it can only ever keep the status it found.
+    const publish = useCallback(async (opts: { show?: boolean } = {}) => {
         setState({ kind: 'publishing' });
 
         // Friendly pre-check: without a session the RPC would run as anon and
@@ -137,7 +141,7 @@ export function usePublish(
         // via can_edit_activity(auth.uid()) internally.
         const { data: versionId, error } = await rpc(
             PUBLISH_ACTIVITY_RPC,
-            { p_activity_id: activityId },
+            { p_activity_id: activityId, p_keep_hidden: opts.show !== true },
         );
         if (error) {
             setState({ kind: 'error', message: mapPublishRpcError(error) });

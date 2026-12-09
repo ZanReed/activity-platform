@@ -8,6 +8,7 @@
 //                         under the row (published only; a draft is previewed
 //                         in the editor)
 //   * Print             — the print page (any status; it prints the draft)
+//   * Hide from students / Publish again — 0117 (E-2): published / hidden
 // A WAI-ARIA menu button: Enter/Space/ArrowDown open it on the first item,
 // arrows move, Escape and Tab close it, focus returns to the button.
 // =============================================================================
@@ -24,6 +25,9 @@ export default function ActivityRowMenu({
     previewOpen,
     onTogglePreview,
     buttonClassName,
+    hidden = false,
+    onHide,
+    onPublishAgain,
 }: {
     activityId: string;
     title: string;
@@ -31,6 +35,10 @@ export default function ActivityRowMenu({
     previewOpen: boolean;
     onTogglePreview: () => void;
     buttonClassName: string;
+    /** 0117 (E-2): hidden from students (status `archived`). */
+    hidden?: boolean;
+    onHide?: () => void;
+    onPublishAgain?: () => void;
 }) {
     const [open, setOpen] = useState(false);
     // 'ok' / 'failed' after a copy, for the toast and the live region.
@@ -169,6 +177,34 @@ export default function ActivityRowMenu({
                     >
                         Print
                     </Link>
+                    {published && onHide && (
+                        <button
+                            type="button"
+                            role="menuitem"
+                            tabIndex={-1}
+                            className={ITEM}
+                            onClick={() => {
+                                close(true);
+                                onHide();
+                            }}
+                        >
+                            Hide from students
+                        </button>
+                    )}
+                    {hidden && onPublishAgain && (
+                        <button
+                            type="button"
+                            role="menuitem"
+                            tabIndex={-1}
+                            className={ITEM}
+                            onClick={() => {
+                                close(true);
+                                onPublishAgain();
+                            }}
+                        >
+                            Publish again
+                        </button>
+                    )}
                 </div>
             )}
         </span>

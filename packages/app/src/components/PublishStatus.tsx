@@ -35,10 +35,17 @@ import { viewerShareUrl } from '../lib/shareUrl';
 export default function PublishStatus({
     activityId,
     version,
+    hidden = false,
+    onPublishAgain,
 }: {
     activityId: string;
     version: number | null;
+    /** 0117 (E-2): hidden from students; the line says so and offers Publish again. */
+    hidden?: boolean;
+    onPublishAgain?: () => Promise<void>;
 }) {
+    const [againError, setAgainError] = useState<string | null>(null);
+    const [againBusy, setAgainBusy] = useState(false);
     const url = viewerShareUrl(activityId);
     const [copied, setCopied] = useState(false);
     const copy = async () => {
@@ -50,6 +57,37 @@ export default function PublishStatus({
             /* clipboard write can fail in unsupported contexts; non-fatal */
         }
     };
+    if (hidden) {
+        return (
+            <span className="flex items-center gap-2 text-xs" data-publish-hidden>
+            <span className="flex items-center gap-1.5 font-medium text-muted">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-line-strong" />
+            Hidden from students
+            </span>
+            {onPublishAgain && (
+                <button
+                type="button"
+                disabled={againBusy}
+                onClick={async () => {
+                    setAgainBusy(true);
+                    setAgainError(null);
+                    try {
+                        await onPublishAgain();
+                    } catch (err) {
+                        setAgainError(err instanceof Error ? err.message : String(err));
+                    } finally {
+                        setAgainBusy(false);
+                    }
+                }}
+                className="font-medium text-muted underline-offset-2 hover:text-ink hover:underline disabled:opacity-50"
+                >
+                {againBusy ? 'Publishing…' : 'Publish again'}
+                </button>
+            )}
+            {againError && <span role="alert" className="text-danger">Couldn’t publish again: {againError}</span>}
+            </span>
+        );
+    }
     return (
         <span className="flex items-center gap-2 text-xs">
         <span className="flex items-center gap-1.5 font-medium text-muted">

@@ -56,11 +56,13 @@ export function matchesQuery(title: string, tags: readonly string[] | null | und
 }
 
 /** F-4: the status menu on My activities. */
-export type StatusFilter = 'all' | 'drafts' | 'published' | 'changed';
+export type StatusFilter = 'all' | 'drafts' | 'published' | 'hidden' | 'changed';
 export const STATUS_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
     { value: 'all', label: 'All activities' },
     { value: 'drafts', label: 'Drafts' },
     { value: 'published', label: 'Published' },
+    // 0117 (E-2 H-1): hidden from students (stored as `archived`).
+    { value: 'hidden', label: 'Hidden from students' },
     { value: 'changed', label: 'Changed since publish' },
 ];
 

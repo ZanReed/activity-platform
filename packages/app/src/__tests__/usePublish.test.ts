@@ -96,6 +96,7 @@ describe('usePublish', () => {
         expect(order).toEqual(['prepare', 'rpc']); // draft flushed before the RPC
         expect(h.rpc).toHaveBeenCalledWith(PUBLISH_ACTIVITY_RPC, {
             p_activity_id: 'act-1',
+            p_keep_hidden: true, // 0117: a plain publish never un-hides
         });
         // The version_num line reads the row the RPC minted.
         expect(h.from).toHaveBeenCalledWith('activity_versions');
@@ -314,5 +315,21 @@ describe('usePublish', () => {
             kind: 'success',
             versionNum: 3,
         });
+    });
+});
+
+describe('publishing a hidden activity (0117, E-2 H-5)', () => {
+    it('every publish keeps a hidden activity hidden, unless the teacher chose to show it', async () => {
+        const prepare = vi.fn(async (): Promise<PrePublishResult> => ({ ok: true, draft: createEmptyDocument() }));
+        h.rpc.mockImplementation(() => Promise.resolve({ data: VERSION_ID, error: null }));
+        const { result } = renderHook(() => usePublish('act-1', prepare));
+        await act(async () => {
+            await result.current.publish();
+        });
+        expect(h.rpc).toHaveBeenLastCalledWith(PUBLISH_ACTIVITY_RPC, { p_activity_id: 'act-1', p_keep_hidden: true });
+        await act(async () => {
+            await result.current.publish({ show: true });
+        });
+        expect(h.rpc).toHaveBeenLastCalledWith(PUBLISH_ACTIVITY_RPC, { p_activity_id: 'act-1', p_keep_hidden: false });
     });
 });

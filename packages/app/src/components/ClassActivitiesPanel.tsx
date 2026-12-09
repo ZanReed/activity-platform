@@ -25,7 +25,9 @@
 // =============================================================================
 
 import { classLocalDate, daysUntil, dueWords, setClassActivityDue } from '../lib/dueDates';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+// 0117 (E-2): a hidden row's Publish again, loaded only when a hidden row shows.
+const PublishAgainButton = lazy(() => import('./PublishAgainButton'));
 import { groupByUnit, sortForOutline } from '../lib/activityGrouping';
 import { useUndo } from '../lib/useUndo';
 import {
@@ -52,6 +54,8 @@ export const ADD_REFUSED_COPY =
 export const REMOVE_FAILED_COPY = "Couldn't remove just now — try again.";
 export const UNDO_FAILED_COPY = "Couldn't restore — add it again below.";
 export const DEAD_ROW_COPY = "No longer published — students don't see this";
+/** 0117 (E-2 H-6): a hidden activity's row — it can come back. */
+export const HIDDEN_ROW_COPY = "Hidden — students don't see this";
 export const READ_FAILED_COPY = "We couldn't load this just now.";
 export const EMPTY_COPY =
     "No activities yet. Add one below and it appears on your students' Home.";
@@ -247,8 +251,18 @@ export default function ClassActivitiesPanel({
                 </span>
                 <span className="flex shrink-0 items-center gap-3">
                 <span className="text-xs text-muted">
-                {row.published ? `Added ${formatListDate(row.addedAt)}` : DEAD_ROW_COPY}
+                {row.published ? `Added ${formatListDate(row.addedAt)}` : row.hidden ? HIDDEN_ROW_COPY : DEAD_ROW_COPY}
                 </span>
+                {row.hidden && (
+                    <Suspense fallback={null}>
+                    <PublishAgainButton
+                    activityId={row.activityId}
+                    title={row.title}
+                    onDone={() => data.reload()}
+                    onError={(msg) => setRemoveError(msg)}
+                    />
+                    </Suspense>
+                )}
                 {row.published && (
                     <DueControl row={row} today={data.today} onSaved={() => void data.reload()} />
                 )}
@@ -268,7 +282,7 @@ export default function ClassActivitiesPanel({
             ))}
             </ul>
         )}
-        {removeError && <p className="mt-1 text-sm text-danger">{removeError}</p>}
+        {removeError && <p className="mt-1 text-sm text-danger" role="alert">{removeError}</p>}
         {undo.items.map((u) => (
             <div
             key={u.id}

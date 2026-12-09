@@ -41,6 +41,12 @@ const h = vi.hoisted(() => ({
 // through the page-session cache. Empty by default: no document, no heading.
 // The Class picker's rosters (S4): none by default, so no picker.
 const rosters = vi.hoisted(() => ({ current: [] as { id: string; name: string; students: Set<string> }[] }));
+// 0117 (E-2): whether the activity is hidden (the release confirm's note). Shown unless a test says.
+const hideMock = vi.hoisted(() => ({ hidden: vi.fn(async () => false) }));
+vi.mock('../lib/activityHide', async (orig) => ({
+    ...(await orig<typeof import('../lib/activityHide')>()),
+    isActivityHidden: hideMock.hidden,
+}));
 vi.mock('../lib/classTeacher', () => ({ listClassRosters: () => Promise.resolve(rosters.current) }));
 vi.mock('../lib/activityTitle', () => ({ fetchActivityTitle: () => Promise.resolve(null) }));
 vi.mock('../lib/versionContent', async (importOriginal) => ({
@@ -380,6 +386,23 @@ describe('bulk release (D10)', () => {
     await waitFor(() => expect(h.release).toHaveBeenCalledTimes(2));
     expect(h.release).toHaveBeenCalledWith('a1', 'stu-1');
     expect(h.release).toHaveBeenCalledWith('a1', 'stu-2');
+  });
+
+  it('on a HIDDEN activity the confirm says students see the grades once it is published again (0117)', async () => {
+    hideMock.hidden.mockResolvedValueOnce(true);
+    setup([row({ graded: true, graded_at: 'x' })]);
+    fireEvent.click(await screen.findByRole('button', { name: /Release all graded/ }));
+    const dialog = await screen.findByRole('alertdialog');
+    await waitFor(() => expect(dialog.textContent).toContain('hidden from students, so they see these grades once you publish it again'));
+    expect(hideMock.hidden).toHaveBeenCalledWith('a1');
+  });
+
+  it('on a shown activity the confirm has no hidden note', async () => {
+    setup([row({ graded: true, graded_at: 'x' })]);
+    fireEvent.click(await screen.findByRole('button', { name: /Release all graded/ }));
+    const dialog = await screen.findByRole('alertdialog');
+    await waitFor(() => expect(hideMock.hidden).toHaveBeenCalled());
+    expect(dialog.textContent).not.toContain('hidden from students');
   });
 
   it('Cancel releases nothing (G-4)', async () => {

@@ -57,9 +57,9 @@ describe('republishMany', () => {
         const progress: number[] = [];
         const out = await republishMany(['a', 'b', 'c'], (done) => progress.push(done));
         expect(h.rpc.mock.calls.map((c) => c[1])).toEqual([
-            { p_activity_id: 'a' },
-            { p_activity_id: 'b' },
-            { p_activity_id: 'c' },
+            { p_activity_id: 'a', p_keep_hidden: true },
+            { p_activity_id: 'b', p_keep_hidden: true },
+            { p_activity_id: 'c', p_keep_hidden: true },
         ]);
         expect(h.rpc.mock.calls.every((c) => c[0] === 'publish_activity')).toBe(true);
         expect(out).toEqual([
@@ -98,7 +98,7 @@ describe('republishMany', () => {
         const out = await republishMany(['a', 'b']);
         expect(out[0]).toEqual({ id: 'a', ok: false, message: INVALID_DOC_MESSAGE });
         expect(h.rpc).toHaveBeenCalledTimes(1);
-        expect(h.rpc.mock.calls[0]?.[1]).toEqual({ p_activity_id: 'b' });
+        expect(h.rpc.mock.calls[0]?.[1]).toEqual({ p_activity_id: 'b', p_keep_hidden: true });
     });
 
     it('refuses a draft with an empty blank, by name, as the editor does (G-2)', async () => {
@@ -128,7 +128,7 @@ describe('republishMany', () => {
         const out = await republishMany(['a', 'b']);
         expect(out[0]).toEqual({ id: 'a', ok: false, message: 'A blank has no answer yet, so nothing was published.' });
         expect(h.rpc).toHaveBeenCalledTimes(1);
-        expect(h.rpc.mock.calls[0]?.[1]).toEqual({ p_activity_id: 'b' });
+        expect(h.rpc.mock.calls[0]?.[1]).toEqual({ p_activity_id: 'b', p_keep_hidden: true });
     });
 
     it('publishes a draft still holding a retired problem block, as the editor does (F1, option a)', async () => {

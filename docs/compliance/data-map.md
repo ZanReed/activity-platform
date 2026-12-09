@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-09-draft-84`. Mirrors migrations 0001–**0116**, verified
+> Version `2026-12-09-draft-85`. Mirrors migrations 0001–**0117**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -11,6 +11,8 @@
 > SECURITY DEFINER RPCs (`class.create`/`class.update` audit rows, actor +
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
+>
+> **`draft-85` (2026-12-09) — 0117 adds NO personal-data column: a teacher can hide an activity from students** (docs/design/hide-activity-archive-class.md, E-2). Hidden is the `archived` value `activities.status` has had since 0001, about an activity, naming no one. Who hid or showed it again is an `activity.hide` / `activity.unhide` row in `audit_log` (actor = the teacher). Hiding deletes nothing and starts no retention clock: students' checks, grades and DoL passes stay, the teacher's reports keep the activity, and students get the "not available" page. `status` is no longer client-writable (the activities guard trigger). The range moves to 0117.
 >
 > **`draft-84` (2026-12-09) — 0116 adds NO personal-data column: a teacher can archive a class** (docs/design/hide-activity-archive-class.md, E-3). `classes.archived_at` is when the class was archived; it is about the class and names no one. Who archived or un-archived it is a `class.update` row in `audit_log` (ops `archive`, `unarchive`); archiving also closes an open number-facts check, which writes the existing `fact_probe.close` row. Archiving deletes nothing: the roster, checks and grades stay, and the class's teacher keeps reading them; students stop seeing the class, and its join code stops admitting anyone. `get_class_public_meta` (the anonymous join-page lookup) now returns, besides the class name, whether the class is closed. One retention change, in retention-policy.md `draft-40`: an archived class no longer counts as an active membership for the 400-day dormancy clock. The range moves to 0116.
 >

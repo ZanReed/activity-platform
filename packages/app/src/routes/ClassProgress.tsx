@@ -282,6 +282,12 @@ function Body({
                                     <th key={a.activity_id} scope="col" className="cp-colhead">
                                         <span className="cp-clamp">{a.title}</span>
                                         <span className="cp-counts">{tallyWords(t)}</span>
+                                        {/* 0117 (E-2 H-6): hidden from students; its work stays here. */}
+                                        {a.hidden && (
+                                            <span className="cp-due" data-hidden-head>
+                                                Hidden from students
+                                            </span>
+                                        )}
                                         {dueOf(a.activity_id) && today && (
                                             <span className="cp-due" data-due-head>
                                                 Due {dueWords(dueOf(a.activity_id)!, today)}

@@ -72,6 +72,8 @@ export interface TeacherClassActivity {
     title: string;
     addedAt: string;
     published: boolean;
+    /** 0117 (E-2): hidden from students (status `archived`). */
+    hidden?: boolean;
     /** Due date in the class's timezone, 'YYYY-MM-DD', or null (0087). */
     dueOn: string | null;
 }
@@ -141,6 +143,9 @@ export async function listTeacherClassActivities(): Promise<TeacherClassActivity
                 a.status === 'published' &&
                 a.deleted_at === null &&
                 a.current_version_id !== null,
+            // 0117 (E-2 H-6): hidden from students, not deleted — its row says
+            // so and offers Publish again.
+            hidden: a?.status === 'archived' && !a.deleted_at,
         };
     });
 }

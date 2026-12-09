@@ -1048,7 +1048,11 @@ export const TEACHER_JOURNEYS = [
         // the undo/un-archive wiring and the empty-state line. The dialogs and
         // the list are lazy. Measured 19.4 under CI's env. Offered instead:
         // lazy-loading the archive writes (~0.2–0.3 KiB), not taken.
-        maxGzKiB: 19.5,
+        // 19.5 → 19.75 (2026-12-09, author: "Raise to 19.75"): E-2 hide an
+        // activity (0117) — the class panel's "Hidden — students don't see
+        // this" row (its Publish again button is lazy) and the hidden flag on
+        // each class row. Measured 19.6 under CI's env.
+        maxGzKiB: 19.75,
         forbid: ['prosemirror', 'mathlive'],
         why: 'A list of classes, no editor.',
     },

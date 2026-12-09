@@ -38,6 +38,12 @@ const h = vi.hoisted(() => ({
 
 // The Class picker's rosters (S4): none by default, so no picker.
 const rosters = vi.hoisted(() => ({ current: [] as { id: string; name: string; students: Set<string> }[] }));
+// 0117 (E-2): whether the activity is hidden (the release confirm's note). Shown unless a test says.
+const hideMock = vi.hoisted(() => ({ hidden: vi.fn(async () => false) }));
+vi.mock('../lib/activityHide', async (orig) => ({
+    ...(await orig<typeof import('../lib/activityHide')>()),
+    isActivityHidden: hideMock.hidden,
+}));
 vi.mock('../lib/classTeacher', () => ({ listClassRosters: () => Promise.resolve(rosters.current) }));
 vi.mock('../lib/activityTitle', () => ({ fetchActivityTitle: () => Promise.resolve(null) }));
 vi.mock('../lib/grading', async (importOriginal) => ({

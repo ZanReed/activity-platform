@@ -23,6 +23,7 @@ const api = vi.hoisted(() => ({
     fetchVersionContents: vi.fn(async () => new Map()),
     fetchMisconceptionDescriptions: vi.fn(async () => new Map()),
 }));
+
 vi.mock('../lib/classProgress', async (orig) => ({
     ...(await orig<typeof import('../lib/classProgress')>()),
     ...api,
@@ -742,7 +743,10 @@ describe('the answer panel (CP-3, CP-7)', () => {
         seeding.load.mockClear();
         const { doc, blockId, sid } = await seededDoc();
         await renderSeeded(doc, blockId, sid);
-        const rows = await screen.findAllByRole('listitem');
+        // 5 s, not the default 1 s: the seeding chunk is a real dynamic import,
+        // and under the full suite's load it missed 1 s twice on 2026-12-09
+        // (it passes alone every time).
+        const rows = await screen.findAllByRole('listitem', undefined, { timeout: 5000 });
         expect(rows.map((li) => li.textContent ?? '').find((r) => r.includes('Done.'))).toBeTruthy();
         expect(seeding.load).toHaveBeenCalledTimes(1);
     });
@@ -777,5 +781,17 @@ describe('an archived class (0116, E-3 A-6)', () => {
         const again = classPage();
         await waitFor(() => expect(arch.at).toHaveBeenCalledTimes(2));
         expect(again.container.querySelector('[data-archived-banner]')).toBeNull();
+    });
+});
+
+describe('a hidden activity (0117, E-2 H-6)', () => {
+    it('keeps its column, tagged "Hidden from students"; an open one has no tag', async () => {
+        const g = grid();
+        g.activities = g.activities.map((a, i) => (i === 0 ? { ...a, hidden: true } : a));
+        api.fetchClassProgress.mockResolvedValue(g);
+        const { container } = classPage();
+        await waitFor(() => expect(container.querySelector('[data-hidden-head]')).not.toBeNull());
+        expect(container.querySelectorAll('[data-hidden-head]')).toHaveLength(1);
+        expect(container.querySelector('[data-hidden-head]')?.textContent).toBe('Hidden from students');
     });
 });

@@ -89,6 +89,7 @@ const SAVE_COPY = {
 // G-3's republish confirm, loaded on first use.
 const ConfirmDialog = lazy(() => import('../components/ConfirmDialog'));
 import PublishStatus from '../components/PublishStatus';
+import { setActivityHidden } from '../lib/activityHide';
 import Editor from '../editor/Editor';
 // Loaded on demand (shell-size review TR4, 2026-11-13): the dialog carries the
 // markdown importer and the ~11 KiB copy-paste AI prompt TEXT, ~40 KiB gz the
@@ -133,6 +134,8 @@ interface ActivityLoadRow {
     title: string;
     draft_content: unknown;
     current_version_id: string | null;
+    /** 0117 (E-2): `archived` = hidden from students. */
+    status: string;
     /** The row version this tab last read or wrote (G-8's conflict check). */
     updated_at: string;
     // Row-native taxonomy (0037). These are NOT in the document — they are
@@ -291,6 +294,8 @@ export default function ActivityEditor() {
         undefined,
     );
     const [isPublished, setIsPublished] = useState(false);
+    // 0117 (E-2): hidden from students. Publishing asks whether to show it.
+    const [isHidden, setIsHidden] = useState(false);
     const [isBankCopy, setIsBankCopy] = useState(false);
     // Live editor instance (null until mounted) + the markdown-import modal's
     // open state. The editor owns its useEditor instance; it reports up here via
@@ -366,7 +371,7 @@ export default function ActivityEditor() {
             const { data, error } = await supabase
             .from('activities')
             .select(
-                'id, title, draft_content, current_version_id, tags, pedagogical_role, minutes, source_path, copied_from_activity_id, updated_at',
+                'id, title, draft_content, current_version_id, status, tags, pedagogical_role, minutes, source_path, copied_from_activity_id, updated_at',
             )
             .eq('id', id)
             .is('deleted_at', null)
@@ -384,6 +389,7 @@ export default function ActivityEditor() {
 
             const row = data as ActivityLoadRow;
             setIsPublished(row.current_version_id !== null);
+            setIsHidden(row.status === 'archived');
             knownUpdatedAt.current = row.updated_at;
             setIsBankCopy(row.copied_from_activity_id != null);
 
@@ -925,6 +931,33 @@ export default function ActivityEditor() {
 
         // G-3: republishing asks first when students have started (their
         // sections start unchecked on the new version).
+        // The dialog also carries G-3's "students have started" line.
+        const [hiddenPublish, setHiddenPublish] = useState<{ started: number | null; locked: boolean } | null>(null);
+        const publishHidden = async (show: boolean) => {
+            setHiddenPublish(null);
+            await publish({ show });
+        };
+        // After any publish, read the status back: publishing keeps the status
+        // it finds unless the teacher chose to show it, and another tab may
+        // have hidden it meanwhile (review), so the header must say what is true.
+        useEffect(() => {
+            if (publishState.kind !== 'success' || !id) return;
+            void supabase
+                .from('activities')
+                .select('status')
+                .eq('id', id)
+                .maybeSingle()
+                .then(({ data }) => {
+                    if (data?.status) setIsHidden(data.status === 'archived');
+                });
+        }, [publishState.kind, id]);
+        // "Publish again" from the header: shows the last published version.
+        // set_activity_hidden leaves updated_at alone, so G-8 is unaffected.
+        const publishAgain = async () => {
+            if (!id) return;
+            await setActivityHidden(id, false);
+            setIsHidden(false);
+        };
         const [republishConfirm, setRepublishConfirm] = useState<{ started: number | null; locked: boolean } | null>(null);
         const [checkingStarted, setCheckingStarted] = useState(false);
         // B-3: graphs still on their starting answer, listed before publishing
@@ -957,6 +990,11 @@ export default function ActivityEditor() {
                     }
                 }
                 setStartCheck(null);
+                // 0117 (E-2 H-5): a hidden activity asks whether to show it.
+                if (isHidden && id) {
+                    setHiddenPublish({ started: await startedStudentCount(id), locked: hasLockedOrDol(draft) });
+                    return;
+                }
                 const live = isPublished || publishState.kind === 'success';
                 if (!live || !id) {
                     void publish();
@@ -1174,6 +1212,34 @@ export default function ActivityEditor() {
                       ? 'Republish'
                       : 'Publish'}
             </button>
+            {hiddenPublish && (
+                <Suspense fallback={null}>
+                <ConfirmDialog
+                title="This activity is hidden from students"
+                confirmLabel="Publish and show to students"
+                onCancel={() => setHiddenPublish(null)}
+                onConfirm={() => publishHidden(true)}
+                >
+                <p>Publish your changes and show it to students again, or publish them and keep it hidden.</p>
+                {(hiddenPublish.started ?? 1) > 0 && (
+                    <p className="mt-2">
+                    {REPUBLISH_COPY.started(hiddenPublish.started)} {REPUBLISH_COPY.body}
+                    {hiddenPublish.locked ? ` ${REPUBLISH_COPY.locked}` : ''}
+                    </p>
+                )}
+                <p className="mt-3">
+                <button
+                type="button"
+                onClick={() => void publishHidden(false)}
+                className="min-h-11 rounded-md border border-line-strong bg-canvas px-4 py-2.5 text-sm font-medium text-strong hover:bg-surface"
+                data-publish-keep-hidden
+                >
+                Publish, keep hidden
+                </button>
+                </p>
+                </ConfirmDialog>
+                </Suspense>
+            )}
             {republishConfirm && (
                 <Suspense fallback={null}>
                 <ConfirmDialog
@@ -1224,6 +1290,8 @@ export default function ActivityEditor() {
                 )}
                 <PublishStatus
                 activityId={id}
+                hidden={isHidden}
+                onPublishAgain={publishAgain}
                 version={
                     publishState.kind === 'success'
                         ? publishState.versionNum
