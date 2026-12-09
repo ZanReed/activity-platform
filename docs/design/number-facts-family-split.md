@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-09): DESIGN ONLY.** The WHAT is fixed: the school's Head of Department ruled the requirements (R1–R5), and the author ruled the groupings (2026-12-09). Open: the HOW, decisions NF-1…NF-6. Then the letter to the curriculum side, whose registry this changes. Nothing is built.
+> **Doc status (checked 2026-12-09): DESIGN ONLY.** The WHAT is fixed: the HoD's requirements R1–R5 and the author's R6 (2026-12-09). NF-1…NF-6 RULED as recommended (author: "this all looks good"); R6's how, NF-7…NF-11, awaits rulings. Then the letter to the curriculum side. Nothing is built.
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
@@ -45,6 +45,10 @@ Divisors and quotients 2–12, as today (121 facts in all).
 **R4 · Rounding to decimal places**, as a number-facts family.
 
 **R5 · Powers of 2** up to 2¹⁰, as a number-facts family.
+
+**R6 · Teachers choose which skills their class is assessed on** (the
+author, 2026-12-09): a baseline runs automatically (the year's families, as
+today), and a teacher can switch any skill off, or on, for their class.
 
 ## Who owns what
 
@@ -155,7 +159,8 @@ tables" group, and add a "Factors and powers" group for R3 and R5; rounding
 joins "Fractions, decimals, percentages and units". Theirs to set; this is the
 platform's suggestion.
 
-**NF-6 · Order of work.**
+**NF-6 · Order of work.** (R6 is independent and can go first; see
+NF-11.)
 1. This doc's NF rulings. 2. The letter: R1–R5 as requirements, NF-1's map,
 NF-2's answer shape, NF-3 to NF-5. 3. Their regenerated registry, checked as
 every revision is. 4. Our build, in two slices: (a) NF-1's map + the import of
@@ -166,6 +171,65 @@ families updated (`practice/demoResults.ts`,
 `FactsTeacher.test.tsx`, `FactsEntry.test.tsx`; no SQL or app logic hard-codes
 the ids).
 - *Recommend:* yes, after the UT-10 grid is live.
+
+## R6 · a class's own choice of skills (the how)
+
+Today `open_fact_probe(class, year)` allocates the check from the registry's
+year scope for the year the teacher picks (`fact_probe_allocate`, 0047), and
+the sprint works from the same year's families (`fact_sprint_families`,
+0050). Nothing per class. R6 adds a per-class layer over that baseline. Pure
+platform work: the registry and the curriculum side are untouched.
+
+**NF-7 · The unit of choice is a family (a skill), not a single fact.**
+"Don't test 7×8" alone would leave the family's verdict built on a different
+fact set per class, and fluency labels would stop meaning the same thing
+across classes.
+- *Recommend:* families. *Alternative:* single facts (a much bigger screen,
+  and per-class fact lists in the probe and sprint). TRIGGER to revisit: a
+  teacher needs one fact left out of a family.
+
+**NF-8 · Stored as overrides, the baseline stays live.**
+A table `class_fact_family_choice (class_id, family_id, included boolean,
+updated_at)`, holding only the teacher's changes; with no row, a family
+follows the year's baseline. So when the registry adds a family to Year 7, a
+class gets it automatically unless the teacher had turned it off. Written by
+one audited DEFINER RPC through `is_class_teacher` (`class.update`, op
+`facts_skills`); no client grant. Class settings, no personal data (data map
+entry saying so). Refused on an archived class (A-3: the app hides it; the
+RPC follows the class-settings pattern).
+- *Recommend:* yes.
+
+**NF-9 · A teacher may switch ON a skill from another year, and OFF any of
+the baseline.** At least one family must stay on. "Reset to the year's
+skills" clears the overrides.
+- *Recommend:* yes (e.g. integers early for a strong Year 7). *Alternative:*
+  off only (simpler, no cross-year families).
+
+**NF-10 · Off means neither checked nor practised.**
+- The check: an off family gets no items; the probe's length follows the
+  chosen families with the same rule (max(30, 5 × families); two parts above
+  40), so switching skills off shortens it. An open check keeps what it was
+  opened with (a probe snapshots its families); changes apply from the next
+  check.
+- The sprint: an off family is not worked on or reviewed; its students'
+  history is kept, and switching it back on resumes where they were.
+- The teacher's results show an off family as "Not assessed for this class"
+  (kept visible, greyed), never as a gap.
+- *Recommend:* yes. *Alternative:* off for the check only, still practised
+  (the sprint would then practise a skill the check never judges, so its
+  label stays "not judged").
+
+**NF-11 · Where the teacher does it: the class's Today & practice page**,
+in the number-facts settings, as a list of skills grouped as on the results
+(Times tables, Factors and powers, …), each with a switch, the baseline ones
+marked "Year 7", a "Reset to the year's skills" link, and the check's new
+length shown live ("The check will be 48 questions"). Optimistic save with a
+visible saved state; the GUI rule is met by the page itself.
+- *Recommend:* yes. *Cost of R6 in all:* one migration (the table, the RPC,
+  `open_fact_probe` / `fact_probe_allocate` and `fact_sprint_families`
+  restated to apply the choice), a verify script, the settings panel, tests.
+  Independent of the curriculum letter: it can be built before their new
+  registry lands, and it works for today's families too.
 
 ## Review
 
