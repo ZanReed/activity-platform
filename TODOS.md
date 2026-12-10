@@ -133,50 +133,6 @@ panel; dol-retake.md → "GUI amendment 2026-11-12"). `seeded_data` (2026-11-12 
 "This video matches the lesson as it is now"; design doc → "Amendment
 2026-11-12").
 
-## GUI sweep 2026-11-12 — fields only an import can set (author: "do the GUI sweep first")
-
-The capability roster (guiSurfaces.ts) checks one row per capability, so it can't
-see an import-only FIELD inside a covered block. This sweep read every authored
-schema field against the editor's controls (two read-only agents, key claims
-re-checked by grep). Not triggered wishes: under the 2026-11-12 rule each is a
-debt. Ranked by what a teacher meets first; each gets its own short design pass.
-**Items 3–8 BUILT 2026-11-13** on the author's rulings
-([gui-sweep-rulings.md](docs/design/gui-sweep-rulings.md) → "As built"); item 9
-ruled "Figure source counts". Nothing open from it: the "Try again" label (T1) and
-the DoL pass prefill reading only level `A` were both fixed 2026-11-19.
-
-1. ✅ **Misconception ids — BUILT 2026-11-12** (misconception-sensors.md →
-   "GUI amendment 2026-11-12"). Also fixed: editing a blank's mistake feedback
-   in the app dropped its bindings.
-2. ✅ **Tables — BUILT 2026-11-12** (table-block.md → "GUI amendment
-   2026-11-12"): a toolbar for rows, columns and alignment; settings for
-   headers, cell letters and numbering. Also fixed: a table's settings could
-   never open, and the editor never showed its headers.
-3. **Short answer / essay:** the model answer and worked solution are
-   view-only in the editor (FreeResponseView's `<details>`).
-4. **Maths gaps:** acceptable answers, equivalence and tolerance can be set on
-   the FIRST gap only (MathPromptControls: `prompts[0]`, "single-gap v1").
-5. **Graph accessibility:** `interactive_graph.stimulusAlt` has no control.
-6. **Correspondence:** no settings drawer, so its solution is view-only and
-   numbering / work space have no control.
-7. **Seeded data plot:** `data_plot.dataVar` (`data: {name}`) has no control,
-   so the seeded-variables panel can declare a dataset nothing in the app
-   can plot.
-8. **DoL rubric levels** (A/M/E on rubric lines): RubricEditor has no level.
-9. **Graph figure** alt / caption / plane / to-scale are editable only as
-   fence text in "Figure source" — the author rules whether that counts.
-   Inside an interactive graph, geometry marks are view-only and a segment
-   can't be set dashed (a text edit keeps it).
-10. Already filed: the activity's `skill` / `supporting_skills` / `chain_role`
-    and `meta.skills` (the ORPHAN FIELD entry, CURRICULUM-ARCHITECTURE §1).
-
-**Not gaps (no action):** ids and stamps; `number` and per-block `skills`
-(declared, nothing writes them); fixed defaults no one authors
-(`minorTicksPerStep`, `snapToTick` / `maxFrequency` on data plots, a vector's
-0.1 tolerance, figure `showGrid`); width/align declared on chart, maths and
-graph figure but set by nothing; a definition's `glossaryKey` (it comes from
-the course glossary).
-
 ## Group E follow-ons (ruled 2026-11-13, "Yes to all")
 
 - **E-7 Due dates — BUILT 2026-11-13** ([due-dates.md](docs/design/due-dates.md) → "As built"; 0087 must be applied live before the push). Filed from its rulings, each with a trigger:
@@ -192,7 +148,7 @@ the course glossary).
   join code stops, students stop seeing it; work stays). **Trigger:** due
   dates' design pass is done. **RULED 2026-12-09** (all as recommended):
   [hide-activity-archive-class.md](docs/design/hide-activity-archive-class.md).
-  0116 archive LIVE 2026-12-09; 0117 hide BUILT 2026-12-09 (not live; STATE).
+  0116 archive and 0117 hide both LIVE 2026-12-09.
   - **"Hidden" tag beyond Class progress** (0117 review): the gradebook, CSV,
     misconceptions and student-work views keep a hidden activity untagged.
     Trigger: a teacher asks which column is hidden there.

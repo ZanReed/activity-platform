@@ -427,7 +427,7 @@ From the DX review (2026-08-25). T3's importer syntax is AMENDED by X1
 
 ## GUI amendment 2026-11-12 (the "every feature ships with a GUI" rule)
 
-Found by the GUI sweep (TODOS → "GUI sweep 2026-11-12", item 1): the editor kept ids on save but never showed them, so a teacher couldn't see, add, change or remove a binding. **Ruled 2026-11-12, M-1…M-7 all as recommended.**
+Found by the GUI sweep (docs/HISTORY.md (moved from TODOS 2026-12-10) → "GUI sweep 2026-11-12", item 1): the editor kept ids on save but never showed them, so a teacher couldn't see, add, change or remove a binding. **Ruled 2026-11-12, M-1…M-7 all as recommended.**
 
 - **M-1** See, add, change and remove, at the three sites: a blank's mistake rows (the popover), a multiple-choice choice's feedback panel, a graph's anticipated mistakes. The course list is curriculum data and is never edited here.
 - **M-2** Picked from the course list (`misconception_registry`, 0042), never typed: a typed id nobody's list describes would show unlabelled on the class view. An id already on the activity but missing from the list stays, labelled "Not in the course list".

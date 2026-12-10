@@ -9,7 +9,7 @@ teachers outside NZ will be familiar with"). It offers the levels the activity
 itself declares (its DoL's `dol_rubric_levels:`), and a teacher can name their
 own levels when the activity declares none.
 
-TODOS → "GUI sweep 2026-11-12" lists fields that only a markdown import can
+docs/HISTORY.md (moved from TODOS 2026-12-10) → "GUI sweep 2026-11-12" lists fields that only a markdown import can
 set. The author ruled "do the GUI sweep first". Items 1 (misconception ids) and
 2 (tables) are built. This page is the short design pass for each remaining
 item. Under the EVERY FEATURE SHIPS WITH A GUI rule, each one is a debt.

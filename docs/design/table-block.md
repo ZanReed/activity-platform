@@ -585,7 +585,7 @@ NO UNRESOLVED DECISIONS
 
 ## GUI amendment 2026-11-12 (the "every feature ships with a GUI" rule)
 
-Found by the GUI sweep (TODOS → "GUI sweep 2026-11-12", item 2). The editor inserted a fixed 3×2 table and added rows only through Tab; nothing added or deleted COLUMNS, so every table made in the app was two columns wide, and headers, alignment, cell letters and numbering were import-only. **Ruled 2026-11-12, T-1…T-7 all as recommended.**
+Found by the GUI sweep (docs/HISTORY.md (moved from TODOS 2026-12-10) → "GUI sweep 2026-11-12", item 2). The editor inserted a fixed 3×2 table and added rows only through Tab; nothing added or deleted COLUMNS, so every table made in the app was two columns wide, and headers, alignment, cell letters and numbering were import-only. **Ruled 2026-11-12, T-1…T-7 all as recommended.**
 
 - **T-1** A table toolbar above the table while the caret is in it: rows above/below, columns left/right, delete row/column/table. Never below 1×1; no confirmation (undo).
 - **T-2** Left / Centre / Right for the caret's columns, in the same toolbar. `columnAligns` shifts with a column insert or delete, in the same transaction; all-left stores nothing.
