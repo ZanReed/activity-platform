@@ -189,6 +189,14 @@ export interface CheckTally {
   recorded: number;
 }
 
+/** Does this section hold anything a check sends? A reading-only section in
+ *  a shared group gets no "checked further down" line (walkthrough, 2026-12-10). */
+function hasQuestions(items: SectionItemIds): boolean {
+  // Every id list counts (written answers and photos included); `form` is a
+  // number and fails the Array test.
+  return Object.values(items).some((a) => Array.isArray(a) && a.length > 0);
+}
+
 /** The marked ids a check sends (everything but written answers). */
 function markedIdsSent(items: SectionItemIds | undefined): string[] {
   if (!items) return [];
@@ -897,6 +905,22 @@ export function ViewerContainer({
                   </SectionFrozenContext.Provider>
                   </RetryContext.Provider>
                 </fieldset>
+                {/* A section without its own Check is checked by the button at
+                    the end of its group; the author's walkthrough looked for
+                    feedback here and found none (2026-12-10, ruled A). Shown
+                    only before the first press: after it the verdicts land
+                    here, or (on a failure) the group's status line and Retry
+                    below say what happened. */}
+                {mode === 'screen' &&
+                !externalCheck &&
+                !readOnly &&
+                sectionIndex.sectionId !== group.id &&
+                (status?.phase ?? 'unchecked') === 'unchecked' &&
+                hasQuestions(sectionIndex.items) ? (
+                  <p className="viewer-section__checked-later">
+                    Your answers here are checked further down <span aria-hidden="true">↓</span>
+                  </p>
+                ) : null}
               </section>
             );
           })}

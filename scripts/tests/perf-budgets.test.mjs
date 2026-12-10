@@ -177,12 +177,12 @@ test('a chunk that both names AND contains a library is still detected', () => {
 // The fixed ceiling and the spend ledger (shell-size review D2/D3, 2026-11-13)
 // -----------------------------------------------------------------------------
 
-test('the shell JS ceiling is FIXED at 161.5 (P-1; moved 158.7 → 159.6 by author ruling 2026-11-28, 159.6 → 159.9 on 2026-11-29, 159.9 → 161.4 on 2026-12-08/09 for the Fable print fixes and 161.4 → 161.5 on 2026-12-09 for E-3 and 161.5 → 161.6 the same day for UT-10, see perf-budgets.mjs)', () => {
+test('the shell JS ceiling is FIXED at 161.7 (P-1; moved 158.7 → 159.6 by author ruling 2026-11-28, 159.6 → 159.9 on 2026-11-29, 159.9 → 161.4 on 2026-12-08/09 for the Fable print fixes and 161.4 → 161.5 on 2026-12-09 for E-3 and 161.5 → 161.6 the same day for UT-10, and 161.6 → 161.7 on 2026-12-10 for the walkthrough checked-further-down line, see perf-budgets.mjs)', () => {
     // If this fails, someone moved the ceiling. That takes a design pass that
     // names what the bytes buy and which reserve rung would undo it
     // (docs/design/shell-size-review.md §5), not a +0.1 ruling. A shell that
     // grew should have recorded a SHELL_SPEND row instead.
-    assert.equal(SHELL_JS_GZ_KIB, 161.6);
+    assert.equal(SHELL_JS_GZ_KIB, 161.7);
 });
 
 test('baseline = anchor + every spend row: the ledger cannot be skipped (P-2)', () => {

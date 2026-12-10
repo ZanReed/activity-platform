@@ -320,7 +320,11 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // on the entry's two tracker imports, +26 B raw / +19 B gz. The shell sat 5 B
 // under 161.5 before it; every decoupling tried cost the shell more (a lazy
 // route of its own +80 B; split shared chunks). Inside the ±256 B spend band.
-export const SHELL_JS_GZ_KIB = 161.6;
+// 161.6 -> 161.7 on 2026-12-10 (author: "Yes, raise it") at 165,482 B: the
+// walkthrough's "Your answers here are checked further down" line under a
+// section with no Check of its own, +87 B gz in ViewerContainer (the shell);
+// main measured 165,395 B, 4 B short of fitting. A smaller helper saved 1 B.
+export const SHELL_JS_GZ_KIB = 161.7;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -503,8 +507,18 @@ export const SHELL_SPEND = [
         change: 'Sixth print stress run: a table that cannot fit prints at the 6pt floor (Table.tsx three-way decision); a heading lifted to travel with the figure row it introduces (ViewerContainer keepHeadingWithFigures)',
         bytes: 255,
     },
+    {
+        date: '2026-12-09',
+        change: 'Catch-up row, measured 2026-12-10 under CI env: E-3 closed-class join message (0116, lib/authMessages.ts) and UT-10 tracker namespace imports (0118); both recorded in the SHELL_JS_GZ_KIB notes but never added here',
+        bytes: 150,
+    },
+    {
+        date: '2026-12-10',
+        change: 'Walkthrough 2026-12-10 (ruled A): "Your answers here are checked further down" under a section with no Check of its own (ViewerContainer hasQuestions + the line)',
+        bytes: 87,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 165245;
+export const SHELL_JS_BASELINE_BYTES = 165482;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**

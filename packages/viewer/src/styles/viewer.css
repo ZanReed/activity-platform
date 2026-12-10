@@ -423,6 +423,14 @@
   margin: 0;
 }
 
+/* "Your answers here are checked further down": a section without its own
+   Check, before its group is checked (walkthrough 2026-12-10). */
+.viewer-section__checked-later {
+  color: var(--vw-color-ink-muted);
+  font-size: var(--type-meta);
+  margin: var(--space-4) 0 0;
+}
+
 /* A shortfall is a warning, not a verdict — pending ink, no state surface. */
 .viewer-section__shortfall {
   color: var(--state-pending-ink);
@@ -2007,6 +2015,7 @@
 :where([data-viewer-mode='print']) .viewer-section__footer,
 :where([data-viewer-mode='print']) .viewer-section__status,
 :where([data-viewer-mode='print']) .viewer-section__shortfall,
+:where([data-viewer-mode='print']) .viewer-section__checked-later,
 :where([data-viewer-mode='print']) .viewer-state-pill,
 :where([data-viewer-mode='print']) .viewer-ordering__controls,
 :where([data-viewer-mode='print']) .viewer-blank__feedback,
@@ -2437,6 +2446,7 @@
   .viewer-section__footer,
   .viewer-section__status,
   .viewer-section__shortfall,
+  .viewer-section__checked-later,
   .viewer-state-pill,
   .viewer-ordering__controls,
   .viewer-blank__feedback,

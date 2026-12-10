@@ -3923,3 +3923,9 @@ the course glossary).
 ## Moved out of STATE.md 2026-12-10
 
 **Number facts ([as-built](design/number-facts-family-split.md)).** 0119–0122 LIVE; PR #101 imported 2026-12-10. **Per-family ceiling (0123) LIVE; PR #102 (c16e11b0) imported 2026-12-10**, verified on live. The number-facts thread is complete on both sides.
+
+### Walkthrough checks owed (2026-11-21 → 24 session) — one line closed
+
+*Built 2026-12-10 (author: "Yes, do A"): a section with no Check of its own now ends with "Your answers here are checked further down ↓" until its group is checked (ViewerContainer; guards in `check-groups.test.tsx`, each mutation-tested; shell cap 161.6 → 161.7, "Yes, raise it"). The other two walkthrough lines stay in TODOS.*
+
+- **Where a non-checkpoint section is checked.** A leading section with no checkpoint is checked by the NEXT checkpoint's button ("Check these 2 sections"); the author looked for feedback in section 1 and found none. Possible: a line at the end of such a section saying where it is checked. Per-blank instant feedback was considered and TABLED (author: section checks are the better pedagogy).

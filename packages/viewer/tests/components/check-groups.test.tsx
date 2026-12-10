@@ -225,6 +225,84 @@ describe('guard 1 — a checkpoint checks everything since the previous one', ()
 });
 
 // -----------------------------------------------------------------------------
+// Walkthrough 2026-12-10 (ruled A) — a section with no Check of its own says
+// where its answers are checked. Bound to rendered output: the line is read
+// from the section element, not from a prop.
+// -----------------------------------------------------------------------------
+describe('a section checked further down says so', () => {
+  const laterLine = (container: HTMLElement, id: string) =>
+    container.querySelector(`[data-section-id="${id}"] .viewer-section__checked-later`);
+
+  it('shows under a plain section of a shared group, never under the group’s own checkpoint', () => {
+    const { container } = setup(docOfSections([false, true, false], 'free'));
+    expect(laterLine(container, 'sec-0')?.textContent).toContain(
+      'Your answers here are checked further down',
+    );
+    expect(laterLine(container, 'sec-1')).toBeNull();
+    // sec-2 is a one-section group (the implicit end checkpoint): its own Check is right below it.
+    expect(laterLine(container, 'sec-2')).toBeNull();
+  });
+
+  it('goes away once the group is checked — the verdicts are there instead', async () => {
+    const { container } = setup(docOfSections([false, true], 'free'));
+    expect(laterLine(container, 'sec-0')).not.toBeNull();
+    await pressCheck(groupsOf(container)[0]!);
+    expect(laterLine(container, 'sec-0')).toBeNull();
+  });
+
+  it('goes away the moment Check is pressed, while the check is still in flight', async () => {
+    const doc = docOfSections([false, true], 'free');
+    const svc = service();
+    svc.checkSection = () => new Promise<never>(() => {});
+    const store = createViewerStore({
+      userId: TEST_USER_ID,
+      activityId: ACTIVITY,
+      versionId: VERSION,
+      checkService: svc,
+    });
+    const { container } = render(<ViewerContainer document={doc} store={store} versionId={VERSION} />);
+    expect(laterLine(container, 'sec-0')).not.toBeNull();
+    await pressCheck(groupsOf(container)[0]!);
+    expect(container.querySelector('[data-section-id="sec-0"]')?.getAttribute('data-section-phase')).toBe('checking');
+    expect(laterLine(container, 'sec-0')).toBeNull();
+  });
+
+  it('never reaches paper: the print render has no line', () => {
+    const doc = docOfSections([false, true], 'free');
+    const store = createViewerStore({
+      userId: TEST_USER_ID,
+      activityId: ACTIVITY,
+      versionId: VERSION,
+      checkService: service(),
+    });
+    const { container } = render(
+      <ViewerContainer document={doc} store={store} versionId={VERSION} mode="print" />,
+    );
+    expect(container.querySelector('[data-section-id="sec-0"]')).not.toBeNull();
+    expect(laterLine(container, 'sec-0')).toBeNull();
+  });
+
+  it('a section with no questions in it says nothing', () => {
+    const doc = docOfSections([false, true], 'free');
+    const paragraph = fullDoc.sections
+      .flatMap((s) => s.rows)
+      .flatMap((r) => r.columns)
+      .flatMap((c) => c.blocks)
+      .find((b) => (b as { type?: string }).type === 'paragraph')!;
+    const reading = {
+      ...doc,
+      sections: doc.sections.map((s, i) =>
+        i === 0
+          ? { ...s, rows: [{ ...s.rows[0]!, columns: [{ ...s.rows[0]!.columns[0]!, blocks: [{ ...(paragraph as object), id: 'p-0' }] }] }] }
+          : s,
+      ),
+    } as unknown as SanitizedActivityDocument;
+    const { container } = setup(reading);
+    expect(laterLine(container, 'sec-0')).toBeNull();
+  });
+});
+
+// -----------------------------------------------------------------------------
 // GUARD 2 — single hides every mid button
 // -----------------------------------------------------------------------------
 describe('guard 2 — `single` ignores every marker', () => {
