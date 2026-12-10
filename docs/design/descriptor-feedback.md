@@ -1,6 +1,6 @@
 # Descriptor feedback on practice (design pass, 2026-12-10)
 
-> **Doc status (checked 2026-12-10): DESIGN ONLY.** Decisions DF-1 … DF-13 below are waiting for the author's yes/no. Nothing is built, no migration exists, and letter B-270 (§9) hasn't been sent. Reviewed against the code by a Fable subagent the same day; its corrections are folded in.
+> **Doc status (checked 2026-12-10): DESIGN ONLY.** Practice feedback stays right/wrong (author ruling, 2026-12-10). The per-skill level question (DF-2 … DF-11, DF-13) is handed to the curriculum side in letter B-270, and DF-12 (E-5) awaits the author. Nothing is built, no migration exists, and letter B-270 (§9) hasn't been sent. Reviewed against the code by a Fable subagent the same day; its corrections are folded in.
 
 **The ask (author, 2026-12-10, after talking to the Head of Department):** give students feedback on
 non-graded work in the five NZ refreshed-curriculum descriptors (**Emerging, Developing,
@@ -97,8 +97,9 @@ What it **cannot** support honestly:
 
 **Author ruling (2026-12-10): "For the practice, right or wrong is the correct feedback."** The
 per-question and per-sitting feedback on practice stays right/wrong plus its count. No descriptor
-word ever replaces or joins it. Whether a per-skill reading over time (DF-2 … DF-7) is still wanted
-is asked separately.
+word ever replaces or joins it. **Whether a per-skill reading over time (DF-2 … DF-7) is wanted at all is
+handed to the curriculum side (author, 2026-12-10)** in letter B-270 (§9). DF-2 … DF-11 and DF-13
+are HELD until they rule. DF-12 (E-5) doesn't depend on it and can be ruled now.
 
 **DF-1. "Non-graded content" means mixed-practice bank items on tier-tagged templates.**
 *Recommended:* the reading comes from mixed practice (daily blocks and reviews) only. It does not
@@ -274,30 +275,43 @@ toggle, the DoL targeted-practice rulings (TP-2/TP-7), and the teacher's rubric 
 
 ## 9. Drafted letter to the curriculum side (for the author to send)
 
-> **B-270 · Platform → curriculum: descriptor wording on practice, before we build (HoD,
-> 2026-12-10).** Last received: C-208.
+> **B-270 · Platform → curriculum: descriptor feedback on practice, a question for you to rule
+> (HoD, 2026-12-10).** Last received: C-208.
 >
-> Zan's HoD suggested students get feedback on non-graded work in the five descriptors. Our design
-> (platform `docs/design/descriptor-feedback.md`) would derive, per skill, **the highest D66 tier a
-> student is currently secure at** in mixed practice: at least 80% of their recent first tries at
-> that tier's templates, over at least 2 days. The teacher sees it first, on the tracker grid.
-> Students see it only where the teacher switches it on, worded about the questions ("you're getting
-> level C questions right"), never about the child, never on Home, and never the word Emerging. DoL
-> targeted practice isn't read (TP-2/TP-7 stand). Four questions:
+> Zan's HoD suggested students get feedback on non-graded work in the five descriptors. Zan has
+> ruled one part, and handed the rest to you, because it's an assessment-model question and sits
+> next to your D69 (mastery in the reported band).
 >
-> 1. **Ruling 10.** You wrote that it is a default ("How a school grades is its own call"), and the
->    platform already has a per-class graded toggle for mixed practice. Does a tier reading of this
->    kind fit your intent, or would you rather it waited for D69 (mastery in the reported band),
->    which the HoD conversation bears on?
-> 2. **Tier vs descriptor.** Is a D66 tier a fair stand-in for the descriptor of the same name? The
->    tiers are the school scheme's, and the descriptors are judged against Progress Markers. If yes,
->    we'll say "Consolidating questions". If no, we'll keep "level C questions".
-> 3. **Strand in a registry.** For the 2027 by-strand requirement, would you add each skill's
+> **Ruled on our side (2026-12-10):** for practice, right or wrong is the correct feedback. Every
+> question keeps its right/wrong mark and every sitting keeps its count ("You got 7 of 10 right"). No
+> descriptor word goes on a question, a section or a practice sitting.
+>
+> **Yours to rule:** should a student or teacher see a **per-skill level built up over time** from
+> practice? We can derive one honestly from only one source: mixed practice on your D66
+> tier-tagged templates. For example: "the highest tier the student is currently secure at",
+> meaning at least 80% right over their recent first tries at that tier, across at least 2 days.
+> Our design for it is in platform `docs/design/descriptor-feedback.md`, DF-2 to DF-7. These are
+> its limits:
+> - It can't say Emerging, because no tier is E(merging).
+> - Before the DoL pass it can't go above C, so it partly restates the pass.
+> - DoL targeted practice, lesson sections and number facts give no evidence.
+> - Practice volume may be too thin. We'd count live rows before building anything.
+>
+> Options we can see:
+> - (a) none: descriptors come only from unit tests (D74), which is ruling 10 as written;
+> - (b) teacher only, as evidence for the report judgement;
+> - (c) teacher and students, with students seeing it only where the teacher switches it on, worded
+>   about the questions ("level C questions"), never the child.
+>
+> Related questions, whichever you choose:
+> 1. **Tier vs descriptor.** Is a D66 tier a fair stand-in for the descriptor of the same name? The
+>    tiers are the school scheme's, and the descriptors are judged against Progress Markers.
+> 2. **Strand in a registry.** For the 2027 by-strand requirement, would you add each skill's
 >    resolved reporting strand (ruling 7's thread-or-override value) to a registry we mirror? It's
 >    not needed before the school sets its first 2027 reporting window.
-> 4. **DoL rubric level words for Y9–10.** Your Y9–10 DoLs use `A, M, E`. Students see released
->    rubric lines. Would descriptor words in `dol_rubric_levels:` suit the school better? It's your
->    call. (Five older drafts still spell it `x_dol_rubric_levels:`, which our importer ignores as an
->    `x_*` key. Worth a sweep when those drafts are next touched.)
+> 3. **DoL rubric level words for Y9–10.** Your Y9–10 DoLs use `A, M, E`, and students see released
+>    rubric lines. Would descriptor words in `dol_rubric_levels:` suit the school better? (Five older
+>    drafts still spell it `x_dol_rubric_levels:`, which our importer ignores as an `x_*` key.)
 >
-> Nothing on our side is built until these are answered.
+> Nothing on our side is built until you rule. The E-5 follow-ups (a tracker link on the completion
+> panel, no score on Home) don't depend on this and may go ahead separately.
