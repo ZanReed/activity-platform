@@ -95,6 +95,11 @@ What it **cannot** support honestly:
 
 ## 3. Decisions (author's yes/no per item)
 
+**Author ruling (2026-12-10): "For the practice, right or wrong is the correct feedback."** The
+per-question and per-sitting feedback on practice stays right/wrong plus its count. No descriptor
+word ever replaces or joins it. Whether a per-skill reading over time (DF-2 … DF-7) is still wanted
+is asked separately.
+
 **DF-1. "Non-graded content" means mixed-practice bank items on tier-tagged templates.**
 *Recommended:* the reading comes from mixed practice (daily blocks and reviews) only. It does not
 come from lesson sections (no tiers; they keep the C-3 tally), number facts (fluency, no tiers),
