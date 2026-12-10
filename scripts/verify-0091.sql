@@ -194,7 +194,9 @@ begin
   --   d:    right -5, -4 → step 2, due +3         → pulled, elapsed 4/7  = 0.57
   --   e:    right -2 → step 1, due +1             → pulled, elapsed 2/3  = 0.67
   --   f:    right -5, -4, then early today        → practised today: never pulled
-  --   g, h: never practised                       → new (cap 1: g, chain order)
+  --   g, h: never practised                       → new: both, g first (chain order).
+  --         0091 capped them at mixed_new_skills_per_session (1 here: g only);
+  --         0124 (C-208) lifts that cap in a review — verify-0124 pins it.
   foreach v_id in array array[v_s1, v_s3] loop
     foreach v_key in array array['a', 'b'] loop
       perform pg_temp.vfy_try(v_k, v_id, v_o, v_today - 10, 'skill.vfy0091.' || v_key, true, false, v_rev);
@@ -230,61 +232,61 @@ begin
   update classes set period_minutes = null, fact_sprint_on_at = null where id = v_k;
   n := n + 1;
 
-  -- B2 the order: new g, due a and b, the bank, then pulled e > d > c by
-  -- elapsed share; f (practised today) and h (over the new-skill cap) never.
-  -- Seven keys: pass 1 takes all seven, pass 2 the first five (g, a, b, the
-  -- bank, e); the bank's cap, floor(0.33 × 12) = 3, doesn't bind.
+  -- B2 the order: new g and h, due a and b, the bank, then pulled e > d > c
+  -- by elapsed share; f (practised today) never. Eight keys: pass 1 takes all
+  -- eight, pass 2 the first four (g, h, a, b); the bank's cap,
+  -- floor(0.33 × 12) = 3, doesn't bind. (0124: h is no longer capped out.)
   v_got := pg_temp.vfy_shape(v_k, v_s1, v_set, 12, v_zone, '{}');
-  if v_got is distinct from '91.a:2,91.b:2,91.c:1,91.d:1,91.e:2,91.g:2,disc:2' then
+  if v_got is distinct from '91.a:2,91.b:2,91.c:1,91.d:1,91.e:1,91.g:2,91.h:2,disc:1' then
     raise exception 'FAIL B2: 12 items gave %', v_got;
   end if;
   n := n + 1;
 
   -- B3 fewer items: priority order holds; pulled skills come after due ones
   v_got := pg_temp.vfy_shape(v_k, v_s1, v_set, 5, v_zone, '{}');
-  if v_got is distinct from '91.a:1,91.b:1,91.e:1,91.g:1,disc:1' then
-    raise exception 'FAIL B3: 5 items gave % (want g, a, b, the bank, e)', v_got;
+  if v_got is distinct from '91.a:1,91.b:1,91.g:1,91.h:1,disc:1' then
+    raise exception 'FAIL B3: 5 items gave % (want g, h, a, b, the bank)', v_got;
   end if;
   select string_agg(right(p.bank_key, 1), '' order by p.bank_key) into v_got
-    from review_plan(v_k, v_s1, gen_random_uuid(), v_today, v_set, 6, v_zone, '{}') p
+    from review_plan(v_k, v_s1, gen_random_uuid(), v_today, v_set, 7, v_zone, '{}') p
    where p.early;
   if v_got is distinct from 'de' then
-    raise exception 'FAIL B3: at 6 items the early keys were % (want d, e: the two highest elapsed shares)', v_got;
+    raise exception 'FAIL B3: at 7 items the early keys were % (want d, e: the two highest elapsed shares)', v_got;
   end if;
   n := n + 1;
 
   -- B4 the discrimination share: at share 0.1, 5 items hold no bank item
   v_got := pg_temp.vfy_shape(v_k, v_s1, v_set || '{"review_max_discrimination_share": 0.1}', 5, v_zone, '{}');
-  if v_got is distinct from '91.a:1,91.b:1,91.d:1,91.e:1,91.g:1' then
+  if v_got is distinct from '91.a:1,91.b:1,91.e:1,91.g:1,91.h:1' then
     raise exception 'FAIL B4: share 0.1 gave %', v_got;
   end if;
   n := n + 1;
 
   -- B5 focus: at 5 items, a, b and the bank (all in the focus chain) take
-  -- floor(0.6 × 5) = 3, and the rest fill from the others (g, then e)
+  -- floor(0.6 × 5) = 3, and the rest fill from the others (g, then h)
   v_got := pg_temp.vfy_shape(v_k, v_s1, v_set, 5, v_zone, array['chain.vfy.focus']);
-  if v_got is distinct from '91.a:1,91.b:1,91.e:1,91.g:1,disc:1' then
+  if v_got is distinct from '91.a:1,91.b:1,91.g:1,91.h:1,disc:1' then
     raise exception 'FAIL B5: focus at 5 gave %', v_got;
   end if;
   -- at 10, the focus part is capped at 6: a, b twice and the bank twice = 6
-  -- (bank cap floor(0.33 × 10) = 3 doesn't bind); others fill 4: g, e, d, c
+  -- (bank cap floor(0.33 × 10) = 3 doesn't bind); others fill 4: g, h, e, d
   v_got := pg_temp.vfy_shape(v_k, v_s1, v_set, 10, v_zone, array['chain.vfy.focus']);
-  if v_got is distinct from '91.a:2,91.b:2,91.c:1,91.d:1,91.e:1,91.g:1,disc:2' then
+  if v_got is distinct from '91.a:2,91.b:2,91.d:1,91.e:1,91.g:1,91.h:1,disc:2' then
     raise exception 'FAIL B5: focus at 10 gave %', v_got;
   end if;
   n := n + 1;
 
   -- B6 the gap: a key's items are at least as far apart as there are keys,
-  -- so with seven keys at least 5 (the gap); at 8 items, with two repeats,
-  -- still at least 7
+  -- so with eight keys at least 5 (the gap); at 9 items, with one repeat,
+  -- still at least 8 (0124: eight keys, was seven)
   select min(d) into v_i from (
     select p.seq - lag(p.seq) over (partition by p.bank_key order by p.seq) as d
       from review_plan(v_k, v_s1, gen_random_uuid(), v_today, v_set, 12, v_zone, '{}') p) x;
-  if v_i is null or v_i < 7 then raise exception 'FAIL B6: at 12, closest repeat was % apart (want ≥ 7)', v_i; end if;
+  if v_i is null or v_i < 8 then raise exception 'FAIL B6: at 12, closest repeat was % apart (want ≥ 8)', v_i; end if;
   select min(d) into v_i from (
     select p.seq - lag(p.seq) over (partition by p.bank_key order by p.seq) as d
-      from review_plan(v_k, v_s1, gen_random_uuid(), v_today, v_set, 8, v_zone, '{}') p) x;
-  if v_i is null or v_i < 7 then raise exception 'FAIL B6: at 8, closest repeat was % apart (want ≥ 7)', v_i; end if;
+      from review_plan(v_k, v_s1, gen_random_uuid(), v_today, v_set, 9, v_zone, '{}') p) x;
+  if v_i is null or v_i < 8 then raise exception 'FAIL B6: at 9, closest repeat was % apart (want ≥ 8)', v_i; end if;
   -- a three-key pool (s2: a, b and the bank, all due) gives six items, which
   -- can't be 5 apart: it relaxes to never adjacent.
   foreach v_key in array array['a', 'b'] loop
@@ -344,7 +346,7 @@ begin
   end if;
   v_sess := (v_res->'session'->>'session_id')::uuid;
   if not (select review from mixed_sessions where id = v_sess)
-     or (select planned from mixed_sessions where id = v_sess) <> 14 then
+     or (select planned from mixed_sessions where id = v_sess) <> 16 then  -- 8 keys × 2 (0124; was 7)
     raise exception 'FAIL B9: the session was review %, planned %',
       (select review from mixed_sessions where id = v_sess), (select planned from mixed_sessions where id = v_sess);
   end if;
@@ -408,13 +410,13 @@ begin
     raise exception 'FAIL B11: finished with a re-try still waiting';
   end if;
   select score_right, score_answered into v_i, v_n from mixed_sessions where id = v_sess;
-  -- planned 14: wrong on v_seq, skipped one, wrong on the last → 11 right, 13 answered
-  if v_i <> 11 or v_n <> 13 then raise exception 'FAIL B11: score %/% (want 11/13)', v_i, v_n; end if;
+  -- planned 16: wrong on v_seq, skipped one, wrong on the last → 13 right, 15 answered
+  if v_i <> 13 or v_n <> 15 then raise exception 'FAIL B11: score %/% (want 13/15)', v_i, v_n; end if;
   perform record_mixed_attempt(v_s3, v_sess, v_r2, true, false, '{}', '{}');
   if (select finished_at from mixed_sessions where id = v_sess) is null then
     raise exception 'FAIL B11: not finished once the re-try was answered';
   end if;
-  if (select score_right from mixed_sessions where id = v_sess) <> 11 then
+  if (select score_right from mixed_sessions where id = v_sess) <> 13 then
     raise exception 'FAIL B11: a right re-try changed the score';
   end if;
   n := n + 1;

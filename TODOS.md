@@ -2807,6 +2807,7 @@ From slice 5's review (review-period.md → "As built — slice 5"). None is wro
 - **After a finished review, the student's screens say "practice" again.** The `done_today` card reads "You've done today's practice", and Today's row flips from "Review" to "Practice … Done ✓". This is because 0091's preview sends `review: false` once the review is done. Fixing it needs a `reviewed` flag on the preview (a migration).
 - **"Finish here" on a part-answered review shows "Review done" with "Practise again" under it.** Tapping it resumes the rest of the review: right behaviour, odd words. The mirror case: finishing an old daily practice on a review day says "Practice done", and "Practise again" then starts the review.
 - **A review stopped with every planned question answered and a re-try still waiting resumes as "You stopped at question N of N"** (`lib/mixedPractice.ts` nextSeq). Pre-existing since slice 4.
+- **A review restarted after stopping early usually says it is thin.** `start_mixed_session` compares the remaining plan with the full `review_min_fill` floor, so the restart's `thin` is true even for a student with plenty to practise. Pre-existing; 0124's full-size reviews make stopping early likelier (Fable review, 2026-12-10). The fix compares the remainder plus what was answered today.
 
 ## Skills diagnostic, with seeding, and the re-teach suggestion (RULED 2026-11-17, unbuilt)
 

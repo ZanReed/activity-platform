@@ -1,6 +1,6 @@
 # Review period — design pass
 
-> **Doc status (checked 2026-11-30): SHIPPED.** All five slices built 2026-11-17/18 (RV-0 importer acceptance through the polish) and pushed. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+> **Doc status (checked 2026-12-10): SHIPPED.** All five slices built 2026-11-17/18 (RV-0 importer acceptance through the polish) and pushed. 0124 (C-208: never-practised skills uncapped in a review) is built locally, not yet live. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
 
 **Status:** RULED 2026-11-17 (author: "Yes to all"). Drafted and Fable-reviewed the same day. Its four major
 findings are folded in, marked "review finding". RV-0 to RV-14 were open for
@@ -147,7 +147,7 @@ stored unit stays tickable; the copy names no setting's value.
   (review, planned 6, one re-try, finished).
 - **Seen while checking, not changed:**
   - a class with no daily practice yet gets small reviews, because new skills
-    are capped at `mixed_new_skills_per_session` (2);
+    are capped at `mixed_new_skills_per_session` (2) — resolved by 0124 (C-208);
   - ~~the done screen still says "Practice done"~~ fixed in slice 5;
   - the "✕ Try again" pill in a one-try place is TODOS → Playtest sweep 1.
 - **Known:** if the re-try read fails on a check, the runner ends early and the
@@ -178,6 +178,43 @@ for students, and the planner says so.
   new-skills cap (2) also limits a review, so a class with little daily
   practice gets a short one (6 of 33 locally). Options (a) keep, (b) lift in a
   review, (c) a review-only key. No answer is needed before #98/#99 merge.
+  C-208 chose (b); built as 0124, below.
+
+## As built — 0124, never-practised skills in a review (2026-12-10)
+
+C-208 (author ruling 2026-12-10, answering B-264) chose option (b). Design
+pass "Yes to all" the same day. Built locally, not yet live.
+- **The change:** `review_plan` is restated without 0091's cap. In a review,
+  never-practised taught skills fill like any other skill, at most
+  `review_max_items_per_skill` (2) items each, with the same gap and re-try
+  rules. The daily `mixed_plan` keeps `mixed_new_skills_per_session` (2). No
+  new key, and no registry change on either side.
+- **Order unchanged:** never-practised, then due, then pulled forward. In a
+  short period, never-practised skills can crowd out due skills and
+  discrimination banks entirely (accepted by C-208 §2: a due skill left out
+  today is still due tomorrow; the bank share is a ceiling, not a floor).
+- **Scheduling needed no change.** 0091 already planned never-practised items
+  with `early = false`; only the pulled-forward tiers are early. So
+  `mixed_steps` treats a right one as a first retrieval (step 1, from today)
+  and a wrong one as step 0, due on the next practice day, with R1's one
+  re-try. verify-0124 B6 checks this through real answers.
+- **The floor follows on its own.** `review_preview`'s thin count and
+  `start_mixed_session`'s `thin` both count `review_plan`'s rows, so
+  `review_min_fill` counts never-practised skills with no change of their own.
+  The planner's "fewer for N students (not much learned yet)" stays, for
+  students with little taught.
+- **No app, Edge Function or bundle change,** so no deploy. verify-0091's plan
+  shapes (B2–B6, B9, B11) were updated for the eighth key the cap used to
+  leave out.
+- **Seen while checking, not changed:** a restart after stopping a review
+  early usually reports `thin`, because `start_mixed_session` compares the
+  remainder with the full floor. This predates 0124, but full-size reviews
+  make stopping early likelier. Filed in TODOS.
+- **Verified locally:** verify-0124 4/4 (B 7/7), mutation-tested (the cap put
+  back, the new tier marked early, the daily cap changed). Fable-reviewed:
+  nothing major; its minor findings are fixed (null-safe checks, a pulled key
+  and a stop-and-restart case in the fixture). verify-0066/0067/0068/
+  0081/0091/0092/0112/0116/0118 pass.
 
 ## 1. What C-196 rules (their side)
 
