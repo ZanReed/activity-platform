@@ -26,7 +26,7 @@ Author-only: pushes, deploys, migrations.
 
 **E-3 archive a class (0116) and E-2 hide an activity (0117) LIVE 2026-12-09** ([design](docs/design/hide-activity-archive-class.md)): 0116 pushed at `c2f53e09` (get-activity v74 hash-verified); 0117 applied by Claude at the author's request, `verify-0117` and six regression verifies green on live, pushed at `649df24b`. Two local one-offs fixed (verify-0106 fixture; a cold-import test wait): commit after `649df24b`.
 
-**Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass: F1–F22 fixed or filed; rulings taken.
+**Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass F1–F22 and runs 5–6 (R5, R6) fixed or filed; R6-4 in TODOS.
 
 **TODOS batch 3 LIVE 2026-12-04:** 0113 (the Bank listing flag refused to client roles) and 0114 (`submissions` and its view dropped; the purge restated without that step) are pushed and applied (max 0114). All eleven affected verify scripts green on live. Live schema equals main's migrations (CLI 3 output for live and local identical; `db:types:live-diff` differs only in the CLI 3 vs 2.109 format, TODOS).
 
