@@ -6,7 +6,7 @@
 // route calls retryRole) and what a slow role fetch can do at any time.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 const session = vi.hoisted(() => ({
     value: {
@@ -453,6 +453,24 @@ describe('today (period assembly PA-5, PA-6, PA-7)', () => {
 
     beforeEach(() => {
         api.fetchEntry.mockResolvedValue(NO_CHECK);
+    });
+
+    it('an activity opened from Today carries the way back AND its class (PA-7; E-5, R8a)', async () => {
+        function Landed() {
+            const state = useLocation().state as { back?: string; classId?: string } | null;
+            return <p data-testid="landed">{`${state?.back ?? 'none'}|${state?.classId ?? 'none'}`}</p>;
+        }
+        todayApi.fetchClassToday.mockResolvedValue({ on_date: '2026-11-04', activities: [A] });
+        render(
+            <MemoryRouter initialEntries={['/practice/ABC234']}>
+                <Routes>
+                    <Route path="/practice/:code" element={<FactsEntry />} />
+                    <Route path="/a/:activityId" element={<Landed />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+        fireEvent.click(await screen.findByRole('link', { name: 'Unit rates' }));
+        expect((await screen.findByTestId('landed')).textContent).toBe('/practice/ABC234|class-1');
     });
 
     it('lists the period in order: number facts, the hook, the activity, practice', async () => {

@@ -36,6 +36,7 @@ import { MARKS, markOnce, preloadGraphKitIfNeeded, preloadMathIfNeeded } from '@
 // UI review G-1: the idle warning bar, loaded when it is needed (see below).
 const IdleBar = lazy(() => import('../components/IdleBar'));
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import type { ViewerEntryState } from '../lib/viewerEntry';
 import {
   PrintButton,
   activityTypeLabel,
@@ -153,7 +154,11 @@ export default function StudentViewer() {
   const { activityId = '' } = useParams();
   // PA-7: opened from a class's Today list, the way back is that list. The
   // viewer knows nothing about periods; the link is passed in.
-  const backToToday = (useLocation().state as { back?: string } | null)?.back;
+  // E-5 (R8a): opened from a class's list, the completion panel links to that
+  // class's progress page. Both arrive as router state (lib/viewerEntry.ts).
+  const entry = useLocation().state as ViewerEntryState | null;
+  const backToToday = entry?.back;
+  const entryClassId = entry?.classId;
   const navigate = useNavigate();
   const { session, loading: sessionLoading } = useSession();
   // WHO is signed in, as a string: the only thing about the session the
@@ -1047,9 +1052,16 @@ export default function StudentViewer() {
         <section className="viewer-complete" aria-labelledby="viewer-complete-title" data-complete>
           <h2 id="viewer-complete-title">All sections checked ✓</h2>
           <p>Your teacher can see your work.</p>
-          <Link to="/" className="viewer-banner-action">
-            Back to my classes
-          </Link>
+          <div className="viewer-complete__actions">
+            {entryClassId ? (
+              <Link to={`/progress/${entryClassId}`} className="viewer-banner-action" data-complete-progress>
+                See your progress
+              </Link>
+            ) : null}
+            <Link to="/" className="viewer-banner-action">
+              Back to my classes
+            </Link>
+          </div>
         </section>
       ) : null}
       {/* The summonable tool corner, mounted HERE rather than inside

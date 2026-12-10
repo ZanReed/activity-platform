@@ -13,6 +13,7 @@
 void import('../lib/clientErrors'); // the teacher-only error log, loaded beside the page (review C5 slice 4)
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import type { ViewerEntryState } from '../lib/viewerEntry';
 import {
     fetchClassTracker,
     fetchMyTracker,
@@ -105,7 +106,7 @@ export function StudentTracker() {
                             {next ? (
                                 <p className="mt-2 text-base text-strong" data-next={unit.next?.kind}>
                                     {next.href ? (
-                                        <Link to={next.href} className="underline underline-offset-2">
+                                        <Link to={next.href} state={{ classId } satisfies ViewerEntryState} className="underline underline-offset-2">
                                             {next.text}
                                         </Link>
                                     ) : (

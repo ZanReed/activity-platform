@@ -1021,6 +1021,24 @@ describe('progress and the end of the activity (student review S5)', () => {
         );
         expect(screen.getByRole('heading', { name: 'All sections checked ✓' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Back to my classes' })).toHaveAttribute('href', '/');
+        // Opened with no class (a share link): no progress link (E-5, R8a).
+        expect(screen.queryByRole('link', { name: 'See your progress' })).toBeNull();
+    });
+
+    it('opened from a class → the completion panel links to that class\'s progress (E-5, R8a)', async () => {
+        h.session.current = { access_token: 'tok', user: { id: STUDENT_ID } };
+        h.load.current = served();
+        seedChecked(index.sections.map((sec) => sec.sectionId));
+        const { container } = render(
+            <MemoryRouter initialEntries={[{ pathname: `/a/${ACTIVITY}`, state: { classId: 'k1' } }]}>
+                <Routes>
+                    <Route path="/a/:activityId" element={<StudentViewer />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+        await waitFor(() => expect(container.querySelector('[data-complete]')).not.toBeNull());
+        expect(screen.getByRole('link', { name: 'See your progress' })).toHaveAttribute('href', '/progress/k1');
+        expect(screen.getByRole('link', { name: 'Back to my classes' })).toHaveAttribute('href', '/');
     });
 });
 

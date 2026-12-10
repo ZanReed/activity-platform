@@ -1508,7 +1508,8 @@
 }
 
 /* S5 (student review): the end of an activity, once every section is
-   checked. The page's measure, the paper surface, one action home. */
+   checked. The page's measure, the paper surface; its actions (E-5: the
+   class's progress page when opened from a class, then home) wrap with a gap. */
 .viewer-complete {
   background: var(--vw-color-paper);
   border: 1px solid var(--vw-color-line);
@@ -1527,6 +1528,12 @@
 .viewer-complete p {
   color: var(--vw-color-ink-muted);
   margin: 0 0 var(--space-3);
+}
+
+.viewer-complete__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .viewer-complete a {

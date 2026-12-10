@@ -28,6 +28,7 @@ import {
 } from '../components/AuthScreens';
 import { JoinCodeForm } from '../components/JoinCodeForm';
 import { lastOpenedActivity, readHideDone, writeHideDone } from '../lib/studentViewPrefs';
+import type { ViewerEntryState } from '../lib/viewerEntry';
 
 // SHELL-SLIMMING RUNG 3 (2026-10-18): the two Home branches a signed-in student
 // on their way to a worksheet never reaches are LAZY, so they leave the student
@@ -369,6 +370,7 @@ function StudentHome({ email }: { email: string }) {
         {continueRow ? (
           <Link
             to={`/a/${continueRow.activityId}`}
+            state={{ classId: continueRow.classId } satisfies ViewerEntryState}
             data-continue
             className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-line bg-canvas px-6 py-4 shadow-sm hover:bg-surface"
           >
@@ -454,6 +456,7 @@ function StudentHome({ email }: { email: string }) {
                         <li key={r.activityId}>
                           <Link
                             to={`/a/${r.activityId}`}
+                            state={{ classId: c.classId } satisfies ViewerEntryState}
                             className="ml-3 flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 rounded-r-md border-l-2 border-line py-1.5 pl-3 pr-2 hover:bg-surface"
                           >
                             <span className="line-clamp-2 min-w-0 text-sm font-medium text-ink underline underline-offset-2">

@@ -1,6 +1,6 @@
 # Descriptor feedback on practice (design pass, 2026-12-10)
 
-> **Doc status (checked 2026-12-10): RULED, NOT BUILT.** Ruled 2026-12-10 (see "Rulings" just below): practice feedback stays right/wrong; no practice-derived level is built (the curriculum side's C-209 recommendation, adopted by the author); DF-12 (E-5) is ruled and not yet built. Sections 3–9 are the design record the rulings answer.
+> **Doc status (checked 2026-12-10): RULED, NOT BUILT.** Ruled 2026-12-10 (see "Rulings" just below): practice feedback stays right/wrong; no practice-derived level is built (the curriculum side's C-209 recommendation, adopted by the author); DF-12 (E-5) is ruled; its (a) link is built (2026-12-10). Sections 3–9 are the design record the rulings answer.
 
 **The ask (author, 2026-12-10, after talking to the Head of Department):** give students feedback on
 non-graded work in the five NZ refreshed-curriculum descriptors (**Emerging, Developing,
@@ -42,8 +42,12 @@ B-270). This section supersedes the recommendations in §3 wherever they differ.
   rubrics use. If they have their own (for example N/A/M/E), that becomes a school-band locale by a
   new letter. The curriculum side fixes its five `x_dol_rubric_levels:` drafts.
 - **R8. E-5 (DF-12) as recommended: (a) yes, (b) yes, (c) stays filed.**
-  - (a) The completion panel gets a "See your unit tracker" link when the student arrived from a
-    class. The "Up next: …" half stays filed with its trigger.
+  - (a) The completion panel gets a "See your progress" link (Home's name for the unit tracker
+    page, `/progress/:classId`) when the student arrived from a class. **Built 2026-12-10**: the
+    class id rides in router state (`lib/viewerEntry.ts`) from Home's rows and Continue card, the
+    Today page and the tracker's next link. A DoL-practice round trip or a re-sign-in drops it, and
+    the panel then shows only "Back to my classes". The "Up next: …" half stays filed with its
+    trigger.
   - (b) No score and no level on Home.
   - (c) Past attempts stay filed, with the trigger "a student or teacher asks to see an earlier
     check of a section".

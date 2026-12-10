@@ -171,9 +171,8 @@ panel; dol-retake.md → "GUI amendment 2026-11-12"). `seeded_data` (2026-11-12 
   activity at once.
 - **E-5 Student past attempts / score / "what next"** — RULED 2026-12-10
   ([descriptor-feedback.md](docs/design/descriptor-feedback.md) R8). Open:
-  (a) a "See your unit tracker" link on the completion panel when the
-  student came from a class — ruled, not built (~½ day, no migration;
-  check the shell size); its "Up next: …" half is filed, **trigger:** a
+  (a) the "See your progress" link on the completion panel is BUILT
+  (2026-12-10); its "Up next: …" half is filed, **trigger:** a
   teacher reports students finishing and not knowing where to go.
   (c) past attempts, **trigger:** a student or teacher asks to see an
   earlier check of a section. (b) no score on Home is ruled; nothing to build.

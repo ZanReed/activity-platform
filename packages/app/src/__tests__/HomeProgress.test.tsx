@@ -11,7 +11,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { progressLabel, type ActivityProgress } from '../lib/classActivities';
 
 const h = vi.hoisted(() => ({
@@ -131,6 +131,29 @@ describe('Continue and Hide done (2026-11-15)', () => {
         expect(card).toHaveTextContent('Integers 2');
     });
 
+    it('the Continue card carries its class to the viewer (E-5, R8a)', async () => {
+        window.localStorage.setItem('student-last-opened:stu-1', 'a-half');
+        function Landed() {
+            const state = useLocation().state as { classId?: string } | null;
+            return <p data-testid="landed">{state?.classId ?? 'none'}</p>;
+        }
+        const { container } = render(
+            <MemoryRouter>
+                <Routes>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/a/:activityId" element={<Landed />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+        const card = await waitFor(() => {
+            const el = container.querySelector('[data-continue]');
+            if (!el) throw new Error('no card yet');
+            return el;
+        });
+        fireEvent.click(card);
+        expect(await screen.findByTestId('landed')).toHaveTextContent('c1');
+    });
+
     it('offers nothing when the last one is finished, or another student opened it', async () => {
         window.localStorage.setItem('student-last-opened:stu-1', 'a-done');
         window.localStorage.setItem('student-last-opened:someone-else', 'a-half');
@@ -156,5 +179,24 @@ describe('Continue and Hide done (2026-11-15)', () => {
         window.localStorage.setItem('student-home-hide-done:stu-1', '1');
         renderHome();
         expect(await screen.findByText('Integers 1')).toBeInTheDocument();
+    });
+});
+
+describe('an activity opened from Home carries its class (E-5, R8a)', () => {
+    function Landed() {
+        const state = useLocation().state as { classId?: string } | null;
+        return <p data-testid="landed">{state?.classId ?? 'none'}</p>;
+    }
+    it("the class row's link passes the class id to the viewer", async () => {
+        render(
+            <MemoryRouter>
+                <Routes>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/a/:activityId" element={<Landed />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+        fireEvent.click(await screen.findByRole('link', { name: /Integers 2/ }));
+        expect(await screen.findByTestId('landed')).toHaveTextContent('c1');
     });
 });

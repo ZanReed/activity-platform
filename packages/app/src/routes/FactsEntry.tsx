@@ -56,6 +56,7 @@
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import type { ViewerEntryState } from '../lib/viewerEntry';
 import { listMyActivityProgress, progressLabel } from '../lib/classActivities';
 import { fetchClassToday } from '../lib/classToday';
 import { VIEWER_STORAGE_PREFIX, type PracticeSession } from '@activity/viewer';
@@ -153,6 +154,9 @@ export default function FactsEntry() {
     const [starting, setStarting] = useState(false);
     // PA-5: what the teacher picked for today. Empty: this page is as it was.
     const [today, setToday] = useState<TodayPicks>([]);
+    // E-5 (R8a): the class behind Today's list, passed into the viewer so its
+    // completion panel can link to that class's progress page.
+    const [todayClassId, setTodayClassId] = useState<string | null>(null);
     const navigate = useNavigate();
     // Sessions finished today when the page last asked, for the next row (PA-7).
     const practiceDoneRef = useRef(0);
@@ -205,6 +209,7 @@ export default function FactsEntry() {
             try {
                 const cls = await classRead;
                 if (!cls) return [];
+                setTodayClassId(cls.id);
                 const { activities } = await fetchClassToday(cls.id);
                 if (activities.length === 0) return [];
                 const progress = await listMyActivityProgress().catch(() => []); // the list shows without its progress marks
@@ -373,7 +378,7 @@ export default function FactsEntry() {
     };
 
     // ---- today's links (PA-5, PA-7) ----------------------------------------------
-    const backFromActivity = { back: `/practice/${code}` };
+    const backFromActivity: ViewerEntryState = { back: `/practice/${code}`, ...(todayClassId ? { classId: todayClassId } : {}) };
     const backToToday = () => {
         setSprintRun(null);
         leaveRun();

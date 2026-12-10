@@ -9,7 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 const api = vi.hoisted(() => ({
     fetchMyTracker: vi.fn(),
@@ -118,6 +118,26 @@ describe('the next line (UT-8, UT-12)', () => {
         const el = await screen.findByText(text);
         if (href) expect(el.closest('a')?.getAttribute('href')).toBe(href);
         else expect(el.closest('a')).toBeNull();
+    });
+
+    it('the next link carries the class to the viewer (E-5, R8a)', async () => {
+        function Landed() {
+            const state = useLocation().state as { classId?: string } | null;
+            return <p data-testid="landed">{state?.classId ?? 'none'}</p>;
+        }
+        api.fetchMyTracker.mockResolvedValue([
+            { unit: 'Rates', next: { kind: 'up_next', activity_id: 'y', title: 'Graphs' }, rows: [row({})] },
+        ]);
+        render(
+            <MemoryRouter initialEntries={['/progress/k1']}>
+                <Routes>
+                    <Route path="/progress/:classId" element={<StudentTracker />} />
+                    <Route path="/a/:activityId" element={<Landed />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+        fireEvent.click(await screen.findByText('Next up: Graphs'));
+        expect((await screen.findByTestId('landed')).textContent).toBe('k1');
     });
 
     it('no next line when the server has none', async () => {
