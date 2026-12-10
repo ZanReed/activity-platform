@@ -108,8 +108,8 @@ export default function Table({
   // The table's narrowest width WITHOUT breaking a word, for the print rule
   // that shrinks its type to fit a narrow column (viewer.css; Fable print
   // stress pass F5: fixed equal columns split "11" into "1 / 1" on the key).
-  // Measured on screen — it does not depend on the column — again once fonts
-  // settle, and at beforeprint.
+  // Decided when printing starts (below), never on screen: the fit depends on
+  // the column's width ON PAPER and on print's own padding (R5-1, R6).
   const rootRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = rootRef.current;
