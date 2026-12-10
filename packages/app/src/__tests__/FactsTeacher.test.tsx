@@ -44,7 +44,8 @@ vi.mock('../lib/mixedTeacher', async (orig) => ({
     ...mixedApi,
 }));
 
-import FactsTeacher, { familySummary, guessYearEnd, LIVE_POLL_MS, yearLength, yearLine } from '../routes/FactsTeacher';
+import FactsTeacher, { Results, familySummary, guessYearEnd, LIVE_POLL_MS, yearLength, yearLine } from '../routes/FactsTeacher';
+import { ANSWER_MATCH_NOTE } from '../lib/factProbe';
 
 const student = (i: number, extra: Partial<StudentRow> = {}): StudentRow => ({
     student_id: `s${i}`,
@@ -652,5 +653,44 @@ describe('the daily facts practice panel', () => {
         expect(api.setClassYearEnd).toHaveBeenCalledWith('class-1', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
         await waitFor(() =>
             expect((screen.getByRole('button', { name: 'Switch daily practice on' }) as HTMLButtonElement).disabled).toBe(false));
+    });
+});
+
+describe('how a skill is marked, on the results (0122, GUI rule)', () => {
+    it('a text family\'s row says how it is marked; a number family\'s row has no note', () => {
+        const data = results(
+            { state: 'closed', closed_at: '2027-02-09T02:00:00Z', answer_matches: { 'fact.div.to-12': 'text' } },
+            {},
+            [student(1), student(2)],
+        );
+        const { container } = render(
+            <MemoryRouter>
+                <Results data={data} onBack={null} />
+            </MemoryRouter>,
+        );
+        expect(screen.getByText('Who needs what')).toBeTruthy();
+        expect(screen.getByText(ANSWER_MATCH_NOTE.text)).toBeTruthy();
+        const rows = [...container.querySelectorAll('th[scope="row"]')];
+        const div = rows.find((r) => r.textContent?.startsWith('Division'));
+        const mult = rows.find((r) => r.textContent?.startsWith('Multiplication'));
+        expect(div?.querySelector('[data-answer-match="text"]')).toBeTruthy();
+        expect(mult?.querySelector('[data-answer-match]')).toBeNull();
+        // ...and on a student's own family list, where a teacher asks why.
+        fireEvent.click(screen.getByRole('button', { name: 'Show students' }));
+        const each = screen.getByRole('region', { name: 'Each student' });
+        fireEvent.click(each.querySelector('button[aria-expanded="false"]')!);
+        const items = [...container.querySelectorAll('.ft-fams li')];
+        expect(items.find((li) => li.textContent?.startsWith('Division'))?.querySelector('[data-answer-match="text"]')).toBeTruthy();
+        expect(items.find((li) => li.textContent?.startsWith('Multiplication'))?.querySelector('[data-answer-match]')).toBeNull();
+    });
+
+    it('a database before 0122 (no answer_matches) shows no note and does not break', () => {
+        render(
+            <MemoryRouter>
+                <Results data={results({ state: 'closed', closed_at: '2027-02-09T02:00:00Z' }, {}, [student(1)])} onBack={null} />
+            </MemoryRouter>,
+        );
+        expect(screen.getByText('Who needs what')).toBeTruthy();
+        expect(document.querySelector('[data-answer-match]')).toBeNull();
     });
 });

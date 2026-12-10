@@ -1,9 +1,9 @@
 # Function index — GENERATED, do not edit
 
-Every function the migrations leave live in `public`, through **0121**:
+Every function the migrations leave live in `public`, through **0122**:
 244 overloads of 243 names; 45 return row sets,
 37 are `security invoker`, 131 names are called from the code, and
-43 names have been defined three or more times. Written by `pnpm db:index`; CI fails
+44 names have been defined three or more times. Written by `pnpm db:index`; CI fails
 when it is stale (`scripts/tests/function-index.test.mjs`). The parser and its limits:
 [scripts/lib/migrations.mjs](../scripts/lib/migrations.mjs). Design: review C1,
 [database-snapshot-and-types.md](design/database-snapshot-and-types.md).
@@ -72,8 +72,8 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `fact_probe_entry(p_code text)` | jsonb | definer | [0121_fact_list_answers.sql:767](../supabase/migrations/0121_fact_list_answers.sql#L767) | 5 | 0045, 0047, 0048, 0116, 0120, 0121 | app |
 | `fact_probe_family_parts(p_rev text, p_grammar integer)` | table(family_id, part) | definer | [0047_fact_probe_two_parts.sql:375](../supabase/migrations/0047_fact_probe_two_parts.sql#L375) | 1 | 0047 | — |
 | `fact_probe_judged(p_probe_id uuid, p_student_id? uuid)` | table(session_id, student_id, seq, family_id, judgment, counted_ms, flagged) | definer | [0065_fact_judged_per_student.sql:39](../supabase/migrations/0065_fact_judged_per_student.sql#L39) | 2 | 0045, 0050, 0065 | — |
-| `fact_probe_overview(p_class_id uuid)` | jsonb | definer | [0120_fact_aliases_answer_match.sql:762](../supabase/migrations/0120_fact_aliases_answer_match.sql#L762) | 5 | 0045, 0047, 0048, 0119, 0120 | app |
-| `fact_probe_results(p_probe_id uuid)` | jsonb | definer | [0048_fact_practice_prune.sql:353](../supabase/migrations/0048_fact_practice_prune.sql#L353) | 2 | 0045, 0048 | app |
+| `fact_probe_overview(p_class_id uuid)` | jsonb | definer | [0122_fact_answer_match_visible.sql:26](../supabase/migrations/0122_fact_answer_match_visible.sql#L26) | 6 | 0045, 0047, 0048, 0119, 0120, 0122 | app |
+| `fact_probe_results(p_probe_id uuid)` | jsonb | definer | [0122_fact_answer_match_visible.sql:128](../supabase/migrations/0122_fact_answer_match_visible.sql#L128) | 3 | 0045, 0048, 0122 | app |
 | `fact_probe_stat(p_probe_id uuid)` | jsonb | definer | [0046_fact_probe_family_groups.sql:40](../supabase/migrations/0046_fact_probe_family_groups.sql#L40) | 2 | 0045, 0046 | — |
 | `fact_scope_insert_only()` | trigger | invoker | [0044_fact_scope_mirror.sql:145](../supabase/migrations/0044_fact_scope_mirror.sql#L145) | 1 | 0044, 0047, 0049, 0120 | — |
 | `fact_scope_sprint_ok(s jsonb)` | boolean | invoker | [0049_fact_scope_sprint_keys.sql:40](../supabase/migrations/0049_fact_scope_sprint_keys.sql#L40) | 1 | 0049 | — |
@@ -162,7 +162,7 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `my_timezone()` | jsonb | definer | [0088_period_planner.sql:473](../supabase/migrations/0088_period_planner.sql#L473) | 1 | 0088 | app |
 | `my_unit_tracker(p_class_id uuid)` | jsonb | definer | [0118_tracker_grid.sql:207](../supabase/migrations/0118_tracker_grid.sql#L207) | 4 | 0074, 0079, 0116, 0117, 0118 | app |
 | `my_work_photo_usage()` | table(photos, attached, bytes) | definer | [0098_my_work_photo_usage.sql:21](../supabase/migrations/0098_my_work_photo_usage.sql#L21) | 1 | 0098 | app |
-| `open_fact_probe(p_class_id uuid, p_year_level integer)` | jsonb | definer | [0121_fact_list_answers.sql:426](../supabase/migrations/0121_fact_list_answers.sql#L426) | 6 | 0045, 0046, 0047, 0048, 0050, 0051, 0065, 0068, 0119, 0120, 0121 | app |
+| `open_fact_probe(p_class_id uuid, p_year_level integer)` | jsonb | definer | [0121_fact_list_answers.sql:426](../supabase/migrations/0121_fact_list_answers.sql#L426) | 6 | 0045, 0046, 0047, 0048, 0050, 0051, 0065, 0068, 0119, 0120, 0121, 0122 | app |
 | `photo_answers_on()` | boolean | definer | [0094_photo_attach.sql:74](../supabase/migrations/0094_photo_attach.sql#L74) | 2 | 0094, 0099 | viewer |
 | `photo_answers_on(p_activity_id uuid)` | boolean | definer | [0099_photo_pilot.sql:86](../supabase/migrations/0099_photo_pilot.sql#L86) | 2 | 0094, 0099 | viewer |
 | `photo_block_gate(p_uid uuid, p_activity_id uuid, p_version_id uuid, p_block_id uuid)` | integer | definer | [0116_archive_class.sql:1014](../supabase/migrations/0116_archive_class.sql#L1014) | 3 | 0095, 0099, 0116 | — |

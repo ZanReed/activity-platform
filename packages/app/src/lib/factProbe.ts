@@ -152,6 +152,26 @@ export interface ProbeInfo {
     keep_until: string;
     /** When they were removed; the class result is kept. */
     pruned_at: string | null;
+    /** 0122: family id → how its answers were marked, for this check's text
+     *  and list families only (absent: a number family, or a database before
+     *  0122). */
+    answer_matches?: Record<string, 'text' | 'set'>;
+}
+
+/** How a skill is marked, as the teacher reads it (0122; GUI rule: the
+ *  curriculum side's `answer_match` is not editable here, but it is shown).
+ *  Number skills need no note. */
+export const ANSWER_MATCH_NOTE: Record<'text' | 'set', string> = {
+    // fact_answer_correct (0120): the authored string, a missing leading zero
+    // accepted — so "as written", not "exactly".
+    text: 'Marked as written: trailing zeros count (3.00, not 3); .5 counts as 0.5',
+    // True because 0121 allows `set` only on a `factors` family (the CHECK
+    // fact_scope_family_answer_match_kind): widen that, and reword this.
+    set: 'A list of every factor, in any order',
+};
+
+export function answerMatchNote(match: string | null | undefined): string | null {
+    return match === 'text' || match === 'set' ? ANSWER_MATCH_NOTE[match] : null;
 }
 
 export interface ProbeResults {
@@ -172,6 +192,8 @@ export interface YearSkill {
     included: boolean;
     /** The teacher has made a choice for this skill (it applies to every year). */
     chosen: boolean;
+    /** 0122: how its answers are marked (absent before 0122). */
+    answer_match?: 'number' | 'text' | 'set';
 }
 
 export interface YearOption {

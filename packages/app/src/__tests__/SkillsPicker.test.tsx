@@ -12,7 +12,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { YearOption, YearSkill } from '../lib/factProbe';
+import { ANSWER_MATCH_NOTE, type YearOption, type YearSkill } from '../lib/factProbe';
 
 const api = vi.hoisted(() => ({ set: vi.fn(), reset: vi.fn() }));
 vi.mock('../lib/factProbe', async (orig) => ({
@@ -47,6 +47,26 @@ const picker = (onChanged = vi.fn(async () => true), ys = years()) =>
     render(<SkillsPicker classId="k1" years={ys} defaultYear={7} onChanged={onChanged} />);
 
 describe('the skills picker (R6)', () => {
+    it('says how a text or list skill is marked; a number skill has no note (0122, GUI rule)', () => {
+        const ys = years([
+            skill({ family_id: 'fact.round.dp', name: 'Rounding to decimal places', answer_match: 'text' }),
+            skill({ family_id: 'fact.factors.1-20', name: 'Factors of 1 to 20', answer_match: 'set' }),
+            skill({ family_id: 'fact.pow2', name: 'Powers of 2', answer_match: 'number' }),
+        ]);
+        const { container } = picker(vi.fn(async () => true), ys);
+        expect(container.querySelector('[data-skill="fact.pow2"]')).toBeTruthy();
+        expect(container.querySelector('[data-note-for="fact.pow2"]')).toBeNull();
+        const text = container.querySelector('[data-note-for="fact.round.dp"]');
+        expect(text?.getAttribute('data-answer-match')).toBe('text');
+        expect(text?.textContent).toBe(ANSWER_MATCH_NOTE.text);
+        expect(container.querySelector('[data-note-for="fact.factors.1-20"]')?.getAttribute('data-answer-match')).toBe('set');
+        // The note DESCRIBES the switch; it is not part of its name.
+        const sw = box('Rounding');
+        expect(sw.getAttribute('aria-describedby')).toBe(text?.id);
+        expect(sw.labels?.[0]?.textContent).not.toContain(ANSWER_MATCH_NOTE.text);
+        expect(box('Powers of 2').hasAttribute('aria-describedby')).toBe(false);
+    });
+
     it('shows each skill as the server has it for the chosen year, grouped, later-year skills marked', () => {
         picker();
         expect(box('Times tables 2').checked).toBe(true);

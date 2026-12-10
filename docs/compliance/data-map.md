@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-10-draft-89`. Mirrors migrations 0001–**0121**, verified
+> Version `2026-12-10-draft-90`. Mirrors migrations 0001–**0122**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -11,6 +11,8 @@
 > SECURITY DEFINER RPCs (`class.create`/`class.update` audit rows, actor +
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
+>
+> **`draft-90` (2026-12-10) — 0122 adds NO personal data and stores nothing.** Two teacher reads (`fact_probe_overview`, `fact_probe_results`) now also say how each number-facts skill is marked (`answer_match`, curriculum content). No table, column or retention change.
 >
 > **`draft-89` (2026-12-10) — 0121 adds NO personal-data column: number-facts list answers** (docs/design/number-facts-family-split.md, the factors slice). `fact_attempts.typed` and `sprint_attempts.typed` (student-derived, listed below) may now hold a list of whole numbers of up to 20 characters ("1,2,3,4,6,12") for a "list all the factors" fact, where before they held one number of up to 8. Same rows, same student, same retention; only the allowed shape is wider. The fact-scope mirror (curriculum content) may hold list answers and a `set` match kind. No retention change.
 >

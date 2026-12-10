@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-10): PARTLY SHIPPED.** R6 (0119) and the importer slice (0120: fact-id aliases, `answer_match`) are LIVE; see "As built — R6" and "As built — the importer slice". The factors slice (0121: list answers) is BUILT and committed but NOT LIVE: it awaits the author's apply, verify-0121 on live, then push; see "As built — the factors slice". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266, C-204); their PRs #101/#102 merge on our clearance letter B-267, sent once the factors slice is live.
+> **Doc status (checked 2026-12-10): PARTLY SHIPPED.** R6 (0119), the importer slice (0120) and the factors slice (0121) are LIVE. The teacher's note on how a skill is marked (0122) is BUILT and committed but NOT LIVE (the author applies 0122, runs verify-0122 on live, then pushes); see "As built — the teacher's note". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266, C-204); B-267 (clearance for PR #101) is drafted and goes once 0122 is live; PR #102 is cleared on C-205.
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
@@ -576,8 +576,8 @@ Migration **0121_fact_list_answers.sql** + expander + runner + importer.
       order, a space as a comma, the re-ask.
     All 20 facts E2E specs pass. That closes the importer slice's E2E
     leftover (TODOS → HISTORY).
-- **Still filed:** showing teachers which families need an exact answer or a
-  list (TODOS, before PR #101's clearance).
+- **Was filed, now built (0122, below):** showing teachers which families need
+  an exact answer or a list.
 - **From the Fable reviews, folded in:**
   - **Database:**
     - A stored list must hold a comma, so a 9-digit "number" can't slip in.
@@ -616,3 +616,43 @@ Migration **0121_fact_list_answers.sql** + expander + runner + importer.
     repo never reloads under a student). The guard is the order itself: PR #102
     merges only on its own clearance letter, sent after 0121 and its app are
     live, and its import comes after that.
+
+## As built — the teacher's note (2026-12-10)
+
+Migration **0122_fact_answer_match_visible.sql** + app. CLAUDE.md's GUI rule
+applies: `answer_match` belongs to the curriculum side, so teachers cannot
+edit it, but they must be able to see it. The TODOS trigger was "before the
+clearance letter for PR #101", so this was built before B-267 is sent (the
+author: "Build it first").
+
+- **Data:**
+  - `fact_probe_overview`'s per-year skills carry `answer_match`.
+  - `fact_probe_results` carries `probe.answer_matches` (family → text / set),
+    read from the check's own item snapshot, so checks opened under 0120 or
+    0121 show it too. Number families are absent.
+- **Screens:** one wording, in `ANSWER_MATCH_NOTE` (`lib/factProbe.ts`):
+  - text: "Marked as written: trailing zeros count (3.00, not 3); .5 counts as
+    0.5";
+  - set: "A list of every factor, in any order". This holds only because 0121
+    allows `set` on `factors` families alone; widening `set` means rewording
+    it (a comment says so).
+
+  The note appears in three places:
+  - under the skill's switch in the skills panel, linked to the switch with
+    `aria-describedby` (a description, not part of the switch's name);
+  - under the family name in the results' "Who needs what" table;
+  - on each student's family list in the results.
+
+  Number skills show nothing.
+- **From the Fable review, folded in:** the text wording no longer says
+  "exactly", since a missing leading zero is accepted; the panel note is a
+  description, not part of the name; the per-student list shows the note; the
+  tests are tighter (the number row is proven present, the set note is
+  checked, and a database before 0122 shows nothing). **Filed in TODOS:** the
+  daily-practice panel's family table, which needs `fact_sprint_overview`
+  restated.
+- **Proof:**
+  - verify-0122: the overview carries each skill's match; the results map
+    text and set families and leave number families out. Both mutations go
+    red.
+  - Unit tests for both screens; removing either note makes its test fail.

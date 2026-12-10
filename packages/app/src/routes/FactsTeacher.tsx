@@ -43,6 +43,7 @@ import ModalDialog from '../components/ModalDialog';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useClassInfo } from '../lib/classList';
 import {
+    answerMatchNote,
     closeProbe,
     factsLink,
     familyLabel,
@@ -849,7 +850,18 @@ export function Results({
                                         <tbody>
                                             {familyNames.map((fam) => (
                                                 <tr key={fam.id}>
-                                                    <th scope="row" style={{ fontWeight: 500 }}>{fam.name}</th>
+                                                    <th scope="row" style={{ fontWeight: 500 }}>
+                                                        {fam.name}
+                                                        {answerMatchNote(data.probe.answer_matches?.[fam.id]) ? (
+                                                            <span
+                                                                className="ft-muted ft-small"
+                                                                style={{ display: 'block', fontWeight: 400 }}
+                                                                data-answer-match={data.probe.answer_matches?.[fam.id]}
+                                                            >
+                                                                {answerMatchNote(data.probe.answer_matches?.[fam.id])}
+                                                            </span>
+                                                        ) : null}
+                                                    </th>
                                                     {[...LABELS.map((l) => l.key), 'not_judged' as const].map((label) => {
                                                         // A database without 0046 cannot split "not met":
                                                         // those students are shown under Slow's column
@@ -924,6 +936,7 @@ export function Results({
                                                 key={s.student_id}
                                                 s={s}
                                                 total={total}
+                                                answerMatches={data.probe.answer_matches}
                                                 open={openRow === s.student_id}
                                                 onToggle={() => setOpenRow((id) => (id === s.student_id ? null : s.student_id))}
                                             />
@@ -944,11 +957,14 @@ function StudentRows({
     total,
     open,
     onToggle,
+    answerMatches,
 }: {
     s: StudentRow;
     total: number;
     open: boolean;
     onToggle: () => void;
+    /** 0122: family id → text / set, for the per-family note. */
+    answerMatches?: Record<string, 'text' | 'set'>;
 }) {
     const started = s.status !== 'not_started';
     return (
@@ -985,6 +1001,12 @@ function StudentRows({
                             {s.families.map((f) => (
                                 <li key={f.family_id}>
                                     <strong>{f.name}:</strong> {LABEL_WORD[familyLabel(f)]}
+                                    {/* 0122: how this family was marked, where a teacher asks why */}
+                                    {answerMatchNote(answerMatches?.[f.family_id]) ? (
+                                        <span className="ft-muted ft-small" data-answer-match={answerMatches?.[f.family_id]}>
+                                            {' '}({answerMatchNote(answerMatches?.[f.family_id])})
+                                        </span>
+                                    ) : null}
                                     <span className="ft-muted">
                                         {' '}
                                         ({f.right !== undefined ? `${f.right} of ${f.counted} right, ` : ''}

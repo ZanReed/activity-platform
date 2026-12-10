@@ -607,6 +607,12 @@
   min-height: 36px;
 }
 
+/* 0122: how a skill is marked, under its switch (described by, not named by). */
+.ft-skill-note {
+  display: block;
+  margin: -4px 0 6px 34px;
+}
+
 .ft-skill input {
   height: 18px;
   width: 18px;

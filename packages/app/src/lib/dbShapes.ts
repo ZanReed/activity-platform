@@ -67,9 +67,9 @@ export interface JsonShapes {
   create_class: ClassRow;
   /** @shape-as-of 0106 · @derived-from dol_pass_status (to_jsonb of its rows) */
   dol_pass_status_json: RowsOf<'dol_pass_status'>;
-  /** @shape-as-of 0120 — 0120 counts a choice carried through the aliases as `chosen`; same keys, re-read 2026-12-09 */
+  /** @shape-as-of 0122 — 0122 adds each skill's `answer_match`; keys re-read 2026-12-10 */
   fact_probe_overview: ProbeOverview;
-  /** @shape-as-of 0048 */
+  /** @shape-as-of 0122 — 0122 adds `probe.answer_matches`; keys re-read 2026-12-10 */
   fact_probe_results: ProbeResults;
   /** @shape-as-of 0051 */
   fact_sprint_overview: SprintOverview;
