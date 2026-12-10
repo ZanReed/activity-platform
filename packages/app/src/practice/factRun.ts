@@ -75,6 +75,9 @@ export interface ProbeItem {
      *  answer_match); "set" for a list of factors (0121); absent means
      *  numeric equality. */
     match?: 'text' | 'set';
+    /** 0123 (C-206): the family's own response ceiling in seconds, sent only
+     *  when it differs from the session's `ceiling_s`. */
+    ceiling_s?: number;
 }
 
 /** A family's strategy text, as the registry carries it: no markup. */
@@ -421,7 +424,13 @@ export class FactRun {
         const raw = t - this.paintedAt;
         const { msPerKey } = baselineForAttempt(this.baselines, this.modality());
         const net = msPerKey === null ? raw : raw - msPerKey * keystrokesFor(this.answer);
-        return net >= this.ceilingMs;
+        return net >= this.ceilingFor(this.currentItem);
+    }
+
+    /** An item's ceiling (0123): its family's own, else the session's. The
+     *  warm-up never uses this — a typing trial keeps the session's. */
+    ceilingFor(item: ProbeItem | null | undefined): number {
+        return item?.ceiling_s !== undefined ? item.ceiling_s * 1000 : this.ceilingMs;
     }
 
     /** Raise the stuck hint if due; returns true when it changed. */
@@ -451,7 +460,7 @@ export class FactRun {
             if (!item || !answersMatch(a.typed, item.answer, item.match)) continue;
             const { msPerKey } = baselineForAttempt(this.baselines, a.modality);
             const net = msPerKey === null ? a.rtMs : Math.max(0, a.rtMs - msPerKey * keystrokesFor(a.typed));
-            if (net <= this.ceilingMs) right++;
+            if (net <= this.ceilingFor(item)) right++;
         }
         return { right, skipped, notCounted };
     }

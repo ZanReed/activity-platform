@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**Number facts ([as-built](docs/design/number-facts-family-split.md)).** 0119–0121 LIVE. **Teacher's note (0122) LIVE 2026-12-10**, verify-0122 and readers green on live. **Next: send B-267** (drafted in the notes folder) to clear PR #101.
+**Number facts ([as-built](docs/design/number-facts-family-split.md)).** 0119–0122 LIVE; PR #101 imported 2026-12-10. **Per-family ceiling (0123, C-206) BUILT, NOT LIVE. Author: apply 0123, run verify-0123 and the scripts its header names on live, push; then B-268 clears PR #102.**
 
 **UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green; CI's size failure fixed at 32cac7f8. Owed: print baseline.
 

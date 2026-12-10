@@ -32,11 +32,12 @@
  * a re-mirror of one (registry_rev, fact_grammar_rev) pair whose content
  * differs.
  */
-export const FACT_GRAMMAR_REV = 3;
+export const FACT_GRAMMAR_REV = 4;
 // 2 (0120): the optional body key `fact_id_aliases` and the listed-family key
 // `answer_match` (C-201, B-266). Facts expand exactly as in 1.
 // 3 (0121): the `factors` operation, whose answer is a LIST (C-201): the
 // factors ascending, comma-joined, judged as a set. Other facts as in 2.
+// 4 (0123): a family's own `response_ceiling_s` (C-206). Facts as in 3.
 
 /** An answer a student can type (their item 19, CR-17). */
 export const FACT_ANSWER_RE = /^-?(\d+(\.\d+)?)$/;
@@ -103,6 +104,9 @@ export interface MirroredFamily {
     strategy: FactStrategy | null;
     /** Always present in the mirror: 'number' unless a listed family says "text". */
     answer_match: AnswerMatch;
+    /** 0123 (C-206): this family's own response ceiling in seconds, net of
+     *  typing; null = fact_probe.response_ceiling_s. */
+    response_ceiling_s: number | null;
 }
 
 /** One entry of `fact_id_aliases` (0120): a retired fact id and the fact of
@@ -246,12 +250,14 @@ const PLACEHOLDERS = new Set(['a', 'b', 'b-fraction-name']);
 const GENERATED_KEYS = new Set([
     'id', 'kind', 'name', 'source_year', 'operation', 'generate', 'flags', 'shown',
     'answer', 'turnaround', 'criterion_s', 'weight', 'display', 'spoken', 'fact_count',
-    'strategy',
+    'strategy', 'response_ceiling_s',
 ]);
 const LISTED_KEYS = new Set([
     'id', 'kind', 'name', 'source_year', 'criterion_s', 'weight', 'facts', 'fact_count',
-    'strategy', 'answer_match',
+    'strategy', 'answer_match', 'response_ceiling_s',
 ]);
+/** C-206: a family's own ceiling is above its criterion and at most this. */
+export const FAMILY_CEILING_MAX = 60;
 const ANSWER_MATCHES = new Set<AnswerMatch>(['number', 'text']);
 /** A fact id as 0044's column accepts it (generated or listed). */
 const FACT_ID_RE = /^fact\.[a-z0-9.-]+(:-?[0-9]+(,-?[0-9]+)?)?$/;
@@ -639,6 +645,19 @@ export function expandFactScope(registry: unknown): FactScopeResult {
         if (!positive(raw.weight)) errors.push(`${where}: weight must be a positive number`);
         if (!Number.isInteger(raw.fact_count)) errors.push(`${where}: fact_count is not an integer (CR-23)`);
         const strategy = strategyOf(raw.strategy, where, errors);
+        // 0123 (C-206): an optional ceiling of its own, above its criterion.
+        let ceiling: number | null = null;
+        if (raw.response_ceiling_s !== undefined) {
+            const c = raw.response_ceiling_s;
+            if (
+                typeof c !== 'number' || !Number.isFinite(c) || c > FAMILY_CEILING_MAX ||
+                !(typeof raw.criterion_s === 'number' && c > raw.criterion_s)
+            ) {
+                errors.push(`${where}: response_ceiling_s ${JSON.stringify(c)} must be above criterion_s and at most ${FAMILY_CEILING_MAX}`);
+            } else {
+                ceiling = c;
+            }
+        }
 
         const before = facts.length;
         // 0121: a list operation's answers are lists, judged as a set.
@@ -853,6 +872,7 @@ export function expandFactScope(registry: unknown): FactScopeResult {
             fact_count: count,
             strategy,
             answer_match: listRule ? 'set' : answerMatch,
+            response_ceiling_s: ceiling,
         });
     });
 

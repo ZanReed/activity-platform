@@ -4065,6 +4065,21 @@ async function main() {
         process.exit(1);
     }
 
+    // 0123: a family's own response ceiling needs the function that stores it
+    // (`schema: 6`); an older one would drop it and time those facts out at 15 s.
+    if (
+        factScope && factScopePlan &&
+        factScope.families.some((f) => f.response_ceiling_s !== null && f.response_ceiling_s !== undefined) &&
+        (factScopePlan.schema ?? 1) < 6
+    ) {
+        console.error(
+            '\nREFUSED — this registry gives a family its own response ceiling, and the database\'s\n' +
+                'mirror function predates it. Nothing was written.\n\n' +
+                '  Apply migration 0123 and re-run:\n    supabase db push --remote\n',
+        );
+        process.exit(1);
+    }
+
     // 0120: aliases are append-only across revisions (C-201). A revision that
     // drops one an earlier revision carried would cut those students' history
     // off from their facts; the database reports it, the import stops.
@@ -4483,7 +4498,8 @@ async function main() {
                 `    ${fam.family_id.padEnd(22)} ${String(fam.fact_count).padStart(4)} facts · ` +
                     `${fam.criterion_s} s${fam.turnaround ? ' · turnaround' : ''}` +
                     `${fam.answer_match === 'text' ? ' · text answers' : ''}` +
-                    `${fam.answer_match === 'set' ? ' · list answers' : ''}`,
+                    `${fam.answer_match === 'set' ? ' · list answers' : ''}` +
+                    `${fam.response_ceiling_s ? ` · ceiling ${fam.response_ceiling_s} s` : ''}`,
             );
         }
         console.log(

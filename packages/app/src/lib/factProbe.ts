@@ -156,6 +156,10 @@ export interface ProbeInfo {
      *  and list families only (absent: a number family, or a database before
      *  0122). */
     answer_matches?: Record<string, 'text' | 'set'>;
+    /** The check's own ceiling, and (0123) each family's effective one; a
+     *  check from before 0123 has no per-family ceiling. */
+    ceiling_s?: number;
+    families?: { family_id: string; ceiling_s?: number }[];
 }
 
 /** How a skill is marked, as the teacher reads it (0122; GUI rule: the
@@ -172,6 +176,23 @@ export const ANSWER_MATCH_NOTE: Record<'text' | 'set', string> = {
 
 export function answerMatchNote(match: string | null | undefined): string | null {
     return match === 'text' || match === 'set' ? ANSWER_MATCH_NOTE[match] : null;
+}
+
+/** Everything a teacher should know about how a skill is judged (0122, 0123):
+ *  how it is marked, and its own time limit when it differs from the rest.
+ *  Null when there is nothing to say (a number skill on the usual limit). */
+export function skillNote(
+    match: string | null | undefined,
+    ceilingS: number | null | undefined,
+    defaultCeilingS: number | null | undefined,
+): string | null {
+    const parts: string[] = [];
+    const marked = answerMatchNote(match);
+    if (marked) parts.push(marked);
+    if (ceilingS != null && defaultCeilingS != null && ceilingS !== defaultCeilingS) {
+        parts.push(`Time limit ${ceilingS} s (others ${defaultCeilingS} s)`);
+    }
+    return parts.length ? parts.join(' · ') : null;
 }
 
 export interface ProbeResults {
@@ -194,6 +215,9 @@ export interface YearSkill {
     chosen: boolean;
     /** 0122: how its answers are marked (absent before 0122). */
     answer_match?: 'number' | 'text' | 'set';
+    /** 0123: its own time limit (null = the usual one), and the usual one. */
+    response_ceiling_s?: number | null;
+    default_ceiling_s?: number;
 }
 
 export interface YearOption {

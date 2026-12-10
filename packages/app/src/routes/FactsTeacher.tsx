@@ -43,7 +43,6 @@ import ModalDialog from '../components/ModalDialog';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useClassInfo } from '../lib/classList';
 import {
-    answerMatchNote,
     closeProbe,
     factsLink,
     familyLabel,
@@ -51,6 +50,7 @@ import {
     fetchResults,
     openProbe,
     setClassYearEnd,
+    skillNote,
     type ClassStat,
     type FamilyLabel,
     type ProbeOverview,
@@ -734,6 +734,13 @@ export function Results({
     // Students who started, per family and label (members only, like the class numbers).
     const started = data.students.filter((s) => s.is_member && s.status !== 'not_started');
     const familyNames = started[0]?.families.map((f) => ({ id: f.family_id, name: f.name })) ?? [];
+    // 0122/0123: how each family was marked and timed in THIS check.
+    const noteFor = (familyId: string) =>
+        skillNote(
+            data.probe.answer_matches?.[familyId],
+            data.probe.families?.find((f) => f.family_id === familyId)?.ceiling_s,
+            data.probe.ceiling_s,
+        );
     const inCell = (familyId: string, label: FamilyLabel) =>
         started.filter((s) => {
             const f = s.families.find((x) => x.family_id === familyId);
@@ -852,13 +859,13 @@ export function Results({
                                                 <tr key={fam.id}>
                                                     <th scope="row" style={{ fontWeight: 500 }}>
                                                         {fam.name}
-                                                        {answerMatchNote(data.probe.answer_matches?.[fam.id]) ? (
+                                                        {noteFor(fam.id) ? (
                                                             <span
                                                                 className="ft-muted ft-small"
                                                                 style={{ display: 'block', fontWeight: 400 }}
                                                                 data-answer-match={data.probe.answer_matches?.[fam.id]}
                                                             >
-                                                                {answerMatchNote(data.probe.answer_matches?.[fam.id])}
+                                                                {noteFor(fam.id)}
                                                             </span>
                                                         ) : null}
                                                     </th>
@@ -937,6 +944,7 @@ export function Results({
                                                 s={s}
                                                 total={total}
                                                 answerMatches={data.probe.answer_matches}
+                                                noteFor={noteFor}
                                                 open={openRow === s.student_id}
                                                 onToggle={() => setOpenRow((id) => (id === s.student_id ? null : s.student_id))}
                                             />
@@ -958,6 +966,7 @@ function StudentRows({
     open,
     onToggle,
     answerMatches,
+    noteFor,
 }: {
     s: StudentRow;
     total: number;
@@ -965,6 +974,8 @@ function StudentRows({
     onToggle: () => void;
     /** 0122: family id → text / set, for the per-family note. */
     answerMatches?: Record<string, 'text' | 'set'>;
+    /** 0122/0123: the per-family note (marking and time limit). */
+    noteFor?: (familyId: string) => string | null;
 }) {
     const started = s.status !== 'not_started';
     return (
@@ -1002,9 +1013,9 @@ function StudentRows({
                                 <li key={f.family_id}>
                                     <strong>{f.name}:</strong> {LABEL_WORD[familyLabel(f)]}
                                     {/* 0122: how this family was marked, where a teacher asks why */}
-                                    {answerMatchNote(answerMatches?.[f.family_id]) ? (
+                                    {noteFor?.(f.family_id) ? (
                                         <span className="ft-muted ft-small" data-answer-match={answerMatches?.[f.family_id]}>
-                                            {' '}({answerMatchNote(answerMatches?.[f.family_id])})
+                                            {' '}({noteFor(f.family_id)})
                                         </span>
                                     ) : null}
                                     <span className="ft-muted">

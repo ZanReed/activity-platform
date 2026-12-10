@@ -11,6 +11,7 @@ import twoPartRegistry from './fixtures/fact-scope-registry.d0144e8d.json';
 import sprintRegistry from './fixtures/fact-scope-registry.2d20d8c9.json';
 import aliasRegistry from './fixtures/fact-scope-registry.159042e7.json';
 import factorsRegistry from './fixtures/fact-scope-registry.7e6a34c3.json';
+import ceilingRegistry from './fixtures/fact-scope-registry.c16e11b0.json';
 import {
     expandFactScope,
     numberWords,
@@ -448,8 +449,8 @@ describe('expandFactScope — the factors operation, list answers (0121)', () =>
     };
     const fam = (r: Loose, id: string) => r.body.families.find((f: Loose) => f.id === id);
 
-    it('the grammar is 3', () => {
-        expect(FACT_GRAMMAR_REV).toBe(3);
+    it('the grammar is at least 3', () => {
+        expect(FACT_GRAMMAR_REV).toBeGreaterThanOrEqual(3);
     });
 
     it('reproduces their counts: 21 families, 1198 facts, 20 factor facts each', () => {
@@ -495,5 +496,46 @@ describe('expandFactScope — the factors operation, list answers (0121)', () =>
             const f = fam(r, 'fact.factors.21-40');
             f.generate.x.max = 60; f.fact_count = 40;
         })).toMatch(/"1,2,3,4,5,6,10,12,15,20,30,60" of fact\.factors\.21-40:60 is not typeable/);
+    });
+});
+
+// The ceiling fixture is their regenerated revision 2 (PR #102 head 379db0c,
+// revision c16e11b0…, graph v0.19.14; C-206): 7e6a34c3 plus each factor
+// family's own response_ceiling_s. Not imported until our clearance.
+describe('expandFactScope — a family\'s own response ceiling (0123, C-206)', () => {
+    const m = mirrorOf(ceilingRegistry);
+    const broken = (mutate: (r: Loose) => void): string => {
+        const r = clone(ceilingRegistry) as Loose;
+        mutate(r);
+        const result = expandFactScope(r);
+        if (result.ok) throw new Error('expected the expander to refuse');
+        return result.errors.join('\n');
+    };
+    const fam = (r: Loose, id: string) => r.body.families.find((f: Loose) => f.id === id);
+
+    it('the grammar is 4', () => {
+        expect(FACT_GRAMMAR_REV).toBe(4);
+    });
+
+    it('mirrors 20 s and 30 s on the factor families, null everywhere else; nothing else moved', () => {
+        const ceilings = Object.fromEntries(m.families.map((f) => [f.family_id, f.response_ceiling_s]));
+        expect(ceilings['fact.factors.1-20']).toBe(20);
+        expect(ceilings['fact.factors.21-40']).toBe(30);
+        expect(m.families.filter((f) => f.response_ceiling_s !== null)).toHaveLength(2);
+        expect(m.families).toHaveLength(21);
+        expect(m.facts).toHaveLength(1198);
+        expect(m.aliases).toHaveLength(187);
+        expect(mirrorOf(factorsRegistry).families.every((f) => f.response_ceiling_s === null)).toBe(true);
+    });
+
+    it('refuses a ceiling at or below the criterion, above 60, or not a number', () => {
+        for (const bad of [10, 61, '30']) {
+            expect(broken((r) => { fam(r, 'fact.factors.21-40').response_ceiling_s = bad; }))
+                .toMatch(/fact\.factors\.21-40: response_ceiling_s .* must be above criterion_s and at most 60/);
+        }
+        // a listed family may carry one too
+        const r = clone(ceilingRegistry) as Loose;
+        fam(r, 'fact.round.dp').response_ceiling_s = 12;
+        expect(expandFactScope(r).ok).toBe(true);
     });
 });

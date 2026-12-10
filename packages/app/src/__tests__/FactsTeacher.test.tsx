@@ -694,3 +694,24 @@ describe('how a skill is marked, on the results (0122, GUI rule)', () => {
         expect(document.querySelector('[data-answer-match]')).toBeNull();
     });
 });
+
+describe('a family\'s own time limit, on the results (0123, GUI rule)', () => {
+    it('a family with a longer limit than the check\'s says so; one on the usual limit does not', () => {
+        const data = results(
+            {
+                state: 'closed', closed_at: '2027-02-09T02:00:00Z', ceiling_s: 15,
+                families: [{ family_id: 'fact.div.to-12', ceiling_s: 30 }, { family_id: 'fact.mult.to-12', ceiling_s: 15 }],
+            },
+            {},
+            [student(1)],
+        );
+        const { container } = render(
+            <MemoryRouter>
+                <Results data={data} onBack={null} />
+            </MemoryRouter>,
+        );
+        const rows = [...container.querySelectorAll('th[scope="row"]')];
+        expect(rows.find((r) => r.textContent?.startsWith('Division'))?.textContent).toContain('Time limit 30 s (others 15 s)');
+        expect(rows.find((r) => r.textContent?.startsWith('Multiplication'))?.textContent).not.toContain('Time limit');
+    });
+});

@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-10): PARTLY SHIPPED.** R6 (0119), the importer slice (0120) and the factors slice (0121) are LIVE. The teacher's note on how a skill is marked (0122) is LIVE (applied 2026-12-10 at the author's request; verify-0122, -0045 to -0048, -0119 and -0121 green on live); see "As built — the teacher's note". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266, C-204); B-267 (clearance for PR #101) is drafted and ready to send; PR #102 is cleared on C-205.
+> **Doc status (checked 2026-12-10): PARTLY SHIPPED.** R6 (0119), the importer slice (0120), the factors slice (0121) and the teacher's note (0122) are LIVE; PR #101 (revision 159042e7) is merged and IMPORTED live 2026-12-10. The per-family response ceiling (0123, C-206's ask-back) is BUILT and committed but NOT LIVE: apply 0123, run verify-0123 and the scripts its header names on live, push; then B-268 clears PR #102 at head 379db0cf (revision c16e11b0). See "As built — the per-family ceiling".
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
@@ -656,3 +656,77 @@ author: "Build it first").
     text and set families and leave number families out. Both mutations go
     red.
   - Unit tests for both screens; removing either note makes its test fail.
+
+## The per-family ceiling: C-206, design pass and rulings (2026-12-10)
+
+C-206 says the author ruled 15 s too short for listing factors.
+`fact.factors.1-20` gets 20 s and `fact.factors.21-40` gets 30 s, both net of
+typing, with the criteria unchanged at 6 s and 10 s. Their ask-back is an
+optional family key, `response_ceiling_s`, above the family's `criterion_s`
+and at most 60.
+
+The author ruled "Yes to all four":
+- **C1:** accept the shape.
+- **C2:** each family on a check's and a practice session's snapshot carries
+  its effective ceiling, and every judgment reads it. A snapshot from before
+  has none, so nothing past changes.
+- **C3:** an item carries `ceiling_s` only when it differs, for the browser's
+  "Stuck?" prompt and done count. The warm-up keeps the session's ceiling.
+- **C4:** Claude imports #101 now. Done 2026-12-10: a registry-only run from
+  an empty folder, 0 activities created or updated, revision 159042e7 mirrored
+  with 187 aliases. verify-0120, -0121, -0119, -0122 and -0050 are green on
+  live, and verify-0120's alias rows now bite on real data.
+
+## As built — the per-family ceiling (2026-12-10)
+
+Migration **0123_fact_family_ceiling.sql** + expander + runner + importer.
+
+- **Expander:** `FACT_GRAMMAR_REV` 3 → 4. `response_ceiling_s` is allowed on
+  generated and listed families, above the criterion and at most
+  `FAMILY_CEILING_MAX` 60. It is mirrored as `response_ceiling_s`, null when
+  absent. Tests against their revision c16e11b0 (PR #102 head 379db0c, a
+  fixture, not imported) reproduce 20 s and 30 s on the factor families and
+  nothing else moved: 21 families, 1198 facts, 187 aliases.
+- **Database:**
+  - `fact_scope_family.response_ceiling_s` is nullable, with CHECKs for at
+    most 60 and above the criterion.
+  - `sync_fact_scope` mirrors, compares and gates it, and says `schema: 6`.
+    The importer refuses a registry with a family ceiling against a lower
+    schema, and its dry run prints "ceiling N s".
+  - `open_fact_probe` and `fact_sprint_entry` put each family's effective
+    `ceiling_s` on the snapshot, and the family's own on an item when it
+    differs.
+  - `fact_probe_judged` (the timeout, "correct", and the counted time in the
+    rate), `fact_sprint_log`, `fact_sprint_score` and `fact_sprint_best`
+    judge by the family's ceiling, else the session's.
+  - The two student payloads pass `ceiling_s`.
+- **Runner:** `ceilingFor(item)` drives "Stuck? Skip is fine." and the
+  done-screen count; the warm-up keeps the session's ceiling.
+- **Proof:**
+  - **verify-0123** covers the column and CHECKs, sync's gates, and an end to
+    end with a 20 s family beside a 15 s one. A right answer at 17 s net is
+    slow for one and a timeout for the other, in the check (with the counted
+    time capped at each family's ceiling) and in practice.
+  - **Seven SQL mutations, all red.** Not provable by behaviour: practice's
+    score and "best" count only quick and right answers, which are always
+    inside any ceiling. Their restatement keeps the rule in one shape and
+    cannot change a result.
+  - **Browser:** a unit test (the family's 30 s, a number item's 15 s, the
+    done count), mutation-proven. Expander and importer tests.
+  - The regression verifies are green locally.
+- **From the Fable review, folded in:**
+  - **The pre-0123 fallback is proven.** verify-0123 C2b and C3b strip
+    `ceiling_s` from a check's and a practice session's snapshot and assert the
+    session's ceiling applies. Q8 and Q9 drop the fallback and go red: ten SQL
+    mutations in all, all red.
+  - **GUI rule, the time limit is visible.** `fact_probe_overview`'s skills
+    carry `response_ceiling_s` and `default_ceiling_s`, restated in 0123 and
+    checked by C4 and Q10. One helper, `skillNote`, joins how a skill is marked
+    with "Time limit 30 s (others 15 s)" when its limit differs. It appears in
+    the skills panel and in both places on the results, read from the check's
+    own `families` snapshot. Unit tests cover both screens; removing the
+    time-limit part makes both fail.
+  - **Not changed, noted:** the "about N minutes" estimate (`minutes.ts`, a
+    flat 10 s per item) never used the ceiling, so nothing regressed. A check
+    heavy in factor items reads optimistic. Weighting it is the author's call
+    if it matters.

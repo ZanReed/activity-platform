@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-10-draft-90`. Mirrors migrations 0001–**0122**, verified
+> Version `2026-12-10-draft-91`. Mirrors migrations 0001–**0123**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -11,6 +11,8 @@
 > SECURITY DEFINER RPCs (`class.create`/`class.update` audit rows, actor +
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
+>
+> **`draft-91` (2026-12-10) — 0123 adds NO personal-data column.** `fact_scope_family.response_ceiling_s` is curriculum content (a number-facts family's own time limit, C-206). The judgments over existing student rows (`fact_attempts`, `sprint_attempts`) read it; nothing is stored about a student that was not before. No retention change.
 >
 > **`draft-90` (2026-12-10) — 0122 adds NO personal data and stores nothing.** Two teacher reads (`fact_probe_overview`, `fact_probe_results`) now also say how each number-facts skill is marked (`answer_match`, curriculum content). No table, column or retention change.
 >

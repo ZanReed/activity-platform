@@ -47,6 +47,17 @@ const picker = (onChanged = vi.fn(async () => true), ys = years()) =>
     render(<SkillsPicker classId="k1" years={ys} defaultYear={7} onChanged={onChanged} />);
 
 describe('the skills picker (R6)', () => {
+    it('says when a skill has its own time limit (0123, GUI rule), beside how it is marked', () => {
+        const ys = years([
+            skill({ family_id: 'fact.factors.21-40', name: 'Factors of 21 to 40', answer_match: 'set', response_ceiling_s: 30, default_ceiling_s: 15 }),
+            skill({ family_id: 'fact.pow2', name: 'Powers of 2', answer_match: 'number', response_ceiling_s: null, default_ceiling_s: 15 }),
+        ]);
+        const { container } = picker(vi.fn(async () => true), ys);
+        expect(container.querySelector('[data-note-for="fact.factors.21-40"]')?.textContent)
+            .toBe(`${ANSWER_MATCH_NOTE.set} · Time limit 30 s (others 15 s)`);
+        expect(container.querySelector('[data-note-for="fact.pow2"]')).toBeNull();
+    });
+
     it('says how a text or list skill is marked; a number skill has no note (0122, GUI rule)', () => {
         const ys = years([
             skill({ family_id: 'fact.round.dp', name: 'Rounding to decimal places', answer_match: 'text' }),

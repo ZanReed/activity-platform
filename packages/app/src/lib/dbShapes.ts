@@ -67,7 +67,7 @@ export interface JsonShapes {
   create_class: ClassRow;
   /** @shape-as-of 0106 · @derived-from dol_pass_status (to_jsonb of its rows) */
   dol_pass_status_json: RowsOf<'dol_pass_status'>;
-  /** @shape-as-of 0122 — 0122 adds each skill's `answer_match`; keys re-read 2026-12-10 */
+  /** @shape-as-of 0123 — 0123 adds each skill's `response_ceiling_s` and `default_ceiling_s`; keys re-read 2026-12-10 */
   fact_probe_overview: ProbeOverview;
   /** @shape-as-of 0122 — 0122 adds `probe.answer_matches`; keys re-read 2026-12-10 */
   fact_probe_results: ProbeResults;
@@ -107,7 +107,7 @@ export interface JsonShapes {
   my_activity_progress_json: RowsOf<'my_activity_progress'>;
   /** @shape-as-of 0118 — 0118 reads statuses from tracker_statuses; same keys, re-read 2026-12-09 */
   my_unit_tracker: { units: StudentTrackerUnit[] };
-  /** @shape-as-of 0121 — 0121 passes a set match onto the stored items only; same keys, re-read 2026-12-10 */
+  /** @shape-as-of 0123 — 0123 adds `ceiling_s` to the stored families and items only; same keys, re-read 2026-12-10 */
   open_fact_probe: { probe_id: string };
   /** @shape-as-of 0092 — returns class_plan(), restated in 0092; keys re-read 2026-11-26 */
   reorder_class_plan: ClassPlan;

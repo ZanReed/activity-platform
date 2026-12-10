@@ -19,7 +19,7 @@
 // =============================================================================
 
 import { useId, useState } from 'react';
-import { answerMatchNote, resetClassFactSkills, setClassFactSkill, type YearOption, type YearSkill } from '../lib/factProbe';
+import { skillNote, resetClassFactSkills, setClassFactSkill, type YearOption, type YearSkill } from '../lib/factProbe';
 
 export const SKILLS_COPY = {
     heading: 'Number facts skills',
@@ -59,6 +59,7 @@ export default function SkillsPicker({
     if (!shown?.skills) return null;
     const skills = shown.skills;
     const isOn = (s: YearSkill) => pending[s.family_id] ?? s.included;
+    const noteOf = (s: YearSkill) => skillNote(s.answer_match, s.response_ceiling_s, s.default_ceiling_s);
     const anyChosen = years.some((y) => y.skills?.some((s) => s.chosen));
 
     const settle = (ok: boolean) => setSave(ok ? { kind: 'saved' } : { kind: 'error', text: SKILLS_COPY.reread });
@@ -132,7 +133,7 @@ export default function SkillsPicker({
                                         checked={isOn(s)}
                                         onChange={(e) => void flip(s, e.target.checked)}
                                         // 0122: the note describes the switch rather than naming it.
-                                        aria-describedby={answerMatchNote(s.answer_match) ? `${groupId}-m-${s.family_id}` : undefined}
+                                        aria-describedby={noteOf(s) ? `${groupId}-m-${s.family_id}` : undefined}
                                     />
                                     <span>
                                         {s.name}
@@ -141,14 +142,14 @@ export default function SkillsPicker({
                                         )}
                                     </span>
                                 </label>
-                                {answerMatchNote(s.answer_match) ? (
+                                {noteOf(s) ? (
                                     <span
                                         id={`${groupId}-m-${s.family_id}`}
                                         className="ft-muted ft-small ft-skill-note"
                                         data-answer-match={s.answer_match}
                                         data-note-for={s.family_id}
                                     >
-                                        {answerMatchNote(s.answer_match)}
+                                        {noteOf(s)}
                                     </span>
                                 ) : null}
                             </li>

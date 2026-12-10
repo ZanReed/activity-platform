@@ -519,6 +519,32 @@ describe('a sprint session', () => {
         expect(run.summary().right).toBe(5);
     });
 
+    it('an item with its own ceiling (0123): "Stuck?" waits for it, and the done count uses it', () => {
+        const saved: AttemptRecord[] = [];
+        const its: ProbeItem[] = [
+            { n: 1, display: 'Factors of 36: __', spoken: 'f', answer: '1,2,3,4,6,9,12,18,36', match: 'set', ceiling_s: 30 },
+            { n: 2, display: '7 × 8 = __', spoken: 's', answer: '56' },
+        ];
+        const run = new FactRun({
+            items: its, ceilingS: 15, rng: seeded(),
+            onAttempt: (a) => saved.push(a),
+            resume: { index: 0, baselines: { keyboard: 200, keypad: null }, prior: { right: 0, skipped: 0, notCounted: 0 } },
+            sprint: { boxMs: 300_000, reaskGap: 3, families: [] },
+        });
+        run.painted(0);
+        expect(run.stuckAt(16_000)).toBe(false); // past the session's 15 s, inside the family's 30
+        expect(run.stuckAt(30_300)).toBe(true); // 30.3 s raw − one key (Enter) × 0.2 s = 30.1 s net
+        // right at about 20 s net (20 s raw + 21 keys × 0.2 s): inside 30, so counted
+        typeAll(run, '1,2,3,4,6,9,12,18,36', 'keyboard', 100);
+        run.enter('keyboard', 24_200);
+        const t = 24_210;
+        run.painted(t);
+        expect(run.stuckAt(t + 16_000)).toBe(true); // a number item keeps 15 s
+        typeAll(run, '56', 'keyboard', t + 100);
+        run.enter('keyboard', t + 17_000); // 17 s raw, 16.4 s net: past 15, not counted
+        expect(run.summary().right).toBe(1);
+    });
+
     it('a skip is a miss; a miss on the last fact has no repeat (it would only be copying)', () => {
         const { run, saved } = sprint(2, { families: [] });
         const t = answer(run, '1', 0);

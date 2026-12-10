@@ -2985,6 +2985,18 @@ test('§FS a registry with list answers is refused by a pre-0121 mirror function
     assert.equal(r1.code, 0, r1.output);
 });
 
+// 0123: their regenerated revision 2 (PR #102 head 379db0c, c16e11b0…).
+const CEILING_FIXTURE = join(repoRoot, 'packages/app/src/__tests__/fixtures/fact-scope-registry.c16e11b0.json');
+
+test('§FS a registry with a family ceiling is refused by a pre-0123 function, reported by a 0123 one', async () => {
+    const old = await runImport(factPlanStub(5), ['--fact-registry', CEILING_FIXTURE, '--dry-run']);
+    assert.notEqual(old.code, 0);
+    assert.match(old.output, /REFUSED — this registry gives a family its own response ceiling/);
+    const ok = await runImport(factPlanStub(6), ['--fact-registry', CEILING_FIXTURE, '--dry-run']);
+    assert.equal(ok.code, 0, ok.output);
+    assert.match(ok.output, /fact\.factors\.21-40 +20 facts · 10 s · list answers · ceiling 30 s\n/);
+});
+
 // =============================================================================
 // §HK — the hook registry (C-97; docs/design/chain-hooks-view.md CH-2/CH-3)
 // =============================================================================
