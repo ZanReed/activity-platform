@@ -148,7 +148,7 @@ Live check, same day: all 4 live Google users and both email users have `email_c
 
 **What this changed.** §3 assumed Supabase marks an Azure email verified only when `xms_edov` says so. Round 1 shows the opposite: with the claim **absent**, Supabase treats the email as verified. The original D2 (`email_confirmed_at is not null`) therefore guards nothing for Microsoft unless the app sends `xms_edov`, which is a portal setting, the exact drift D2 exists to stop.
 
-**D2 (re-ruled 2026-12-10, author's yes):** in `handle_new_auth_user`, the allowlist and `student_domain` fast paths fire for an `azure` sign-in only when `new.raw_user_meta_data->'custom_claims'->>'xms_edov' = 'true'`; absent or false falls to **pending**. Other providers keep `email_confirmed_at is not null`. The `verify-01xx` script covers: an azure row with `xms_edov` absent (pending), `false` (pending), `true` + allowlisted (teacher), and a Google row (unchanged).
+**D2 (re-ruled 2026-12-10, author's yes):** in `handle_new_auth_user`, the allowlist and `student_domain` fast paths fire for an `azure` sign-in only when `new.raw_user_meta_data->'custom_claims'->>'xms_edov' = 'true'`; absent or false falls to **pending**. Other providers are unchanged from 0033. *(As built, 0125: a first draft also required `email_confirmed_at` for other providers. The Fable review found that the trigger runs after GoTrue's INSERT and before it confirms the address, so the column is NULL for every real sign-in; it sent new Google teachers to pending, reproduced locally. Dropped. Google issues only verified addresses, and the email provider is off live.)* `verify-0125` covers azure with `xms_edov` absent, `false` and `true`, both fast paths, and Google and email rows in GoTrue's real INSERT shape (unconfirmed).
 
 **Automatic linking** still happens before our trigger and follows Supabase's own `email_verified`. Round 3 shows two layers in front of it (Microsoft drops the unverified email; Supabase refuses the sign-in), and the production app must still send `xms_edov` (§7 step 1, checked at §7 step 4). That residue is accepted under D1-A.
 
@@ -173,7 +173,7 @@ Live check, same day: all 4 live Google users and both email users have `email_c
 2. **`lib/auth.ts`:**
    - `signIn(provider, opts)` replaces `signInWithGoogle`
    - Azure gets `scopes: 'email openid profile'`
-   - `includeDistrictHint` maps to `domain_hint` for Microsoft (`hd` for Google)
+   - `includeDistrictHint` maps to `hd` for Google only. *(As built: no `domain_hint` for Microsoft. `districtHint` names a Google Workspace domain, and sending it to Microsoft could route a student to the wrong directory.)*
    - `forceAccountPicker` maps to `prompt=select_account` for both
 
    `authHelper.test.ts` extends to both providers.

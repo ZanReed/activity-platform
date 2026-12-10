@@ -7,6 +7,7 @@
 
 import { rpc } from './db';
 import { supabase } from './supabase';
+import { SCHOOL_ACCOUNT } from './authProviders';
 
 /**
  * Each class's count of current students (removed ones excluded), in one read:
@@ -61,7 +62,7 @@ export async function listClassRosters(): Promise<ClassRoster[]> {
 
 /** The words a teacher posts for students. One definition, tested. */
 export function joinInstructions(className: string, code: string, url: string): string {
-    return `To join ${className}: open ${url} and sign in with your school Google account. The class code is ${code}.`;
+    return `To join ${className}: open ${url} and sign in with your ${SCHOOL_ACCOUNT}. The class code is ${code}.`;
 }
 
 // ---- Archiving a class (0116, E-3) — teacher screens only, so here -----------

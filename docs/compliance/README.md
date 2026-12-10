@@ -25,7 +25,7 @@ Ground rules baked into the policy, data map, retention policy and template (fro
   is ever asked their age.
 - **Answers never reach clients** (ruling Q2B) — graded server-side.
 - **No behavioral telemetry.** Analytics are census-based aggregates (P3A).
-- **Data minimization:** a student account is district email + Google display
+- **Data minimization:** a student account is district email + Google or Microsoft display
   name (which may be absent — 0021 stores a name or NULL, never a fallback to
   the email), nothing else. `ip_hash` exists for abuse detection only, never
   raw IPs.

@@ -13,7 +13,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 
-vi.mock('../lib/auth', () => ({ signInWithGoogle: vi.fn() }));
+vi.mock('../lib/auth', () => ({ signIn: vi.fn(() => Promise.resolve({ error: null })) }));
 vi.mock('../lib/supabase', () => ({ districtHint: undefined }));
 
 import { SignInFailedCard } from '../components/AuthScreens';

@@ -264,6 +264,9 @@ near zero — this is the cheapest moment this decision will ever have.
 and gains ONE new terminal branch: any other Google signup is admitted as
 **`role='pending'`** instead of refused. No email+password path exists in the
 app; adding Microsoft/other providers later is configuration, not architecture.
+*(2026-12-11: Microsoft was mostly configuration, with one exception: a
+Microsoft email is not always verified, so 0125 gates the fast paths on its
+`xms_edov` claim. [microsoft-sign-in.md](microsoft-sign-in.md) §3, §4c.)*
 (Supersedes A1's email+password mechanism and the whole password-path
 precedence question — there is no password path to attack. The morning's
 "2B follow-on" note is RESOLVED: this IS the create-then-onboard shape,

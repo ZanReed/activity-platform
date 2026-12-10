@@ -21,7 +21,7 @@ vi.mock('../lib/mixedPractice', async (orig) => ({
     ...(await orig<typeof import('../lib/mixedPractice')>()),
     ...api,
 }));
-const auth = vi.hoisted(() => ({ signInWithGoogle: vi.fn(async () => ({ error: null })) }));
+const auth = vi.hoisted(() => ({ signInAgain: vi.fn(async () => ({ error: null })) }));
 vi.mock('../lib/auth', () => auth);
 
 import MixedRunner from '../practice/MixedRunner';
@@ -46,7 +46,7 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 beforeEach(() => {
     api.checkPracticeItem.mockReset();
     api.previewMixed.mockReset().mockResolvedValue({ state: 'done_today', doneToday: 1, graded: false, itemsPerSession: 2, planned: 0 });
-    auth.signInWithGoogle.mockClear();
+    auth.signInAgain.mockClear();
     onAgain.mockReset();
     onEnded.mockReset();
     sessionStorage.clear();
@@ -281,7 +281,7 @@ describe('MixedRunner — no connection, signed out (DM-5)', () => {
         type('7');
         press('Check');
         fireEvent.click(await screen.findByRole('button', { name: 'Sign in again' }));
-        expect(auth.signInWithGoogle).toHaveBeenCalledWith(expect.objectContaining({ redirectTo: window.location.href }));
+        expect(auth.signInAgain).toHaveBeenCalledWith(expect.objectContaining({ redirectTo: window.location.href }));
         // The page goes away for the sign-in; a new one comes back to question 1.
         cleanup();
         runner();

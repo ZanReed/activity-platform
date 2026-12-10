@@ -27,7 +27,7 @@ vi.mock('../lib/factProbe', async (orig) => ({ ...(await orig<typeof import('../
 const sprintApi = vi.hoisted(() => ({ fetchSprintEntry: vi.fn(), saveSprintAttempts: vi.fn() }));
 vi.mock('../lib/factSprint', () => sprintApi);
 vi.mock('../lib/classes', () => ({ joinClass: vi.fn(), redeemJoinCode: vi.fn() }));
-vi.mock('../lib/auth', () => ({ signInWithGoogle: vi.fn(async () => ({ error: null })) }));
+vi.mock('../lib/auth', () => ({ signInAgain: vi.fn(async () => ({ error: null })) }));
 vi.mock('../lib/classToday', async (orig) => ({
     ...(await orig<typeof import('../lib/classToday')>()),
     fetchClassToday: vi.fn(async () => ({ on_date: '2027-02-15', activities: [] })),

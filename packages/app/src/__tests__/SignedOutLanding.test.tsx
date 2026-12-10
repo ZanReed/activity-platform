@@ -23,13 +23,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const h = vi.hoisted(() => ({
-  signIn: vi.fn<(arg: unknown) => Promise<{ error: Error | null }>>(),
+  signIn: vi.fn<(provider: unknown, arg: unknown) => Promise<{ error: Error | null }>>(),
   fetchMeta: vi.fn<(id: string) => Promise<unknown>>(),
 }));
 
 vi.mock('../lib/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/auth')>()),
-  signInWithGoogle: h.signIn,
+  signIn: h.signIn,
 }));
 
 vi.mock('../lib/classActivities', () => ({
@@ -72,7 +72,7 @@ describe('SignedOutLanding — the pre-auth fork', () => {
     pressContinue();
 
     await waitFor(() => expect(h.signIn).toHaveBeenCalledTimes(1));
-    expect(h.signIn).toHaveBeenCalledWith({
+    expect(h.signIn).toHaveBeenCalledWith('google', {
       redirectTo: studentRedirectUrl(CODE, window.location.origin),
       includeDistrictHint: true,
     });
@@ -84,7 +84,7 @@ describe('SignedOutLanding — the pre-auth fork', () => {
     fireEvent.click(screen.getByRole('button', { name: LANDING_COPY.teacherAction }));
 
     await waitFor(() => expect(h.signIn).toHaveBeenCalledTimes(1));
-    expect(h.signIn).toHaveBeenCalledWith({
+    expect(h.signIn).toHaveBeenCalledWith('google', {
       redirectTo: teacherRedirectUrl(window.location.origin),
     });
     expect(teacherRedirectUrl('https://x.test')).toBe('https://x.test/?intent=teacher');
@@ -97,7 +97,7 @@ describe('SignedOutLanding — the pre-auth fork', () => {
     expect(door.disabled).toBe(false);
     fireEvent.click(door);
     await waitFor(() => expect(h.signIn).toHaveBeenCalledTimes(1));
-    expect(h.signIn).toHaveBeenCalledWith({
+    expect(h.signIn).toHaveBeenCalledWith('google', {
       redirectTo: returningRedirectUrl(window.location.origin),
       includeDistrictHint: true,
     });
@@ -150,7 +150,7 @@ describe('SignedOutLanding — the pre-auth fork', () => {
 
     pressContinue();
     await waitFor(() => expect(h.signIn).toHaveBeenCalledTimes(1));
-    expect(h.signIn).toHaveBeenCalledWith({
+    expect(h.signIn).toHaveBeenCalledWith('google', {
       redirectTo: studentRedirectUrl('ZZZZZZ', window.location.origin),
       includeDistrictHint: true,
     });

@@ -47,7 +47,7 @@ vi.mock('../lib/classActivities', async (orig) => ({
     ...(await orig<typeof import('../lib/classActivities')>()),
     listMyActivityProgress: todayApi.listMyActivityProgress,
 }));
-vi.mock('../lib/auth', () => ({ signInWithGoogle: vi.fn() }));
+vi.mock('../lib/auth', () => ({ signIn: vi.fn() }));
 vi.mock('../lib/studentAuth', () => ({ signOutEverything: vi.fn(async () => {}) }));
 
 import FactsEntry, { WAIT_POLL_MS } from '../routes/FactsEntry';

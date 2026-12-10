@@ -6,7 +6,8 @@
  */
 import { useMemo, useState } from 'react';
 import { readAuthCallbackError, SIGN_IN_FAILED_COPY } from '../lib/authMessages';
-import { signInWithGoogle } from '../lib/auth';
+import { signIn } from '../lib/auth';
+import { SignInButtons } from './SignInButtons';
 import { districtHint } from '../lib/supabase';
 
 const BTN_PRIMARY =
@@ -32,7 +33,8 @@ export function useAuthCallbackError(): string | null {
 /**
  * The sign-in-failed card (frame 3; P1 cause-agnostic). `studentSurface`
  * adds the school-account guidance; retry ALWAYS forces the account picker
- * (OV#4 — without it Google reuses the rejected account and the retry loops).
+ * (OV#4 — without it the provider reuses the rejected account and the retry
+ * loops). One retry button per provider: the rejected account may be either.
  */
 export function SignInFailedCard({
   studentSurface,
@@ -53,21 +55,20 @@ export function SignInFailedCard({
       ) : (
         <p className="mt-2 text-base text-muted">{SIGN_IN_FAILED_COPY.genericBody}</p>
       )}
-      <button
-        type="button"
+      <SignInButtons
+        verb={SIGN_IN_FAILED_COPY.retry}
+        singleLabel={SIGN_IN_FAILED_COPY.retry}
         disabled={busy}
         className={`mt-4 w-full ${BTN_PRIMARY}`}
-        onClick={() => {
+        onChoose={(provider) => {
           setBusy(true);
-          void signInWithGoogle({
+          void signIn(provider, {
             redirectTo,
             includeDistrictHint: studentSurface,
             forceAccountPicker: true,
           }).finally(() => setBusy(false));
         }}
-      >
-        {SIGN_IN_FAILED_COPY.retry}
-      </button>
+      />
       {studentSurface ? (
         <p className="mt-3 text-sm text-muted">{SIGN_IN_FAILED_COPY.fallback}</p>
       ) : null}

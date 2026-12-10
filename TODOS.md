@@ -3,6 +3,18 @@
 Deferred work items with enough context to pick up cold. Durable backlog lives in
 ROADMAP.md; this file is for concrete, near-term follow-ups surfaced during reviews.
 
+## Microsoft sign-in — what is left (filed 2026-12-11, [microsoft-sign-in.md](docs/design/microsoft-sign-in.md))
+Code built and pushed with the button switched OFF (`MICROSOFT_SIGN_IN_LIVE`); 0125 live. Open:
+- **Go live (author, in order):** production app registration (§7 step 1, with `xms_edov`) → enable Azure in the dashboard and fill in `supabase/migrations/README.md` → "Auth providers" → in ONE commit, flip `MICROSOFT_SIGN_IN_LIVE` in `lib/authProviders.ts` AND name Microsoft in `docs/compliance/privacy-policy.md` + `routes/Privacy.tsx` (new `POLICY_VERSION`, re-pin per `privacy.version.test.ts`; held back so teachers are not told of a change before it exists), then push → one live Microsoft sign-in, then confirm `custom_claims.xms_edov = true` and `display_name` on the new row (§7 step 4). TRIGGER: IT's answer to the consent email, or the author choosing to go live with teachers first.
+- **Client-secret expiry:** write the production secret's expiry date here and in the README table when it is created. TRIGGER: §7 step 1. Renew a month before; sign-in fails silently for every Microsoft user when it lapses.
+- **Student test + `student_domain`:** the jwt.ms test with a student account; confirm the student email domain; seed it (a district domain only). TRIGGER: IT's answer.
+- **D3-A account linking** (ruled 2026-12-07): Settings → Sign-in methods (add/remove a Google or Microsoft sign-in, at least one kept, each audited), on Supabase manual linking (dashboard switch, beta). TRIGGER: Microsoft sign-in live AND the first teacher who wants both, or who changes schools.
+- **D3-B for counsel:** does a teacher who changes schools keep the old school's student records? TRIGGER: the first teacher who changes schools.
+- **D6 publisher verification:** TRIGGER: the first school whose IT refuses an unverified publisher, or a student test blocked for that reason.
+- **Auth config into `config.toml`:** TRIGGER: the first time anyone needs `supabase config push`.
+- **A join code's `expected_domain` check reads the raw email** (`redeem_join_code` / `join_class`, 0116): a pending Microsoft account whose email is unverified but on that domain passes it if it holds the code (Fable review, low; Microsoft omits such emails, §4c round 3). Fix: refuse the match for an azure user without `xms_edov`. TRIGGER: Microsoft sign-in live with a class that sets `expected_domain`.
+- **Failure copy for "no email from Microsoft"** (`Error getting user email from external provider`, a forged or email-less school account, §4c round 3): today the generic "We couldn't sign you in" card shows. TRIGGER: a real student or teacher reports it.
+
 ## Number facts: show how a skill is marked on the daily-practice panel too (Fable review of 0122, filed 2026-12-10)
 The skills panel and a check's results show it (0122); the teacher's daily-practice family table (`practice/SprintPanel.tsx`) does not, because `fact_sprint_overview` carries no `answer_match`. Fix: add it to that function's families and reuse `answerMatchNote`. TRIGGER: a teacher asks why practice marked a rounding or factors answer wrong, or the next restatement of `fact_sprint_overview`.
 

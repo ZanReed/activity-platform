@@ -1,6 +1,6 @@
 # Function index — GENERATED, do not edit
 
-Every function the migrations leave live in `public`, through **0124**:
+Every function the migrations leave live in `public`, through **0125**:
 244 overloads of 243 names; 45 return row sets,
 37 are `security invoker`, 131 names are called from the code, and
 45 names have been defined three or more times. Written by `pnpm db:index`; CI fails
@@ -105,7 +105,7 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `grading_queue(p_activity_id uuid)` | jsonb | invoker | [0104_grading_queue_json.sql:49](../supabase/migrations/0104_grading_queue_json.sql#L49) | 1 | 0104 | app |
 | `grading_quota_state(p_teacher uuid, p_quota_microdollars bigint)` | jsonb | definer | [0042_grade_suggestions.sql:474](../supabase/migrations/0042_grade_suggestions.sql#L474) | 1 | 0042 | — |
 | `hand_grade_owed(p_type text, p_check_id uuid, p_block_id uuid, p_photos_on boolean, p_in_dol boolean)` | boolean | invoker | [0097_photo_not_owed_while_off.sql:33](../supabase/migrations/0097_photo_not_owed_while_off.sql#L33) | 1 | 0097, 0104 | — |
-| `handle_new_auth_user()` | trigger | definer | [0033_pending_admission.sql:124](../supabase/migrations/0033_pending_admission.sql#L124) | 5 | 0013-0014, 0020, 0021, 0027, 0033 | — |
+| `handle_new_auth_user()` | trigger | definer | [0125_microsoft_email_trust.sql:29](../supabase/migrations/0125_microsoft_email_trust.sql#L29) | 6 | 0013-0014, 0020, 0021, 0027, 0033, 0125 | — |
 | `handoff_confirm(p_code text, p_photo_id uuid)` | integer | definer | [0095_photo_handoff.sql:419](../supabase/migrations/0095_photo_handoff.sql#L419) | 1 | 0095 | edge |
 | `handoff_peek(p_code text)` | jsonb | definer | [0095_photo_handoff.sql:337](../supabase/migrations/0095_photo_handoff.sql#L337) | 1 | 0095 | edge |
 | `handoff_release(p_code text, p_photo_id uuid)` | void | definer | [0095_photo_handoff.sql:456](../supabase/migrations/0095_photo_handoff.sql#L456) | 1 | 0095 | edge |

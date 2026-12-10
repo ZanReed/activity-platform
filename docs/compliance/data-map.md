@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-10-draft-92`. Mirrors migrations 0001–**0124**, verified
+> Version `2026-12-11-draft-93`. Mirrors migrations 0001–**0125**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -11,6 +11,8 @@
 > SECURITY DEFINER RPCs (`class.create`/`class.update` audit rows, actor +
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
+>
+> **`draft-93` (2026-12-11) — Microsoft sign-in, and 0125 adds NO personal-data column** (docs/design/microsoft-sign-in.md). A second identity provider, Microsoft Entra ID (school and work accounts), sits beside Google; the app shows its button only once the author switches it on (`MICROSOFT_SIGN_IN_LIVE`). A Microsoft sign-in stores the same things a Google one does: the school email and, when Microsoft supplies it, the account's name as `display_name` (the `profile` scope). Supabase Auth also keeps the token's provider ids in `auth.users.raw_user_meta_data` (`sub`, and in `custom_claims` the directory id `tid`, the object id `oid`, the session id `sid` and `xms_edov`), exactly as it keeps Google's provider ids. 0125 changes only WHO is admitted: a Microsoft email reaches the teacher allowlist or the student-domain path only when Microsoft says the domain owner verified it (`xms_edov`); otherwise the account is pending. No retention change.
 >
 > **`draft-92` (2026-12-10) — 0124 adds NO personal-data column.** It changes only how `review_plan` chooses a review's items from existing rows (never-practised skills are no longer capped at 2, C-208). Nothing new is stored about a student. No retention change.
 >
@@ -441,7 +443,7 @@
 | System | Location | Holds personal data? |
 |---|---|---|
 | Supabase Postgres (project `dtqutpdplefmufrrakxs`) | ⟨AWS region — read off the Supabase dashboard⟩ | **Yes** — everything below |
-| Supabase Auth (`auth.users`) | same | **Yes** — Google identity (email, name, provider ids) |
+| Supabase Auth (`auth.users`) | same | **Yes** — Google or Microsoft identity (email, name, provider ids) |
 | ~~Cloudflare R2 (published HTML, fonts, graph-kit)~~ | ⚰ **GONE — bucket deleted at the D-13 teardown, 2026-08-15** | **No, and now moot.** Published pages held activity content only. The 283-object archive was taken as a local, untracked backup before deletion; the graph kit is an app-bundled chunk and fonts self-host in the SPA; object storage is Supabase Storage now (row below) |
 | Supabase Storage (same project): `activity-images` (0019, public) and `student-work` (0093, **private**) | same | `activity-images`: **No**, teacher-authored activity images only. `student-work`: **Yes**, photos of students' handwritten working (see `work_photos` below); readable only by the student and, once attached by a check, the activity's owner; bytes removed by `sweep-work-photos` |
 | Browser localStorage (legacy published pages) | student device | Typed display name + in-progress answers, never synced anywhere except via submission |
@@ -452,9 +454,9 @@
 
 | Table.column | Data | Subject | Source | Purpose | Retention (see [retention-policy.md](retention-policy.md)) |
 |---|---|---|---|---|---|
-| `auth.users` | email, Google name/avatar ref, provider metadata | teacher, student | Google OAuth | authentication | account lifetime |
-| `users.email` | school email | teacher, student | Google OAuth | identity, domain gate | account lifetime |
-| `users.display_name` (student) | name, **may be NULL** | student | Google `full_name` when supplied, else NULL (0021 — never the email) | teacher recognizes student work | account lifetime |
+| `auth.users` | email, Google name/avatar ref or Microsoft name, provider metadata (Microsoft: directory id `tid`, object id `oid`, `xms_edov`) | teacher, student | Google or Microsoft OAuth | authentication | account lifetime |
+| `users.email` | school email | teacher, student | Google or Microsoft OAuth | identity, domain gate | account lifetime |
+| `users.display_name` (student) | name, **may be NULL** | student | the provider's `full_name` (Google, or Microsoft's name claim) when supplied, else NULL (0021 — never the email) | teacher recognizes student work | account lifetime |
 | `users.display_name` (teacher) | name, **may be NULL** | teacher | same | student-facing attribution on the activity page — **⚠ disclosed to unauthenticated visitors, see Disclosures**; and, **only after the teacher opts in (`name_opt_in_at`, 0055)**, author attribution shown to other signed-in teachers in the Activity Bank | account lifetime |
 | `users.name_opt_in_at` (teacher) | timestamp of a choice | teacher | written only by `set_public_name` (0055) | whether the teacher's name appears on their Activity Bank listings | account lifetime |
 | `users.role` / `account_tier` | role/tier | both | system | authorization (**`pending` = admitted, holds nothing**, 0033) | account lifetime |
@@ -516,9 +518,11 @@
 ## Flows
 
 ```
-Google OAuth ──► auth.users ──trigger──► users (role decided: allowlist→teacher,
+Google or Microsoft OAuth ──► auth.users ──trigger──► users (role decided: allowlist→teacher,
                                                student_domain→student, else rejected)
-                                         display_name = Google full_name, else NULL
+                                         display_name = provider full_name, else NULL
+                                         (0125: a Microsoft email reaches the allowlist /
+                                          domain paths only with xms_edov = true)
 join code ──► redeem_join_code RPC ──► class_members (+audit row)
                                        [EXECUTED BY A REAL PERSON 2026-08-16 —
                                         one student, class 7NE9M2. draft-2 said

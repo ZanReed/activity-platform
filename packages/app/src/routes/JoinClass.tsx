@@ -10,7 +10,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useSession } from '../lib/SessionContext';
 import { useSlowFlag } from '../lib/slowLoad';
-import { signInWithGoogle } from '../lib/auth';
+import { signIn, signInAgain } from '../lib/auth';
+import { SCHOOL_ACCOUNT } from '../lib/authProviders';
+import { SignInButtons } from '../components/SignInButtons';
 import { signOutEverything } from '../lib/studentAuth';
 import { joinClass, redeemJoinCode, type JoinedClass } from '../lib/classes';
 import { fetchClassMeta, type ClassMetaResult } from '../lib/classActivities';
@@ -124,7 +126,7 @@ export default function JoinClass() {
         </p>
         {meta?.kind !== 'closed' && (
           <p className="mt-2 text-base text-muted">
-            Sign in with your school Google account to join.
+            Sign in with your {SCHOOL_ACCOUNT} to join.
           </p>
         )}
         {(meta?.kind === 'none' || meta?.kind === 'closed') && (
@@ -132,21 +134,19 @@ export default function JoinClass() {
             {meta.kind === 'closed' ? LANDING_COPY.classClosed : LANDING_COPY.codeNotFound}
           </p>
         )}
-        <button
-          type="button"
+        <SignInButtons
+          verb="Sign in"
           className={`mt-4 w-full ${BTN_PRIMARY}`}
-          onClick={() => {
+          onChoose={(provider) => {
             // redirectTo = THIS url: the code survives the OAuth round-trip
             // (B12; the dashboard redirect-URL allowlist must cover /join/* —
             // Probe 1 in the plan's runbook proves it live).
-            void signInWithGoogle({
+            void signIn(provider, {
               redirectTo: window.location.href,
               includeDistrictHint: true,
             });
           }}
-        >
-          Sign in with Google
-        </button>
+        />
       </div>
     );
   } else if (roleStatus === 'error') {
@@ -192,12 +192,23 @@ export default function JoinClass() {
           {join.copy}
         </p>
         {/* C-2: the copy says "try again" / "sign in again", so the card does it. */}
-        {join.kind === 'signed_out' || join.kind === 'domain' ? (
+        {join.kind === 'domain' ? (
+          // The wrong ACCOUNT: offer every provider, so a student who used a
+          // personal Google account can switch to their school Microsoft one.
+          <SignInButtons
+            verb="Sign in again"
+            singleLabel="Sign in again"
+            className={`mt-4 w-full ${BTN_PRIMARY}`}
+            onChoose={(provider) => {
+              void signIn(provider, { redirectTo: window.location.href, includeDistrictHint: true, forceAccountPicker: true });
+            }}
+          />
+        ) : join.kind === 'signed_out' ? (
           <button
             type="button"
             className={`mt-4 w-full ${BTN_PRIMARY}`}
             onClick={() => {
-              void signInWithGoogle({ redirectTo: window.location.href, includeDistrictHint: true, forceAccountPicker: true });
+              void signInAgain({ redirectTo: window.location.href, includeDistrictHint: true, forceAccountPicker: true });
             }}
           >
             Sign in again

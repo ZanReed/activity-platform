@@ -20,13 +20,13 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
+**Microsoft sign-in BUILT, button OFF** ([design](docs/design/microsoft-sign-in.md)): 0125 gates Microsoft emails on `xms_edov`. Owed by the author, in order: TODOS → "Microsoft sign-in — what is left". IT consent email sent 2026-12-10.
+
 **UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green; CI's size failure fixed at 32cac7f8. Owed: print baseline.
 
 **E-3 archive a class (0116) and E-2 hide an activity (0117) LIVE 2026-12-09** ([design](docs/design/hide-activity-archive-class.md)): 0116 pushed at `c2f53e09` (get-activity v74 hash-verified); 0117 applied by Claude at the author's request, `verify-0117` and six regression verifies green on live, pushed at `649df24b`. Two local one-offs fixed (verify-0106 fixture; a cold-import test wait): commit after `649df24b`.
 
 **Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass F1–F22 and runs 5–6 (R5, R6) fixed or filed; R6-4 in TODOS.
-
-**TODOS batch 3 LIVE 2026-12-04:** 0113 (the Bank listing flag refused to client roles) and 0114 (`submissions` and its view dropped; the purge restated without that step) are pushed and applied (max 0114). All eleven affected verify scripts green on live. Live schema equals main's migrations (CLI 3 output for live and local identical; `db:types:live-diff` differs only in the CLI 3 vs 2.109 format, TODOS).
 
 **[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch, B2/E2 and the A7/C7/C6 follow-ups is pushed and LIVE (log → each finding). The live `client_errors` row was read back 2026-12-09 (HISTORY → "Moved out of TODOS.md 2026-12-09"). Owed: the 3-step iPad check (log → A7); `pnpm audit:prod` in the Monday routine (log → B2).
 **E1 version bumps LIVE 2026-11-29**: pushed, CI green at 1a24e977; check-activity and get-activity deployed, bundles hash-verified, flags unchanged (log → E1): TypeScript 6.0.3, eslint 10, Node 24 via `.nvmrc`, esbuild 0.28.2, katex 0.19.1, jsxgraph 1.14.3, two shell splits (−2,697 B; shell 161,036 B against the fixed 159.9 ceiling) and a budget row that index.html modulepreloads the whole shell. **zod 4 as `zod/mini` LIVE 2026-11-30** (author ruling; schemas import `* as z` from `packages/schema/src/zod.ts` only, README → add-a-block-type; clears zod's advisory, `audit:prod` empty). **Vite stays on 6 (author ruling 2026-11-30, D4's "one fetch" stands)**; the blank page when a shell file fails is filed in TODOS with the trigger "before Vite 8 is revisited" (Vite 8 = `e3b21e31`, reverted). jsxgraph's ledger row has 0.5 KiB left. Cloudflare Pages `NODE_VERSION` set to 24 by the author 2026-11-30 (matches `.nvmrc` and CI).

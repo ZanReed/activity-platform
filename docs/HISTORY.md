@@ -151,6 +151,11 @@ refuses the second check from a document-derived flag the browser cannot omit.
 
 
 
+
+## Archived from STATE 2026-12-11 — TODOS batch 3 (0113, 0114) live
+
+**TODOS batch 3 LIVE 2026-12-04:** 0113 (the Bank listing flag refused to client roles) and 0114 (`submissions` and its view dropped; the purge restated without that step) are pushed and applied (max 0114). All eleven affected verify scripts green on live. Live schema equals main's migrations (CLI 3 output for live and local identical; `db:types:live-diff` differs only in the CLI 3 vs 2.109 format, TODOS).
+
 ## Archived from STATE 2026-12-01 — review C10
 
 **Review C10 CLOSED 2026-12-01** ([c10-shared-ui-pieces.md](docs/design/c10-shared-ui-pieces.md), all 12 decisions ruled yes): six slices pushed — saved viewer state normalised at hydrate; `@activity/viewer/poll` under all six data polls; the Escape rule (`lib/escape.ts`); `<ModalDialog>` for 7 teacher modals plus an `aria-modal` ratchet; `lib/useUndo.ts` for the undo toasts. check-activity hash-verified after slice 1. Classes journey cap 18.8 by ruling. Nothing owed.

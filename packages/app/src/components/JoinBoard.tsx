@@ -10,6 +10,7 @@
 
 import { useState } from 'react';
 import ModalDialog from './ModalDialog';
+import { SCHOOL_ACCOUNT } from '../lib/authProviders';
 
 export default function JoinBoard({
     className,
@@ -48,7 +49,7 @@ export default function JoinBoard({
             <p className="text-2xl font-semibold text-strong">Join {className}</p>
             <p className="text-lg text-muted">Go to</p>
             <p className="break-all font-mono text-3xl font-semibold text-ink">{url.replace(/^https?:\/\//, '')}</p>
-            <p className="text-lg text-muted">and sign in with your school Google account. The class code is</p>
+            <p className="text-lg text-muted">and sign in with your {SCHOOL_ACCOUNT}. The class code is</p>
             <p className="font-mono text-7xl font-bold tracking-[0.25em] text-ink sm:text-9xl">{code}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                 <button

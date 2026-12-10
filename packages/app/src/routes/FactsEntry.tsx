@@ -69,7 +69,9 @@ import {
     useAuthCallbackError,
 } from '../components/AuthScreens';
 import { normalizeJoinCodeInput } from '../components/JoinCodeForm';
-import { signInWithGoogle } from '../lib/auth';
+import { signIn } from '../lib/auth';
+import { SCHOOL_ACCOUNT } from '../lib/authProviders';
+import { SignInButtons } from '../components/SignInButtons';
 import { classifyRedeemError, REDEEM_ERROR_COPY } from '../lib/authMessages';
 import { joinClass, redeemJoinCode } from '../lib/classes';
 import { fetchEntry, saveAttempts, type EntryState } from '../lib/factProbe';
@@ -464,23 +466,21 @@ export default function FactsEntry() {
         ) : (
             <Card title="Quick number facts">
                 <p className="mt-2 text-base text-muted">
-                    Sign in with your school Google account to start.
+                    Sign in with your {SCHOOL_ACCOUNT} to start.
                 </p>
-                <button
-                    type="button"
+                <SignInButtons
+                    verb="Sign in"
                     className={`mt-4 w-full ${BTN_PRIMARY}`}
-                    onClick={() => {
+                    onChoose={(provider) => {
                         // redirectTo = THIS url, so the code survives the
                         // sign-in round trip (the allowlist is an origin
                         // wildcard; /facts/* needs no dashboard change).
-                        void signInWithGoogle({
+                        void signIn(provider, {
                             redirectTo: window.location.href,
                             includeDistrictHint: true,
                         });
                     }}
-                >
-                    Sign in with Google
-                </button>
+                />
             </Card>
         );
     } else if (roleStatus === 'error') {

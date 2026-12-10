@@ -22,7 +22,9 @@ vi.mock('../lib/supabase', () => ({
 }));
 
 import {
-  signInWithGoogle,
+  signIn,
+  signInAgain,
+  lastSignInProvider,
   markIdleSignOut,
   consumeIdleSignOutFlag,
 } from '../lib/auth';
@@ -32,11 +34,12 @@ beforeEach(() => {
   h.signInWithOAuth.mockClear();
   h.districtHint = 'school.org';
   sessionStorage.clear();
+  localStorage.clear();
 });
 
-describe('signInWithGoogle (E-10/E-6/OV#4)', () => {
+describe('signIn — Google (E-10/E-6/OV#4)', () => {
   it('passes hd on student surfaces when the hint is configured', async () => {
-    await signInWithGoogle({ redirectTo: 'https://x/join/AB', includeDistrictHint: true });
+    await signIn('google', { redirectTo: 'https://x/join/AB', includeDistrictHint: true });
     expect(h.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
       options: {
@@ -47,7 +50,7 @@ describe('signInWithGoogle (E-10/E-6/OV#4)', () => {
   });
 
   it('omits queryParams entirely on the teacher entry (no hint, no picker)', async () => {
-    await signInWithGoogle({ redirectTo: 'https://x/' });
+    await signIn('google', { redirectTo: 'https://x/' });
     expect(h.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
       options: { redirectTo: 'https://x/' },
@@ -56,7 +59,7 @@ describe('signInWithGoogle (E-10/E-6/OV#4)', () => {
 
   it('unset env hint degrades gracefully — no hd even on student surfaces', async () => {
     h.districtHint = undefined;
-    await signInWithGoogle({ redirectTo: 'https://x/', includeDistrictHint: true });
+    await signIn('google', { redirectTo: 'https://x/', includeDistrictHint: true });
     expect(h.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
       options: { redirectTo: 'https://x/' },
@@ -64,7 +67,7 @@ describe('signInWithGoogle (E-10/E-6/OV#4)', () => {
   });
 
   it('the failure-screen retry forces the account picker (OV#4)', async () => {
-    await signInWithGoogle({
+    await signIn('google', {
       redirectTo: 'https://x/join/AB',
       includeDistrictHint: true,
       forceAccountPicker: true,
@@ -76,6 +79,53 @@ describe('signInWithGoogle (E-10/E-6/OV#4)', () => {
         queryParams: { hd: 'school.org', prompt: 'select_account' },
       },
     });
+  });
+});
+
+describe('signIn — Microsoft (docs/design/microsoft-sign-in.md)', () => {
+  it('asks for openid profile email: without profile display_name lands NULL (probe §4c)', async () => {
+    await signIn('azure', { redirectTo: 'https://x/' });
+    expect(h.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'azure',
+      options: { redirectTo: 'https://x/', scopes: 'openid profile email' },
+    });
+  });
+
+  it('never sends the Google district hint to Microsoft', async () => {
+    await signIn('azure', { redirectTo: 'https://x/join/AB', includeDistrictHint: true });
+    const call = h.signInWithOAuth.mock.calls[0] as unknown as [{ options: Record<string, unknown> }];
+    expect(call[0].options).not.toHaveProperty('queryParams');
+  });
+
+  it('the failure-screen retry forces the account picker for Microsoft too (OV#4)', async () => {
+    await signIn('azure', { redirectTo: 'https://x/', forceAccountPicker: true });
+    expect(h.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'azure',
+      options: {
+        redirectTo: 'https://x/',
+        scopes: 'openid profile email',
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+  });
+});
+
+describe('signInAgain — reuses the provider this browser last chose', () => {
+  it('defaults to the first offered provider', async () => {
+    expect(lastSignInProvider()).toBe('google');
+    await signInAgain({ redirectTo: 'https://x/' });
+    expect(h.signInWithOAuth).toHaveBeenCalledWith(expect.objectContaining({ provider: 'google' }));
+  });
+
+  it('remembers the provider signIn used', async () => {
+    await signIn('google', { redirectTo: 'https://x/' });
+    expect(localStorage.getItem('activity-platform:last-sign-in-provider')).toBe('google');
+  });
+
+  it('ignores a remembered provider that is not offered (Microsoft switched off)', () => {
+    localStorage.setItem('activity-platform:last-sign-in-provider', 'azure');
+    // MICROSOFT_SIGN_IN_LIVE is false, so azure is not in SIGN_IN_PROVIDERS.
+    expect(lastSignInProvider()).toBe('google');
   });
 });
 

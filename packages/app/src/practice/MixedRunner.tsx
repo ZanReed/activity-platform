@@ -65,7 +65,7 @@ import {
 import '@activity/viewer/tokens.css';
 import '@activity/viewer/viewer.css';
 import { BTN_PRIMARY } from '../components/AuthScreens';
-import { signInWithGoogle } from '../lib/auth';
+import { signInAgain } from '../lib/auth';
 import { checkPracticeItem, NOTHING_ANSWERED } from '../lib/mixedPractice';
 import MixedDone, { type MixedTally } from './MixedDone';
 import { RetryLoop } from './retryLoop';
@@ -471,7 +471,7 @@ function FailedLine({
                 <button
                     type="button"
                     className="mx-link"
-                    onClick={() => void signInWithGoogle({ redirectTo: window.location.href, includeDistrictHint: true })}
+                    onClick={() => void signInAgain({ redirectTo: window.location.href, includeDistrictHint: true })}
                 >
                     Sign in again
                 </button>

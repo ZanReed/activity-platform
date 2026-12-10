@@ -18,6 +18,7 @@ import {
     type ClassInfo,
     type ClassMember,
 } from '../lib/classes';
+import { SCHOOL_ACCOUNT } from '../lib/authProviders';
 
 /** Past this many students the roster gets a search box. */
 const ROSTER_SEARCH_FROM = 10;
@@ -105,7 +106,7 @@ export default function Roster({
             <>
             <p className="mt-2 text-sm text-muted">
             No students yet. Share the join code —
-            students sign in with their school Google account and enter it.
+            students sign in with their {SCHOOL_ACCOUNT} and enter it.
             </p>
             {removedList}
             </>

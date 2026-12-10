@@ -43,7 +43,9 @@
 // =============================================================================
 
 import { useRef, useState, type FormEvent } from 'react';
-import { signInWithGoogle } from '../lib/auth';
+import { signIn, type SignInProvider } from '../lib/auth';
+import { SIGN_IN_PROVIDERS } from '../lib/authProviders';
+import { SignInButtons } from './SignInButtons';
 import { fetchClassMeta } from '../lib/classActivities';
 import { LANDING_ANNOUNCEMENTS, LANDING_COPY } from '../lib/authMessages';
 import { JOIN_CODE_LENGTH, normalizeJoinCodeInput } from './JoinCodeForm';
@@ -75,11 +77,16 @@ export function SignedOutLanding({ idleSignedOut }: { idleSignedOut: boolean }) 
   // Which code the warning belongs to: retyping after a warning must re-check
   // rather than sail through on the previous code's second press.
   const warnedFor = useRef<string | null>(null);
+  /** Which provider's button submitted the code form (design D4). */
+  const chosen = useRef<SignInProvider>(SIGN_IN_PROVIDERS[0] ?? 'google');
 
   const ready = code.length === JOIN_CODE_LENGTH;
 
   async function submitCode(e: FormEvent) {
     e.preventDefault();
+    // The button pressed set this; Enter in the code field takes the first.
+    const provider = chosen.current;
+    chosen.current = SIGN_IN_PROVIDERS[0] ?? 'google';
     if (busy || !ready) return;
     setBusy(true);
 
@@ -87,7 +94,7 @@ export function SignedOutLanding({ idleSignedOut }: { idleSignedOut: boolean }) 
     // the anonymous lookup does not get to overrule them (DR-6).
     if (warnedFor.current === code) {
       setAnnouncement(LANDING_ANNOUNCEMENTS.continuing);
-      await signInWithGoogle({
+      await signIn(provider, {
         redirectTo: studentRedirectUrl(code, window.location.origin),
         includeDistrictHint: true,
       });
@@ -107,17 +114,17 @@ export function SignedOutLanding({ idleSignedOut }: { idleSignedOut: boolean }) 
       return;
     }
     setAnnouncement(LANDING_ANNOUNCEMENTS.continuing);
-    await signInWithGoogle({
+    await signIn(provider, {
       redirectTo: studentRedirectUrl(code, window.location.origin),
       includeDistrictHint: true,
     });
   }
 
-  function goReturning() {
+  function goReturning(provider: SignInProvider) {
     if (busy) return;
     setBusy(true);
     setAnnouncement(LANDING_ANNOUNCEMENTS.continuing);
-    void signInWithGoogle({
+    void signIn(provider, {
       redirectTo: returningRedirectUrl(window.location.origin),
       includeDistrictHint: true,
     }).then(({ error }) => {
@@ -128,12 +135,12 @@ export function SignedOutLanding({ idleSignedOut }: { idleSignedOut: boolean }) 
     });
   }
 
-  function goTeacher() {
+  function goTeacher(provider: SignInProvider) {
     if (busy) return;
     setBusy(true);
     // No district hint: teachers are not district students, and Home's shared
     // entry point has always passed false here (E-6).
-    void signInWithGoogle({ redirectTo: teacherRedirectUrl(window.location.origin) }).then(
+    void signIn(provider, { redirectTo: teacherRedirectUrl(window.location.origin) }).then(
       ({ error }) => {
         if (error) {
           console.error('Sign-in failed:', error);
@@ -191,26 +198,26 @@ export function SignedOutLanding({ idleSignedOut }: { idleSignedOut: boolean }) 
             {warned === 'closed' ? LANDING_COPY.classClosed : `${LANDING_COPY.codeNotFound} ${LANDING_COPY.codeNotFoundContinue}`}
           </p>
         ) : null}
-        <button
+        <SignInButtons
           type="submit"
+          verb={LANDING_COPY.studentVerb}
           disabled={busy || !ready}
           className={`mt-3 w-full ${BTN_PRIMARY} disabled:opacity-50`}
-        >
-          {LANDING_COPY.studentAction}
-        </button>
+          onChoose={(provider) => {
+            chosen.current = provider;
+          }}
+        />
       </form>
 
       {/* The returning door: visible as a real button, not a footnote — a
           student without it is locked out of their own classes. */}
       <p className="mt-5 text-sm font-semibold text-strong">{LANDING_COPY.returningLabel}</p>
-      <button
-        type="button"
-        onClick={goReturning}
+      <SignInButtons
+        verb={LANDING_COPY.returningVerb}
+        onChoose={goReturning}
         disabled={busy}
         className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-canvas px-4 py-2 text-sm font-semibold text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50"
-      >
-        {LANDING_COPY.returningAction}
-      </button>
+      />
 
       <div className="my-5 flex items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-line" />
@@ -220,14 +227,13 @@ export function SignedOutLanding({ idleSignedOut }: { idleSignedOut: boolean }) 
 
       {/* Action first, explanation under it (board Row 0). A heading here would
           just say the link's own words back to the reader. */}
-      <button
-        type="button"
-        onClick={goTeacher}
+      <SignInButtons
+        verb={LANDING_COPY.teacherVerb}
+        singleLabel={LANDING_COPY.teacherAction}
+        onChoose={goTeacher}
         disabled={busy}
         className="min-h-[44px] w-full text-sm font-semibold text-strong underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50"
-      >
-        {LANDING_COPY.teacherAction}
-      </button>
+      />
       <p className="mt-1 text-center text-sm text-muted">{LANDING_COPY.teacherBody}</p>
 
       <p className="sr-only" role="status" aria-live="polite">

@@ -133,6 +133,24 @@ Schema for the activity platform. **The applied set is whatever `supabase migrat
 | `0122_fact_answer_match_visible.sql` | [number-facts-family-split.md](../../docs/design/number-facts-family-split.md) ("As built — the teacher's note"; CLAUDE.md's GUI rule): **teachers see how a skill is marked.** `fact_probe_overview`'s skills gain `answer_match`; `fact_probe_results` gains `probe.answer_matches` (family → text / set, from the check's own items). Read-only; no table. verify-0122.sql. |
 | `0123_fact_family_ceiling.sql` | [number-facts-family-split.md](../../docs/design/number-facts-family-split.md) ("As built — the per-family ceiling"; C-206, accepted): **a number-facts family's own response ceiling.** Adds `fact_scope_family.response_ceiling_s` (null = the registry-wide value; above the criterion, at most 60). `sync_fact_scope` mirrors it (`schema: 6`). Each family on a check's and a practice session's snapshot carries its effective `ceiling_s`; `fact_probe_judged`, `fact_sprint_log`, `fact_sprint_score`, `fact_sprint_best` judge by it; items carry `ceiling_s` when it differs (`open_fact_probe`, `fact_sprint_entry`, `fact_probe_entry`, `fact_sprint_payload`). verify-0123.sql. |
 | `0124_review_new_skills_uncapped.sql` | [review-period.md](../../docs/design/review-period.md) ("As built — 0124"; C-208 answering B-264): **a review fills never-practised taught skills like any other skill**, at most `review_max_items_per_skill` each. `review_plan` is restated without 0091's `mixed_new_skills_per_session` cap; the daily `mixed_plan` keeps it. They stay `early = false` (a first retrieval: right → step 1 from today, wrong → step 0 + R1's re-try). `review_preview`'s and `start_mixed_session`'s `thin` count `review_plan`'s rows, so `review_min_fill` counts them with no change of their own. No type, grant or column change. **No personal data.** Verify: `scripts/verify-0124.sql`; re-run verify-0091 (its plan shapes updated in the same commit) and verify-0092. |
+| `0125_microsoft_email_trust.sql` | [microsoft-sign-in.md](../../docs/design/microsoft-sign-in.md) (D2, re-ruled 2026-12-10 after the §4c probe): **a Microsoft email reaches the allowlist / `student_domain` fast paths only when Microsoft says its domain owner verified it.** `handle_new_auth_user` v5: provider `azure` needs `raw_user_meta_data.custom_claims.xms_edov = true`; every other provider is unchanged. Not `email_confirmed_at`: the trigger runs after GoTrue's INSERT and before it confirms the address, so that column is NULL for every real sign-in. A failed gate lands pending, like an unknown email. No type, grant or column change. **No personal-data column** (data-map draft-93 covers the new provider). Verify: `scripts/verify-0125.sql`; re-run verify-0033. |
+
+## Auth providers (live settings — design D7)
+
+The live sign-in providers are set in the Supabase dashboard (Authentication → Providers), not in `supabase/config.toml`: that file has no `[auth]` section, and what `supabase config push` would do with a partial one is unproven (TODOS → "Microsoft sign-in — what is left"). This section is the record.
+
+| Provider | Setting | Value |
+|---|---|---|
+| Google | — | (predates this section) |
+| Azure (Microsoft) | Status | **not enabled live yet** (STATE → pending author actions) |
+| Azure | Client ID | the **production** app registration in the author's own Entra directory (not the 2026-12-10 test app) — fill in when created |
+| Azure | Azure Tenant URL | `https://login.microsoftonline.com/organizations` (school and work accounts; personal Microsoft accounts excluded; D1-A) |
+| Azure | Scopes | sent by the app: `openid profile email` (`lib/auth.ts`; `profile` carries the name) |
+| Azure | Optional claim | `xms_edov` on the ID token — **required**: without it Supabase treats every Microsoft email as verified, and 0125 holds every Microsoft sign-in at pending |
+| Azure | Redirect URI (on the app registration) | `https://<project-ref>.supabase.co/auth/v1/callback` |
+| Azure | Client secret expiry | ⟨date — also in TODOS⟩. Entra secrets expire, and sign-in then fails silently for every Microsoft user. |
+
+The app shows the Microsoft button only when `MICROSOFT_SIGN_IN_LIVE` in `packages/app/src/lib/authProviders.ts` is true: flip it after the provider is enabled here, never before.
 
 ## Regression re-runs (the DB has no CI harness)
 

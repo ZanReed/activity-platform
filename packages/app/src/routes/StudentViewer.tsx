@@ -88,7 +88,9 @@ import { NO_HELP, fetchHelpState, type HelpState } from '../lib/helpRequests';
 // to ask (shell budget); the shell carries the state read alone.
 const AskTeacher = lazy(() => import('../components/AskTeacher'));
 import { useSession } from '../lib/SessionContext';
-import { signInWithGoogle as sharedSignIn, markIdleSignOut } from '../lib/auth';
+import { signIn, signInAgain, markIdleSignOut } from '../lib/auth';
+import { SCHOOL_ACCOUNT } from '../lib/authProviders';
+import { SignInButtons } from '../components/SignInButtons';
 import { signOutEverything, watchIdleSignOut } from '../lib/studentAuth';
 import { SLOW_LOAD_MS } from '../lib/slowLoad';
 import { studentGlossaryCache } from '../lib/glossaryService';
@@ -105,16 +107,18 @@ setPhotoLink({ client: supabase as never, storageBase: () => storageBase(), anon
 // this route's tests stay env-independent by mocking that module.
 
 /**
- * The one sign-in call, shared by the pre-auth gate and the expired-session
- * banner — through the app-wide helper (identity slice E-10) so the district
- * hint reaches this student surface too. `redirectTo` is the current URL so
- * a student lands back on the activity they were doing, not on a dashboard.
+ * This route's sign-in options, shared by the pre-auth gate (one button per
+ * provider) and the expired-session / sign-in-again buttons (the provider
+ * this browser last used) — through the app-wide helper (identity slice E-10)
+ * so the district hint reaches this student surface too. `redirectTo` is the
+ * current URL so a student lands back on the activity they were doing.
  */
-function signInWithGoogle(): Promise<unknown> {
-  return sharedSignIn({
-    redirectTo: window.location.href,
-    includeDistrictHint: true,
-  });
+function viewerSignInOptions() {
+  return { redirectTo: window.location.href, includeDistrictHint: true };
+}
+
+function signInAgainHere(): Promise<unknown> {
+  return signInAgain(viewerSignInOptions());
 }
 
 /** localStorage, or null in a profile that forbids it. Every on-device feature
@@ -960,7 +964,7 @@ export default function StudentViewer() {
             type="button"
             className="viewer-banner-action"
             onClick={() => {
-              void signInWithGoogle();
+              void signInAgainHere();
             }}
           >
             Sign in again
@@ -1148,17 +1152,15 @@ function PreAuth({ meta }: { meta: ActivityMeta | null }) {
           <h1 className="viewer-gate__title">Sign in to open this activity</h1>
         )}
         <p className="viewer-gate__body">
-          Sign in with your school Google account to start.
+          Sign in with your {SCHOOL_ACCOUNT} to start.
         </p>
-        <button
-          type="button"
+        <SignInButtons
+          verb="Sign in"
           className="viewer-section__check"
-          onClick={() => {
-            void signInWithGoogle();
+          onChoose={(provider) => {
+            void signIn(provider, viewerSignInOptions());
           }}
-        >
-          Sign in with Google
-        </button>
+        />
       </div>
     </div>
   );
@@ -1239,7 +1241,7 @@ function Failure({
         {/* C-2: an expired session signs in again (retrying the dead session
             could never work); otherwise Try again where it can help. */}
         {kind === 'unauthenticated' ? (
-          <button type="button" className="viewer-section__check" onClick={() => void signInWithGoogle()}>
+          <button type="button" className="viewer-section__check" onClick={() => void signInAgainHere()}>
             Sign in again
           </button>
         ) : copy.retry ? (

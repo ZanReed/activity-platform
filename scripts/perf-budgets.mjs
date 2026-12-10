@@ -324,7 +324,11 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // walkthrough's "Your answers here are checked further down" line under a
 // section with no Check of its own, +87 B gz in ViewerContainer (the shell);
 // main measured 165,395 B, 4 B short of fitting. A smaller helper saved 1 B.
-export const SHELL_JS_GZ_KIB = 161.7;
+// 161.7 -> 162.1 on 2026-12-11 (author's standing yes to small size raises,
+// 2026-12-11) at 165,988 B: Microsoft sign-in (docs/design/microsoft-sign-in.md)
+// — signIn(provider), signInAgain, the remembered provider and SignInButtons on
+// the landing page and the viewer gate, both in the shell; +506 B gz.
+export const SHELL_JS_GZ_KIB = 162.1;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -517,8 +521,13 @@ export const SHELL_SPEND = [
         change: 'Walkthrough 2026-12-10 (ruled A): "Your answers here are checked further down" under a section with no Check of its own (ViewerContainer hasQuestions + the line)',
         bytes: 87,
     },
+    {
+        date: '2026-12-11',
+        change: 'Microsoft sign-in (docs/design/microsoft-sign-in.md): lib/auth.ts signIn(provider) / signInAgain / the remembered provider, lib/authProviders.ts and SignInButtons on the landing page, the sign-in-failed card and the viewer gate. Ceiling raised 161.7 → 162.1 under the author\'s standing yes to small size raises',
+        bytes: 506,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 165482;
+export const SHELL_JS_BASELINE_BYTES = 165988;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**

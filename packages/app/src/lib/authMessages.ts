@@ -14,6 +14,15 @@
  * surface renders is the P3 route split: /join/:code + the StudentViewer gate
  * show school-account guidance; Home shows the generic frame.
  */
+import {
+  PROVIDER_ACCOUNT,
+  PROVIDER_NAMES_TEXT,
+  SCHOOL_ACCOUNT,
+  SIGN_IN_PROVIDERS,
+  providerLabel,
+} from './authProviders';
+
+const FIRST_PROVIDER = SIGN_IN_PROVIDERS[0] ?? 'google';
 import contract from './authContract.json' with { type: 'json' };
 
 export const AUTH_CONTRACT = contract;
@@ -104,7 +113,7 @@ export function classifyRedeemError(message: string): RedeemErrorKind {
  *  no state in this family is a dead end. */
 export const REDEEM_ERROR_COPY: Record<RedeemErrorKind, string> = {
   bad_code: "That code didn't match a class. Check it with your teacher and try again.",
-  domain: 'This class needs your school account. Sign in with your school Google account to join.',
+  domain: `This class needs your school account. Sign in with your ${SCHOOL_ACCOUNT} to join.`,
   disabled: "This account isn't active — ask your teacher.",
   signed_out: 'Your sign-in expired. Sign in again to join.',
   wrong_role: "You're signed in as a teacher. Use a student account to join a class.",
@@ -168,14 +177,19 @@ export const LANDING_COPY = {
   lede: 'Students join with a class code. Teachers build the activities.',
   studentHeading: 'Students',
   codeLabel: 'Have a class code?',
-  studentAction: 'Continue with Google',
+  /** The first provider's button; SignInButtons renders one per provider. */
+  studentVerb: 'Continue',
+  studentAction: providerLabel('Continue', FIRST_PROVIDER),
   /** The RETURNING door (author finding 2026-10-06): someone who already has
    *  an account had no way in without a class code. Role decides where they
    *  land; nothing here admits anyone. */
   returningLabel: 'Already joined a class?',
-  returningAction: 'Sign in with Google',
+  returningVerb: 'Sign in',
+  returningAction: providerLabel('Sign in', FIRST_PROVIDER),
   teacherAction: "I'm a teacher · sign in or get started",
-  teacherBody: "Teachers sign in with Google. New teachers confirm they're an educator.",
+  /** With both providers: "I'm a teacher · sign in with Microsoft" / "… Google". */
+  teacherVerb: "I'm a teacher · sign in",
+  teacherBody: `Teachers sign in with ${PROVIDER_NAMES_TEXT}. New teachers confirm they're an educator.`,
   codeNotFound: "This code doesn't match a class — double-check it with your teacher.",
   /** Shown WITH codeNotFound: the anon meta endpoint can be stale, so the
    *  check warns and then gets out of the way — it never hard-blocks (DR-6). */
@@ -216,7 +230,7 @@ export const SIGN_IN_FAILED_COPY = {
   title: "We couldn't sign you in",
   genericBody: 'Try again, or sign in with a different account.',
   studentGuidance:
-    'Most of the time this means the wrong Google account. Choose the account that ends in',
+    `Most of the time this means the wrong ${PROVIDER_ACCOUNT}. Choose the account that ends in`,
   retry: 'Try again',
   fallback: 'Still stuck? Ask your teacher.',
 } as const;
