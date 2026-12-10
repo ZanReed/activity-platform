@@ -3919,3 +3919,7 @@ the DoL pass prefill reading only level `A` were both fixed 2026-11-19.
 0.1 tolerance, figure `showGrid`); width/align declared on chart, maths and
 graph figure but set by nothing; a definition's `glossaryKey` (it comes from
 the course glossary).
+
+## Moved out of STATE.md 2026-12-10
+
+**Number facts ([as-built](design/number-facts-family-split.md)).** 0119–0122 LIVE; PR #101 imported 2026-12-10. **Per-family ceiling (0123) LIVE; PR #102 (c16e11b0) imported 2026-12-10**, verified on live. The number-facts thread is complete on both sides.

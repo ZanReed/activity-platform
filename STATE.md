@@ -20,8 +20,6 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**Number facts ([as-built](docs/design/number-facts-family-split.md)).** 0119–0122 LIVE; PR #101 imported 2026-12-10. **Per-family ceiling (0123) LIVE; PR #102 (c16e11b0) imported 2026-12-10**, verified on live. The number-facts thread is complete on both sides.
-
 **UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green; CI's size failure fixed at 32cac7f8. Owed: print baseline.
 
 **E-3 archive a class (0116) and E-2 hide an activity (0117) LIVE 2026-12-09** ([design](docs/design/hide-activity-archive-class.md)): 0116 pushed at `c2f53e09` (get-activity v74 hash-verified); 0117 applied by Claude at the author's request, `verify-0117` and six regression verifies green on live, pushed at `649df24b`. Two local one-offs fixed (verify-0106 fixture; a cold-import test wait): commit after `649df24b`.
@@ -37,7 +35,9 @@ Author-only: pushes, deploys, migrations.
 
 **Media submissions** ([doc](docs/design/media-submissions.md), 1–4, 6, 0097–0099 LIVE; no pilots yet). Sweep token LIVE. Then Pro, Q14, pg_net, Vault, arm, proof, flip, pin bump.
 
-**Review period + skills diagnostic RULED 2026-11-17** ([review-period.md](docs/design/review-period.md), [skills-diagnostic.md](docs/design/skills-diagnostic.md)). Slices 2–4 LIVE. B-263 cleared #98, #99. **3b + 5 built; push before any import (review-period.md → 3b). C-208: 0124 LIVE 2026-12-10** (verify-0124/-0091/-0092 green on live); push f9b7782f (no deploy), then send B-269 (notes folder).
+**Review period + skills diagnostic RULED 2026-11-17** ([review-period.md](docs/design/review-period.md), [skills-diagnostic.md](docs/design/skills-diagnostic.md)). Slices 2–4 LIVE. B-263 cleared #98, #99. **3b + 5 built; push before any import (review-period.md → 3b). C-208: 0124 LIVE 2026-12-10** (verify-0124/-0091/-0092 green on live); send B-269 (notes folder).
+
+**Descriptor feedback RULED 2026-12-10** ([doc](docs/design/descriptor-feedback.md) R1–R8): no practice-derived level (C-209 (a)). E-5(a) link LIVE (57951652). Owed: the curriculum side sends C-209 (two wording fixes asked); next C-210 / B-271.
 
 **Schema shortlist S1–S8 + S9 "Ask my teacher" LIVE 2026-11-16** ([ask-my-teacher.md](docs/design/ask-my-teacher.md)), pushed, CI green. `prune_help_requests` ARMED 2026-11-17. Ruled: no asking in locked / quiz / exam / DoL. **No hints in a DoL LIVE 2026-11-17** (sanitizer rev 5).
 
