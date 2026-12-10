@@ -1,12 +1,52 @@
 # Descriptor feedback on practice (design pass, 2026-12-10)
 
-> **Doc status (checked 2026-12-10): DESIGN ONLY.** Practice feedback stays right/wrong (author ruling, 2026-12-10). The per-skill level question (DF-2 … DF-11, DF-13) is handed to the curriculum side in letter B-270, and DF-12 (E-5) awaits the author. Nothing is built, no migration exists, and letter B-270 (§9) hasn't been sent. Reviewed against the code by a Fable subagent the same day; its corrections are folded in.
+> **Doc status (checked 2026-12-10): RULED, NOT BUILT.** Ruled 2026-12-10 (see "Rulings" just below): practice feedback stays right/wrong; no practice-derived level is built (the curriculum side's C-209 recommendation, adopted by the author); DF-12 (E-5) is ruled and not yet built. Sections 3–9 are the design record the rulings answer.
 
 **The ask (author, 2026-12-10, after talking to the Head of Department):** give students feedback on
 non-graded work in the five NZ refreshed-curriculum descriptors (**Emerging, Developing,
 Consolidating, Proficient, Exceeding**), instead of or alongside today's "checked" and tallies. This
 pass also settles **E-5** (TODOS → "Group E follow-ons"; [ui-review-group-e.md](ui-review-group-e.md)
 E-5), whose trigger (due dates, E-7) has fired: E-7 was built on 2026-11-13.
+
+## Rulings (author, 2026-12-10)
+
+The author agreed with the curriculum side's recommendation in their C-209 (drafted in answer to
+B-270). This section supersedes the recommendations in §3 wherever they differ.
+
+- **R1. Practice feedback stays right or wrong.** Each question keeps its right/wrong mark and each
+  sitting keeps its count. No descriptor word goes on a question, a section or a practice sitting.
+- **R2. No practice-derived level is built (C-209 option (a)).** Descriptors come only from unit
+  tests (D74), as the curriculum's ruling 10 is written. DF-2 … DF-11 and DF-13 are **filed, not
+  built**.
+- **R3. Option (c), students seeing a level, is declined**, even behind a teacher switch. A level on a
+  child's practice is feedback about the self rather than the task (Kluger & DeNisi 1996; Hattie &
+  Timperley 2007; Butler 1988). The unit tracker's per-skill statuses are the students'
+  skill-by-skill picture.
+- **R4. Option (b) is pre-agreed, and nothing is built until its trigger.** The shape:
+  - teacher only, never students, never a report;
+  - worded about the questions with the tier code ("secure on P-tier questions"), never a
+    descriptor word;
+  - only on skills whose DoL is passed. Where no pass-granting DoL is live for a skill (DE-10),
+    the skill shows nothing;
+  - the count shows beside it ("4 of 5 first tries, 2 days"), with the minimum count set from the
+    live row count (DF-3's slice 0).
+
+  **Trigger:** the department answers D69 yes (practice or DoL evidence informs the band) **and** a
+  live row count shows enough first tries per skill per tier.
+- **R5. A D66 tier is not a stand-in for a descriptor.** Tier codes (D, C, P, E) never render as
+  descriptor words anywhere, teacher views included. DF-5's descriptor-word branch is withdrawn.
+- **R6. Strand reaches a registry on a trigger.** The curriculum side adds each skill's resolved
+  reporting strand to a mirrored registry once the school sets its first 2027 reporting window
+  (DF-11's trigger). Until then it lives only in their graph.
+- **R7. DoL rubric words stay A, M, E.** The author asks the HoD which words the department's junior
+  rubrics use. If they have their own (for example N/A/M/E), that becomes a school-band locale by a
+  new letter. The curriculum side fixes its five `x_dol_rubric_levels:` drafts.
+- **R8. E-5 (DF-12) as recommended: (a) yes, (b) yes, (c) stays filed.**
+  - (a) The completion panel gets a "See your unit tracker" link when the student arrived from a
+    class. The "Up next: …" half stays filed with its trigger.
+  - (b) No score and no level on Home.
+  - (c) Past attempts stay filed, with the trigger "a student or teacher asks to see an earlier
+    check of a section".
 
 ## 1. What the scale is, and what the curriculum side has already ruled
 
@@ -99,7 +139,7 @@ What it **cannot** support honestly:
 per-question and per-sitting feedback on practice stays right/wrong plus its count. No descriptor
 word ever replaces or joins it. **Whether a per-skill reading over time (DF-2 … DF-7) is wanted at all is
 handed to the curriculum side (author, 2026-12-10)** in letter B-270 (§9). DF-2 … DF-11 and DF-13
-are HELD until they rule. DF-12 (E-5) doesn't depend on it and can be ruled now.
+were held until they ruled; see "Rulings" (R2–R8) for the outcome.
 
 **DF-1. "Non-graded content" means mixed-practice bank items on tier-tagged templates.**
 *Recommended:* the reading comes from mixed practice (daily blocks and reviews) only. It does not

@@ -169,10 +169,18 @@ panel; dol-retake.md → "GUI amendment 2026-11-12"). `seeded_data` (2026-11-12 
 - **E-4 One grading inbox across activities** — a cross-activity RPC.
   **Trigger:** a teacher has written answers waiting in more than one
   activity at once.
-- **E-5 Student past attempts / score / "what next"** — its own design pass
-  (whether students see scores is a pedagogy call). **Trigger:** after due
-  dates, since "what next" and "what's due" share the Home row.
-  Design pass: [descriptor-feedback.md](docs/design/descriptor-feedback.md) DF-12 (2026-12-10, awaiting rulings).
+- **E-5 Student past attempts / score / "what next"** — RULED 2026-12-10
+  ([descriptor-feedback.md](docs/design/descriptor-feedback.md) R8). Open:
+  (a) a "See your unit tracker" link on the completion panel when the
+  student came from a class — ruled, not built (~½ day, no migration;
+  check the shell size); its "Up next: …" half is filed, **trigger:** a
+  teacher reports students finishing and not knowing where to go.
+  (c) past attempts, **trigger:** a student or teacher asks to see an
+  earlier check of a section. (b) no score on Home is ruled; nothing to build.
+- **Teacher-only practice level per skill (descriptor-feedback R4)** — the
+  pre-agreed shape (tier codes, passed skills only, count shown). **Trigger:**
+  the department answers D69 yes AND a live row count shows enough mixed
+  first tries per skill per tier.
 - **E-6 Unchecked work across devices** — new server-side student data
   (table, retention, compliance pack, counsel). **Trigger:** students using
   more than one device for the same activity.
