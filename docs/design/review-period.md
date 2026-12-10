@@ -1,6 +1,6 @@
 # Review period — design pass
 
-> **Doc status (checked 2026-12-10): SHIPPED.** All five slices built 2026-11-17/18 (RV-0 importer acceptance through the polish) and pushed. 0124 (C-208: never-practised skills uncapped in a review) is built locally, not yet live. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
+> **Doc status (checked 2026-12-10): SHIPPED.** All five slices built 2026-11-17/18 (RV-0 importer acceptance through the polish) and pushed. 0124 (C-208: never-practised skills uncapped in a review) is live (2026-12-10), not yet pushed. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now.
 
 **Status:** RULED 2026-11-17 (author: "Yes to all"). Drafted and Fable-reviewed the same day. Its four major
 findings are folded in, marked "review finding". RV-0 to RV-14 were open for
@@ -183,7 +183,7 @@ for students, and the planner says so.
 ## As built — 0124, never-practised skills in a review (2026-12-10)
 
 C-208 (author ruling 2026-12-10, answering B-264) chose option (b). Design
-pass "Yes to all" the same day. Built locally, not yet live.
+pass "Yes to all" the same day. Applied live 2026-12-10; verify-0124, -0091 and -0092 pass on live.
 - **The change:** `review_plan` is restated without 0091's cap. In a review,
   never-practised taught skills fill like any other skill, at most
   `review_max_items_per_skill` (2) items each, with the same gap and re-try
