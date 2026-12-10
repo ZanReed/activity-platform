@@ -730,3 +730,20 @@ Migration **0123_fact_family_ceiling.sql** + expander + runner + importer.
     flat 10 s per item) never used the ceiling, so nothing regressed. A check
     heavy in factor items reads optimistic. Weighting it is the author's call
     if it matters.
+
+## Fixtures after the split (NF-6 step 5, 2026-12-10)
+
+- **The teacher demo** (`practice/demoResults.ts`, shown by `FactsDemoTeacher`)
+  now names `fact.mult.2-5-10-11` and `fact.div.2-5-10-11` beside
+  `fact.int.add`, with every number unchanged, so its arithmetic still holds.
+  `demoResults.test.tsx` checks each demo family's id and name against the live
+  registry fixture (c16e11b0); naming a retired family fails it
+  (mutation-tested).
+- **Left as they are:** the unit-test and E2E stubs of the real teacher and
+  practice screens (`FactsTeacher.test.tsx`, `factScope.test.ts`,
+  `e2e/helpers/factsTeacherStub.ts`, `factsSprintStub.ts` and their specs)
+  still use the old ids. That is self-consistent stub data, never shown to
+  anyone, and those tests do not depend on which families are live.
+- **Not from this change:** the demo check says 55 items for Year 8 while
+  attributing three families. It was equally partial before, and its class
+  and rate arithmetic is what the demo test holds.

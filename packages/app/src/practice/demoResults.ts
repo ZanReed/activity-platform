@@ -31,11 +31,18 @@ const fam = (id: string, name: string, right: number, met: number, counted = 5):
     };
 };
 
+// Three real families of the current registry (revision c16e11b0, the HoD's
+// split of × and ÷), ids and names as mirrored; demoResults.test.tsx holds
+// them to the registry so the demo cannot name a retired family again.
+const MULT = ['fact.mult.2-5-10-11', '× 2, 5, 10 and 11'] as const;
+const DIV = ['fact.div.2-5-10-11', '÷ by 2, 5, 10 and 11'] as const;
+const NEG = ['fact.int.add', 'Adding integers'] as const;
+
 /** [right, quick-and-right] of 5 for each of the three demo families. */
 const families = (mult: [number, number], div: [number, number], neg: [number, number]): FamilyReading[] => [
-    fam('fact.mult.to-12', 'Multiplication to 12 × 12', ...mult),
-    fam('fact.div.to-12', 'Division to 144 ÷ 12', ...div),
-    fam('fact.int.add', 'Adding integers', ...neg),
+    fam(...MULT, ...mult),
+    fam(...DIV, ...div),
+    fam(...NEG, ...neg),
 ];
 
 const row = (i: number, name: string, extra: Partial<StudentRow>): StudentRow => ({
@@ -91,8 +98,8 @@ export const DEMO_RESULTS: ProbeResults = {
         row(3, 'Caleb (demo)', { rate: 12.4, right: 52, met: 24, skipped: 1, group: 'slow', families: families([5, 4], [5, 2], [4, 2]) }),
         row(4, 'Dina (demo)', { rate: 27.3, right: 53, met: 47, group: 'fluent', not_counted: 2, counted: 53, families: families([5, 5], [4, 4], [5, 5]) }),
         row(5, 'Eli (demo)', { rate: 14.1, right: 41, met: 26, skipped: 4, group: 'needs_strategy', typing_flag: true, families: families([5, 4], [4, 3], [2, 1]) }),
-        row(6, 'Fetu (demo)', { status: 'in_progress', done: 31, counted: 31, rate: 18.0, right: 30, met: 17, group: 'slow', families: [fam('fact.mult.to-12', 'Multiplication to 12 × 12', 5, 4), fam('fact.div.to-12', 'Division to 144 ÷ 12', 4, 2), fam('fact.int.add', 'Adding integers', 2, 1, 3)] }),
-        row(7, 'Grace (demo)', { status: 'in_progress', done: 4, counted: 4, has_rate: false, right: 4, met: 3, families: [fam('fact.mult.to-12', 'Multiplication to 12 × 12', 2, 2, 2), fam('fact.div.to-12', 'Division to 144 ÷ 12', 1, 1, 1), fam('fact.int.add', 'Adding integers', 1, 0, 1)] }),
+        row(6, 'Fetu (demo)', { status: 'in_progress', done: 31, counted: 31, rate: 18.0, right: 30, met: 17, group: 'slow', families: [fam(...MULT, 5, 4), fam(...DIV, 4, 2), fam(...NEG, 2, 1, 3)] }),
+        row(7, 'Grace (demo)', { status: 'in_progress', done: 4, counted: 4, has_rate: false, right: 4, met: 3, families: [fam(...MULT, 2, 2, 2), fam(...DIV, 1, 1, 1), fam(...NEG, 1, 0, 1)] }),
         row(8, 'Hemi (demo)', { status: 'not_started', done: 0, counted: 0, has_rate: false }),
     ],
 };

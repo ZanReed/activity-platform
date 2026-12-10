@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { DEMO_RESULTS } from '../practice/demoResults';
+import liveRegistry from './fixtures/fact-scope-registry.c16e11b0.json';
 
 vi.mock('../lib/classes', () => ({ listClasses: vi.fn(async () => []) }));
 
@@ -16,6 +17,16 @@ afterEach(cleanup);
 
 describe('the demo results', () => {
     const { class: c, students } = DEMO_RESULTS;
+
+    it('names only families of the registry that is live (c16e11b0), by their mirrored names', () => {
+        // The demo named the retired `fact.mult.to-12` / `fact.div.to-12` for a
+        // day after the HoD's split went live; this binds it to the registry.
+        const live = new Map(liveRegistry.body.families.map((f) => [f.id, f.name]));
+        const named = students.flatMap((s) => s.families.map((f) => [f.family_id, f.name] as const));
+        expect(named.length).toBeGreaterThan(0);
+        for (const [id, name] of named) expect(live.get(id), id).toBe(name);
+    });
+
     const members = students.filter((s) => s.is_member);
     const rated = members.filter((s) => s.has_rate);
 
@@ -75,7 +86,7 @@ describe('the demo results', () => {
         expect(container.textContent).not.toContain('Ben (demo)');
         expect(container.textContent).not.toMatch(/probe/i);
         fireEvent.click(screen.getByRole('button', { name: 'Show names' }));
-        const division = screen.getByRole('row', { name: /^Division to 144 ÷ 12/ });
+        const division = screen.getByRole('row', { name: /^÷ by 2, 5, 10 and 11/ });
         expect(division.textContent).toContain('Ben (demo)');
         expect(division.textContent).toContain('Aroha (demo) (4 of 5 right, 2 quick)');
         fireEvent.click(screen.getByRole('button', { name: '← Back to the demo' }));
