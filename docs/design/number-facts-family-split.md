@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-10): PARTLY SHIPPED.** R6 (0119), the importer slice (0120) and the factors slice (0121) are LIVE. The teacher's note on how a skill is marked (0122) is BUILT and committed but NOT LIVE (the author applies 0122, runs verify-0122 on live, then pushes); see "As built — the teacher's note". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266, C-204); B-267 (clearance for PR #101) is drafted and goes once 0122 is live; PR #102 is cleared on C-205.
+> **Doc status (checked 2026-12-10): PARTLY SHIPPED.** R6 (0119), the importer slice (0120) and the factors slice (0121) are LIVE. The teacher's note on how a skill is marked (0122) is LIVE (applied 2026-12-10 at the author's request; verify-0122, -0045 to -0048, -0119 and -0121 green on live); see "As built — the teacher's note". R1–R5 are ruled and accepted by the curriculum side (C-201, B-266, C-204); B-267 (clearance for PR #101) is drafted and ready to send; PR #102 is cleared on C-205.
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
