@@ -1,6 +1,6 @@
 # Number facts: smaller times-table skills, factors, rounding and powers of 2 (design pass)
 
-> **Doc status (checked 2026-12-10): PARTLY SHIPPED.** R6 (0119), the importer slice (0120), the factors slice (0121) and the teacher's note (0122) are LIVE; PR #101 (revision 159042e7) is merged and IMPORTED live 2026-12-10. The per-family response ceiling (0123, C-206's ask-back) is BUILT and committed but NOT LIVE: apply 0123, run verify-0123 and the scripts its header names on live, push; then B-268 clears PR #102 at head 379db0cf (revision c16e11b0). See "As built — the per-family ceiling".
+> **Doc status (checked 2026-12-10): PARTLY SHIPPED.** R6 (0119), the importer slice (0120), the factors slice (0121) and the teacher's note (0122) are LIVE; PR #101 (revision 159042e7) is merged and IMPORTED live 2026-12-10. The per-family response ceiling (0123, C-206's ask-back) is LIVE (applied 2026-12-10 at the author's request; verify-0123 and the ten scripts reading what it restated green on live). B-268 clears PR #102 at head 379db0cf (revision c16e11b0); after its merge, import it. See "As built — the per-family ceiling".
 
 **Source:** the author, 2026-12-09, relaying their Head of Department's
 rulings, which the author keeps because they fit the school's goals. They are
