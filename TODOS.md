@@ -172,6 +172,7 @@ panel; dol-retake.md → "GUI amendment 2026-11-12"). `seeded_data` (2026-11-12 
 - **E-5 Student past attempts / score / "what next"** — its own design pass
   (whether students see scores is a pedagogy call). **Trigger:** after due
   dates, since "what next" and "what's due" share the Home row.
+  Design pass: [descriptor-feedback.md](docs/design/descriptor-feedback.md) DF-12 (2026-12-10, awaiting rulings).
 - **E-6 Unchecked work across devices** — new server-side student data
   (table, retention, compliance pack, counsel). **Trigger:** students using
   more than one device for the same activity.
