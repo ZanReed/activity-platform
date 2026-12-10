@@ -1,6 +1,6 @@
 # Sign in with Microsoft (Entra ID) — second sign-in provider
 
-> **Doc status (checked 2026-12-07): RULED, NOT BUILT.** All decisions ruled 2026-12-07: D2, D4, D5, D7 as first written; D1-A, D3-A (+ D3-B filed for counsel) and D6 deferred as revised in §4b. Build starts at §6 step 1, the probe, which gates D1-A. Scope is sign-in only. Roster import and Teams assignments / grade passback are later layers, out of scope here.
+> **Doc status (checked 2026-12-10): RULED, NOT BUILT.** All decisions ruled 2026-12-07: D4, D5, D7 as first written; D1-A, D3-A (+ D3-B filed for counsel) and D6 deferred as revised in §4b. D2 re-ruled 2026-12-10 after the probe (§4c). The §6 step 1 probe ran 2026-12-10 and passed D1-A's gate (§4c); build starts at §6 step 2. Scope is sign-in only. Roster import and Teams assignments / grade passback are later layers, out of scope here.
 
 ## 1. Why now
 
@@ -54,7 +54,7 @@ Recommend **pin the provider to the school's directory**: set Supabase's "Azure 
 *Cost:* a second school later means changing this setting to `organizations` and relying on D2. Colleagues outside this school (NZ/US invitees) keep using Google.
 *Alternative:* `organizations` (any school or work account) from day one. This rests entirely on D2 and the `xms_edov` claim being right.
 
-**D2 — A database guard so the email-trust rule cannot drift with a dashboard setting.**
+**D2 — A database guard so the email-trust rule cannot drift with a dashboard setting.** *(Re-ruled 2026-12-10: for Microsoft the test is `xms_edov`, not `email_confirmed_at`. See §4c.)*
 Recommend **yes, one small migration**: in `handle_new_auth_user`, the allowlist and `student_domain` fast paths fire only when the email is verified (`new.email_confirmed_at is not null`). An unverified email falls to **pending**, where it can do nothing until a join code or `claim_teacher` promotes it.
 
 This binds the security property to the code, not to a dashboard field that someone might later flip to `common` (the spirit of P6). It needs a `verify-01xx` script with a row that inserts an unverified `auth.users` row matching the allowlist and asserts `pending`.
@@ -90,7 +90,7 @@ Recommend **record the live settings in a new "Auth providers" section of `supab
 
 ## 4b. Author's answers (2026-12-07) and the reopened decisions
 
-**Ruled yes:** D2, D4, D5, D7.
+**Ruled yes:** D2 (re-ruled in §4c), D4, D5, D7.
 **Reopened by the author:** D1, D3, D6.
 
 ### D1 (revised) — teachers at other schools must be able to use it
@@ -134,6 +134,28 @@ There is no fee. The real costs are a domain and a business identity.
 
 **Recommendation: stays deferred.** D1-A makes it likelier that some school's IT will ask for it, so the TODOS trigger becomes "the first school whose IT refuses an unverified publisher, or a student-account test blocked for that reason."
 
+## 4c. Probe results (2026-12-10) and D2 re-ruled
+
+Run on the local stack with the author's test app (`organizations` tenant URL), three sign-ins. Nothing committed; the temporary `[auth.external.azure]` section was removed afterwards.
+
+| Round | Sign-in | Result |
+|---|---|---|
+| 1 | School teacher account; app **without** the `xms_edov` optional claim; scope `email` only | User created, `email_confirmed_at` **set**, `email_verified: true`. No name claim, so `display_name` NULL. Admitted as pending (no local allowlist row). |
+| 2 | Same account; app **with** `xms_edov`; scopes `openid profile email` | `email_confirmed_at` set; `raw_user_meta_data.custom_claims.xms_edov = true`; `full_name` = the account's name, so `display_name` filled. |
+| 3 | A user in the author's own directory whose `mail` was set to `teacher@playtest.example` (an existing, allowlisted local account on a domain nobody verified): the nOAuth attack | **Refused**: `500: Error getting user email from external provider`. Microsoft omits an unverified email from the token for this app, and Supabase refuses a sign-in with no email. No user created; the teacher account kept its single identity (no link). |
+
+Live check, same day: all 4 live Google users and both email users have `email_confirmed_at` set.
+
+**What this changed.** §3 assumed Supabase marks an Azure email verified only when `xms_edov` says so. Round 1 shows the opposite: with the claim **absent**, Supabase treats the email as verified. The original D2 (`email_confirmed_at is not null`) therefore guards nothing for Microsoft unless the app sends `xms_edov`, which is a portal setting, the exact drift D2 exists to stop.
+
+**D2 (re-ruled 2026-12-10, author's yes):** in `handle_new_auth_user`, the allowlist and `student_domain` fast paths fire for an `azure` sign-in only when `new.raw_user_meta_data->'custom_claims'->>'xms_edov' = 'true'`; absent or false falls to **pending**. Other providers keep `email_confirmed_at is not null`. The `verify-01xx` script covers: an azure row with `xms_edov` absent (pending), `false` (pending), `true` + allowlisted (teacher), and a Google row (unchanged).
+
+**Automatic linking** still happens before our trigger and follows Supabase's own `email_verified`. Round 3 shows two layers in front of it (Microsoft drops the unverified email; Supabase refuses the sign-in), and the production app must still send `xms_edov` (§7 step 1, checked at §7 step 4). That residue is accepted under D1-A.
+
+**Build consequences:**
+- §6 step 2's `profile` scope is required, not optional: without it `display_name` is NULL.
+- The failure screen needs a plain message for `Error getting user email from external provider` (a school account with no email address lands there too).
+
 ## 5. Not in scope
 
 - Roster import from Teams (Microsoft Graph Education API) and Teams assignments / grade passback: later layers, each needing IT approval and its own design pass.
@@ -142,7 +164,7 @@ There is no fee. The real costs are a domain and a business identity.
 
 ## 6. Build order (after the rulings)
 
-1. **Probe (no commit).** Using a throwaway test Supabase project or a local stack with the test app, sign in once with Microsoft and record:
+1. **Probe (no commit).** ✅ Done 2026-12-10: results in §4c. Using a throwaway test Supabase project or a local stack with the test app, sign in once with Microsoft and record:
    - `email_confirmed_at`
    - `raw_user_meta_data` keys (does `name` land in `full_name`? `handle_new_auth_user` reads `full_name` for `display_name`, 0021)
    - what happens with `xms_edov` absent
@@ -182,5 +204,5 @@ There is no fee. The real costs are a domain and a business identity.
    - a client secret, with its **expiry date written into TODOS** (Entra secrets expire, and sign-in breaks silently when they do)
 2. In the Supabase dashboard, enable Azure with the client ID, the secret and the tenant URL from D1.
 3. Run the student-account test. Confirm the student domain, then seed `student_domain` (a district domain only, never a consumer one).
-4. Sign in once with Microsoft on live and confirm `email_confirmed_at` and `display_name` on the new row.
+4. Sign in once with Microsoft on live and confirm `email_confirmed_at`, `display_name` and `custom_claims.xms_edov = true` on the new row (§4c: without the claim, account linking trusts the email).
 5. Push the SPA (no new table or RPC, so OV-7 does not hold it; a D2 migration must be applied before the push).
