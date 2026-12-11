@@ -1,7 +1,7 @@
 # Privacy Policy — Activity Platform
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Effective date: ⟨date⟩ · Policy version: `2026-11-20-draft-5`
+> Effective date: ⟨date⟩ · Policy version: `2026-12-12-draft-6`
 > Operator: ⟨legal name / contact email⟩
 >
 > `draft-5` (2026-11-20): **photos of your working, and the teacher's
@@ -40,8 +40,8 @@ language on purpose — students and parents are the audience.
 ## The short version
 
 - We store the **minimum** needed to run class activities: your school email,
-  your name as Google provides it, which classes you joined, and the answers
-  you submit.
+  your name as Google or Microsoft provides it, which classes you joined, and
+  the answers you submit.
 - Your teacher sees your work. **We don't sell data, show ads, or track you
   across the web.** There are no third-party trackers on any page.
 - Answer keys never leave the server — checking happens there (that's an
@@ -62,10 +62,12 @@ in — ask your teacher first.
 
 There are two doors, and both are anchored to a teacher:
 
-1. **Your school's Google account.** If your district is set up with us, your
-   school email is recognized at sign-in and you're a student straight away.
-2. **A class code from your teacher.** Anyone can sign in with Google, but
-   until you enter a teacher's class code you have **no role and no access**:
+1. **Your school's Google or Microsoft account.** If your district is set up
+   with us, your school email is recognized at sign-in and you're a student
+   straight away.
+2. **A class code from your teacher.** Anyone can sign in with Google or
+   a work or school Microsoft account, but until you enter a teacher's class
+   code you have **no role and no access**:
    the account can't open activities, join classes, or see anyone's work. It's
    an empty account waiting for a code. Entering a valid code is what makes
    you a student, in that class.
@@ -96,8 +98,8 @@ them and their teacher, and an account with no class reaches none of it.
 
 | Data | Where it comes from | Why |
 |---|---|---|
-| School email address | Google sign-in | Sign-in + confirming you belong to your district |
-| Display name | Google sign-in | So your teacher recognizes your work |
+| School email address | Google or Microsoft sign-in | Sign-in + confirming you belong to your district |
+| Display name | Google or Microsoft sign-in | So your teacher recognizes your work |
 | Class memberships | You entering a join code | Connecting you to your teacher |
 | Educator confirmation (teachers only) | The teacher, at setup | Recording who confirmed their school authorizes this, and when |
 | Activity responses, scores, attempt counts | Your work | The whole point — your teacher reviews it |
@@ -106,15 +108,17 @@ them and their teacher, and an account with no class reaches none of it.
 
 We do **not** collect: age or birthdate, location, contacts, photos of you
 (only the photos of your working described above, which you choose), browsing
-history, or anything from your Google account beyond email + name. We do not
+history, or anything from your Google or Microsoft account beyond your email,
+your name and the basic account details sign-in sends with them (such as your
+account ID). We do not
 use cookies for advertising or analytics — only for keeping you signed in.
 
 ## Who sees what
 
 - **Your teacher** sees your name **and school email**, your responses,
   scores, and grades for their own classes and activities. Not other teachers'
-  classes. (The email is how the roster identifies you when Google supplies no
-  display name.) Your teacher can **download** a spreadsheet of their class's
+  classes. (The email is how the roster identifies you when Google or
+  Microsoft supplies no display name.) Your teacher can **download** a spreadsheet of their class's
   names, school emails, scores and grades to keep in the school's gradebook;
   that copy is kept under your school's own records policy, not ours.
 - **Other students** see nothing of yours.

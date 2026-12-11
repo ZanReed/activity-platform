@@ -192,7 +192,8 @@ describe('pre-auth gate (ruling 3.2A)', () => {
         renderRoute();
         expect(await screen.findByText('Linear Systems')).toBeInTheDocument();
         expect(screen.getByText('Kia Jafari shared')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign in with Microsoft' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
     });
 
     it('NEVER prints an email-shaped teacher name to this anonymous page', async () => {
@@ -208,7 +209,7 @@ describe('pre-auth gate (ruling 3.2A)', () => {
         h.meta.current = new Error('meta down');
         renderRoute();
         expect(
-            await screen.findByRole('button', { name: /sign in/i }),
+            await screen.findByRole('button', { name: 'Sign in with Microsoft' }),
         ).toBeInTheDocument();
     });
 });

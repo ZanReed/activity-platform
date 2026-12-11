@@ -675,7 +675,7 @@ describe('the roster: count, search, removed, and the board', () => {
             ),
         );
         expect(joinInstructions('7A', 'AB', 'u')).toBe(
-            'To join 7A: open u and sign in with your school Google account. The class code is AB.',
+            'To join 7A: open u and sign in with your school account. The class code is AB.',
         );
         fireEvent.keyDown(board, { key: 'Escape' });
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

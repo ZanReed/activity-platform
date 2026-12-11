@@ -34,8 +34,8 @@ export default function Privacy() {
           <ul className="mt-3 list-disc space-y-2 pl-5 text-strong">
             <li>
               We store the minimum needed to run class activities: your school
-              email, your name as Google provides it, which classes you joined,
-              and the answers you submit.
+              email, your name as Google or Microsoft provides it, which
+              classes you joined, and the answers you submit.
             </li>
             <li>
               Your teacher sees your work. We don't sell data, show ads, or
@@ -73,7 +73,7 @@ export default function Privacy() {
           <ul className="list-disc space-y-2 pl-5">
             <li>
               <span className="font-medium">School email + display name</span>{' '}
-              — from Google sign-in, so you can sign in and your teacher
+              — from Google or Microsoft sign-in, so you can sign in and your teacher
               recognizes your work.
             </li>
             <li>
@@ -87,16 +87,27 @@ export default function Privacy() {
               — the classwork itself, for your teacher to review.
             </li>
             <li>
-              <span className="font-medium">
-                A one-way hash of your IP address and your browser type
-              </span>{' '}
-              — abuse detection only, never your raw IP, deleted after 30 days.
+              <span className="font-medium">Photos of your working on paper</span>{' '}
+              — only if you choose to add one, and only where your teacher has
+              photo answers turned on. Location and other hidden photo data are
+              removed. Only you and your teacher can see it. It is deleted at
+              most 30 days after your teacher releases the grade on it.
+            </li>
+            <li>
+              <span className="font-medium">Your IP address</span> — used only
+              to stop automated abuse when an activity or class link is looked
+              up before sign-in. The server counts requests for one minute, in
+              memory. It is not saved in our database, and nothing records your
+              browser type.
             </li>
           </ul>
           <p>
             We do <span className="font-medium">not</span> collect: age or
-            birthdate, location, contacts, photos, browsing history, or
-            anything from your Google account beyond email and name. Cookies
+            birthdate, location, contacts, photos of you (only the photos of
+            your working described above), browsing history, or anything from
+            your Google or Microsoft account beyond your email, your name and
+            the basic account details sign-in sends with them (such as your
+            account ID). Cookies
             are used only to keep you signed in.
           </p>
         </Section>
@@ -105,8 +116,11 @@ export default function Privacy() {
           <p>
             Your teacher sees your name and school email, your responses,
             scores, and grades for their own classes — not other teachers'
-            classes. (The email is how the roster identifies you when Google
-            supplies no display name.) Other students see nothing of yours.
+            classes. (The email is how the roster identifies you when Google or
+            Microsoft supplies no display name.) Your teacher can download a
+            spreadsheet of their class's names, school emails, scores and
+            grades to keep in the school's gradebook; that copy is kept under
+            your school's own records policy, not ours. Other students see nothing of yours.
             The platform operator can access the database for maintenance and
             security; that access is logged. Data is stored with Supabase
             (database and sign-in) and Cloudflare (page hosting), who process

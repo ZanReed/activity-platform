@@ -48,6 +48,7 @@ import Privacy from '../routes/Privacy';
 /** One wording per version. Append only (see the header). */
 const POLICY_TEXT_PINS: Record<string, string> = {
   '2026-11-20-draft-5': 'd91e7fea51d401effbb51af482af64a4f3ec9e7988cae8d17f849df928394cbc',
+  '2026-12-12-draft-6': '459a33be036ffd74b9f4db0abc7bf907fdaa7c3d3bc79889564f0efcffe21558',
 };
 
 const POLICY_MD = resolve(__dirname, '../../../../docs/compliance/privacy-policy.md');

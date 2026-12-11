@@ -111,7 +111,7 @@ describe('signIn — Microsoft (docs/design/microsoft-sign-in.md)', () => {
 });
 
 describe('signInAgain — reuses the provider this browser last chose', () => {
-  it('defaults to the first offered provider', async () => {
+  it('defaults to Google: an account older than the memory is a Google one', async () => {
     expect(lastSignInProvider()).toBe('google');
     await signInAgain({ redirectTo: 'https://x/' });
     expect(h.signInWithOAuth).toHaveBeenCalledWith(expect.objectContaining({ provider: 'google' }));
@@ -120,11 +120,12 @@ describe('signInAgain — reuses the provider this browser last chose', () => {
   it('remembers the provider signIn used', async () => {
     await signIn('google', { redirectTo: 'https://x/' });
     expect(localStorage.getItem('activity-platform:last-sign-in-provider')).toBe('google');
+    await signIn('azure', { redirectTo: 'https://x/' });
+    expect(lastSignInProvider()).toBe('azure');
   });
 
-  it('ignores a remembered provider that is not offered (Microsoft switched off)', () => {
-    localStorage.setItem('activity-platform:last-sign-in-provider', 'azure');
-    // MICROSOFT_SIGN_IN_LIVE is false, so azure is not in SIGN_IN_PROVIDERS.
+  it('ignores a remembered provider that is not offered', () => {
+    localStorage.setItem('activity-platform:last-sign-in-provider', 'github');
     expect(lastSignInProvider()).toBe('google');
   });
 });

@@ -72,11 +72,22 @@ describe('SignedOutLanding — the pre-auth fork', () => {
     pressContinue();
 
     await waitFor(() => expect(h.signIn).toHaveBeenCalledTimes(1));
-    expect(h.signIn).toHaveBeenCalledWith('google', {
+    expect(h.signIn).toHaveBeenCalledWith('azure', {
       redirectTo: studentRedirectUrl(CODE, window.location.origin),
       includeDistrictHint: true,
     });
     expect(studentRedirectUrl(CODE, 'https://x.test')).toBe(`https://x.test/join/${CODE}`);
+  });
+
+  it('the code door with GOOGLE pressed signs in with Google, not the first button', async () => {
+    render(<SignedOutLanding idleSignedOut={false} />);
+    typeCode(CODE);
+    fireEvent.click(screen.getByRole('button', { name: `${LANDING_COPY.studentVerb} with Google` }));
+    await waitFor(() => expect(h.signIn).toHaveBeenCalledTimes(1));
+    expect(h.signIn).toHaveBeenCalledWith('google', {
+      redirectTo: studentRedirectUrl(CODE, window.location.origin),
+      includeDistrictHint: true,
+    });
   });
 
   it('the teacher door carries the intent hint and NO district hint', async () => {
@@ -84,7 +95,7 @@ describe('SignedOutLanding — the pre-auth fork', () => {
     fireEvent.click(screen.getByRole('button', { name: LANDING_COPY.teacherAction }));
 
     await waitFor(() => expect(h.signIn).toHaveBeenCalledTimes(1));
-    expect(h.signIn).toHaveBeenCalledWith('google', {
+    expect(h.signIn).toHaveBeenCalledWith('azure', {
       redirectTo: teacherRedirectUrl(window.location.origin),
     });
     expect(teacherRedirectUrl('https://x.test')).toBe('https://x.test/?intent=teacher');
@@ -97,7 +108,7 @@ describe('SignedOutLanding — the pre-auth fork', () => {
     expect(door.disabled).toBe(false);
     fireEvent.click(door);
     await waitFor(() => expect(h.signIn).toHaveBeenCalledTimes(1));
-    expect(h.signIn).toHaveBeenCalledWith('google', {
+    expect(h.signIn).toHaveBeenCalledWith('azure', {
       redirectTo: returningRedirectUrl(window.location.origin),
       includeDistrictHint: true,
     });
@@ -150,7 +161,7 @@ describe('SignedOutLanding — the pre-auth fork', () => {
 
     pressContinue();
     await waitFor(() => expect(h.signIn).toHaveBeenCalledTimes(1));
-    expect(h.signIn).toHaveBeenCalledWith('google', {
+    expect(h.signIn).toHaveBeenCalledWith('azure', {
       redirectTo: studentRedirectUrl('ZZZZZZ', window.location.origin),
       includeDistrictHint: true,
     });

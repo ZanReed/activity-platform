@@ -186,7 +186,7 @@ export const LANDING_COPY = {
   returningLabel: 'Already joined a class?',
   returningVerb: 'Sign in',
   returningAction: providerLabel('Sign in', FIRST_PROVIDER),
-  teacherAction: "I'm a teacher · sign in or get started",
+  teacherAction: providerLabel("I'm a teacher · sign in", FIRST_PROVIDER),
   /** With both providers: "I'm a teacher · sign in with Microsoft" / "… Google". */
   teacherVerb: "I'm a teacher · sign in",
   teacherBody: `Teachers sign in with ${PROVIDER_NAMES_TEXT}. New teachers confirm they're an educator.`,
@@ -206,7 +206,7 @@ export const LANDING_ANNOUNCEMENTS = {
   checking: 'Checking your class code',
   notFound: 'That code did not match a class',
   closed: 'Class closed',
-  continuing: 'Taking you to Google to sign in',
+  continuing: 'Taking you to sign in',
 } as const;
 
 /** aria-live announcements (R5-DR a11y block). The a11y lane asserts these

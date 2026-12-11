@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**Microsoft sign-in BUILT, button OFF** ([design](docs/design/microsoft-sign-in.md)): 0125 gates Microsoft emails on `xms_edov`. Owed by the author, in order: TODOS → "Microsoft sign-in — what is left". IT consent email sent 2026-12-10.
+**Microsoft sign-in LIVE 2026-12-12** ([design](docs/design/microsoft-sign-in.md)): button on, privacy policy draft-6. Owed by the author: one student-account sign-in and the student email domain (TODOS → "Microsoft sign-in — what is left").
 
 **UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green; CI's size failure fixed at 32cac7f8. Owed: print baseline.
 

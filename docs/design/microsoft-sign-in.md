@@ -1,6 +1,6 @@
 # Sign in with Microsoft (Entra ID) — second sign-in provider
 
-> **Doc status (checked 2026-12-10): RULED, NOT BUILT.** All decisions ruled 2026-12-07: D4, D5, D7 as first written; D1-A, D3-A (+ D3-B filed for counsel) and D6 deferred as revised in §4b. D2 re-ruled 2026-12-10 after the probe (§4c). The §6 step 1 probe ran 2026-12-10 and passed D1-A's gate (§4c); build starts at §6 step 2. Scope is sign-in only. Roster import and Teams assignments / grade passback are later layers, out of scope here.
+> **Doc status (checked 2026-12-12): PARTLY SHIPPED.** Sign-in is live: the button is on (`MICROSOFT_SIGN_IN_LIVE`), 0125 is applied, and the first live Microsoft sign-in (2026-12-11 UTC) carried `xms_edov = true` and a name. Open: the student-account test, `student_domain`, D3-A, D3-B, D6 (TODOS → "Microsoft sign-in — what is left"). All decisions ruled 2026-12-07: D4, D5, D7 as first written; D1-A, D3-A (+ D3-B filed for counsel) and D6 deferred as revised in §4b. D2 re-ruled 2026-12-10 after the probe (§4c). The §6 step 1 probe ran 2026-12-10 and passed D1-A's gate (§4c). Scope is sign-in only. Roster import and Teams assignments / grade passback are later layers, out of scope here.
 
 ## 1. Why now
 

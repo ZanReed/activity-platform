@@ -67,12 +67,14 @@ export async function signIn(
 /**
  * "Sign in again" (an expired session, a C-2 retry) is ONE button: it reuses
  * the provider this browser last chose, so a Microsoft student is not sent
- * to Google. Falls back to the first offered provider. localStorage, because
+ * to Google. With nothing remembered it is GOOGLE, not the first offered
+ * button: every account older than this memory is a Google one, and sending
+ * it to Microsoft would open a second, empty account. localStorage, because
  * it must outlive the tab that signed in.
  */
 export function lastSignInProvider(): SignInProvider {
   const saved = providerStore('read');
-  return SIGN_IN_PROVIDERS.find((p) => p === saved) ?? SIGN_IN_PROVIDERS[0] ?? 'google';
+  return SIGN_IN_PROVIDERS.find((p) => p === saved) ?? 'google';
 }
 
 export function signInAgain(opts: SignInOptions): Promise<{ error: Error | null }> {

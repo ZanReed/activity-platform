@@ -9,13 +9,13 @@
 export type SignInProvider = 'azure' | 'google';
 
 /**
- * Whether the Microsoft button is shown. FALSE until the author has created
- * the production Azure app registration and enabled the provider in the live
- * Supabase dashboard (design §7 steps 1–2): a button for a disabled provider
- * would send every click to a GoTrue error. Flip it in its own commit, after
- * §7 step 2, then push.
+ * Whether the Microsoft button is shown. Live since 2026-12-12, after the
+ * production Azure app registration and the live dashboard provider existed
+ * (design §7). This is also the OFF switch: if the Azure provider is disabled
+ * or its client secret lapses, every click ends in a GoTrue error, so set it
+ * false until sign-in works again.
  */
-export const MICROSOFT_SIGN_IN_LIVE = false;
+export const MICROSOFT_SIGN_IN_LIVE: boolean = true;
 
 /** The providers every first-time sign-in surface offers, in order
  * (Microsoft first: the pilot school is a Microsoft school, design D4). */

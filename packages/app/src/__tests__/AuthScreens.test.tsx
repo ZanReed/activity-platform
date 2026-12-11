@@ -34,7 +34,7 @@ describe('SignInFailedCard (generic frame)', () => {
     it('the student surface keeps the P3 school-account line instead', () => {
         render(<SignInFailedCard studentSurface redirectTo="/" />);
         expect(
-            screen.getByText(/wrong Google account/i, { exact: false }),
+            screen.getByText(/wrong account/i, { exact: false }),
         ).toBeTruthy();
         expect(screen.queryByText(SIGN_IN_FAILED_COPY.genericBody)).toBeNull();
     });

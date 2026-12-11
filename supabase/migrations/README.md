@@ -142,8 +142,9 @@ The live sign-in providers are set in the Supabase dashboard (Authentication →
 | Provider | Setting | Value |
 |---|---|---|
 | Google | — | (predates this section) |
-| Azure (Microsoft) | Status | **not enabled live yet** (STATE → pending author actions) |
-| Azure | Client ID | the **production** app registration in the author's own Entra directory (not the 2026-12-10 test app) — fill in when created |
+| Azure (Microsoft) | Status | **enabled live 2026-12-12**; first live sign-in carried `xms_edov = true` |
+| Azure | Client ID | `aa4f1ad4-0897-40b6-9732-a4be1d59374e`, the **production** app registration in the author's own Entra directory (not the 2026-12-10 test app) |
+| Azure | Client secret | in the dashboard only; made 2026-12-12 for 24 months, expires about 2028-12-11 (TODOS has the renewal) |
 | Azure | Azure Tenant URL | `https://login.microsoftonline.com/organizations` (school and work accounts; personal Microsoft accounts excluded; D1-A) |
 | Azure | Scopes | sent by the app: `openid profile email` (`lib/auth.ts`; `profile` carries the name) |
 | Azure | Optional claim | `xms_edov` on the ID token — **required**: without it Supabase treats every Microsoft email as verified, and 0125 holds every Microsoft sign-in at pending |

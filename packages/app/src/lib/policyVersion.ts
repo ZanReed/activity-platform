@@ -29,5 +29,8 @@
 // teacher's gradebook download (0102), and corrects the IP row (the hashed IP
 // it described died with the published-page wire, 0029). A class created
 // from here records draft-5.
-export const POLICY_VERSION = '2026-11-20-draft-5';
+// draft-6 (2026-12-12): Microsoft sign-in beside Google. The /privacy page also
+// caught up with draft-5's doc: photos of working, the gradebook download and
+// the IP address row.
+export const POLICY_VERSION = '2026-12-12-draft-6';
 
