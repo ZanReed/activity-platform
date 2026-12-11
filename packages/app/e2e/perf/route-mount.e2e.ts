@@ -41,6 +41,7 @@ const PRODUCTION_ROUTES = [
     { path: '/privacy', name: 'Privacy', lazy: true },
     { path: '/activities', name: 'Activities', lazy: true },
     { path: '/classes', name: 'Classes', lazy: true },
+    { path: '/account', name: 'Account', lazy: true },
     { path: '/activity/aaaaaaaa-0000-4000-8000-00000000e2e1', name: 'ActivityEditor', lazy: true },
     {
         path: '/activity/aaaaaaaa-0000-4000-8000-00000000e2e1/print',

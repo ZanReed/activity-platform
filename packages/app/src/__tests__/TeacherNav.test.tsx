@@ -90,6 +90,7 @@ describe('teacher navigation between Activities, Classes and the Bank', () => {
                 else expect(link).not.toHaveAttribute('aria-current');
             }
             expect(within(nav()).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+            expect(within(nav()).getByRole('link', { name: 'Sign-in methods' })).toHaveAttribute('href', '/account');
         });
     }
 

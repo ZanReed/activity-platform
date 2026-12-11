@@ -73,6 +73,8 @@ const ActivityProgress = lazy(() => import('./routes/ActivityProgress'));
 const DolPractice = lazy(() => import('./routes/DolPractice'));
 const AnswerPanel = lazy(() => import('./progress/AnswerPanel'));
 const Privacy = lazy(() => import('./routes/Privacy'));
+// D3-A: a teacher's sign-in methods (add or remove Google / Microsoft).
+const Account = lazy(() => import('./routes/Account'));
 // The phone handoff's page (media submissions slice 2c): public, no session.
 const PhotoHandoff = lazy(() => import('./routes/PhotoHandoff'));
 // The number-facts demo (D43 slice 1): public, lazy, saves nothing.
@@ -190,6 +192,16 @@ export default function App() {
         element={
             <RequireAuth>
             <Bank />
+            </RequireAuth>
+        }
+        />
+        {/* D3-A (0126): the page sends anyone but a teacher home, and the
+            database refuses a student's second sign-in. */}
+        <Route
+        path="/account"
+        element={
+            <RequireAuth>
+            <Account />
             </RequireAuth>
         }
         />

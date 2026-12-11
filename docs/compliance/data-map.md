@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-11-draft-93`. Mirrors migrations 0001–**0125**, verified
+> Version `2026-12-12-draft-94`. Mirrors migrations 0001–**0126**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -12,6 +12,8 @@
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
 >
+> **`draft-94` (2026-12-12) — 0126 adds NO personal-data column: a teacher can keep several sign-ins on one account** (docs/design/microsoft-sign-in.md, D3-A). Each extra Google or Microsoft sign-in is one more `auth.identities` row holding what the first one holds (email, name, provider ids); removing it deletes that row. `audit_log` records `user.link_sign_in` / `user.unlink_sign_in` with the provider only, never the address. Removing the sign-in an account was made with moves `auth.users.email` to a remaining one, and a teacher's `users.email` follows. A student account cannot add a sign-in with another address. No retention change.
+
 > **`draft-93` (2026-12-11) — Microsoft sign-in, and 0125 adds NO personal-data column** (docs/design/microsoft-sign-in.md). A second identity provider, Microsoft Entra ID (school and work accounts), sits beside Google; its button went live 2026-12-12 (`MICROSOFT_SIGN_IN_LIVE`; privacy policy draft-6). A Microsoft sign-in stores the same things a Google one does: the school email and, when Microsoft supplies it, the account's name as `display_name` (the `profile` scope). Supabase Auth also keeps the token's provider ids in `auth.users.raw_user_meta_data` (`sub`, and in `custom_claims` the directory id `tid`, the object id `oid`, the session id `sid` and `xms_edov`), exactly as it keeps Google's provider ids. 0125 changes only WHO is admitted: a Microsoft email reaches the teacher allowlist or the student-domain path only when Microsoft says the domain owner verified it (`xms_edov`); otherwise the account is pending. No retention change.
 >
 > **`draft-92` (2026-12-10) — 0124 adds NO personal-data column.** It changes only how `review_plan` chooses a review's items from existing rows (never-practised skills are no longer capped at 2, C-208). Nothing new is stored about a student. No retention change.

@@ -328,7 +328,10 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // 2026-12-11) at 165,988 B: Microsoft sign-in (docs/design/microsoft-sign-in.md)
 // — signIn(provider), signInAgain, the remembered provider and SignInButtons on
 // the landing page and the viewer gate, both in the shell; +506 B gz.
-export const SHELL_JS_GZ_KIB = 162.1;
+// 162.1 -> 162.2 on 2026-12-12 (the same standing yes) for the /account route
+// entry in App.tsx (Sign-in methods, D3-A): +19 B gz over a shell that had 2 B
+// left. Inside the spend band, so no SHELL_SPEND row.
+export const SHELL_JS_GZ_KIB = 162.2;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under

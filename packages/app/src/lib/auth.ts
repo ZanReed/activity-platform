@@ -41,7 +41,7 @@ export interface SignInOptions {
  * absent and `display_name` lands NULL (probe round 1, design §4c). `email`
  * is required too, or Supabase refuses the sign-in.
  */
-const AZURE_SCOPES = 'openid profile email';
+export const AZURE_SCOPES = 'openid profile email';
 
 const LAST_PROVIDER_KEY = 'activity-platform:last-sign-in-provider';
 
