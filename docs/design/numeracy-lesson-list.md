@@ -1,6 +1,6 @@
 # Year 11 Numeracy: a class's lesson list (design pass, 2026-12-12)
 
-> **Doc status (checked 2026-12-12): DESIGN ONLY.** NL-12 is ruled; NL-1 to NL-11, NL-13 and NL-14 are open for the author. Nothing is built and no letter has been sent.
+> **Doc status (checked 2026-12-12): DESIGN ONLY.** NL-12 is ruled and BUILT (2026-12-12, goes live when `main` is pushed); NL-1 to NL-11, NL-13 and NL-14 are open for the author. Nothing else is built and no letter has been sent.
 
 **Source:** the department's "Numeracy Key Skills, Term 1 Weeks 1–5" sheet
 (Year 11, lessons 0–20), read through the coverage map the curriculum side
@@ -225,6 +225,11 @@ year label mainly makes students feel bad if they "aren't up to par", and
 - **One edge:** the number facts live page is a teacher page headed "facts up to
   Year 8". It keeps the year under this ruling, but a class sees it if it is
   projected. Trigger to change it: a teacher projects that page.
+
+- **As built:** one function, `studentMetaLine` (viewer), writes the line for both
+  places. It drops a leading "Year 7", "Yr 7" or "Y7", with a stream letter
+  ("Year 10A") or a range ("Years 7 and 8"). A year later in the name, or typed
+  into a title or unit, still shows. No live activity had one on 2026-12-12.
 
 **NL-13 · Keep the tracker to the course.** For a class with a lesson list, the
 unit tracker and the teacher's grid show only skills that have an activity in

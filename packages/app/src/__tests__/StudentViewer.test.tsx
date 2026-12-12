@@ -755,6 +755,26 @@ describe('the tool cluster reaches the student (calculator slice)', () => {
 describe('the activity top bar (student review S4/S6, 2026-10-14)', () => {
     afterEach(() => window.localStorage.clear());
 
+    it('never shows the student a year level (NL-12), on screen or on paper', async () => {
+        h.session.current = { access_token: 'tok', user: { id: STUDENT_ID } };
+        const doc = servedFixtureDocument();
+        h.load.current = {
+            activityId: 'aaaaaaaa-0000-4000-8000-000000000001',
+            versionId: 'v1',
+            versionNum: 1,
+            title: 'Decimals',
+            document: {
+                ...doc,
+                meta: { ...doc.meta, course: 'Year 7 Mathematics', unit: 'Place Value and Decimals' },
+            },
+        };
+        const { container } = renderRoute();
+        await screen.findByRole('link', { name: '← My classes' });
+        const line = 'Mathematics · Place Value and Decimals';
+        expect(container.querySelector('.viewer-topbar__meta')?.textContent).toBe(line);
+        expect(container.querySelector('.viewer-print-heading__meta')?.textContent).toBe(line);
+    });
+
     it('offers a way back to Home and Print as a named icon', async () => {
         h.session.current = { access_token: 'tok', user: { id: STUDENT_ID } };
         h.load.current = {

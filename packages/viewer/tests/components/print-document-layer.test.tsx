@@ -19,6 +19,7 @@ import {
   PrintWorksheetHeading,
   activityTypeLabel,
   printVars,
+  studentMetaLine,
 } from '../../src/container/PrintDocumentLayer.js';
 import { ViewerContainer } from '../../src/container/ViewerContainer.js';
 import { createViewerStore, createMockCheckService } from '../../src/index.js';
@@ -261,6 +262,38 @@ describe('the worksheet says what it is on paper', () => {
         expect(
             container.querySelector('.viewer-print-heading__meta')?.textContent,
         ).toBe('Algebra II · Unit 3 · Exit ticket');
+    });
+
+    // ---- NL-12: a student never reads a year level -------------------------
+    it('prints the course without its year level', () => {
+        const { container } = render(
+            <PrintWorksheetHeading title="Decimals" course="Year 7 Mathematics" unit="Place Value and Decimals" />,
+        );
+        expect(container.querySelector('.viewer-print-heading__meta')?.textContent).toBe(
+            'Mathematics · Place Value and Decimals',
+        );
+    });
+
+    it.each([
+        ['Year 7 Mathematics', 'Mathematics'],
+        ['year 11 Numeracy', 'Numeracy'],
+        ['Yr 9 Maths', 'Maths'],
+        ['Y8 Maths', 'Maths'],
+        ['Years 7-8 Maths', 'Maths'],
+        ['Year 7: Number', 'Number'],
+        ['Year 12 3D Design', '3D Design'],
+        ['Year 10A Maths', 'Maths'],
+        ['Years 7 and 8 Maths', 'Maths'],
+        ['Y9 & Y10 Maths', 'Maths'],
+        ['Year 7 — Number', 'Number'],
+        ['Year 7', ''],
+        // Not year levels: left alone.
+        ['Algebra II', 'Algebra II'],
+        ['Yearbook 2027', 'Yearbook 2027'],
+        ['Y2K History', 'Y2K History'],
+        ['Year 2027 Maths', 'Year 2027 Maths'],
+    ])('reads course %j as %j', (course, line) => {
+        expect(studentMetaLine({ course })).toBe(line);
     });
 
     it('renders NOTHING for `worksheet` — the unmarked default', () => {

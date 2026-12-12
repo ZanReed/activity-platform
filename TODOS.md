@@ -5,7 +5,7 @@ ROADMAP.md; this file is for concrete, near-term follow-ups surfaced during revi
 
 ## Year 11 Numeracy: a class's lesson list (design pass, 2026-12-12)
 
-Design written, NL-12 RULED (students never see a year level; teachers do), the other 13 OPEN for the author: [numeracy-lesson-list.md](docs/design/numeracy-lesson-list.md). Source: the department's Term 1 weeks 1–5 sheet. Wanted for first classes in early February 2027. NL-6 (what "gate" means) needs the HoD's answer. No code before the rulings; no letter sent.
+Design written, NL-12 RULED and BUILT (students never see a year level; teachers do), the other 13 OPEN for the author: [numeracy-lesson-list.md](docs/design/numeracy-lesson-list.md). Source: the department's Term 1 weeks 1–5 sheet. Wanted for first classes in early February 2027. NL-6 (what "gate" means) needs the HoD's answer. No code before the rulings; no letter sent.
 
 ## Microsoft sign-in — what is left (filed 2026-12-11, [microsoft-sign-in.md](docs/design/microsoft-sign-in.md))
 Live 2026-12-12: button on, 0125 live, production Azure app made by the author, first live sign-in carried `xms_edov = true` and a name. Open:

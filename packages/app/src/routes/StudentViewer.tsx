@@ -39,7 +39,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import type { ViewerEntryState } from '../lib/viewerEntry';
 import {
   PrintButton,
-  activityTypeLabel,
+  studentMetaLine,
   ToolCluster,
   ViewerContainer,
   setVideoLink,
@@ -825,16 +825,9 @@ export default function StudentViewer() {
 
   if (!store) return <Skeleton slow={false} onRetry={() => setAttempt((n) => n + 1)} />;
 
-  // course · unit · type. `activityTypeLabel` is the viewer's, shared with the
-  // printed heading (D4) so the two surfaces cannot drift into "Exit ticket"
-  // here and "Exit Ticket" on paper.
-  const servedMeta = state.served.document.meta;
-  const topbarMeta = [
-    servedMeta.course,
-    servedMeta.unit,
-    activityTypeLabel(servedMeta.activityType),
-  ].filter((part): part is string => Boolean(part));
-
+  // course · unit · type, without a year level (NL-12). The viewer's own line,
+  // shared with the printed heading (D4), so the two surfaces cannot drift.
+  const topbarMeta = studentMetaLine(state.served.document.meta);
 
   return (
     <>
@@ -853,9 +846,9 @@ export default function StudentViewer() {
             {/* D4 — the same meta line the printed sheet carries, in the same
                 words, from the same function. Plain text at the muted token: no
                 chip, no colour, no radius. `worksheet` is the unmarked default and
-                contributes nothing, so most activities render no line at all. */}
-            {topbarMeta.length > 0 ? (
-              <p className="viewer-topbar__meta">{topbarMeta.join(' · ')}</p>
+                contributes nothing. */}
+            {topbarMeta ? (
+              <p className="viewer-topbar__meta">{topbarMeta}</p>
             ) : null}
             {progressSectionIds.length > 0 ? (
               <p className="viewer-topbar__meta" data-progress>

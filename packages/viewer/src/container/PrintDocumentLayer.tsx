@@ -24,8 +24,8 @@ import { useContext, type CSSProperties, type ReactElement } from 'react';
 import { AnswerKeyContext } from '../answer-key/context.js';
 import type { ActivityMeta, PrintConfig, PrintHeader } from '@activity/schema';
 
-/** The authored activity type (R5). Aliased so the two consumers of
- * `activityTypeLabel` name one type rather than re-spelling the union. */
+/** The authored activity type (R5). Aliased so its readers here
+ * name one type rather than re-spelling the union. */
 export type ActivityTypeValue = ActivityMeta['activityType'];
 
 export interface PrintDocumentLayerProps {
@@ -108,21 +108,17 @@ export function PrintWorksheetHeading({
   /** 1-based print version, when a teacher printed more than one arrangement. */
   readonly version?: number | undefined;
 }): ReactElement | null {
-  const meta = [course, unit, activityTypeLabel(activityType)].filter(
-    (part): part is string => Boolean(part),
-  );
+  const meta = studentMetaLine({ course, unit, activityType });
   // The answer channel is mounted only for a key (AnswerKeyProvider), so its
   // presence IS "this sheet is the key". A key looked exactly like the
   // student's sheet with ink on it: a teacher holding both could hand out the
   // wrong one (Fable print stress pass F22).
   const isKey = useContext(AnswerKeyContext) !== null;
-  if (!title && meta.length === 0 && version === undefined && !isKey) return null;
+  if (!title && !meta && version === undefined && !isKey) return null;
   return (
     <header className="viewer-print-heading">
       {title ? <h1 className="viewer-print-heading__title">{title}</h1> : null}
-      {meta.length > 0 ? (
-        <p className="viewer-print-heading__meta">{meta.join(' · ')}</p>
-      ) : null}
+      {meta ? <p className="viewer-print-heading__meta">{meta}</p> : null}
       {/* WHICH SHEET IS THIS (S5.5 T9). Printing several arrangements to stop
           copying is only useful if a teacher can tell them apart afterwards —
           a stack of shuffled worksheets with no label cannot be matched to its
@@ -171,6 +167,32 @@ export function activityTypeLabel(
     default:
       return undefined;
   }
+}
+
+/**
+ * The `course · unit · type` line a STUDENT reads: the top bar on screen and
+ * the heading on paper, one source for both.
+ *
+ * NO YEAR LEVEL (author ruling NL-12, 2026-12-12; docs/design/
+ * numeracy-lesson-list.md). A Year 11 class works on skills the catalogue files
+ * under "Year 7 Mathematics", and the label only tells them they are behind. So
+ * a leading "Year 7" / "Yr 7" / "Y7" (with a stream letter or a range, "Year
+ * 10A", "Years 7 and 8") comes off the course here, at display: the stored
+ * course is unchanged, and teacher pages (My activities, the Bank) still show
+ * it. Only a LEADING year, which is how every live course carries it.
+ */
+export function studentMetaLine(meta: {
+  readonly course?: string | undefined;
+  readonly unit?: string | undefined;
+  readonly activityType?: ActivityTypeValue | undefined;
+}): string {
+  return [
+    meta.course?.replace(/^\s*y(ea)?r?s?\s*\d\d?[a-j]?\b((\W|and|to|years?|yr?)+\d\d?\b)*[\s:,–—-]*/i, ''),
+    meta.unit,
+    activityTypeLabel(meta.activityType),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** 1 → A, 2 → B, … wrapping past 26 (no worksheet has 27 versions). */
