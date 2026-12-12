@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**Year 11 Numeracy lesson lists + check-ins BUILT 2026-12-13, NOT live** ([design](docs/design/numeracy-lesson-list.md) → "As built"). In this order: (1) `supabase db push --remote` (0128), (2) `pnpm verify:auth --target live --only verify-0128`, (3) only then push `main` (also ships NL-12). Owed by the HoD: NL-6, and the policy on teacher video (NL-11).
+**Year 11 Numeracy lesson lists + check-ins: 0128 LIVE and pushed 2026-12-13** (425c738c, verify-0128 green on live; [design](docs/design/numeracy-lesson-list.md)). Owed by the HoD: NL-6, and the policy on teacher video (NL-11).
 
 **Microsoft sign-in LIVE 2026-12-12** ([design](docs/design/microsoft-sign-in.md)): button on, privacy policy draft-6; `/account` (Sign-in methods, D3-A) and 0126 live; 0127 (a class's email limit refuses an unverified Microsoft address) live. Manual linking is on, and the author's Microsoft sign-in is linked (checked live). Owed by the author: one student-account sign-in and the student email domain (TODOS → "Microsoft sign-in — what is left").
 
