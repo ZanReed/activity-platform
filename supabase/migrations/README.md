@@ -150,7 +150,7 @@ The live sign-in providers are set in the Supabase dashboard (Authentication →
 | Azure | Scopes | sent by the app: `openid profile email` (`lib/auth.ts`; `profile` carries the name) |
 | Azure | Optional claim | `xms_edov` on the ID token — **required**: without it Supabase treats every Microsoft email as verified, and 0125 holds every Microsoft sign-in at pending |
 | Azure | Redirect URI (on the app registration) | `https://<project-ref>.supabase.co/auth/v1/callback` |
-| All | Manual linking | **OFF until 0126 is live**, then on (the Sign-in methods page needs it; the switch opens linking to every account, and 0126 keeps it to teachers) |
+| All | Manual linking | **ON** since 2026-12-12 (the Sign-in methods page needs it; the switch opens linking to every account, and 0126 keeps it to teachers) |
 | Azure | Client secret expiry | ⟨date — also in TODOS⟩. Entra secrets expire, and sign-in then fails silently for every Microsoft user. |
 
 The app shows the Microsoft button only when `MICROSOFT_SIGN_IN_LIVE` in `packages/app/src/lib/authProviders.ts` is true: flip it after the provider is enabled here, never before.
