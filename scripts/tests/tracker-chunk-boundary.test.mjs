@@ -32,6 +32,7 @@ const FORBIDDEN = [
   /lib\/useLoad\.ts$/,
   /components\/LoadStatus\.tsx$/,
   /lib\/classTeacher\.ts$/,
+  /lib\/classLessons\.ts$/,
   /progress\//,
   /styles\/trackerGrid\.css$/,
 ];

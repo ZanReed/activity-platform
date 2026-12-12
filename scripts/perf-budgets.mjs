@@ -334,7 +334,11 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // 162.2 -> 162.4 on 2026-12-13 (the same standing yes) at 166,277 B: the two
 // lesson-list routes in App.tsx (/classes/:classId/lessons and /lessons/:classId,
 // 0128), about +190 B gz. Both pages are lazy; only their entries are here.
-export const SHELL_JS_GZ_KIB = 162.4;
+// 162.4 -> 162.5 on 2026-12-13 (the same standing yes) at 166,299 B: no new
+// shell code. 162.4 left 20 B, and renaming lazy chunks (their hashes are in
+// the entry) moves the total by about 25 B, so an edit to any lazy page could
+// fail it. Inside the spend band, so no SHELL_SPEND row.
+export const SHELL_JS_GZ_KIB = 162.5;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under

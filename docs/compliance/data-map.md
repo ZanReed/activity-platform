@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-13-draft-96`. Mirrors migrations 0001–**0128**, verified
+> Version `2026-12-13-draft-97`. Mirrors migrations 0001–**0129**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -11,6 +11,8 @@
 > SECURITY DEFINER RPCs (`class.create`/`class.update` audit rows, actor +
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
+>
+> **`draft-97` (2026-12-13) — 0129 adds no table or column and changes no data flow.** A class with a lesson list shows fewer skills in its unit tracker; the statuses themselves are read as before.
 >
 > **`draft-96` (2026-12-13) — 0128 adds STUDENT DATA: lesson marks** (docs/design/numeracy-lesson-list.md). `class_lesson_mark` holds a student's own "I've done this" tick on a lesson, and the teacher's "Checked in" or "Not yet" for a student at a check-in lesson: which lesson, which student, which of the three, who set it and when. **No free text.** Two more tables, `class_lesson` and `class_lesson_activity`, hold the class's lesson list in the teacher's words and name no person. Whether a lesson is finished is worked out from `section_checks` on each read and never stored. Kept as long as the student's account (see retention-policy draft-41).
 >

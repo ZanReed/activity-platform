@@ -20,7 +20,7 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
-**Year 11 Numeracy lesson lists + check-ins: 0128 LIVE and pushed 2026-12-13** (425c738c, verify-0128 green on live; [design](docs/design/numeracy-lesson-list.md)). Owed by the HoD: NL-6, and the policy on teacher video (NL-11).
+**Year 11 Numeracy lesson lists + check-ins: 0128 LIVE and pushed 2026-12-13** (425c738c, verify-0128 green on live; [design](docs/design/numeracy-lesson-list.md)). **0129 (tracker filter, NL-13) BUILT, not live:** `supabase db push --remote`, `verify-0129` on live, then push. Owed by the HoD: NL-6, and the policy on teacher video (NL-11).
 
 **Microsoft sign-in LIVE 2026-12-12** ([design](docs/design/microsoft-sign-in.md)): button on, privacy policy draft-6; `/account` (Sign-in methods, D3-A) and 0126 live; 0127 (a class's email limit refuses an unverified Microsoft address) live. Manual linking is on, and the author's Microsoft sign-in is linked (checked live). Owed by the author: one student-account sign-in and the student email domain (TODOS → "Microsoft sign-in — what is left").
 
@@ -259,7 +259,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-12-13 — class lesson lists and check-ins built (0128). NEXT: the tracker filter (NL-13); the checkpoint role waits on C-210. Owed items are under "Pending author actions".
+**Last updated:** 2026-12-13 — lesson lists live (0128); tracker filter built (0129). NEXT: the checkpoint role, on C-210. Owed items are under "Pending author actions".
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 

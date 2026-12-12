@@ -26,6 +26,7 @@ import { clockTime, HIDE_NAMES_KEY, pseudonyms, readFlag, writeFlag } from '../l
 import { dayMonthYear } from '../lib/dates';
 import {
     cellWords,
+    classHasLessons,
     codeAt,
     fetchTrackerGrid,
     LEGEND_ORDER,
@@ -92,6 +93,8 @@ export const GRID_COPY = {
     refused: 'You can only see the tracker for your own classes.',
     totals: 'Class totals',
     student: 'Student',
+    listed: 'This class has a lesson list, so only the skills of its lessons’ activities are shown.',
+    listLink: 'Open the lessons',
 } as const;
 
 type View = 'grid' | 'wording';
@@ -112,6 +115,9 @@ export default function TeacherTrackerPage() {
     const wantsWording = params.get('view') === 'wording';
     const view: View | null =
         wantsWording && !archivedAt ? (archKnown ? 'wording' : arch.failed ? 'grid' : null) : 'grid';
+    // NL-13 (0129): such a class shows fewer rows than its units hold, so the
+    // page says why. If this read fails the note is left out; the rows still hold.
+    const listed = useLoad(['classHasLessons', classId], () => classHasLessons(classId)).data === true;
     const choose = (next: View) =>
         setParams(
             (p) => {
@@ -138,6 +144,14 @@ export default function TeacherTrackerPage() {
                 </p>
             )}
             {!archivedAt && view && <ViewSwitch view={view} onChoose={choose} />}
+            {listed && (
+                <p className="text-sm text-muted" data-listed-note>
+                    {GRID_COPY.listed}{' '}
+                    <Link to={`/classes/${classId}/lessons`} className="underline underline-offset-2 hover:text-strong">
+                        {GRID_COPY.listLink}
+                    </Link>
+                </p>
+            )}
             {view === 'grid' && <GridView classId={classId} />}
             {view === 'wording' && <WordingView classId={classId} />}
         </main>

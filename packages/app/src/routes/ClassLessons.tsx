@@ -125,6 +125,8 @@ function ClassLessonsPage() {
                 </div>
                 <p className="mt-2 text-sm text-muted">
                     Students see this list in order, with a “Next up” that moves on as they finish. Every lesson stays open.
+                    Once a class has lessons, its unit tracker shows only the skills of their activities, so it stays empty until a
+                    lesson has one.
                 </p>
 
                 {!list ? (

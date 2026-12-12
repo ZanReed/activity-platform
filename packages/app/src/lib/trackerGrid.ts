@@ -113,3 +113,10 @@ export function noPassesYet(grid: TrackerGrid): boolean {
 export function fetchTrackerGrid(classId: string): Promise<TrackerGrid> {
     return rpcOrThrow(UNIT_TRACKER_RPC.grid, { p_class_id: classId });
 }
+
+/** Whether the class has a lesson list, which narrows its tracker (NL-13, 0129).
+ *  Its own one-liner, not lib/classLessons.ts: a module shared with the Lessons
+ *  page becomes a chunk of its own, and its name costs the student shell bytes. */
+export async function classHasLessons(classId: string): Promise<boolean> {
+    return (await rpcOrThrow('class_lessons', { p_class_id: classId })).lessons.length > 0;
+}

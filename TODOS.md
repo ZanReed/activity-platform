@@ -5,7 +5,7 @@ ROADMAP.md; this file is for concrete, near-term follow-ups surfaced during revi
 
 ## Year 11 Numeracy: a class's lesson list (design pass, 2026-12-12)
 
-Design written, ALL RULED as recommended 2026-12-13, NL-6 provisional on the HoD; NL-12, the list and check-ins (0128) live 2026-12-13: [numeracy-lesson-list.md](docs/design/numeracy-lesson-list.md). Open: the tracker filter (NL-13), next; the checkpoint role (NL-8, NL-9), TRIGGER: C-210. Source: the department's Term 1 weeks 1–5 sheet. Wanted for first classes in early February 2027. NL-6 (what "gate" means) needs the HoD's answer.
+Design written, ALL RULED as recommended 2026-12-13, NL-6 provisional on the HoD; NL-12, the list and check-ins (0128) live 2026-12-13: [numeracy-lesson-list.md](docs/design/numeracy-lesson-list.md). The tracker filter (NL-13, 0129) is built, not live. Open: the checkpoint role (NL-8, NL-9), TRIGGER: C-210. Source: the department's Term 1 weeks 1–5 sheet. Wanted for first classes in early February 2027. NL-6 (what "gate" means) needs the HoD's answer.
 - **"Asking for you" can show a finished request again for up to 15 s** (Fable review 2026-12-13, same cause as a bug fixed in `lessons/CheckIns.tsx`): in `progress/HelpStrip.tsx`, a poll sent after Done but read before it saved lands last. Fix: number the Done answer when it returns, not when it is sent. TRIGGER: the next change to that file, or a teacher reports it.
 
 ## Microsoft sign-in — what is left (filed 2026-12-11, [microsoft-sign-in.md](docs/design/microsoft-sign-in.md))

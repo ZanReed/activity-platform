@@ -33,8 +33,8 @@ export const TRACKER_COPY = {
     teacherTitle: 'Unit tracker',
     teacherIntro:
         'Students see these rows with a status beside each one. Add your school’s wording to a row, or leave it blank to use the label shown.',
-    studentEmpty: 'Nothing to show yet. Your progress appears once your teacher adds an activity from a unit.',
-    teacherEmpty: 'Nothing to show yet. A unit appears here once this class has an activity from it.',
+    studentEmpty: 'Nothing to show yet. Skills appear here as your teacher adds activities for them.',
+    teacherEmpty: 'Nothing to show yet. Skills appear here as you add activities.',
     failed: 'We couldn’t load this just now.',
     refused: 'This page isn’t available.',
     retry: 'Try again',

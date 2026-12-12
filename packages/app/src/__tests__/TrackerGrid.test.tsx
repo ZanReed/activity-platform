@@ -18,15 +18,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import type { TrackerGrid } from '../lib/trackerGrid';
+import { CLASS_LESSONS_RPC } from '../lib/classLessonsRpc';
 
 const api = vi.hoisted(() => ({
     grid: vi.fn(),
     archived: vi.fn(async (): Promise<string | null> => null),
     wording: vi.fn(async () => []),
+    lessons: vi.fn(),
+    rpc: vi.fn(async (): Promise<unknown> => ({ data: null, error: { message: 'unmocked network call in a unit test' } })),
 }));
 vi.mock('../lib/trackerGrid', async (orig) => ({
     ...(await orig<typeof import('../lib/trackerGrid')>()),
     fetchTrackerGrid: api.grid,
+    classHasLessons: api.lessons,
 }));
 vi.mock('../lib/classTeacher', async (orig) => ({
     ...(await orig<typeof import('../lib/classTeacher')>()),
@@ -38,7 +42,7 @@ vi.mock('../lib/unitTracker', async (orig) => ({
 }));
 // No network: anything unmocked is refused at once.
 vi.mock('../lib/supabase', () => ({
-    supabase: { rpc: () => Promise.resolve({ data: null, error: { message: 'unmocked network call in a unit test' } }) },
+    supabase: { rpc: api.rpc },
 }));
 
 import TeacherTracker, { GRID_COPY } from '../routes/TeacherTracker';
@@ -84,6 +88,7 @@ beforeEach(() => {
     forgetLoads();
     localStorage.clear();
     api.archived.mockResolvedValue(null);
+    api.lessons.mockResolvedValue(false);
 });
 afterEach(() => {
     cleanup();
@@ -168,7 +173,7 @@ describe('the page around it (TG-5, TG-7, TG-8, TG-9)', () => {
 
     it('no units, and a refusal, each say so (the refusal offers no Try again)', async () => {
         page({ students: GRID.students, units: [] });
-        expect(await screen.findByText(/A unit appears here once this class has an activity from it/)).toBeTruthy();
+        expect(await screen.findByText(/Skills appear here as you add activities/)).toBeTruthy();
         cleanup();
         forgetLoads();
         api.grid.mockReset();
@@ -190,6 +195,35 @@ describe('the page around it (TG-5, TG-7, TG-8, TG-9)', () => {
         forgetLoads();
         page({ ...GRID, units: [{ ...GRID.units[0]!, codes: ['SLN', 'NNN'] }] });
         expect(await screen.findByText(GRID_COPY.noPasses)).toBeTruthy();
+    });
+
+    it('a class with a lesson list is told why it sees fewer skills, in both views (NL-13)', async () => {
+        api.lessons.mockResolvedValue(true);
+        page();
+        const note = await screen.findByText(GRID_COPY.listed, { exact: false });
+        expect(within(note).getByRole('link', { name: GRID_COPY.listLink }).getAttribute('href')).toMatch(/^\/classes\/[^/]+\/lessons$/);
+        fireEvent.click(screen.getByRole('radio', { name: GRID_COPY.wording }));
+        expect(screen.getByText(GRID_COPY.listed, { exact: false })).toBeTruthy();
+    });
+
+    it('asks the server whether the class has a list', async () => {
+        const { classHasLessons } = await vi.importActual<typeof import('../lib/trackerGrid')>('../lib/trackerGrid');
+        for (const [lessons, has] of [[[], false], [[{ id: 'l1' }], true]] as const) {
+            api.rpc.mockResolvedValueOnce({ data: { students: 0, lessons }, error: null });
+            expect(await classHasLessons('k1')).toBe(has);
+            expect(api.rpc).toHaveBeenLastCalledWith(CLASS_LESSONS_RPC.list, { p_class_id: 'k1' });
+        }
+    });
+
+    it('a class without one, or a failed lessons read, has no note and keeps its grid', async () => {
+        for (const answer of [() => Promise.resolve(false), () => Promise.reject(new Error('offline'))]) {
+            api.lessons.mockImplementation(answer);
+            page();
+            await screen.findAllByRole('table');
+            expect(document.querySelector('[data-listed-note]')).toBeNull();
+            cleanup();
+            forgetLoads();
+        }
     });
 
     it('By student is the default; Row wording is one choice away and kept in the URL', async () => {
