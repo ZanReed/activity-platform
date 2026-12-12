@@ -1,6 +1,6 @@
 # Year 11 Numeracy: a class's lesson list (design pass, 2026-12-12)
 
-> **Doc status (checked 2026-12-13): PARTLY SHIPPED.** All 14 decisions are ruled as recommended (author, 2026-12-12 and 2026-12-13). NL-6 is PROVISIONAL until the HoD answers. Slices 1 to 3 (NL-1 to NL-7, NL-10, NL-12) are built; 0128 was applied live and `main` pushed on 2026-12-13. The tracker filter (NL-13, 0129) is built, not live. The checkpoint role (NL-8, NL-9) is not built.
+> **Doc status (checked 2026-12-13): PARTLY SHIPPED.** All 14 decisions are ruled as recommended (author, 2026-12-12 and 2026-12-13). NL-6 is PROVISIONAL until the HoD answers. Slices 1 to 3 (NL-1 to NL-7, NL-10, NL-12) are built; 0128 was applied live and `main` pushed on 2026-12-13. The tracker filter (NL-13, 0129) was applied live the same day. The checkpoint role (NL-8, NL-9) is not built.
 
 **Source:** the department's "Numeracy Key Skills, Term 1 Weeks 1–5" sheet
 (Year 11, lessons 0–20), read through the coverage map the curriculum side
