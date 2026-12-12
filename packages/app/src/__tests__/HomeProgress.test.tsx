@@ -18,6 +18,11 @@ const h = vi.hoisted(() => ({
     progress: { current: [] as unknown[] | Error },
 }));
 
+// 0128: no class here has a lesson list (StudentLessons.test.tsx covers one).
+vi.mock('../lib/myLessons', async (orig) => ({
+    ...(await orig<typeof import('../lib/myLessons')>()),
+    fetchNextLessons: async () => [],
+}));
 vi.mock('../lib/SessionContext', () => ({
     useSession: () => ({
         session: { user: { id: 'stu-1', email: 'stu@school.org', user_metadata: { full_name: 'Mere Paki' } } },

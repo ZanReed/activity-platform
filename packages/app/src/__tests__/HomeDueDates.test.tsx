@@ -12,6 +12,11 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { orderForHome, type ActivityProgress, type StudentClassActivity } from '../lib/classActivities';
 
+// 0128: no class here has a lesson list (StudentLessons.test.tsx covers one).
+vi.mock('../lib/myLessons', async (orig) => ({
+    ...(await orig<typeof import('../lib/myLessons')>()),
+    fetchNextLessons: async () => [],
+}));
 vi.mock('../lib/SessionContext', () => ({
     useSession: () => ({
         session: { user: { id: 'stu-1', email: 'stu@school.org', user_metadata: { full_name: 'Mere Paki' } } },

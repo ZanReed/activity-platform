@@ -29,6 +29,7 @@ import {
 import { JoinCodeForm } from '../components/JoinCodeForm';
 import { lastOpenedActivity, readHideDone, writeHideDone } from '../lib/studentViewPrefs';
 import type { ViewerEntryState } from '../lib/viewerEntry';
+import { fetchNextLessons, nextLessonLine, type NextLesson } from '../lib/myLessons';
 
 // SHELL-SLIMMING RUNG 3 (2026-10-18): the two Home branches a signed-in student
 // on their way to a worksheet never reaches are LAZY, so they leave the student
@@ -261,6 +262,9 @@ function StudentHome({ email }: { email: string }) {
   const { session } = useSession();
   const [state, setState] = useState<ClassesState>({ phase: 'loading' });
   const [activities, setActivities] = useState<ActivitiesState>({ phase: 'loading' });
+  // NL-10 (0128): one row per class that has a lesson list. Read beside the
+  // list and shown with it; if it fails, Home lists every activity as before.
+  const [nextLessons, setNextLessons] = useState<Map<string, NextLesson>>(new Map());
   const [idlePrompt, setIdlePrompt] = useState(false);
   const [showJoin, setShowJoin] = useState(false);
   // 2026-11-15: finished work can be folded away (remembered on the device).
@@ -279,8 +283,12 @@ function StudentHome({ email }: { email: string }) {
   const loadActivities = useCallback(() => {
     setActivities({ phase: 'loading' });
     setProgressSettled(false);
-    listClassActivities()
-      .then((rows) => setActivities({ phase: 'ready', rows }))
+    // Without the lesson lists, Home shows every activity, as it did before them.
+    Promise.all([listClassActivities(), fetchNextLessons().catch(() => [])])
+      .then(([rows, lessons]) => {
+        setNextLessons(new Map(lessons.map((l) => [l.class_id, l])));
+        setActivities({ phase: 'ready', rows });
+      })
       .catch(() => setActivities({ phase: 'error' }));
     listMyActivityProgress()
       .then((rows) => setProgress(new Map(rows.map((p) => [p.activityId, p]))))
@@ -323,7 +331,15 @@ function StudentHome({ email }: { email: string }) {
     const p = progress?.get(r.activityId);
     return progressSettled && isFinished(p) && !p?.feedbackReleased;
   };
-  const anyFoldable = activities.phase === 'ready' && activities.rows.some(foldable);
+  // NL-10: an activity in a lesson is on the lesson list, not here — unless it
+  // has news Home must never hide: a due date on unfinished work, or feedback
+  // ready. Both wait for progress, so finished work never flashes up (DD-3).
+  const onHome = (r: StudentClassActivity) => {
+    if (!nextLessons.get(r.classId)?.activity_ids.includes(r.activityId)) return true;
+    const p = progress?.get(r.activityId);
+    return progressSettled && (p?.feedbackReleased || (r.dueOn !== null && !isFinished(p)));
+  };
+  const anyFoldable = activities.phase === 'ready' && activities.rows.some((r) => onHome(r) && foldable(r));
   // "Continue" (2026-11-15): the activity last opened on this device, while it
   // is still in a class and not finished. Waits for progress, so a finished
   // one never flashes up.
@@ -407,13 +423,13 @@ function StudentHome({ email }: { email: string }) {
               empty line is THE empty state. Headers stay non-links: no
               class page exists (ruled, not an oversight). */}
           {joined.map((c) => {
-            // DD-3: due and unfinished first, soonest first; then newest added.
-            const allRows =
+            const lessons = nextLessons.get(c.classId);
+            const own =
               activities.phase === 'ready'
-                ? progressSettled
-                  ? orderForHome(activities.rows.filter((r) => r.classId === c.classId), progress)
-                  : activities.rows.filter((r) => r.classId === c.classId)
+                ? activities.rows.filter((r) => r.classId === c.classId && onHome(r))
                 : [];
+            // DD-3: due and unfinished first, soonest first; then newest added.
+            const allRows = progressSettled ? orderForHome(own, progress) : own;
             const rows = hideDone ? allRows.filter((r) => !foldable(r)) : allRows;
             const folded = allRows.length - rows.length;
             return (
@@ -422,6 +438,16 @@ function StudentHome({ email }: { email: string }) {
                 <p className="text-xs text-muted">
                   Joined {formatListDate(c.joinedAt)}
                 </p>
+                {lessons ? (
+                  <Link
+                    to={`/lessons/${c.classId}`}
+                    data-next-lesson
+                    className="mt-2 flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 rounded-md border border-line-strong bg-canvas px-3 py-1.5 text-sm font-medium text-ink hover:bg-surface"
+                  >
+                    <span className="min-w-0 underline underline-offset-2">{nextLessonLine(lessons.next)}</span>
+                    <span className="text-xs text-muted">All lessons</span>
+                  </Link>
+                ) : null}
                 {/* The class's practice link, when its teacher has number
                     facts (SP-1) or mixed practice (DM-1) on. One link; the
                     page chooses when both are on. A lazy route. */}
@@ -446,7 +472,7 @@ function StudentHome({ email }: { email: string }) {
                   Your progress
                 </Link>
                 {activities.phase === 'ready' &&
-                  (rows.length === 0 && folded === 0 ? (
+                  (rows.length === 0 && folded === 0 ? lessons ? null : (
                     <p className="ml-5 py-1.5 text-sm text-muted">
                       Nothing here yet — your teacher hasn&apos;t added activities.
                     </p>

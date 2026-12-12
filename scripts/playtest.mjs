@@ -351,6 +351,25 @@ async function seed(stack, args) {
             log(`  skipped "${label}": ${err.message.split('\n')[0].slice(0, 200)}`);
         }
     }
+    // A lesson list (0128): one lesson with an activity, a workbook lesson to
+    // tick, a check-in, then another activity.
+    try {
+        const made = await rpc(stack, teacher.token, 'add_class_lessons', {
+            p_class_id: cls.id,
+            p_lessons: [
+                { label: '1', title: activities[0]?.title ?? 'Place value' },
+                { label: '2', title: 'Ordering decimals', source_line: 'Workbook p8 · see board' },
+                { label: 'MC1', title: 'Number check', check_in: true },
+                { label: '3', title: activities[1]?.title ?? 'Rounding' },
+            ],
+        });
+        for (const [lesson, activity] of [[0, activities[0]], [3, activities[1]]]) {
+            if (activity) await rpc(stack, teacher.token, 'set_lesson_activities', { p_lesson_id: made.lessons[lesson].id, p_activity_ids: [activity.id] });
+        }
+        log('  a lesson list of 4, one a check-in');
+    } catch (err) {
+        log(`  skipped "lesson list": ${err.message.split('\n')[0].slice(0, 200)}`);
+    }
     return { cls, activities };
 }
 

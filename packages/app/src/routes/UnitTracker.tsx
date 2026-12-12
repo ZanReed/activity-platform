@@ -13,6 +13,7 @@
 void import('../lib/clientErrors'); // the teacher-only error log, loaded beside the page (review C5 slice 4)
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { fetchNextLessons } from '../lib/myLessons';
 import type { ViewerEntryState } from '../lib/viewerEntry';
 import {
     fetchClassTracker,
@@ -94,12 +95,24 @@ function Status<T>({ state, retry, empty }: { state: Load<T>; retry: () => void;
 export function StudentTracker() {
     const { classId = '' } = useParams();
     const { state, retry } = useTracker<StudentTrackerUnit>(fetchMyTracker, classId);
+    // NL-10 (0128): a class with a lesson list has its own "Next up", in the
+    // department's order, so this page's line (catalogue order) goes away. It
+    // waits for the answer rather than flashing; a failed read keeps the line.
+    // The one read covers every class, so it never needs re-reading here.
+    const [listed, setListed] = useState<ReadonlySet<string> | null>(null);
+    useEffect(() => {
+        fetchNextLessons().then(
+            (rows) => setListed(new Set(rows.map((r) => r.class_id))),
+            () => setListed(new Set()),
+        );
+    }, []);
+    const ownLine = listed !== null && !listed.has(classId);
     return (
         <Frame title={TRACKER_COPY.studentTitle} back="Back to your classes" backTo="/">
             <Status state={state} retry={retry} empty={TRACKER_COPY.studentEmpty} />
             {state.kind === 'ready' &&
                 state.units.map((unit) => {
-                    const next = nextLine(unit);
+                    const next = ownLine ? nextLine(unit) : null;
                     return (
                         <section key={unit.unit} className={CARD}>
                             <h2 className="text-xl font-bold text-ink">{unit.unit}</h2>

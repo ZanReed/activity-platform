@@ -331,7 +331,10 @@ export const APP_DIST_DIR = 'packages/app/dist';
 // 162.1 -> 162.2 on 2026-12-12 (the same standing yes) for the /account route
 // entry in App.tsx (Sign-in methods, D3-A): +19 B gz over a shell that had 2 B
 // left. Inside the spend band, so no SHELL_SPEND row.
-export const SHELL_JS_GZ_KIB = 162.2;
+// 162.2 -> 162.4 on 2026-12-13 (the same standing yes) at 166,277 B: the two
+// lesson-list routes in App.tsx (/classes/:classId/lessons and /lessons/:classId,
+// 0128), about +190 B gz. Both pages are lazy; only their entries are here.
+export const SHELL_JS_GZ_KIB = 162.4;
 
 /**
  * THE SPEND METER (review D3, policy P-2): the shell's EXACT gz bytes under
@@ -529,8 +532,13 @@ export const SHELL_SPEND = [
         change: 'Microsoft sign-in (docs/design/microsoft-sign-in.md): lib/auth.ts signIn(provider) / signInAgain / the remembered provider, lib/authProviders.ts and SignInButtons on the landing page, the sign-in-failed card and the viewer gate. Ceiling raised 161.7 → 162.1 under the author\'s standing yes to small size raises',
         bytes: 506,
     },
+    {
+        date: '2026-12-13',
+        change: 'Class lesson lists (docs/design/numeracy-lesson-list.md, 0128): two lazy route entries in App.tsx, about 190 B; the other 99 B is the spend already inside the band on 2026-12-12 (the /account route, NL-12). Ceiling raised 162.2 → 162.4 under the same standing yes',
+        bytes: 289,
+    },
 ];
-export const SHELL_JS_BASELINE_BYTES = 165988;
+export const SHELL_JS_BASELINE_BYTES = 166277;
 export const SHELL_SPEND_BAND_BYTES = 256;
 
 /**
@@ -982,7 +990,11 @@ export const TEACHER_JOURNEYS = [
         // no module of this journey changed — the chunk-hash text in its
         // import lines moved when UT-10 (0118) changed other chunks. It sat
         // 4 B under 9.1.
-        maxGzKiB: 9.2,
+        // 9.2 → 9.7 (2026-12-13, the author's standing yes to small size
+        // raises): the "Next up" row for a class with a lesson list, what it
+        // takes off Home's list, and lib/myLessons.ts (0128, NL-10). Measured
+        // 9,901 B; no library.
+        maxGzKiB: 9.7,
         forbid: ['prosemirror', 'mathlive', 'mathjs', 'katex'],
         why: 'The signed-in landing for students and teachers. Preloaded by URL from index.html; must stay a list, never a heavy library.',
     },
@@ -1128,7 +1140,10 @@ export const TEACHER_JOURNEYS = [
         // increase"): the Fable print stress fixes in its shared chunks.
         // 39.6 → 39.8 the same day (same ruling): F13's column-width helper.
         // The author kept it when asked ("Keep both raises", 2026-12-08).
-        maxGzKiB: 39.8,
+        // 39.8 → 40 (2026-12-13, the standing yes): no module of this page
+        // changed; the Lessons page shares its loading code, so the bundler
+        // split LoadStatus and useLoad into chunks of their own. Measured 39.9.
+        maxGzKiB: 40,
         forbid: ['prosemirror', 'mathlive', 'mathjs'],
         why: 'A dashboard, as for responses.',
     },

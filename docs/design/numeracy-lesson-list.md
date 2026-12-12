@@ -1,6 +1,6 @@
 # Year 11 Numeracy: a class's lesson list (design pass, 2026-12-12)
 
-> **Doc status (checked 2026-12-12): DESIGN ONLY.** NL-12 is ruled and BUILT (2026-12-12, goes live when `main` is pushed); NL-1 to NL-11, NL-13 and NL-14 are open for the author. Nothing else is built and no letter has been sent.
+> **Doc status (checked 2026-12-13): PARTLY SHIPPED.** All 14 decisions are ruled as recommended (author, 2026-12-12 and 2026-12-13). NL-6 is PROVISIONAL until the HoD answers. Slices 1 to 3 (NL-1 to NL-7, NL-10, NL-12) are built, and go live when 0128 is applied and `main` is pushed. The checkpoint role (NL-8, NL-9) and the tracker filter (NL-13) are not built.
 
 **Source:** the department's "Numeracy Key Skills, Term 1 Weeks 1–5" sheet
 (Year 11, lessons 0–20), read through the coverage map the curriculum side
@@ -196,8 +196,9 @@ as now, with due dates. A class without a list doesn't change.
   catalogue order, which would disagree with the department's. For a class with
   a list, the tracker's line goes away. Continue stays, because it means "back
   to where you were", and Today stays the teacher's plan for the day.
-- **Cost:** the Home row is in the student shell, which is at its 162.2 KiB
-  ceiling. It needs measuring first. If it doesn't fit, the raise comes to you.
+- **Cost (corrected 2026-12-13):** Home is a lazy route, so its row is not in the
+  student shell. Only the new page's route entry is, and the shell has about 5
+  bytes left. Measure it; a raise needs the author.
 - **Recommend:** yes.
 
 **NL-11 · Video: nothing to build, but start the permissions now.** Students see
@@ -277,6 +278,22 @@ First classes are in early February 2027.
 5. **The tracker (NL-13).**
 
 Slices 1 to 3 need nothing from the curriculum side.
+
+## As built (slices 2 and 3, 2026-12-13)
+
+Migration 0128; `routes/ClassLessons.tsx` and `lessons/CheckIns.tsx` (teacher,
+`/classes/:classId/lessons`), `routes/StudentLessons.tsx` (`/lessons/:classId`).
+The one rule for done, waiting and next is `class_lesson_states`; verify-0128
+checks it against Home's own progress read. Choices made while building:
+
+- **Home keeps two kinds of lesson activity on its own list:** unfinished work
+  with a due date, and work with feedback ready. Hiding either would lose the
+  student's only sign of it.
+- **Any student can be checked in,** not only those who finished on screen,
+  because some do the check on paper. Every mark can be undone.
+- A class holds up to 100 lessons, and a lesson up to 12 activities.
+- Copying a list works only into a class with no lessons.
+- If the lesson read fails, Home and the tracker look as they did before.
 
 ## Not in this pass
 

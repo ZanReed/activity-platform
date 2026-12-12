@@ -1,8 +1,8 @@
 # Function index — GENERATED, do not edit
 
-Every function the migrations leave live in `public`, through **0127**:
-248 overloads of 247 names; 45 return row sets,
-37 are `security invoker`, 131 names are called from the code, and
+Every function the migrations leave live in `public`, through **0128**:
+263 overloads of 262 names; 46 return row sets,
+37 are `security invoker`, 143 names are called from the code, and
 47 names have been defined three or more times. Written by `pnpm db:index`; CI fails
 when it is stale (`scripts/tests/function-index.test.mjs`). The parser and its limits:
 [scripts/lib/migrations.mjs](../scripts/lib/migrations.mjs). Design: review C1,
@@ -19,6 +19,7 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `activities_provenance_guard()` | trigger | invoker | [0117_hide_activity.sql:53](../supabase/migrations/0117_hide_activity.sql#L53) | 4 | 0057, 0113 | — |
 | `activity_first_tries(p_activity_id uuid)` | jsonb | definer | [0117_hide_activity.sql:1025](../supabase/migrations/0117_hide_activity.sql#L1025) | 3 | 0062, 0117 | app |
 | `activity_progress(p_activity_id uuid)` | jsonb | definer | [0117_hide_activity.sql:850](../supabase/migrations/0117_hide_activity.sql#L850) | 9 | 0061, 0064, 0075, 0096, 0097, 0099, 0108, 0117 | app |
+| `add_class_lessons(p_class_id uuid, p_lessons jsonb)` | jsonb | definer | [0128_class_lessons.sql:407](../supabase/migrations/0128_class_lessons.sql#L407) | 1 | 0128 | app, scripts |
 | `analytics_day(p_at timestamp with time zone, p_zone text)` | date | invoker | [0036_check_rollup.sql:118](../supabase/migrations/0036_check_rollup.sql#L118) | 1 | 0036, 0109 | — |
 | `analytics_default_zone()` | text | invoker | [0036_check_rollup.sql:109](../supabase/migrations/0036_check_rollup.sql#L109) | 1 | 0036, 0109 | — |
 | `analytics_rolled_boundary()` | timestamp with time zone | invoker | [0036_check_rollup.sql:206](../supabase/migrations/0036_check_rollup.sql#L206) | 1 | 0036, 0109 | — |
@@ -29,11 +30,16 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `can_read_activity(p_activity_id uuid)` | boolean | invoker | [0009_security_housekeeping.sql:157](../supabase/migrations/0009_security_housekeeping.sql#L157) | 2 | 0020, 0030, 0034, 0036, 0042, 0043, 0054, 0061, 0093, 0109, 0111 | — |
 | `claim_grade_suggestions(p_limit? integer, p_lease_minutes? integer, p_prompt_rev? integer, p_schema_rev? integer, p_model_id? text, p_study? boolean, p_study_check_ids? uuid[], p_teacher_id? uuid)` | jsonb | definer | [0042_grade_suggestions.sql:552](../supabase/migrations/0042_grade_suggestions.sql#L552) | 1 | 0042, 0096 | worker |
 | `claim_teacher(p_attestation_version text)` | jsonb | definer | [0033_pending_admission.sql:259](../supabase/migrations/0033_pending_admission.sql#L259) | 1 | 0033 | app |
+| `class_check_ins(p_class_id uuid)` | jsonb | definer | [0128_class_lessons.sql:268](../supabase/migrations/0128_class_lessons.sql#L268) | 1 | 0128 | app |
 | `class_fact_families(p_class_id uuid, p_rev text, p_grammar integer, p_year integer)` | table(family_id) | definer | [0120_fact_aliases_answer_match.sql:742](../supabase/migrations/0120_fact_aliases_answer_match.sql#L742) | 2 | 0119, 0120 | — |
 | `class_fact_family_choices(p_class_id uuid, p_rev text, p_grammar integer)` | table(family_id, included, carried) | definer | [0120_fact_aliases_answer_match.sql:693](../supabase/migrations/0120_fact_aliases_answer_match.sql#L693) | 1 | 0120 | — |
 | `class_gradebook(p_class_id uuid)` | jsonb | definer | [0117_hide_activity.sql:437](../supabase/migrations/0117_hide_activity.sql#L437) | 2 | 0102, 0117 | app |
 | `class_help_open(p_class_id uuid)` | jsonb | definer | [0090_help_requests.sql:341](../supabase/migrations/0090_help_requests.sql#L341) | 1 | 0090 | app |
 | `class_is_open(p_class_id uuid)` | boolean | definer | [0116_archive_class.sql:61](../supabase/migrations/0116_archive_class.sql#L61) | 1 | 0116 | — |
+| `class_lesson_audit(p_class_id uuid, p_op text, p_more? jsonb)` | void | definer | [0128_class_lessons.sql:393](../supabase/migrations/0128_class_lessons.sql#L393) | 1 | 0128 | — |
+| `class_lesson_begin(p_class_id uuid)` | void | definer | [0128_class_lessons.sql:377](../supabase/migrations/0128_class_lessons.sql#L377) | 1 | 0128 | — |
+| `class_lesson_states(p_class_id uuid, p_student_id? uuid)` | table(student_id, lesson_id, ord, open_count, ticked, checked, work_done, finished_at, state) | definer | [0128_class_lessons.sql:118](../supabase/migrations/0128_class_lessons.sql#L118) | 1 | 0128 | — |
+| `class_lessons(p_class_id uuid)` | jsonb | definer | [0128_class_lessons.sql:219](../supabase/migrations/0128_class_lessons.sql#L219) | 1 | 0128 | app |
 | `class_local_date(p_class_id uuid)` | date | definer | [0087_class_activity_due.sql:118](../supabase/migrations/0087_class_activity_due.sql#L118) | 1 | 0087, 0116 | app |
 | `class_misconceptions(p_class_id uuid, p_activity_id? uuid)` | jsonb | definer | [0117_hide_activity.sql:644](../supabase/migrations/0117_hide_activity.sql#L644) | 4 | 0061, 0064 | app |
 | `class_plan(p_class_id uuid, p_from date, p_to date)` | jsonb | definer | [0092_review_period_reads.sql:91](../supabase/migrations/0092_review_period_reads.sql#L91) | 2 | 0088, 0092 | app |
@@ -50,9 +56,11 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `close_fact_probe(p_probe_id uuid)` | jsonb | definer | [0045_fact_probe.sql:763](../supabase/migrations/0045_fact_probe.sql#L763) | 1 | 0045, 0048, 0050, 0051, 0068, 0119, 0120, 0121, 0123 | app |
 | `confirm_grade_suggestion(p_suggestion_id uuid, p_expected_updated_at timestamp with time zone, p_criteria jsonb, p_general_feedback text, p_struck_mis? jsonb)` | jsonb | definer | [0042_grade_suggestions.sql:1100](../supabase/migrations/0042_grade_suggestions.sql#L1100) | 1 | 0042 | app |
 | `copy_bank_activity(p_activity_id uuid)` | uuid | definer | [0088_period_planner.sql:37](../supabase/migrations/0088_period_planner.sql#L37) | 2 | 0054, 0055, 0057, 0088 | app |
+| `copy_class_lessons(p_from_class_id uuid, p_to_class_id uuid)` | jsonb | definer | [0128_class_lessons.sql:553](../supabase/migrations/0128_class_lessons.sql#L553) | 1 | 0128 | app |
 | `create_class(p_name text, p_expected_domain text, p_assertion_text_version text, p_includes_under_13? boolean)` | jsonb | definer | [0116_archive_class.sql:1634](../supabase/migrations/0116_archive_class.sql#L1634) | 4 | 0013-0014, 0027, 0033, 0053, 0116, 0127 | app, scripts |
 | `current_user_is_admin()` | boolean | definer | [0018_users_policy_recursion.sql:67](../supabase/migrations/0018_users_policy_recursion.sql#L67) | 1 | 0111 | — |
 | `current_user_is_teacher()` | boolean | definer | [0013_student_identity.sql:114](../supabase/migrations/0013_student_identity.sql#L114) | 1 | 0013-0014, 0033, 0111 | — |
+| `delete_class_lesson(p_lesson_id uuid)` | jsonb | definer | [0128_class_lessons.sql:466](../supabase/migrations/0128_class_lessons.sql#L466) | 1 | 0128 | app |
 | `discard_work_photo(p_id uuid)` | boolean | definer | [0094_photo_attach.sql:93](../supabase/migrations/0094_photo_attach.sql#L93) | 1 | 0094 | viewer, scripts |
 | `dol_optional_block(p_section jsonb, p_block_id text)` | boolean | invoker | [0096_photo_grading.sql:493](../supabase/migrations/0096_photo_grading.sql#L493) | 4 | 0075, 0094, 0096 | — |
 | `dol_pass_skill(p_activity_id uuid)` | text | definer | [0070_dol_retake.sql:128](../supabase/migrations/0070_dol_retake.sql#L128) | 1 | 0070, 0102, 0106 | — |
@@ -155,13 +163,15 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `mixed_who_first(p_class_id uuid)` | jsonb | definer | [0108_grid_and_panel_costs.sql:398](../supabase/migrations/0108_grid_and_panel_costs.sql#L398) | 4 | 0068, 0071, 0108 | app |
 | `move_class_member(p_student_id uuid, p_from_class uuid, p_to_class uuid)` | jsonb | definer | [0127_class_domain_trust.sql:217](../supabase/migrations/0127_class_domain_trust.sql#L217) | 3 | 0089, 0116, 0127 | app |
 | `move_class_plan_item(p_class_id uuid, p_from_date date, p_activity_id uuid, p_to_date date)` | jsonb | definer | [0088_period_planner.sql:321](../supabase/migrations/0088_period_planner.sql#L321) | 1 | 0088 | app |
-| `my_activity_progress()` | table(activity_id, current_version_id, sections_total, sections_checked, earlier_checked, earlier_done, feedback_released) | definer | [0116_archive_class.sql:804](../supabase/migrations/0116_archive_class.sql#L804) | 2 | 0059, 0061, 0106, 0116 | — |
+| `my_activity_progress()` | table(activity_id, current_version_id, sections_total, sections_checked, earlier_checked, earlier_done, feedback_released) | definer | [0116_archive_class.sql:804](../supabase/migrations/0116_archive_class.sql#L804) | 2 | 0059, 0061, 0106, 0116, 0128 | — |
 | `my_activity_progress_json()` | jsonb | invoker | [0106_rowset_reads_json.sql:57](../supabase/migrations/0106_rowset_reads_json.sql#L57) | 1 | 0106 | app |
 | `my_chain_hooks()` | jsonb | definer | [0057_chain_hooks.sql:219](../supabase/migrations/0057_chain_hooks.sql#L219) | 1 | 0057 | app |
 | `my_checked_section_ids(p_version_id uuid)` | table(section_id) | definer | [0060_my_latest_checks.sql:34](../supabase/migrations/0060_my_latest_checks.sql#L34) | 1 | 0060 | app |
+| `my_class_lessons(p_class_id uuid)` | jsonb | definer | [0128_class_lessons.sql:308](../supabase/migrations/0128_class_lessons.sql#L308) | 1 | 0128 | app |
 | `my_dol_state(p_activity_id uuid, p_version_id uuid, p_section_id text, p_rubric_primary? boolean)` | jsonb | definer | [0072_dol_targeted_practice.sql:320](../supabase/migrations/0072_dol_targeted_practice.sql#L320) | 2 | 0070, 0072 | edge |
 | `my_help_state(p_version_id uuid)` | jsonb | definer | [0090_help_requests.sql:188](../supabase/migrations/0090_help_requests.sql#L188) | 1 | 0090 | app |
 | `my_latest_checks(p_version_id uuid, p_section_ids text[])` | table(section_id, attempt_number, responses, verdicts) | definer | [0060_my_latest_checks.sql:53](../supabase/migrations/0060_my_latest_checks.sql#L53) | 1 | 0060 | edge |
+| `my_next_lessons()` | jsonb | definer | [0128_class_lessons.sql:348](../supabase/migrations/0128_class_lessons.sql#L348) | 1 | 0128 | app |
 | `my_timezone()` | jsonb | definer | [0088_period_planner.sql:473](../supabase/migrations/0088_period_planner.sql#L473) | 1 | 0088 | app |
 | `my_unit_tracker(p_class_id uuid)` | jsonb | definer | [0118_tracker_grid.sql:207](../supabase/migrations/0118_tracker_grid.sql#L207) | 4 | 0074, 0079, 0116, 0117, 0118 | app |
 | `my_work_photo_usage()` | table(photos, attached, bytes) | definer | [0098_my_work_photo_usage.sql:21](../supabase/migrations/0098_my_work_photo_usage.sql#L21) | 1 | 0098 | app |
@@ -194,6 +204,7 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `regenerate_join_code(p_class_id uuid)` | jsonb | definer | [0116_archive_class.sql:1793](../supabase/migrations/0116_archive_class.sql#L1793) | 2 | 0027, 0116 | app |
 | `reject_grade_suggestion(p_suggestion_id uuid, p_expected_updated_at timestamp with time zone, p_reason? text)` | jsonb | definer | [0042_grade_suggestions.sql:1220](../supabase/migrations/0042_grade_suggestions.sql#L1220) | 1 | 0042 | app |
 | `release_check_grades(p_activity_id uuid, p_student_id uuid)` | jsonb | definer | [0096_photo_grading.sql:711](../supabase/migrations/0096_photo_grading.sql#L711) | 2 | 0034, 0096, 0115 | app |
+| `reorder_class_lessons(p_class_id uuid, p_lesson_ids uuid[])` | jsonb | definer | [0128_class_lessons.sql:485](../supabase/migrations/0128_class_lessons.sql#L485) | 1 | 0128 | app |
 | `reorder_class_plan(p_class_id uuid, p_on_date date, p_activity_ids uuid[])` | jsonb | definer | [0088_period_planner.sql:366](../supabase/migrations/0088_period_planner.sql#L366) | 1 | 0088 | app |
 | `report_client_error(p_kind text, p_route text, p_build text, p_source text, p_message text)` | jsonb | definer | [0107_client_errors.sql:78](../supabase/migrations/0107_client_errors.sql#L78) | 1 | 0107 | app |
 | `reserve_photo_for(p_uid uuid, p_activity_id uuid, p_version_id uuid, p_block_id uuid, p_source text)` | uuid | definer | [0095_photo_handoff.sql:103](../supabase/migrations/0095_photo_handoff.sql#L103) | 1 | 0095 | — |
@@ -224,6 +235,9 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `set_classes_updated_at()` | trigger | invoker | [0027_admission_gate_hardening.sql:164](../supabase/migrations/0027_admission_gate_hardening.sql#L164) | 1 | 0028 | — |
 | `set_dol_pass(p_check_id uuid, p_passed boolean)` | jsonb | definer | [0070_dol_retake.sql:461](../supabase/migrations/0070_dol_retake.sql#L461) | 1 | 0070 | app |
 | `set_fact_sprint(p_class_id uuid, p_on boolean)` | jsonb | definer | [0050_fact_sprint.sql:647](../supabase/migrations/0050_fact_sprint.sql#L647) | 1 | 0050, 0051, 0068, 0120, 0121, 0123 | app |
+| `set_lesson_activities(p_lesson_id uuid, p_activity_ids uuid[])` | jsonb | definer | [0128_class_lessons.sql:514](../supabase/migrations/0128_class_lessons.sql#L514) | 1 | 0128 | app, scripts |
+| `set_lesson_check_in(p_lesson_id uuid, p_student_id uuid, p_mark text)` | jsonb | definer | [0128_class_lessons.sql:596](../supabase/migrations/0128_class_lessons.sql#L596) | 1 | 0128 | app |
+| `set_lesson_tick(p_lesson_id uuid, p_on boolean)` | jsonb | definer | [0128_class_lessons.sql:643](../supabase/migrations/0128_class_lessons.sql#L643) | 1 | 0128 | app |
 | `set_mixed_practice(p_class_id uuid, p_on boolean)` | jsonb | definer | [0066_mixed_practice.sql:289](../supabase/migrations/0066_mixed_practice.sql#L289) | 1 | 0066, 0081, 0091, 0124 | app |
 | `set_mixed_settings(p_class_id uuid, p_items integer, p_graded boolean)` | jsonb | definer | [0066_mixed_practice.sql:330](../supabase/migrations/0066_mixed_practice.sql#L330) | 1 | 0066, 0081, 0091 | app |
 | `set_my_timezone(p_zone text)` | jsonb | definer | [0088_period_planner.sql:488](../supabase/migrations/0088_period_planner.sql#L488) | 1 | 0088, 0100 | app |
@@ -246,8 +260,9 @@ functions, triggers or cron; both overloads of an overloaded name show the same 
 | `tracker_statuses(p_class_id uuid, p_student_id? uuid)` | table(student_id, unit, owner_id, unit_ord, skill_id, ord, label, wording, letters, has_harder, passable, dol_activity_id, passed, stuck, taught, status, code) | definer | [0118_tracker_grid.sql:94](../supabase/migrations/0118_tracker_grid.sql#L94) | 1 | 0118 | — |
 | `tracker_unit_entry(p_class_id uuid, p_student_id uuid, p_unit text, p_owner_id uuid, p_rows jsonb, p_next jsonb, p_passable integer, p_unpassed integer)` | jsonb | definer | [0118_tracker_grid.sql:173](../supabase/migrations/0118_tracker_grid.sql#L173) | 1 | 0118 | — |
 | `unit_tracker_rows(p_class_id uuid)` | table(unit, owner_id, skill_id, ord, label, wording, letters, has_harder, passable, dol_activity_id) | definer | [0117_hide_activity.sql:1326](../supabase/migrations/0117_hide_activity.sql#L1326) | 2 | 0074, 0117 | — |
-| `unshare_activity_from_class(p_class_id uuid, p_activity_id uuid)` | void | definer | [0030_class_activities.sql:137](../supabase/migrations/0030_class_activities.sql#L137) | 1 | 0030, 0082, 0087 | app |
+| `unshare_activity_from_class(p_class_id uuid, p_activity_id uuid)` | void | definer | [0030_class_activities.sql:137](../supabase/migrations/0030_class_activities.sql#L137) | 1 | 0030, 0082, 0087, 0128 | app |
 | `update_class_domain(p_class_id uuid, p_domain text)` | jsonb | definer | [0027_admission_gate_hardening.sql:368](../supabase/migrations/0027_admission_gate_hardening.sql#L368) | 1 | 0027, 0127 | app |
+| `update_class_lesson(p_lesson_id uuid, p_label text, p_title text, p_source_line text, p_check_in boolean)` | jsonb | definer | [0128_class_lessons.sql:441](../supabase/migrations/0128_class_lessons.sql#L441) | 1 | 0128 | app |
 | `upsert_check_grade(p_check_id uuid, p_block_id uuid, p_criteria jsonb, p_general_feedback text)` | jsonb | definer | [0042_grade_suggestions.sql:395](../supabase/migrations/0042_grade_suggestions.sql#L395) | 2 | 0034, 0035, 0042, 0096, 0097, 0115 | app |
 | `users_photo_pilot_guard()` | trigger | invoker | [0099_photo_pilot.sql:39](../supabase/migrations/0099_photo_pilot.sql#L39) | 1 | 0099 | — |
 | `users_timezone_guard()` | trigger | invoker | [0063_zone_name_lookup.sql:105](../supabase/migrations/0063_zone_name_lookup.sql#L105) | 2 | 0036, 0063, 0109 | — |

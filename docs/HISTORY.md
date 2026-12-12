@@ -3934,3 +3934,7 @@ the course glossary).
 *Built 2026-12-10 (author: "Yes, do A"): a section with no Check of its own now ends with "Your answers here are checked further down ↓" until its group is checked (ViewerContainer; guards in `check-groups.test.tsx`, each mutation-tested; shell cap 161.6 → 161.7, "Yes, raise it"). The other two walkthrough lines stay in TODOS.*
 
 - **Where a non-checkpoint section is checked.** A leading section with no checkpoint is checked by the NEXT checkpoint's button ("Check these 2 sections"); the author looked for feedback in section 1 and found none. Possible: a line at the end of such a section saying where it is checked. Per-blank instant feedback was considered and TABLED (author: section checks are the better pedagogy).
+
+## Moved out of STATE.md 2026-12-13
+
+**E-3 archive a class (0116) and E-2 hide an activity (0117) LIVE 2026-12-09** ([design](design/hide-activity-archive-class.md)): 0116 pushed at `c2f53e09` (get-activity v74 hash-verified); 0117 applied by Claude at the author's request, `verify-0117` and six regression verifies green on live, pushed at `649df24b`. Two local one-offs fixed (verify-0106 fixture; a cold-import test wait): commit after `649df24b`.

@@ -83,6 +83,9 @@ const FactsDemo = lazy(() => import('./routes/FactsDemo'));
 const FactsEntry = lazy(() => import('./routes/FactsEntry'));
 const FactsTeacher = lazy(() => import('./routes/FactsTeacher'));
 // Period planner PP-1 (0088): a class's next school days, teachers only.
+// A class's lesson list (0128): the teacher's page, and the student's.
+const ClassLessons = lazy(() => import('./routes/ClassLessons'));
+const StudentLessons = lazy(() => import('./routes/StudentLessons'));
 const ClassPlan = lazy(() => import('./routes/ClassPlan'));
 // PP-9: today's period on the projector, teachers only.
 const ClassPresent = lazy(() => import('./routes/ClassPresent'));
@@ -229,6 +232,23 @@ export default function App() {
         element={
             <RequireAuth>
             <ClassPlan />
+            </RequireAuth>
+        }
+        />
+        {/* The lesson list (0128, numeracy-lesson-list.md NL-2, NL-10). */}
+        <Route
+        path="/classes/:classId/lessons"
+        element={
+            <RequireAuth>
+            <ClassLessons />
+            </RequireAuth>
+        }
+        />
+        <Route
+        path="/lessons/:classId"
+        element={
+            <RequireAuth>
+            <StudentLessons />
             </RequireAuth>
         }
         />

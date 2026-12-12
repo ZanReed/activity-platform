@@ -23,6 +23,7 @@
 
 import type { Database } from '@activity/db-types';
 import type { AnalyticsPayload } from '../routes/ActivityAnalytics';
+import type { ClassCheckIns, ClassLessons } from './classLessons';
 import type { ClassPlan } from './classPlan';
 import type { ActivityProgress, ClassMisconceptions, ClassProgress, FirstTries, StudentWork } from './classProgress';
 import type { ClassToday } from './classToday';
@@ -33,6 +34,7 @@ import type { ClassGradebook } from './gradebook';
 import type { AssistStatus, SuggestionRow } from './gradingAssist';
 import type { FinishedCounts, RawPreview } from './mixedPractice';
 import type { MixedStudentRow, MixedSummary, RecentTry, WhoFirst } from './mixedTeacher';
+import type { MyClassLessons, NextLesson } from './myLessons';
 import type { TrackerGrid } from './trackerGrid';
 import type { StudentTrackerUnit, TeacherTrackerUnit } from './unitTracker';
 
@@ -45,8 +47,14 @@ export interface JsonShapes {
   activity_first_tries: FirstTries;
   /** @shape-as-of 0117 — 0117 widened a status test only; keys re-read 2026-12-09 */
   activity_progress: ActivityProgress;
+  /** @shape-as-of 0128 — returns class_lessons() */
+  add_class_lessons: ClassLessons;
+  /** @shape-as-of 0128 */
+  class_check_ins: ClassCheckIns;
   /** @shape-as-of 0117 — 0117 widened a status test only; keys re-read 2026-12-09 */
   class_gradebook: ClassGradebook;
+  /** @shape-as-of 0128 */
+  class_lessons: ClassLessons;
   /** @shape-as-of 0117 — 0117 widened a status test only; keys re-read 2026-12-09 */
   class_misconceptions: ClassMisconceptions;
   /** @shape-as-of 0092 */
@@ -63,8 +71,12 @@ export interface JsonShapes {
   class_unit_tracker: { units: TeacherTrackerUnit[] };
   /** @shape-as-of 0045 */
   close_fact_probe: ClassStat;
+  /** @shape-as-of 0128 — returns class_lessons() */
+  copy_class_lessons: ClassLessons;
   /** @shape-as-of 0116 — 0116 added a filter line only; keys re-read 2026-12-09 */
   create_class: ClassRow;
+  /** @shape-as-of 0128 — returns class_lessons() */
+  delete_class_lesson: ClassLessons;
   /** @shape-as-of 0106 · @derived-from dol_pass_status (to_jsonb of its rows) */
   dol_pass_status_json: RowsOf<'dol_pass_status'>;
   /** @shape-as-of 0123 — 0123 adds each skill's `response_ceiling_s` and `default_ceiling_s`; keys re-read 2026-12-10 */
@@ -105,10 +117,16 @@ export interface JsonShapes {
   move_class_plan_item: ClassPlan;
   /** @shape-as-of 0106 · @derived-from my_activity_progress (to_jsonb of its rows) */
   my_activity_progress_json: RowsOf<'my_activity_progress'>;
+  /** @shape-as-of 0128 */
+  my_class_lessons: MyClassLessons;
+  /** @shape-as-of 0128 */
+  my_next_lessons: NextLesson[];
   /** @shape-as-of 0118 — 0118 reads statuses from tracker_statuses; same keys, re-read 2026-12-09 */
   my_unit_tracker: { units: StudentTrackerUnit[] };
   /** @shape-as-of 0123 — 0123 adds `ceiling_s` to the stored families and items only; same keys, re-read 2026-12-10 */
   open_fact_probe: { probe_id: string };
+  /** @shape-as-of 0128 — returns class_lessons() */
+  reorder_class_lessons: ClassLessons;
   /** @shape-as-of 0092 — returns class_plan(), restated in 0092; keys re-read 2026-11-26 */
   reorder_class_plan: ClassPlan;
   /** @shape-as-of 0119 */
@@ -131,8 +149,16 @@ export interface JsonShapes {
   set_class_plan: ClassPlan;
   /** @shape-as-of 0092 — returns class_today(), restated in 0092; keys re-read 2026-11-26 */
   set_class_today: ClassToday;
+  /** @shape-as-of 0128 — returns class_lessons() */
+  set_lesson_activities: ClassLessons;
+  /** @shape-as-of 0128 — returns class_check_ins() */
+  set_lesson_check_in: ClassCheckIns;
+  /** @shape-as-of 0128 — returns my_class_lessons() */
+  set_lesson_tick: MyClassLessons;
   /** @shape-as-of 0066 */
   set_mixed_practice: { on: boolean; on_at: string | null };
   /** @shape-as-of 0116 — 0116 added a filter line only; keys re-read 2026-12-09 */
   start_mixed_session: RawPreview;
+  /** @shape-as-of 0128 — returns class_lessons() */
+  update_class_lesson: ClassLessons;
 }

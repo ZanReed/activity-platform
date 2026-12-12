@@ -67,7 +67,7 @@ function silentCatches(text: string): { line: number; reason: boolean }[] {
  *  corrected scanner (multi-line `.then`, `() => []`) counts 61 left, all
  *  student, shell, dev or non-network ones. LOWER it when one goes; a new one
  *  needs a reason AND a slot here. */
-const SILENT_CEILING = 60; // 61 → 60: review C10 slice 3, HelpStrip's poll rejects to the shared loop instead of swallowing
+const SILENT_CEILING = 61; // 60 → 61: 0128, Home without its lesson lists (a student screen, so it never reports). 61 → 60: review C10 slice 3, HelpStrip's poll rejects to the shared loop instead of swallowing
 
 describe('the loading ratchet', () => {
     it('hand-written cancelled/live/alive flags do not go up', () => {

@@ -637,6 +637,13 @@ function ClassCard({
         Today &amp; practice
         </Link>
         <Link
+        to={`/classes/${info.id}/lessons`}
+        aria-label={`Lessons: ${info.name}`}
+        className="text-sm font-medium text-muted underline underline-offset-2 transition hover:text-strong"
+        >
+        Lessons
+        </Link>
+        <Link
         to={`/classes/${info.id}/plan`}
         aria-label={`Plan ahead: ${info.name}`}
         className="text-sm font-medium text-muted underline underline-offset-2 transition hover:text-strong"

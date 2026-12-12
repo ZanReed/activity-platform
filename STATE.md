@@ -20,11 +20,13 @@ they have stopped moving (CLAUDE.md → Working style, first bullet).
 
 Author-only: pushes, deploys, migrations.
 
+**Year 11 Numeracy lesson lists + check-ins BUILT 2026-12-13, NOT live** ([design](docs/design/numeracy-lesson-list.md) → "As built"). In this order: (1) `supabase db push --remote` (0128), (2) `pnpm verify:auth --target live --only verify-0128`, (3) only then push `main` (also ships NL-12). Owed by the HoD: NL-6, and the policy on teacher video (NL-11).
+
 **Microsoft sign-in LIVE 2026-12-12** ([design](docs/design/microsoft-sign-in.md)): button on, privacy policy draft-6; `/account` (Sign-in methods, D3-A) and 0126 live; 0127 (a class's email limit refuses an unverified Microsoft address) live. Manual linking is on, and the author's Microsoft sign-in is linked (checked live). Owed by the author: one student-account sign-in and the student email domain (TODOS → "Microsoft sign-in — what is left").
 
 **UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green; CI's size failure fixed at 32cac7f8. Owed: print baseline.
 
-**E-3 archive a class (0116) and E-2 hide an activity (0117) LIVE 2026-12-09** ([design](docs/design/hide-activity-archive-class.md)): 0116 pushed at `c2f53e09` (get-activity v74 hash-verified); 0117 applied by Claude at the author's request, `verify-0117` and six regression verifies green on live, pushed at `649df24b`. Two local one-offs fixed (verify-0106 fixture; a cold-import test wait): commit after `649df24b`.
+**E-3 archive a class (0116), E-2 hide an activity (0117) LIVE 2026-12-09** ([design](docs/design/hide-activity-archive-class.md)).
 
 **Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass F1–F22 and runs 5–6 (R5, R6) fixed or filed; R6-4 in TODOS.
 
@@ -37,7 +39,7 @@ Author-only: pushes, deploys, migrations.
 
 **Review period + skills diagnostic RULED 2026-11-17** ([review-period.md](docs/design/review-period.md), [skills-diagnostic.md](docs/design/skills-diagnostic.md)). Slices 2–4 LIVE. B-263 cleared #98, #99. **3b + 5 built; push before any import (review-period.md → 3b). C-208: 0124 LIVE 2026-12-10** (verify-0124/-0091/-0092 green on live); send B-269 (notes folder).
 
-**Descriptor feedback RULED 2026-12-10** ([doc](docs/design/descriptor-feedback.md) R1–R8): no practice-derived level (C-209 (a)). E-5(a) link LIVE (57951652). Owed: the curriculum side sends C-209 (two wording fixes asked); next C-210 / B-271.
+**Descriptor feedback RULED 2026-12-10** ([doc](docs/design/descriptor-feedback.md) R1–R8): no practice-derived level (C-209 (a)). E-5(a) link LIVE (57951652). Owed: the curriculum side sends C-209 (two wording fixes asked); B-271 sent 2026-12-13 (checkpoint role), C-210 awaited; next B-272.
 
 **Schema shortlist S1–S8 + S9 "Ask my teacher" LIVE 2026-11-16** ([ask-my-teacher.md](docs/design/ask-my-teacher.md)), pushed, CI green. `prune_help_requests` ARMED 2026-11-17. Ruled: no asking in locked / quiz / exam / DoL. **No hints in a DoL LIVE 2026-11-17** (sanitizer rev 5).
 
@@ -257,7 +259,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-12-12 — design pass written for Year 11 Numeracy ([numeracy-lesson-list.md](docs/design/numeracy-lesson-list.md)); NEXT: the author rules the rest (NL-12 built; push owed). Owed items are under "Pending author actions".
+**Last updated:** 2026-12-13 — class lesson lists and check-ins built (0128). NEXT: the tracker filter (NL-13); the checkpoint role waits on C-210. Owed items are under "Pending author actions".
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 

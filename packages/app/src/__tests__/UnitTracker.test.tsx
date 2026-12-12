@@ -16,6 +16,11 @@ const api = vi.hoisted(() => ({
     fetchClassTracker: vi.fn(),
     saveTrackerWording: vi.fn(),
 }));
+// 0128: no class here has a lesson list (StudentLessons.test.tsx covers one).
+vi.mock('../lib/myLessons', async (orig) => ({
+    ...(await orig<typeof import('../lib/myLessons')>()),
+    fetchNextLessons: async () => [],
+}));
 vi.mock('../lib/unitTracker', async (orig) => ({
     ...(await orig<typeof import('../lib/unitTracker')>()),
     ...api,
