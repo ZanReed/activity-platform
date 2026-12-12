@@ -10,9 +10,9 @@ Live 2026-12-12: button on, 0125 live, production Azure app made by the author, 
 - **Student test + `student_domain`:** the jwt.ms test with a student account; confirm the student email domain; seed it (a district domain only). TRIGGER: IT's answer.
 - **Who a teacher asks when a sign-in is already taken:** the page says "ask whoever runs this platform"; there is no contact address yet, and the privacy page has the same gap. TRIGGER: a contact address exists.
 - **D3-B for counsel:** does a teacher who changes schools keep the old school's student records? TRIGGER: the first teacher who changes schools.
+- **0125 reads only `xms_edov = true`, not "1"** (0127's `account_has_domain` takes both): a verified Microsoft account sent as "1" would land in pending instead of being admitted by the allowlist or `student_domain`; a class code still lets it in. TRIGGER: the next restatement of `handle_new_auth_user`, or before `student_domain` is seeded.
 - **D6 publisher verification:** TRIGGER: the first school whose IT refuses an unverified publisher, or a student test blocked for that reason.
 - **Auth config into `config.toml`:** TRIGGER: the first time anyone needs `supabase config push`.
-- **A join code's `expected_domain` check reads the raw email** (`redeem_join_code` / `join_class`, 0116): a pending Microsoft account whose email is unverified but on that domain passes it if it holds the code (Fable review, low; Microsoft omits such emails, §4c round 3). Fix: refuse the match for an azure user without `xms_edov`. TRIGGER: Microsoft sign-in live with a class that sets `expected_domain`.
 - **Failure copy for "no email from Microsoft"** (`Error getting user email from external provider`, a forged or email-less school account, §4c round 3): today the generic "We couldn't sign you in" card shows. TRIGGER: a real student or teacher reports it.
 
 ## Number facts: show how a skill is marked on the daily-practice panel too (Fable review of 0122, filed 2026-12-10)

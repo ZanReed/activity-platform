@@ -1,5 +1,5 @@
 {
-  "_comment": "The auth-boundary string contract (identity slice E-7, design P3). These strings appear VERBATIM in the SQL that raises them (migrations 0027, 0033 and 0116 — the latest defining migration per family; authContract.test.ts greps them, and verify-0027 §C / verify-0033 §A pin them against live pg_proc.prosrc so a future CREATE OR REPLACE can't drift silently). The client matcher imports THIS file; never retype a string on either side. The verify runner injects these via psql -v.",
+  "_comment": "The auth-boundary string contract (identity slice E-7, design P3). These strings appear VERBATIM in the SQL that raises them (migrations 0027, 0033, 0125 and 0127 — the latest defining migration per family; authContract.test.ts greps them, and verify-0027 §C / verify-0033 §A pin them against live pg_proc.prosrc so a future CREATE OR REPLACE can't drift silently). The client matcher imports THIS file; never retype a string on either side. The verify runner injects these via psql -v.",
   "joinClassErrors": {
     "notStudent": "Only student accounts can join a class",
     "disabled": "This account is disabled",

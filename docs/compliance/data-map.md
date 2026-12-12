@@ -1,7 +1,7 @@
 # Data Map — where every piece of personal data lives
 
 > **DRAFT FOR DISTRICT / COUNSEL REVIEW — NOT LEGAL ADVICE.**
-> Version `2026-12-12-draft-94`. Mirrors migrations 0001–**0126**, verified
+> Version `2026-12-12-draft-95`. Mirrors migrations 0001–**0127**, verified
 > against the live schema (`information_schema`) rather than against migration
 > filenames. Regenerate whenever a migration adds/removes a personal-data
 > column (Q4A in-arc doc rule) — **now also a standing rule in CLAUDE.md,
@@ -11,6 +11,8 @@
 > SECURITY DEFINER RPCs (`class.create`/`class.update` audit rows, actor +
 > old/new metadata), and the assertion record became structurally immutable
 > (client column grants).
+>
+> **`draft-95` (2026-12-12) — 0127 adds NO personal-data column and stores nothing.** A class's email limit now also reads the existing sign-in records (`auth.identities`) to refuse a Microsoft address its domain owner never verified. No retention change.
 >
 > **`draft-94` (2026-12-12) — 0126 adds NO personal-data column: a teacher can keep several sign-ins on one account** (docs/design/microsoft-sign-in.md, D3-A). Each extra Google or Microsoft sign-in is one more `auth.identities` row holding what the first one holds (email, name, provider ids); removing it deletes that row. `audit_log` records `user.link_sign_in` / `user.unlink_sign_in` with the provider only, never the address. Removing the sign-in an account was made with moves `auth.users.email` to a remaining one, and a teacher's `users.email` follows. A student account cannot add a sign-in with another address. No retention change.
 
