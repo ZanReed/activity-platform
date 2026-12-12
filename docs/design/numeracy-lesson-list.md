@@ -1,6 +1,6 @@
 # Year 11 Numeracy: a class's lesson list (design pass, 2026-12-12)
 
-> **Doc status (checked 2026-12-12): DESIGN ONLY.** NL-1 to NL-14 are open for the author. Nothing is built and no letter has been sent.
+> **Doc status (checked 2026-12-12): DESIGN ONLY.** NL-12 is ruled; NL-1 to NL-11, NL-13 and NL-14 are open for the author. Nothing is built and no letter has been sent.
 
 **Source:** the department's "Numeracy Key Skills, Term 1 Weeks 1–5" sheet
 (Year 11, lessons 0–20), read through the coverage map the curriculum side
@@ -212,24 +212,19 @@ with your yes, and you say yes. That is the longest wait in this block.
 - A clip belongs to an activity, so a workbook-only lesson can't hold one.
   Trigger: the first video recorded for a lesson with no activity.
 
-**NL-12 · Organise by skill, not by year (widened 2026-12-12).** The author:
-"get rid of the year classification and focus on skills", because a year label
-mainly tells students they are not up to par. Not ruled yet. Where years are
-used today, and what is proposed for each:
-
-| Where | What the year does | Proposal |
-|---|---|---|
-| Student's top bar and printed heading | Nothing. Shows "Year 7 Mathematics". | **Remove.** Both drop a leading "Year N", so nothing needs republishing. |
-| `course:` in the 25 catalogue files | Labels activities in My activities, and groups and filters the Bank. Only two values exist. | **Change to "Mathematics".** Topics (units) already do the grouping. Published copies change at their next ordinary republish. |
-| Number facts check | Picks the starting set of facts. "Facts up to Year 8" is also the heading of the teacher's live page, which may be on the projector. | **Take it off the live and results pages now.** Choosing a set by skill instead of by year needs its own small design, since the set is the curriculum side's registry. |
-| Chain folder numbers (701, 801…) | Teaching order, grouped by year (their D46). No student sees them. | **Theirs to decide.** Suggest plain teaching order. It would also settle where `number.ratio.simplify` lives: beside the other two ratio skills, not in a Year 10 chain. |
-| `band_nz` on each skill in their graph | Records the year, and some of their checks read it. Links to curriculum statements are a separate field. | **Theirs to decide.** Suggest keeping the statement links, which the school may need for reporting, and no longer using the year to place or order anything. |
-
-- What stays is the order skills build on each other. That comes from
-  prerequisites, not years.
-- **Recommend:** yes to the first three rows here, and put the last two to the
-  curriculum side in the letter (NL-14). This touches their ratified D46, so it
-  is a request, not a change we make.
+**NL-12 · Students never see a year level. RULED 2026-12-12.** The author: a
+year label mainly makes students feel bad if they "aren't up to par", and
+"teacher facing its okay to keep it".
+- **Students:** the activity's top bar and the printed heading drop a leading
+  "Year N" from the course line, so "Year 7 Mathematics" reads "Mathematics".
+  Done where it is displayed, so nothing needs republishing.
+- **Teachers keep it:** the course in My activities and the Bank, and the year
+  in the number facts check.
+- **The curriculum side doesn't change:** folder numbers and year bands stay, so
+  there is nothing to ask them.
+- **One edge:** the number facts live page is a teacher page headed "facts up to
+  Year 8". It keeps the year under this ruling, but a class sees it if it is
+  projected. Trigger to change it: a teacher projects that page.
 
 **NL-13 · Keep the tracker to the course.** For a class with a lesson list, the
 unit tracker and the teacher's grid show only skills that have an activity in
@@ -240,8 +235,7 @@ classes.
 **NL-14 · One letter, after you rule.** It tells the curriculum side what the
 four requests became, and asks: the `checkpoint` role;
 whether one try suits their MCs; which activity each of lessons 1, 3 and 4
-should use; and which of the missing activities come first. It also puts the
-year-band question to them (NL-12). Without the file marker and the MC files,
+should use; and which of the missing activities come first. Without the file marker and the MC files,
 check-in points still work for paper MCs.
 - **Recommend:** yes.
 
@@ -268,7 +262,7 @@ check-in points still work for paper MCs.
 
 First classes are in early February 2027.
 
-1. **Years off the student and projected pages (NL-12).** Small, on its own.
+1. **Years off what students see (NL-12, ruled).** Small, on its own.
 2. **The list (NL-1 to NL-5, NL-10).** One migration, the teacher's Lessons
    page, the
    student's list, the Home row and the tracker's line.
