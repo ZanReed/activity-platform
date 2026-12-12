@@ -257,7 +257,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-12-04 — the 2026-11-26 review is closed (C2, C9, C10, D8 pushed) and so is the review of its fixes. NEXT: the author's call; the owed items are under "Pending author actions".
+**Last updated:** 2026-12-12 — design pass written for Year 11 Numeracy ([numeracy-lesson-list.md](docs/design/numeracy-lesson-list.md)); NEXT: the author rules NL-1 to NL-14. Owed items are under "Pending author actions".
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 

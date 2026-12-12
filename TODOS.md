@@ -3,6 +3,10 @@
 Deferred work items with enough context to pick up cold. Durable backlog lives in
 ROADMAP.md; this file is for concrete, near-term follow-ups surfaced during reviews.
 
+## Year 11 Numeracy: a class's lesson list (design pass, 2026-12-12)
+
+Design written, NL-1 to NL-14 OPEN for the author: [numeracy-lesson-list.md](docs/design/numeracy-lesson-list.md). Source: the department's Term 1 weeks 1–5 sheet. Wanted for first classes in early February 2027. NL-6 (what "gate" means) needs the HoD's answer. No code before the rulings; no letter sent.
+
 ## Microsoft sign-in — what is left (filed 2026-12-11, [microsoft-sign-in.md](docs/design/microsoft-sign-in.md))
 Live 2026-12-12: button on, 0125 live, production Azure app made by the author, first live sign-in carried `xms_edov = true` and a name. Open:
 - **A refresh was needed after the first live sign-in** (author, 2026-12-12, through a direct test link, not the button). The sign-in itself succeeded; the app's first database call came 5 s after the redirect, and only one page load appears in the logs, so the first load probably stalled before the app started. Not reproduced. TRIGGER: it happens again from the button, or anyone reports it: record what the screen showed.
