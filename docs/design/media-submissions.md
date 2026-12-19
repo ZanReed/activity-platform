@@ -33,7 +33,10 @@ from the first draft, the doc below has been rewritten to match:
   classes.** The cost meter stays, as a read. **Amended 2026-12-19 (author):
   Pro is skipped for now, while the author tests photos alone; the free
   plan's storage is enough for that.** It comes back before anyone else uses
-  photos.
+  photos. **Also ruled 2026-12-19: photos may go on for the author's own
+  test before counsel answers Q14, with the author as the only pilot**
+  (verify-0093's `photo_clearance_solo_test` row pins at most one pilot while
+  the switch is on). Q14 is still sent now, and answered before a second pilot.
 - **MS-24 (new):** the handoff's **no-sign-in Edge Function is allowed**,
   scoped as in §4.1. It is the second exception to the `get-activity`-only
   rule. CLAUDE.md and config.toml record it in the slice that builds it, not

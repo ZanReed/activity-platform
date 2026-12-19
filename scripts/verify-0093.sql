@@ -14,11 +14,15 @@ select 'bucket_private_jpeg_only',
                   and file_size_limit = 1572864
                   and allowed_mime_types = array['image/jpeg']::text[]),
        'student-work: private, 1.5 MB, image/jpeg only';
--- Fails while the switch is on. REMOVE this row on purpose when the slice-5
--- checklist is done and the author turns photos on (the verify-0078 pattern).
-select 'photo_clearance_off',
-       not coalesce((select cleared from photo_clearance), false),
-       'photo_clearance is OFF (slice 5 turns it on, after Q14, the plan move and the armed sweep)';
+-- Flipped 2026-12-19 (P5: flip, don't delete). It was `photo_clearance_off`.
+-- The author ruled that photos may go on for their OWN test before counsel
+-- answers Q14 and before the Pro plan, with the author as the only pilot. So
+-- while the switch is on, at most one teacher may be a pilot. Flip this row
+-- again when Q14 is answered and Pro is back, before a second pilot is set.
+select 'photo_clearance_solo_test',
+       not coalesce((select cleared from photo_clearance), false)
+       or (select count(*) from users where photo_pilot) <= 1,
+       'photo_clearance is off, or on for the author''s solo test with at most one pilot teacher (ruled 2026-12-19; Q14 and the Pro plan come before a second pilot)';
 select 'tables_closed_to_clients',
        (select bool_and(relrowsecurity and relforcerowsecurity) from pg_class
          where relname in ('work_photos', 'work_photo_deletions', 'photo_clearance')
