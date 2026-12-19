@@ -35,7 +35,7 @@ Author-only: pushes, deploys, migrations.
 
 **February:** [readiness](docs/february-readiness.md), [stress test](docs/walkthrough/). **2026-11-26: both functions deployed (a65b9ede), hash-verified.**
 
-**Media submissions** ([doc](docs/design/media-submissions.md), 1–4, 6, 0097–0099 LIVE). Then pg_net, Vault, arm, proof, flip for the author's solo test (ruled 2026-12-19, one pilot); Q14 and Pro before a second; pin bump.
+**Media submissions** ([doc](docs/design/media-submissions.md), 1–4, 6, 0097–0099 LIVE). ON 2026-12-19 for the author's solo test (one pilot; sweep armed). Proof 13/17, CDN cache (TODOS). Q14, Pro, green proof before a second pilot; pin bump.
 
 **Review period + skills diagnostic RULED 2026-11-17** ([review-period.md](docs/design/review-period.md), [skills-diagnostic.md](docs/design/skills-diagnostic.md)). Slices 2–4 LIVE. B-263 cleared #98, #99. **3b + 5 built; push before any import (review-period.md → 3b). C-208: 0124 LIVE 2026-12-10** (verify-0124/-0091/-0092 green on live); send B-269 (notes folder).
 

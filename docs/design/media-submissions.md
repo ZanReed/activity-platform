@@ -1,6 +1,6 @@
 # Media submissions (Phase 2.8): design pass
 
-> **Doc status (checked 2026-11-30): PARTLY SHIPPED.** Slices 1–4 and 6 are live, but `photo_clearance` is still off, so no student can add a photo yet; slice 5 is that flip. The steps before it (the sweep's arming among them) are in STATE → Media submissions. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
+> **Doc status (checked 2026-12-19): PARTLY SHIPPED.** Slices 1–4 and 6 are live. Slice 5 is half done: on 2026-12-19 the sweep was armed and `photo_clearance` went ON for the author's solo test, with the author as the only pilot (see "Slice 5, the solo test" below). Q14, the Pro plan and a green live deletion proof come before a second pilot; STATE → Media submissions has the order. Read it as the design record: where it and the code differ, the code wins, and STATE.md says what is live now. Any published page, R2 step, `publish-activity`, `ingest-submission` or `STORAGE_SCHEMA_VERSION` it names died at S9 (2026-08-14) and is history.
 
 **Status:** **RULED 2026-11-18** (author, all of MS-1 to MS-25). The design was
 Fable-reviewed the same day, and five factual corrections and eleven gaps were
@@ -10,7 +10,7 @@ applied, all four functions deployed and hash-verified, CI green. **Slice 3
 hash-verified, CI green). Slices 4 and 6 are BUILT, unpushed** (no migration,
 no deploy): pushing changes `docs/capability-facts.json`, which owes the
 curriculum repo a pin-bump PR.
-`photo_clearance` is still OFF, so no student can add a photo yet (slice 5); slice 2 pulled most of slice 4's editor half forward (§10, "As
+`photo_clearance` was still OFF then (it went on 2026-12-19 for the author's solo test, slice 5); slice 2 pulled most of slice 4's editor half forward (§10, "As
 built"). Slice 2b closed the three clearance blockers; slice 2c is the phone QR
 handoff (migration 0095, the `photo-handoff` function).
 
@@ -1184,6 +1184,31 @@ mutation-tested; verify-0093..0097's fixture teachers became pilots.
   catalogue-prompt stamp on the Notion boundary page; their drawn-work items
   become authorable once it lands.
 
+**Slice 5, the solo test (2026-12-19).** Author rulings the same day: skip
+the Pro plan for now and switch photos on for the author's own test before
+counsel answers Q14, with the author as the only pilot. verify-0093's
+`photo_clearance_off` row became `photo_clearance_solo_test` (off, or on with
+at most one pilot). The author enabled `pg_net`, created both Vault secrets
+and scheduled both sweep jobs exactly as pinned (both secrets checked against
+`.env.supabase` by sha256), set one pilot, and flipped `photo_clearance`
+(its `updated_at` has no trigger, so it does not record the flip date).
+verify-0093 green on live.
+
+- **The live deletion proof was 13/17, not green.** A0, L0, L5, L6 and R1
+  pass; L1–L4 fail. Probed with throwaway objects: the sweep DOES delete
+  (the function reports `storageDeleted`, the row is gone, an uncached read
+  answers 400), but Cloudflare in front of Storage keeps serving a copy to
+  the credential that read the object before it was deleted
+  (`cf-cache-status: HIT` despite `private, no-cache`). L1–L4 read each photo
+  in setup; L5, which never reads first, passes. No unauthenticated read was
+  served at any point. On the app's real path (10-minute signed links, §6.3)
+  a deleted photo stays visible to the holder of an unexpired link and is
+  refused once it expires (seen with a 30-second link). A query-string cache
+  bust is NOT a reliable fix: one busted read still came back `HIT`.
+  Filed in TODOS → "Photo deletion: the CDN copy outlives the delete".
+- A run of the proof must be the only one: two runs 20 s apart deleted each
+  other's fixtures (it happened once, 2026-12-19).
+
 **Deferred, each with its trigger** (filed in TODOS when the author rules):
 
 - **In-page webcam capture.** Trigger: a Chromebook class finds both the file
@@ -1258,6 +1283,8 @@ were added. The status block at the top is the summary.
     forgotten.)
 12. **MS-12: A `photo_clearance` switch, off until Q14 is answered and the
     sweep is armed and proven** (§6.6). *Recommend: yes.*
+    *Amended 2026-12-19 (author): on for the author's solo test before Q14
+    and before a green proof; both come before a second pilot.*
 13. **MS-13: No quota and no blocking; a cost meter instead, and a plan-tier
     decision before February** (§6.8). *Recommend: yes. The tier decision
     itself is yours, and you may want to make it now, because one teacher with

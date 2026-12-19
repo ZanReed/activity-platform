@@ -8,6 +8,13 @@ ROADMAP.md; this file is for concrete, near-term follow-ups surfaced during revi
 Design written, ALL RULED as recommended 2026-12-13, NL-6 provisional on the HoD; NL-12, the list and check-ins (0128) live 2026-12-13: [numeracy-lesson-list.md](docs/design/numeracy-lesson-list.md). The tracker filter (NL-13, 0129) is live. Open: the checkpoint role (NL-8, NL-9), TRIGGER: C-210. Source: the department's Term 1 weeks 1–5 sheet. Wanted for first classes in early February 2027. NL-6 (what "gate" means) needs the HoD's answer.
 - **"Asking for you" can show a finished request again for up to 15 s** (Fable review 2026-12-13, same cause as a bug fixed in `lessons/CheckIns.tsx`): in `progress/HelpStrip.tsx`, a poll sent after Done but read before it saved lands last. Fix: number the Done answer when it returns, not when it is sent. TRIGGER: the next change to that file, or a teacher reports it.
 
+## Photo deletion: the CDN copy outlives the delete (found 2026-12-19)
+Photos are on for the author's solo test (media-submissions.md → "Slice 5, the solo test"). The live deletion proof is 13/17: the sweep deletes, but Cloudflare keeps serving a deleted photo to whoever read it before (for the app's signed links, until the link expires, 10 minutes at most). **Trigger: before a second pilot is set** (verify-0093's `photo_clearance_solo_test` blocks a second pilot until then). Owed, in order:
+- Find out what clears the cache on delete. Pro's Smart CDN is the likely answer (MS-13 named "image caching"); read Supabase's current docs, then measure on Pro.
+- Make the proof read Storage without being fooled by the cache, and P9 the fix: show a cached read would turn it red. A query string alone is not enough (one busted read came back `HIT`).
+- Re-run it green. It refuses while photos are on or any photo exists, so switch photos off with an empty bucket first, and run one copy only.
+- Add the window to Q14 (counsel-review-packet.md, "How long it is kept"): a deleted photo can stay visible to a teacher or student holding an open link for up to 10 minutes.
+
 ## Microsoft sign-in — what is left (filed 2026-12-11, [microsoft-sign-in.md](docs/design/microsoft-sign-in.md))
 Live 2026-12-12: button on, 0125 live, production Azure app made by the author, first live sign-in carried `xms_edov = true` and a name. Open:
 - **A refresh was needed after the first live sign-in** (author, 2026-12-12, through a direct test link, not the button). The sign-in itself succeeded; the app's first database call came 5 s after the redirect, and only one page load appears in the logs, so the first load probably stalled before the app started. Not reproduced. TRIGGER: it happens again from the button, or anyone reports it: record what the screen showed.
