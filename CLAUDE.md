@@ -126,6 +126,7 @@ P11. **Comments asserting counts or coverage are claims — guard them or don't 
   - `prune_fact_practice` (0048) — TODOS.md → "Number-facts prune: the ARMING checklist" (incl. counsel Q11(b)); `verify-0048`'s `prune_is_unscheduled` row fails if a cron job names it.
   - `prune_mixed_practice` (0066) — TODOS.md → "`prune_mixed_practice` (0066) — the ARMING checklist"; guarded by `verify-0066`'s `prune_is_unscheduled`.
   - `prune_video_pause_tries` (0080) — an item on TODOS.md's VP-8 checklist, due before `video_clearance` goes on; guarded by `verify-0080`'s `prune_is_unscheduled`.
+- **The photo sweep (0093) IS ARMED (author, 2026-12-19): `sweep-work-photo-rows` 04:10 UTC and `sweep-work-photos` 04:15 UTC, real run.** It deletes students' photos when their clock runs out. Don't change its schedule, what it deletes, or unschedule it without the author (`verify-0093`'s `sweep_schedule_is_pinned_or_absent` and `sweep_armed_before_clearance` pin it; recipe in supabase/migrations/README.md).
 - **`prune_help_requests` (0090) IS ARMED (author's yes, 2026-11-17): nightly 03:45 UTC, real run, 30 days.** Don't change its window or schedule, or unschedule it, without the author (`verify-0090`'s `prune_is_scheduled_nightly` pins the job; `retention-policy.md` states the 30 days). A teacher-set shorter window is a filed wish, not a reason to edit the job.
 
 ## gstack

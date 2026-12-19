@@ -259,7 +259,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-12-13 — lesson lists live (0128); tracker filter live (0129). NEXT: the checkpoint role, on C-210. Owed items are under "Pending author actions".
+**Last updated:** 2026-12-20 — paper scanning design pass written ([doc](docs/design/paper-scanning.md), PS-1–22 open). NEXT: the author rules it; the checkpoint role waits on C-210.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 
