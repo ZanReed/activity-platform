@@ -1213,8 +1213,8 @@ verify-0093 green on live.
 
 - **In-page webcam capture.** Trigger: a Chromebook class finds both the file
   picker and the phone handoff unworkable.
-- **Bulk paper scanning** (MS-25): this is the **next arc**, not a wish. It
-  gets its own design pass after slice 5.
+- **Bulk paper scanning** (MS-25): this is the **next arc**, not a wish. Its
+  design pass is [paper-scanning.md](paper-scanning.md), ruled 2026-12-20.
 - **`audio_response`.** Trigger: an authored activity needs a spoken
   explanation (a maths UDL case, or a language teacher arrives). It needs its
   own MediaRecorder and Safari pass and length limits.
@@ -1328,3 +1328,6 @@ were added. The status block at the top is the summary.
     scanning** as its own arc. That arc covers the per-page QR, named copies,
     a shaded-code fallback, a filing review, cropped by-question grading and
     the teacher camera, and it reuses slice 1. **RULED.**
+    *Amended 2026-12-20 by [paper-scanning.md](paper-scanning.md) (ruled):
+    a code on every question as well as every page (PS-6), and no shaded
+    code in v1 (PS-14).*

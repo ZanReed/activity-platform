@@ -118,7 +118,7 @@ and why the first attempt was a false start worth remembering.
 - **Reviving `problem`** — overturned at the scope gate. Removed from the schema 2026-11-27.
 - **Per-block `workSpace` on these blocks** — cut (E6); revisit with the
   lines-based unit question attached, only on demonstrated divergence.
-- **The scan-grading arc itself** — [photo-grading.md](photo-grading.md);
+- **The scan-grading arc itself** — [paper-scanning.md](paper-scanning.md) (ruled 2026-12-20; it replaced photo-grading.md);
   this slice only guarantees the key it will consume is complete.
 - **Points/marking-tolerance schema** — E8's convention covers v1; the full
   contract belongs to the scan arc's own design pass.

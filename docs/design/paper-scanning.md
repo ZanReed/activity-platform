@@ -1,6 +1,11 @@
 # Paper scanning: print named copies, scan them in, mark on screen (design pass, 2026-12-19)
 
-> **Doc status (checked 2026-12-20): DESIGN ONLY.** Written 2026-12-19 at the author's request and revised after an independent review on 2026-12-20; decisions PS-1 to PS-22 are open. Nothing is built. If it is ruled, it replaces `photo-grading.md` (June 2026, never ruled), which becomes SUPERSEDED in the same commit.
+> **Doc status (checked 2026-12-20): RULED, NOT BUILT.** All 22 decisions (PS-1 to PS-22) were ruled as recommended by the author on 2026-12-20, including the explicit yes PS-12 needs to extend the armed photo sweep. Nothing is built; the spike on real paper comes first ("Build order"). It replaces `photo-grading.md` for the scanning flow.
+
+**Rulings (author, 2026-12-20):** all of PS-1 to PS-22 as recommended. That
+includes the two MS-25 amendments (PS-6: a code on every page and two on every
+question; PS-14: no shaded code in v1) and PS-12's yes to extend the armed
+photo sweep to scanned pages.
 
 **What it is.** A teacher prints a class set of an activity, one named copy per
 student. Students work on paper. The teacher scans the stack on the school
