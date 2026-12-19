@@ -30,7 +30,10 @@ from the first draft, the doc below has been rewritten to match:
   is released**. A photo never released falls back to the school year plus 30
   days, with a 400-day ceiling (§6.5).
 - **MS-13 ruled:** **move to the Supabase Pro plan before the February
-  classes.** The cost meter stays, as a read.
+  classes.** The cost meter stays, as a read. **Amended 2026-12-19 (author):
+  Pro is skipped for now, while the author tests photos alone; the free
+  plan's storage is enough for that.** It comes back before anyone else uses
+  photos.
 - **MS-24 (new):** the handoff's **no-sign-in Edge Function is allowed**,
   scoped as in §4.1. It is the second exception to the `get-activity`-only
   rule. CLAUDE.md and config.toml record it in the slice that builds it, not
@@ -811,7 +814,7 @@ applied before any push of UI that calls them (OV-7).
 | **2c** | **Phone QR handoff** (MS-3, MS-24): migration for `photo_handoffs`, `start_photo_handoff` and `handoff_status`; the `photo-handoff` function (`verify_jwt: false`); the lazy `/h` route and the QR panel; the CLAUDE.md, config.toml and compliance rows; Q14(f). | Apply the migration first, then deploy `photo-handoff` with `--no-verify-jwt`, verified by hash |
 | **3** | **Teacher grading.** Migration 0096 (renumbered: slices 2 and 2c took 0094 and 0095): `is_manually_graded_type` and the re-created functions, `release_check_grades` setting the 30-day `keep_until`, the queue's photo column, and the claim exclusion pinned. The queue thumbnails, the full-size view with rotate, released feedback with the photo, and the "removed" placeholder. | Apply 0096 |
 | **4** | **Editor GUI and print.** The slash entry, NodeView, shared rubric editor, numbering chain, print box, answer key, print-parity row and roster row. **Mostly done in slice 2** (below); what is left is the print-parity row in `printExpectations.ts`, the Linux print baseline, and the roster row, which waits for slice 6's `JOIN` entry. | none (app-only) |
-| **5** | **Turning it on.** Move to the Pro plan (MS-13), arm the sweep (author's yes, with a `verify` row pinning the schedule), run the cost-meter read, then the author flips `photo_clearance` once Q14 is answered. | Plan; arm; flip |
+| **5** | **Turning it on.** Move to the Pro plan (MS-13; skipped while the author tests alone, 2026-12-19), arm the sweep (author's yes, with a `verify` row pinning the schedule), run the cost-meter read, then the author flips `photo_clearance` once Q14 is answered. | Plan; arm; flip |
 | **6** | **Importer and catalogue** (MS-14): the fence, the prompt regeneration, capability facts, and the pin-bump PR. | Push before the pin bump |
 
 **Slice 2 as built (2026-11-18).** What changed against the plan above, and why:

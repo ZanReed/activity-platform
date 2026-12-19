@@ -35,11 +35,11 @@ Author-only: pushes, deploys, migrations.
 
 **February:** [readiness](docs/february-readiness.md), [stress test](docs/walkthrough/). **2026-11-26: both functions deployed (a65b9ede), hash-verified.**
 
-**Media submissions** ([doc](docs/design/media-submissions.md), 1–4, 6, 0097–0099 LIVE; no pilots yet). Sweep token LIVE. Then Pro, Q14, pg_net, Vault, arm, proof, flip, pin bump.
+**Media submissions** ([doc](docs/design/media-submissions.md), 1–4, 6, 0097–0099 LIVE; no pilots yet). Sweep token LIVE. Then Q14, pg_net, Vault, arm, proof, flip, pin bump; Pro skipped while the author tests alone (2026-12-19).
 
 **Review period + skills diagnostic RULED 2026-11-17** ([review-period.md](docs/design/review-period.md), [skills-diagnostic.md](docs/design/skills-diagnostic.md)). Slices 2–4 LIVE. B-263 cleared #98, #99. **3b + 5 built; push before any import (review-period.md → 3b). C-208: 0124 LIVE 2026-12-10** (verify-0124/-0091/-0092 green on live); send B-269 (notes folder).
 
-**Descriptor feedback RULED 2026-12-10** ([doc](docs/design/descriptor-feedback.md) R1–R8): no practice-derived level (C-209 (a)). E-5(a) link LIVE (57951652). Owed: the curriculum side sends C-209 (two wording fixes asked); B-271 sent 2026-12-13 (checkpoint role), C-210 awaited; B-272 sent 2026-12-14 (known-holds list: their `capability-drift` is red on our held `photo` pin bump); next B-273.
+**Descriptor feedback RULED 2026-12-10** ([doc](docs/design/descriptor-feedback.md) R1–R8): no practice-derived level (C-209 (a)). E-5(a) link LIVE (57951652). Owed: the curriculum side sends C-209 (two wording fixes asked); B-271 sent 2026-12-13 (checkpoint role), C-210 awaited; B-272 sent 2026-12-14 (known-holds list for the held `photo` pin); next B-273.
 
 **Schema shortlist S1–S8 + S9 "Ask my teacher" LIVE 2026-11-16** ([ask-my-teacher.md](docs/design/ask-my-teacher.md)), pushed, CI green. `prune_help_requests` ARMED 2026-11-17. Ruled: no asking in locked / quiz / exam / DoL. **No hints in a DoL LIVE 2026-11-17** (sanitizer rev 5).
 
