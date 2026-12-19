@@ -1,0 +1,82 @@
+diff --git a/packages/app/src/routes/ActivityPrint.tsx b/packages/app/src/routes/ActivityPrint.tsx
+index f361ab5e..e2114e3d 100644
+--- a/packages/app/src/routes/ActivityPrint.tsx
++++ b/packages/app/src/routes/ActivityPrint.tsx
+@@ -74,6 +74,60 @@ import SaveFailedNotice from '../components/SaveFailedNotice';
+ import { requestUpdatedAtStamp } from '../lib/updatedAtStamp';
+ import { PrintSettingsBody } from '../components/PrintSettingsBody';
+ 
++// ---- PAPER SCANNING SPIKE (2026-12-20) — NOT FOR COMMIT -----------------------
++// ?spikeCopies=N renders N copies through this route, forms rotating A-D, each
++// copy its own named page with margin boxes (a QR data URL the harness puts in
++// window.__spikeQr, the name, the form). &spikeHeader=thead instead wraps each
++// copy in a one-cell table whose repeating <thead> carries the code and name
++// (no margin boxes). scripts/paper-spike/print-copies.patch.
++function SpikeCopies({ authoredDoc, id, n }: { authoredDoc: ActivityDocument; id: string; n: number }) {
++    const copies = useMemo(() => {
++        const qr = ((window as unknown as { __spikeQr?: string[] }).__spikeQr) ?? [];
++        return Array.from({ length: n }, (_, k) => {
++            const v = (k % 4) + 1;
++            const seeded = seedForForm(authoredDoc, printSeed(id, v), 1);
++            const served = applyPrintShuffles(sanitizeActivityDocument(seeded.served), printSeed(id, v));
++            const store = createViewerStore({
++                userId: 'spike', activityId: id, versionId: 'spike',
++                checkService: {
++                    checkSection: () => Promise.reject(new Error('spike')),
++                    fetchReleasedFeedback: () => Promise.reject(new Error('spike')),
++                },
++            });
++            return { k, v, served, store, qr: qr[k] ?? '' };
++        });
++    }, [authoredDoc, id, n]);
++    const thead = new URLSearchParams(window.location.search).get('spikeHeader') === 'thead';
++    if (thead) {
++        return (
++            <>
++            <style>{'.spike-copy + .spike-copy { break-before: page; } table.spike-copy { width: 100%; border-collapse: collapse; } table.spike-copy > * > tr > td { padding: 0; vertical-align: top; } .spike-hdr { display: flex; justify-content: space-between; align-items: center; font: 10pt/1 sans-serif; padding-bottom: 4pt; }'}</style>
++            {copies.map((c) => (
++                <table key={c.k} className="spike-copy" data-spike-copy={c.k}>
++                <thead><tr><td><div className="spike-hdr"><img src={c.qr} alt="" /><span>{`Student ${c.k + 1} \u00b7 Form ${String.fromCharCode(64 + c.v)}`}</span></div></td></tr></thead>
++                <tbody><tr><td>
++                <ViewerContainer document={c.served} store={c.store} mode="print" {...(c.v > 1 ? { printVersion: c.v } : {})} />
++                </td></tr></tbody>
++                </table>
++            ))}
++            </>
++        );
++    }
++    const css = copies.map((c) => `@page sheet-${c.k} { @top-left { content: url("${c.qr}"); vertical-align: middle; } @top-right { content: "Student ${c.k + 1} \\00b7  Form ${String.fromCharCode(64 + c.v)}"; font: 10pt/1 sans-serif; vertical-align: middle; } }`).join('\n')
++        + '\n.spike-copy + .spike-copy { break-before: page; }';
++    return (
++        <>
++        <style>{css}</style>
++        {copies.map((c) => (
++            <section key={c.k} className="spike-copy" data-spike-copy={c.k} style={{ page: `sheet-${c.k}` } as Record<string, string>}>
++            <ViewerContainer document={c.served} store={c.store} mode="print" {...(c.v > 1 ? { printVersion: c.v } : {})} />
++            </section>
++        ))}
++        </>
++    );
++}
++// ---- END SPIKE -----------------------------------------------------------------
++
+ type PrintLayout = 'worksheet' | 'foldable';
+ 
+ const UUID_RE =
+@@ -295,6 +349,7 @@ export default function ActivityPrint() {
+     }, [id]);
+ 
+     const doc = loadState.status === 'ready' ? loadState.doc : null;
++    const spikeCopies = Number(new URLSearchParams(window.location.search).get('spikeCopies') ?? 0) || 0; // SPIKE
+ 
+     // The AUTHORED document with the (editable) print config applied. Answers
+     // still in it; never rendered directly.
+@@ -663,6 +718,8 @@ export default function ActivityPrint() {
+             srcDoc={foldableHtml}
+             className="activity-print__foldable h-[80vh] w-full"
+             />
++        ) : spikeCopies && authoredDoc && id ? (
++            <SpikeCopies authoredDoc={authoredDoc} id={id} n={spikeCopies} />
+         ) : (
+             worksheet
+         )}

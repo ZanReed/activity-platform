@@ -26,14 +26,12 @@ Author-only: pushes, deploys, migrations.
 
 **UT-10 tracker grid LIVE 2026-12-09** ([design](docs/design/per-student-tracker-grid.md)): 0118 live, verify-0118 green; CI's size failure fixed at 32cac7f8. Owed: print baseline.
 
-**E-3 archive a class (0116), E-2 hide an activity (0117) LIVE 2026-12-09** ([design](docs/design/hide-activity-archive-class.md)).
-
-**Print stress test 2026-12-07/08** ([findings](docs/walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass F1–F22 and runs 5–6 (R5, R6) fixed or filed; R6-4 in TODOS.
-
 **[Review 2026-11-26](docs/reviews/2026-11-26-code-review.md):** everything through the database batch, B2/E2 and the A7/C7/C6 follow-ups is pushed and LIVE (log → each finding). The live `client_errors` row was read back 2026-12-09 (HISTORY → "Moved out of TODOS.md 2026-12-09"). Owed: the 3-step iPad check (log → A7); `pnpm audit:prod` in the Monday routine (log → B2).
 **E1 version bumps LIVE 2026-11-29**: pushed, CI green at 1a24e977; check-activity and get-activity deployed, bundles hash-verified, flags unchanged (log → E1): TypeScript 6.0.3, eslint 10, Node 24 via `.nvmrc`, esbuild 0.28.2, katex 0.19.1, jsxgraph 1.14.3, two shell splits (−2,697 B; shell 161,036 B against the fixed 159.9 ceiling) and a budget row that index.html modulepreloads the whole shell. **zod 4 as `zod/mini` LIVE 2026-11-30** (author ruling; schemas import `* as z` from `packages/schema/src/zod.ts` only, README → add-a-block-type; clears zod's advisory, `audit:prod` empty). **Vite stays on 6 (author ruling 2026-11-30, D4's "one fetch" stands)**; the blank page when a shell file fails is filed in TODOS with the trigger "before Vite 8 is revisited" (Vite 8 = `e3b21e31`, reverted). jsxgraph's ledger row has 0.5 KiB left. Cloudflare Pages `NODE_VERSION` set to 24 by the author 2026-11-30 (matches `.nvmrc` and CI).
 
 **February:** [readiness](docs/february-readiness.md), [stress test](docs/walkthrough/). **2026-11-26: both functions deployed (a65b9ede), hash-verified.**
+
+**Paper scanning RULED 2026-12-20** ([doc](docs/design/paper-scanning.md); nothing built). Spike no-paper half done: Chrome prints a code and name on every page, Firefox and Safari's engine do not; 30 copies print as one job. OWED by the author: print, scan and photograph `code-ladder.pdf` (doc → Spike results); open the margin test in Safari; rule S-1–S-3; send Q14. PS-9 waits on B-273's reply.
 
 **Media submissions** ([doc](docs/design/media-submissions.md), 1–4, 6, 0097–0099 LIVE). ON 2026-12-19 for the author's solo test (one pilot; sweep armed). Proof 13/17, CDN cache (TODOS). Q14, Pro, green proof before a second pilot; pin bump.
 
@@ -259,7 +257,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-12-20 — paper scanning RULED, all 22 as recommended ([doc](docs/design/paper-scanning.md)). NEXT: its spike on real paper (needs a copier sample scan); the checkpoint role waits on C-210.
+**Last updated:** 2026-12-20 — paper scanning spike, no-paper half ([doc](docs/design/paper-scanning.md) → Spike results); S-1–S-3 open; the paper half waits on the author's sample scan; the checkpoint role waits on C-210.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 

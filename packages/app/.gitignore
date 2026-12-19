@@ -13,3 +13,4 @@ dist
 /playwright/.cache/
 print-contact-sheet/
 perf-results/
+/test-results-paper-spike/

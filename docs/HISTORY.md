@@ -3938,3 +3938,9 @@ the course glossary).
 ## Moved out of STATE.md 2026-12-13
 
 **E-3 archive a class (0116) and E-2 hide an activity (0117) LIVE 2026-12-09** ([design](design/hide-activity-archive-class.md)): 0116 pushed at `c2f53e09` (get-activity v74 hash-verified); 0117 applied by Claude at the author's request, `verify-0117` and six regression verifies green on live, pushed at `649df24b`. Two local one-offs fixed (verify-0106 fixture; a cold-import test wait): commit after `649df24b`.
+
+## Moved out of STATE.md 2026-12-20
+
+**Print stress test 2026-12-07/08** ([findings](walkthrough/print-stress-findings.md)): 15 of 19 fixed, 3 partly, #18 filed; residuals built by ruling (#16 left). LIVE at `a7f0601d`: check-activity v81, get-activity v73 hash-identical, flags match `config.toml`. Fable pass F1–F22 and runs 5–6 (R5, R6) fixed or filed; R6-4 in TODOS.
+
+**E-3 archive a class (0116), E-2 hide an activity (0117) LIVE 2026-12-09** ([design](design/hide-activity-archive-class.md)).

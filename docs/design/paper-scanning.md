@@ -1,6 +1,6 @@
 # Paper scanning: print named copies, scan them in, mark on screen (design pass, 2026-12-19)
 
-> **Doc status (checked 2026-12-20): RULED, NOT BUILT.** All 22 decisions (PS-1 to PS-22) were ruled as recommended by the author on 2026-12-20, including the explicit yes PS-12 needs to extend the armed photo sweep. Nothing is built; the spike on real paper comes first ("Build order"). It replaces `photo-grading.md` for the scanning flow.
+> **Doc status (checked 2026-12-20): RULED, NOT BUILT.** All 22 decisions (PS-1 to PS-22) were ruled as recommended by the author on 2026-12-20, including the explicit yes PS-12 needs to extend the armed photo sweep. Nothing is built. The spike's no-paper half is done ("Spike results"), and it opens three decisions, S-1 to S-3. The real-paper half waits on the author's sample scan. It replaces `photo-grading.md` for the scanning flow.
 
 **Rulings (author, 2026-12-20):** all of PS-1 to PS-22 as recommended. That
 includes the two MS-25 amendments (PS-6: a code on every page and two on every
@@ -425,19 +425,235 @@ signed links, so the CDN item (fact 11) applies equally.
 
 ---
 
+## Spike results, no-paper half (2026-12-20)
+
+Measured on the author's Mac (Apple M2 Pro, 16 GB, macOS 26.6) with the
+harness in [`scripts/paper-spike/`](../../scripts/paper-spike/README.md),
+which re-runs every result below unless it is marked as a one-off. The
+real-paper half waits on the author's sample scan of `code-ladder.pdf`: code
+reads off the school copier and a phone, and whether a code in the page margin
+survives the printer's edge and a staple. Fable reviewed this section twice;
+its findings are folded in, among them the edge test, the repeating header
+(S-1 (c)), and class-print checks that now fail on a broken print, proven by
+a mutation.
+
+**How codes were read.** `qrscan` reads each PDF page with Apple's Vision
+barcode reader, over the whole page and over overlapping 2-inch tiles (only
+the top 2 inches for the long class prints). Vision is the reader Chrome's
+`BarcodeDetector` uses on a Mac. A read proves a code is printed and decodable
+on a clean render. It says nothing about toner, paper or a copier.
+
+### 1. Margin boxes: a code, the name and the form on every page (PS-6, PS-7)
+
+A 3-copy test page (`margin-boxes.mjs`, variant `margin`): each copy is its
+own named page (`page: sheet-N`). Each `@page sheet-N` rule has its own margin
+boxes: the copy's QR code top-left (an SVG data URL), "name · Form X"
+top-right, and a page number bottom-right.
+
+| browser | margin rules parsed | code + name + form on every page |
+|---|---|---|
+| Google Chrome 159 (installed) | yes | **yes**: 6 of 6 test pages (the class prints in §2 ran on Playwright's Chromium 149, not this) |
+| Chromium 149 (Playwright) | yes | **yes**: 6 of 6, and every page of the class prints in §2 (742 in the two 30-copy prints, 1,779 across all ten runs), through the real print route, each page's code and name line checked against each other |
+| Firefox 162 (installed, over WebDriver BiDi) | **no** (`CSSMarginRule` undefined; the `@page` rules keep 0 child rules) | **no**: no code, no name |
+| WebKit 26.5 (Playwright's build of Safari's engine) | **no** (`CSSMarginRule` undefined; the `@page` rule exposes no child rules) | not printable headless |
+| Safari 27.3 (installed) | not measured: it can't be driven headless | **author check owed** |
+| Edge | not installed | **not measured.** Edge is built on Chromium and is expected to match Chrome, but that is an expectation, not a measurement |
+
+- **One copy, one named page, works.** One `@page sheet-N` rule per copy
+  gives each copy its own code and name; a 30-copy print carries 30 such rules
+  (§2).
+- **A QR code prints in a margin box** as a sharp vector image in Chrome
+  (`content: url(data:image/svg+xml,…)`).
+- **The page counter runs across the whole print**: copy 2's first page reads
+  "page 3". The codes carry identity, so this is cosmetic. Numbering each copy
+  from 1 was not attempted.
+- **Firefox starts each copy on a new page** too: named pages and the forced
+  break work. With the break on every copy, the first included (variant
+  `first-break`), Firefox prints a blank first page, so the break belongs on
+  `.copy + .copy`.
+- **The code sits at the paper's edge.** With a 0.5 in margin, the 10.5 mm
+  code centred in the 12.7 mm margin starts about 1 mm from the paper's top
+  edge. That is inside most printers' unprintable band, and top-left is where
+  a stapled copy is stapled. A PDF cannot show either. The code-ladder sheet's
+  pages 3–5 test codes in margin boxes at 0.5, 0.6 and 0.75 in margins, in the
+  top-left, top-right and bottom-left corners (S-3).
+
+### 2. A 30-copy class print (PS-3)
+
+Through the teacher print route, with a temporary `?spikeCopies=N` mode
+(`print-copies.patch`, never committed). It renders N copies with forms
+rotating A–D, each copy its own named page carrying §1's margin boxes. It ran
+against a production build, with the PDF written by `page.pdf()`: the same
+Blink print layout Ctrl+P uses, but not the print-preview dialog, its PDF
+viewer process, or a low-memory machine. The pilot catalogue has no quiz or
+exam yet. These two lessons are its largest files, with the most figures, at
+11–14 pages a copy, far heavier than a quiz.
+
+| activity | copies | pages | main-thread long tasks (≥ 50 ms) | PDF | PDF size | JS heap | browser memory (peak, all its processes) |
+|---|---|---|---|---|---|---|---|
+| Nets (12 figures, 9 choice) | 1 | 13 | none | 0.10 s | 0.3 MB | 7 MB | 373 MB |
+| | 10 | 137 | 0.05 s | 0.4 s | 2 MB | 11 MB | 535 MB |
+| | 30 | 412 | 0.24 s | 1.2 s | 5.6 MB | 23 MB | 849 MB |
+| Which transformation (9 figures, 3 graphs) | 1 | 11 | none | 0.08 s | 0.4 MB | 7 MB | 373 MB |
+| | 10 | 110 | none | 0.4 s | 2 MB | 13 MB | 604 MB |
+| | 30 | 330 | 0.25 s | 1.3 s | 5.7 MB | 25 MB | 855 MB |
+| **CPU slowed 4×** (a stand-in for a slow laptop; it does not model a 4 GB Chromebook's memory): Nets | 30 | 412 | 0.95 s | 4.4 s | 5.6 MB | 23 MB | 844 MB |
+| Which transformation | 30 | 330 | 1.25 s | 4.9 s | 5.7 MB | 30 MB | 837 MB |
+
+Figures are from the last of three runs. Browser memory varied between runs:
+the 30-copy Nets print peaked at 672, 848 and 849 MB.
+
+- **One print job of 30 is fine on this machine; PS-3's fallback of batches
+  of 10 is not needed here.** All copies reach the page in one React commit.
+  Memory a little more than doubles from one copy to thirty. A teacher's
+  Chrome rebuilds its preview whenever a print-dialog setting changes, so on a
+  slow machine each change could cost about 5 s. **Slice 1's acceptance
+  includes Ctrl+P on a 30-copy run on a school machine**: the real dialog and
+  real hardware, which this did not measure.
+- **Thirty copies repeat 49–57 element ids.** Among them are the graph clip
+  paths (`gclip-<id>`, from `packages/graph-kit/src/static-svg/graph-svg.ts`,
+  referenced by `url(#…)`) and the printed block numbers (`blocknum-<id>`,
+  `ViewerContainer.tsx`, referenced by `aria-labelledby`). A repeated id
+  resolves to the FIRST copy's element, so a later copy's graph would be
+  clipped by copy 1's clip path, and a screen reader's label points at copy 1.
+  Whether that changed a printed figure here was not checked; the fix does not
+  depend on it (S-2).
+- **Forms differ in length**: Nets prints 13 pages on some forms and 14 on
+  others.
+
+### 3. Each copy starts on a new page, single-sided
+
+The class-print spec puts invisible text sentinels in each copy. The start
+sentinel sits at the copy's top. The end sentinel is the copy's last in-flow
+element, with no height, so it lands where the copy's content ends: content
+that spills past the copy's box carries it onto another copy's page. The spec
+then checks, on every page of the PDF:
+- exactly one code;
+- the margin's "Student N · Form X" matches that code's copy and form;
+- each copy's start and end sentinels fall on the first and last page carrying
+  its code;
+- each copy starts on a later page than the previous copy ends.
+
+It also checks that the sentinels leave the page count unchanged, and it
+fails the test on any break. A mutation proves it can fail: cutting each
+copy's box to 200 px, so its content spills over the next copies, turns it
+red: 8 problems on a 3-copy print, among them "copy 1's sentinel on copy 0's page". **All ten margin-box runs pass at 200 dpi:
+1,779 pages.** That is 1, 10 and 30 copies of both activities, plus 1 and 30
+again with the CPU slowed 4×, and includes the two 30-copy prints' 742 pages. The 3-copy test page shows the same in Chrome
+and Firefox: each copy's heading opens pages 1, 3 and 6.
+
+**For the later two-sided step (PS-3):** `break-before: recto` (variant
+`recto`) does NOT insert a padding blank page in Chrome 159, Chromium 149 or
+Firefox 162; all three treat it as a plain page break. Padding a copy to an
+even page count needs another mechanism. That is a fact for that step's
+trigger, not a v1 change.
+
+### 4. The smallest QR code for the payloads (PS-6)
+
+`qr-size.mjs`. A 10-character sheet id of digits and capital letters keeps
+every payload inside QR's alphanumeric mode, and `uqr` picks that mode itself:
+
+| error correction | `P1:<sheet>` (13 chars) | `P1:<sheet>:<n>`, n ≤ 99 (16 chars) | n ≤ 999 (17 chars) | the same text in byte mode |
+|---|---|---|---|---|
+| L (7%) | version 1, 21×21 | version 1 | version 1 | version 1 |
+| **M (15%)** | **version 1** | **version 1** | **version 1** | version 2 (25×25) |
+| Q (25%) | version 1 | version 1 | version 2 | version 2 |
+| H (30%) | version 2 | version 2 | version 2 | version 3 |
+
+**Version 1 at level M covers every payload.** Its printed size is 21 modules
+plus the quiet zone: at 0.4 mm a module, 8.4 mm (10 mm with a 2-module quiet
+zone); at 0.5 mm, 10.5 mm (12.5 mm); at 0.6 mm, 12.6 mm (15 mm).
+
+**The reader matters as much as the size.** On a clean render Vision read all
+30 codes of the code-ladder's page 1 (0.33 mm to 0.8 mm modules) at 150, 200
+and 300 dpi, but only when reading tiles. Reading the whole 300 dpi page at
+once, it found only the 0.8 mm row and one 0.6 mm code. Two one-off earlier runs with Core Image's QR detector, not re-runnable from
+the harness, point the same way: it found 10 of the ladder page's 30 codes at
+300 dpi, and missed every page of one copy (11–14 pages of 10.5 mm codes) at
+150 dpi. Slice 2's reader should look where codes are
+expected (the margin and the question corners), not across a whole page at
+once. Which module size reads off real paper is the paper half's question.
+
+### What the spike changes: decisions before slice 1 (open)
+
+**S-1 · Where the page code, name and form letter go.** PS-6 put them in
+`@page` margin boxes. Chrome prints those; Firefox does not, and Safari's
+engine does not parse them (the installed Safari is unconfirmed). Without
+them, a copy printed in those browsers carries **no student name on any
+page**, which breaks PS-3's named copies ("each copy carries the student's
+name"), not just filing.
+- (a) **Margin boxes only, with a notice elsewhere.** The print page detects
+  a browser without margin boxes (`CSSMarginRule` undefined) and says before
+  printing: "For the student's name and a code on every page, print from
+  Chrome." Question codes still print, and PS-6's fallback (a page with no
+  code takes the sheet of the pages around it, confirmed in the filing
+  review) still files the pages. But the copies cannot be handed out by name.
+- (b) Refuse to print scan copies outside Chrome (and Edge, once checked).
+- (c) **A repeating table header per copy** (Fable's suggestion). Each copy
+  is a one-cell table whose `<thead>` holds the code and name. On the test
+  page it repeats on every page in Chrome, Chromium and Firefox, inside the
+  printable area, and loses no text (variant `thead`). **Through the real
+  print route it fails.** A copy's last section ("Check for understanding",
+  in Nets) escapes the table cell and prints with no header. Alone, it runs
+  onto 2 pages past the table: the end sentinel lands on page 15, the last
+  header on page 13. In a class print it prints OVER the next student's first
+  pages, so a 30-copy run is 392 pages instead of 412, with 149 problems. The cause is not diagnosed. A
+  forced page break inside a table cell (`viewer.css:2215`,
+  `[data-page-break]`) is a candidate, not confirmed. If the fix fits in
+  `activityPrint.css`, PS-7 allows it; if it needs the viewer, PS-7 does not.
+- (d) **The name and the page code at the top of each copy's first page**, in
+  the page itself. This works in every browser, but helps page 1 only.
+- **Recommend:** (a) + (d). Every copy carries its student's name and code on
+  page 1 in any browser, so named copies (PS-3) hold everywhere. Chrome adds
+  them to every page. Elsewhere the notice says what is lost, and PS-6's
+  fallback files the later pages. Which browsers the school's machines run is
+  the author's knowledge, not measured here. Name Edge in the notice only
+  after it is checked. (c) stays open if its cause turns out to be a print
+  style fix.
+
+**S-2 · Repeated element ids across copies.** Every id inside a copy must be
+unique to that copy.
+- (a) **An id scope in the viewer**: the graph clip path and the block-number
+  label take their id from a per-copy prefix (React's `useId` or a prop). This
+  amends PS-7 ("nothing is added to the viewer") by a few bytes of the student
+  shell, under the standing yes to small raises. It also fixes any other page
+  that ever shows two viewers. A guard: a 2-copy print has no repeated id,
+  mutation-tested.
+- (b) The print route rewrites every id and every reference to it
+  (`url(#…)`, `href`, `aria-*`) per copy after rendering. The viewer stays
+  untouched, but this breaks silently the day the viewer adds a new kind of
+  reference.
+- (c) One iframe per copy. Isolated, but 30 documents, with the margin-box
+  rules repeated in each.
+- **Recommend:** (a).
+
+**S-3 · The code's size and the scan copy's margin wait for the paper half.**
+Version 1 at level M is settled. Two things are not, and both need the
+copier: the module size (0.4, 0.5 or 0.6 mm, from the ladder page), and how
+far from the paper's edge the page code must sit to survive the printer and a
+staple (the edge pages). The answer sets a minimum top margin for scan copies
+(the margin box is only as tall as the margin) and may move the page code to
+the top-right corner, away from the staple.
+- **Recommend:** yes, nothing on either is built before the scan comes back.
+
 ## Build order, if all yes
 
 **Before slice 1, a spike on real paper**, measured, not assumed:
 - print coded pages, scan them on the school copier at its usual settings and
   photograph them on a phone, and measure how reliably the codes read, at what
-  size;
+  size. **Open: waits on the author's sample scan of `code-ladder.pdf`.**
 - whether `@page` margin boxes put a code and the form letter on every page in
-  the browsers teachers use (PS-6, PS-7);
-- a 30-copy print of the heaviest catalogue activity (PS-3);
-- that each copy starts on a new page when printed single-sided.
+  the browsers teachers use (PS-6, PS-7). **Done:** Chrome yes, Firefox no,
+  Safari's engine no (S-1); whether the margin survives the printer's edge
+  is on the code-ladder sheet.
+- a 30-copy print of the heaviest catalogue activity (PS-3). **Done:** one job
+  is fine on the author's Mac; the real dialog on a school machine is a
+  slice 1 acceptance check.
+- that each copy starts on a new page when printed single-sided. **Done:** yes.
 
 **A sample scan from the author's copier is the one input this pass cannot do
-without.**
+without.** Slice 1 starts after the paper half and the author's rulings on
+S-1 to S-3.
 
 1. **Print runs and scan copies** (PS-2 to PS-8): `paper_runs` and
    `paper_sheets`, "Print for a class", the codes and decorations. Useful
