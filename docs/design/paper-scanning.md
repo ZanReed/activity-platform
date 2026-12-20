@@ -1,11 +1,17 @@
 # Paper scanning: print named copies, scan them in, mark on screen (design pass, 2026-12-19)
 
-> **Doc status (checked 2026-12-20): RULED, NOT BUILT.** All 22 decisions (PS-1 to PS-22) were ruled as recommended by the author on 2026-12-20, including the explicit yes PS-12 needs to extend the armed photo sweep. Nothing is built. The spike's no-paper half is done ("Spike results"), and it opens three decisions, S-1 to S-3. The real-paper half waits on the author's sample scan. It replaces `photo-grading.md` for the scanning flow.
+> **Doc status (checked 2026-12-20): RULED, NOT BUILT.** All 22 decisions (PS-1 to PS-22) were ruled as recommended by the author on 2026-12-20, including the explicit yes PS-12 needs to extend the armed photo sweep. Nothing is built. The spike's no-paper half is done ("Spike results"). Of the three decisions it opened, S-1 and S-2 were ruled as recommended on 2026-12-20, and S-3 waits on the real-paper half, which waits on the author's sample scan. It replaces `photo-grading.md` for the scanning flow.
 
 **Rulings (author, 2026-12-20):** all of PS-1 to PS-22 as recommended. That
 includes the two MS-25 amendments (PS-6: a code on every page and two on every
 question; PS-14: no shaded code in v1) and PS-12's yes to extend the armed
 photo sweep to scanned pages.
+
+**Spike rulings (author, 2026-12-20): "S-1 and S-2 as recommended".** S-1:
+margin boxes, plus the name and page code at the top of each copy's first page
+in every browser, and a notice in browsers without margin boxes. S-2: a
+per-copy id scope in the viewer, which amends PS-7. S-3 is open until the
+paper half.
 
 **What it is.** A teacher prints a class set of an activity, one named copy per
 student. Students work on paper. The teacher scans the stack on the school
@@ -223,10 +229,15 @@ app's print route adds the codes, the name, the form letter, the points
 (PS-8), a light border per question and the padding, by decorating the
 rendered page from its own code and stylesheet (`activityPrint.css`). Nothing
 is added to the viewer or `viewer.css`, so the student shell does not grow.
+- *Amended by S-2 (ruled 2026-12-20):* one exception. The viewer gains a
+  per-copy id scope, so 30 copies on one page repeat no element id. It costs
+  a few bytes of the student shell, under the standing yes to small raises.
+  The decorations themselves stay in the print route.
 - Hiding controls and keeping questions together are unchanged; heights can
   grow by the padding.
-- The form letter and name on every page ride on the page margin (PS-6) and
-  are spiked with it. Filing never depends on them: the codes carry identity.
+- The form letter and name on every page ride on the page margin (PS-6).
+  Per S-1 (ruled), the name and page code also print at the top of each
+  copy's first page, in every browser. Filing never depends on them: the codes carry identity.
 - **Recommend:** yes.
 
 **PS-8 · Points per question are set before printing, then locked.** Defaults:
@@ -574,9 +585,10 @@ the harness, point the same way: it found 10 of the ladder page's 30 codes at
 expected (the margin and the question corners), not across a whole page at
 once. Which module size reads off real paper is the paper half's question.
 
-### What the spike changes: decisions before slice 1 (open)
+### What the spike changes: decisions before slice 1 (S-1, S-2 ruled 2026-12-20; S-3 open)
 
-**S-1 · Where the page code, name and form letter go.** PS-6 put them in
+**S-1 · Where the page code, name and form letter go.** **RULED (a) + (d)
+as recommended, 2026-12-20.** PS-6 put them in
 `@page` margin boxes. Chrome prints those; Firefox does not, and Safari's
 engine does not parse them (the installed Safari is unconfirmed). Without
 them, a copy printed in those browsers carries **no student name on any
@@ -611,7 +623,8 @@ name"), not just filing.
   after it is checked. (c) stays open if its cause turns out to be a print
   style fix.
 
-**S-2 · Repeated element ids across copies.** Every id inside a copy must be
+**S-2 · Repeated element ids across copies.** **RULED (a) as recommended,
+2026-12-20; amends PS-7.** Every id inside a copy must be
 unique to that copy.
 - (a) **An id scope in the viewer**: the graph clip path and the block-number
   label take their id from a per-copy prefix (React's `useId` or a prop). This
@@ -628,6 +641,7 @@ unique to that copy.
 - **Recommend:** (a).
 
 **S-3 · The code's size and the scan copy's margin wait for the paper half.**
+**Open.**
 Version 1 at level M is settled. Two things are not, and both need the
 copier: the module size (0.4, 0.5 or 0.6 mm, from the ladder page), and how
 far from the paper's edge the page code must sit to survive the printer and a
@@ -652,8 +666,8 @@ the top-right corner, away from the staple.
 - that each copy starts on a new page when printed single-sided. **Done:** yes.
 
 **A sample scan from the author's copier is the one input this pass cannot do
-without.** Slice 1 starts after the paper half and the author's rulings on
-S-1 to S-3.
+without.** Slice 1 starts after the paper half and the author's ruling on S-3
+(S-1 and S-2 were ruled 2026-12-20).
 
 1. **Print runs and scan copies** (PS-2 to PS-8): `paper_runs` and
    `paper_sheets`, "Print for a class", the codes and decorations. Useful

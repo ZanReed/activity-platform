@@ -31,7 +31,7 @@ Author-only: pushes, deploys, migrations.
 
 **February:** [readiness](docs/february-readiness.md), [stress test](docs/walkthrough/). **2026-11-26: both functions deployed (a65b9ede), hash-verified.**
 
-**Paper scanning RULED 2026-12-20** ([doc](docs/design/paper-scanning.md); nothing built). Spike no-paper half done: Chrome prints a code and name on every page, Firefox and Safari's engine do not; 30 copies print as one job. OWED by the author: print, scan and photograph `code-ladder.pdf` (doc → Spike results); open the margin test in Safari; rule S-1–S-3; send Q14. PS-9 waits on B-273's reply.
+**Paper scanning RULED 2026-12-20** ([doc](docs/design/paper-scanning.md); nothing built). Spike no-paper half done (doc → Spike results); S-1, S-2 ruled; S-3 waits on the scan. OWED by the author: print, scan and photograph `code-ladder.pdf`; open the margin test in Safari; send Q14. PS-9 waits on B-273's reply.
 
 **Media submissions** ([doc](docs/design/media-submissions.md), 1–4, 6, 0097–0099 LIVE). ON 2026-12-19 for the author's solo test (one pilot; sweep armed). Proof 13/17, CDN cache (TODOS). Q14, Pro, green proof before a second pilot; pin bump.
 
@@ -257,7 +257,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-12-20 — paper scanning spike, no-paper half ([doc](docs/design/paper-scanning.md) → Spike results); S-1–S-3 open; the paper half waits on the author's sample scan; the checkpoint role waits on C-210.
+**Last updated:** 2026-12-20 — paper scanning spike, no-paper half ([doc](docs/design/paper-scanning.md) → Spike results); S-1, S-2 ruled, S-3 open; the paper half waits on the author's sample scan; the checkpoint role waits on C-210.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 
