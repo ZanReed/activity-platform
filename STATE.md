@@ -31,7 +31,7 @@ Author-only: pushes, deploys, migrations.
 
 **February:** [readiness](docs/february-readiness.md), [stress test](docs/walkthrough/). **2026-11-26: both functions deployed (a65b9ede), hash-verified.**
 
-**Paper scanning RULED 2026-12-20** ([doc](docs/design/paper-scanning.md); nothing built). Spike no-paper half done (doc → Spike results); S-1, S-2 ruled; S-3 waits on the scan. Safari: no margin boxes (author's print, 2026-12-21). OWED by the author: print, scan and photograph `code-ladder.pdf`; send Q14. PS-9 waits on B-273's reply.
+**Paper scanning RULED 2026-12-20** ([doc](docs/design/paper-scanning.md); nothing built). Spike no-paper half done (doc → Spike results); S-1, S-2 ruled; S-3 waits on the scan. Safari: no margin boxes (author's print, 2026-12-21). OWED by the author: print, scan and photograph `code-ladder.pdf` on a home printer (ruled 2026-12-21; school copier = slice 1 acceptance); send Q14. PS-9 waits on B-273's reply.
 
 **Media submissions** ([doc](docs/design/media-submissions.md), 1–4, 6, 0097–0099 LIVE). ON 2026-12-19 for the author's solo test (one pilot; sweep armed). Proof 13/17, CDN cache (TODOS). Q14, Pro, green proof before a second pilot; pin bump.
 

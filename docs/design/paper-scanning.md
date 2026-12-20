@@ -1,6 +1,6 @@
 # Paper scanning: print named copies, scan them in, mark on screen (design pass, 2026-12-19)
 
-> **Doc status (checked 2026-12-21): RULED, NOT BUILT.** All 22 decisions (PS-1 to PS-22) were ruled as recommended by the author on 2026-12-20, including the explicit yes PS-12 needs to extend the armed photo sweep. Nothing is built. The spike's no-paper half is done ("Spike results"; Safari checked by the author 2026-12-21). Of the three decisions it opened, S-1 and S-2 were ruled as recommended on 2026-12-20, and S-3 waits on the real-paper half, which waits on the author's sample scan. It replaces `photo-grading.md` for the scanning flow.
+> **Doc status (checked 2026-12-21): RULED, NOT BUILT.** All 22 decisions (PS-1 to PS-22) were ruled as recommended by the author on 2026-12-20, including the explicit yes PS-12 needs to extend the armed photo sweep. Nothing is built. The spike's no-paper half is done ("Spike results"; Safari checked by the author 2026-12-21). Of the three decisions it opened, S-1 and S-2 were ruled as recommended on 2026-12-20, and S-3 waits on the real-paper half, which runs on the author's home printer (ruled 2026-12-21; the school copier becomes a slice 1 acceptance check). It replaces `photo-grading.md` for the scanning flow.
 
 **Rulings (author, 2026-12-20):** all of PS-1 to PS-22 as recommended. That
 includes the two MS-25 amendments (PS-6: a code on every page and two on every
@@ -12,6 +12,11 @@ margin boxes, plus the name and page code at the top of each copy's first page
 in every browser, and a notice in browsers without margin boxes. S-2: a
 per-copy id scope in the viewer, which amends PS-7. S-3 is open until the
 paper half.
+
+**Paper-half ruling (author, 2026-12-21): "Yes, home printer".** The paper
+half runs on the author's home printer (no school copier access), and S-3 is
+ruled from it with sizes chosen with a margin of safety. Reading the codes
+off the real school copier becomes a slice 1 acceptance check.
 
 **What it is.** A teacher prints a class set of an activity, one named copy per
 student. Students work on paper. The teacher scans the stack on the school
@@ -642,20 +647,32 @@ unique to that copy.
 
 **S-3 · The code's size and the scan copy's margin wait for the paper half.**
 **Open.**
-Version 1 at level M is settled. Two things are not, and both need the
-copier: the module size (0.4, 0.5 or 0.6 mm, from the ladder page), and how
+Version 1 at level M is settled. Two things are not, and both need real
+paper (the author's home printer, ruled 2026-12-21): the module size (0.4, 0.5 or 0.6 mm, from the ladder page), and how
 far from the paper's edge the page code must sit to survive the printer and a
 staple (the edge pages). The answer sets a minimum top margin for scan copies
 (the margin box is only as tall as the margin) and may move the page code to
 the top-right corner, away from the staple.
 - **Recommend:** yes, nothing on either is built before the scan comes back.
+- **Home printer, not the copier (ruled 2026-12-21).** A home printer is
+  probably no better than the school copier, so codes that read off its
+  paper should read off the copier's. To lean the test toward the hard case:
+  one run in draft or toner-saving mode, at 100% scale; a scan at 200 dpi
+  black-and-white as well as the default (or, with no scanner, a phone
+  document scan plus plain photos). The edge pages are printer-specific: a
+  copier may clip a different band, so the edge answer carries over least,
+  and S-3 picks a margin with room to spare.
+- **Slice 1 acceptance:** codes printed at S-3's size read off a stack
+  scanned on the real school copier, edge codes included.
 
 ## Build order, if all yes
 
 **Before slice 1, a spike on real paper**, measured, not assumed:
 - print coded pages, scan them on the school copier at its usual settings and
   photograph them on a phone, and measure how reliably the codes read, at what
-  size. **Open: waits on the author's sample scan of `code-ladder.pdf`.**
+  size. **Open: waits on the author's home-printer print and scan of
+  `code-ladder.pdf` (ruled 2026-12-21, S-3); the school copier moves to
+  slice 1's acceptance.**
 - whether `@page` margin boxes put a code and the form letter on every page in
   the browsers teachers use (PS-6, PS-7). **Done:** Chrome yes, Firefox no,
   Safari no (27.3, the author's print; S-1); whether the margin survives the printer's edge
@@ -665,8 +682,8 @@ the top-right corner, away from the staple.
   slice 1 acceptance check.
 - that each copy starts on a new page when printed single-sided. **Done:** yes.
 
-**A sample scan from the author's copier is the one input this pass cannot do
-without.** Slice 1 starts after the paper half and the author's ruling on S-3
+**A sample scan of the code-ladder sheet (home printer, ruled 2026-12-21) is
+the one input this pass cannot do without.** Slice 1 starts after the paper half and the author's ruling on S-3
 (S-1 and S-2 were ruled 2026-12-20).
 
 1. **Print runs and scan copies** (PS-2 to PS-8): `paper_runs` and
