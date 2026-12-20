@@ -1,6 +1,6 @@
 # Paper scanning: print named copies, scan them in, mark on screen (design pass, 2026-12-19)
 
-> **Doc status (checked 2026-12-20): RULED, NOT BUILT.** All 22 decisions (PS-1 to PS-22) were ruled as recommended by the author on 2026-12-20, including the explicit yes PS-12 needs to extend the armed photo sweep. Nothing is built. The spike's no-paper half is done ("Spike results"). Of the three decisions it opened, S-1 and S-2 were ruled as recommended on 2026-12-20, and S-3 waits on the real-paper half, which waits on the author's sample scan. It replaces `photo-grading.md` for the scanning flow.
+> **Doc status (checked 2026-12-21): RULED, NOT BUILT.** All 22 decisions (PS-1 to PS-22) were ruled as recommended by the author on 2026-12-20, including the explicit yes PS-12 needs to extend the armed photo sweep. Nothing is built. The spike's no-paper half is done ("Spike results"; Safari checked by the author 2026-12-21). Of the three decisions it opened, S-1 and S-2 were ruled as recommended on 2026-12-20, and S-3 waits on the real-paper half, which waits on the author's sample scan. It replaces `photo-grading.md` for the scanning flow.
 
 **Rulings (author, 2026-12-20):** all of PS-1 to PS-22 as recommended. That
 includes the two MS-25 amendments (PS-6: a code on every page and two on every
@@ -467,7 +467,7 @@ top-right, and a page number bottom-right.
 | Chromium 149 (Playwright) | yes | **yes**: 6 of 6, and every page of the class prints in §2 (742 in the two 30-copy prints, 1,779 across all ten runs), through the real print route, each page's code and name line checked against each other |
 | Firefox 162 (installed, over WebDriver BiDi) | **no** (`CSSMarginRule` undefined; the `@page` rules keep 0 child rules) | **no**: no code, no name |
 | WebKit 26.5 (Playwright's build of Safari's engine) | **no** (`CSSMarginRule` undefined; the `@page` rule exposes no child rules) | not printable headless |
-| Safari 27.3 (installed) | not measured: it can't be driven headless | **author check owed** |
+| Safari 27.3 (installed, the author's print to PDF, 2026-12-21) | not probed (no headless driver) | **no**: 0 codes and no name line on all 6 pages (`qrscan` and the PDF's text; the same file printed from Chrome reads a code on 6 of 6). Safari printed its own header and footer (title, date, URL, "Page N of 6") in the margin instead. Each copy still starts on a new page (copies begin on pages 1, 3 and 6) |
 | Edge | not installed | **not measured.** Edge is built on Chromium and is expected to match Chrome, but that is an expectation, not a measurement |
 
 - **One copy, one named page, works.** One `@page sheet-N` rule per copy
@@ -589,8 +589,8 @@ once. Which module size reads off real paper is the paper half's question.
 
 **S-1 · Where the page code, name and form letter go.** **RULED (a) + (d)
 as recommended, 2026-12-20.** PS-6 put them in
-`@page` margin boxes. Chrome prints those; Firefox does not, and Safari's
-engine does not parse them (the installed Safari is unconfirmed). Without
+`@page` margin boxes. Chrome prints those; Firefox and Safari do not
+(Safari 27.3 confirmed by the author's print, 2026-12-21). Without
 them, a copy printed in those browsers carries **no student name on any
 page**, which breaks PS-3's named copies ("each copy carries the student's
 name"), not just filing.
@@ -658,7 +658,7 @@ the top-right corner, away from the staple.
   size. **Open: waits on the author's sample scan of `code-ladder.pdf`.**
 - whether `@page` margin boxes put a code and the form letter on every page in
   the browsers teachers use (PS-6, PS-7). **Done:** Chrome yes, Firefox no,
-  Safari's engine no (S-1); whether the margin survives the printer's edge
+  Safari no (27.3, the author's print; S-1); whether the margin survives the printer's edge
   is on the code-ladder sheet.
 - a 30-copy print of the heaviest catalogue activity (PS-3). **Done:** one job
   is fine on the author's Mac; the real dialog on a school machine is a
