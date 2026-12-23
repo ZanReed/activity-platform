@@ -265,11 +265,18 @@ verify's run missed it.
 
 ## Per-question analytics (C-6 follow-on, filed 2026-11-13)
 
-Analytics groups by question TYPE because the nightly census counts block
-kinds, not block ids. A per-question breakdown ("Q4: 12 of 30 right") needs
-the census to record block ids — a migration plus a rollup change.
-**Trigger:** a teacher asks which question their class got wrong, with
-students checking (class progress shows per-student answers already).
+**"Which question did my class get wrong" is ALREADY ANSWERED** by the First
+tries panel on each activity's progress page (0062, first-try-view.md FT-7:
+questions worst-first, "Q4 · 12 of 20 right first time · 6 right now"). This
+entry is only about the ANALYTICS page, which groups by question TYPE because
+the nightly census counts block kinds, not block ids; a per-question breakdown
+there needs the census to record block ids — a migration plus a rollup change.
+**Trigger:** a teacher needs per-question numbers the First tries panel cannot
+give (history after the check prune is armed, or across versions).
+**Ruled 2026-12-24 (author, Q-2): a per-class filter on First tries** — the
+panel pools every class of the teacher's that has the activity
+(`activity_first_tries` takes no class). Built after the teacher-unlock
+migration lands, so two migrations do not collide.
 
 ## "Ask my teacher" (S9, 0090) — the cleanup (armed) and the later wishes (filed 2026-11-16)
 
