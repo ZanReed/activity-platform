@@ -31,7 +31,7 @@ Author-only: pushes, deploys, migrations.
 
 **February:** [readiness](docs/february-readiness.md), [stress test](docs/walkthrough/). **2026-11-26: both functions deployed (a65b9ede), hash-verified.**
 
-**Paper scanning RULED 2026-12-20** ([doc](docs/design/paper-scanning.md); nothing built). Spike no-paper half done (doc → Spike results); S-1, S-2 ruled; S-3 waits on the scan. Safari: no margin boxes (author's print, 2026-12-21). OWED by the author: print, scan and photograph `code-ladder.pdf` on a home printer (ruled 2026-12-21; school copier = slice 1 acceptance); send Q14. PS-9 waits on B-273's reply.
+**Paper scanning RULED 2026-12-20** ([doc](docs/design/paper-scanning.md); nothing built). PAUSED until the author has a home printer; the test's steps and what follows: TODOS → "Paper scanning". Owed by the author: that test; send Q14. PS-9 waits on B-273's reply.
 
 **Media submissions** ([doc](docs/design/media-submissions.md), 1–4, 6, 0097–0099 LIVE). ON 2026-12-19 for the author's solo test (one pilot; sweep armed). Proof 13/17, CDN cache (TODOS). Q14, Pro, green proof before a second pilot; pin bump.
 
@@ -257,7 +257,7 @@ Working style; reasons and triggers in [TODOS.md](TODOS.md) → "BUILD ORDER".
 
 ---
 
-**Last updated:** 2026-12-20 — paper scanning spike, no-paper half ([doc](docs/design/paper-scanning.md) → Spike results); S-1, S-2 ruled, S-3 open; the paper half waits on the author's sample scan; the checkpoint role waits on C-210.
+**Last updated:** 2026-12-24 — paper scanning spike closed out: no-paper half done, S-1 and S-2 ruled, S-3 waits on a home-printer test (TODOS → "Paper scanning"); the checkpoint role waits on C-210.
 
 The curriculum-alignment arc's correspondence lesson (the two most expensive mistakes were each caught by the OTHER side, plus three corollaries) moved to [docs/HISTORY.md](docs/HISTORY.md) on 2026-10-04.
 
